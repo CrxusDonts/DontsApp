@@ -471,7 +471,7 @@ class UserInputHitlTest {
                 fence,
                 Schedulers.immediate()),
             tavily,
-            new ApprovalResumption(approvalStore),
+            new ApprovalResumption(approvalStore, null),
             ignored -> taskCheckpoint,
             fence,
             budgets,

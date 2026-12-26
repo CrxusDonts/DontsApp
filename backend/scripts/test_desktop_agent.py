@@ -234,7 +234,7 @@ def seed_breakpoints(profile, project, identity):
             db.execute("""INSERT INTO tasks
                         (conversation_id,task_id,user_text,provider,model,access,command_mode,deadline_millis)
                         VALUES (?,?,?,'openai','probe',?,?,?)""",
-                       (cid, task, label, "execute" if shell else "read", "shell" if shell else None, now + 300000))
+                       (cid, task, label, "execute" if shell else "read", "shell" if shell else None, now - 1 if status == "awaiting_approval" else now + 300000))
             db.execute("""INSERT INTO turns (conversation_id,task_id,operation_id,ordinal,status,requests)
                         VALUES (?,?,?,1,?,1)""", (cid, task, operation, status))
             return dict(conversationId=cid, taskId=task, operationId=operation)
@@ -249,11 +249,11 @@ def seed_breakpoints(profile, project, identity):
             (uncertain, 1, "EXECUTING", None, None, None, None),
         ):
             db.execute("""INSERT INTO effects
-                        (conversation_id,operation_id,id,ordinal,tool,path,digest,state,
+                        (conversation_id,operation_id,id,ordinal,tool,path,digest,state,call_id,
                          git_read,runtime,exit_code,command_code)
-                        VALUES (?,?,?,?,'execute','.',?,?,?,?,?,?)""",
+                        VALUES (?,?,?,?,'execute','.',?,?,?,?,?,?,?)""",
                        (turn["conversationId"], turn["operationId"], str(uuid.uuid4()), ordinal,
-                        secrets.token_hex(32), state, git, runtime, code, reason))
+                        secrets.token_hex(32), state, str(uuid.uuid4()), git, runtime, code, reason))
     return pending, uncertain, parked
 
 

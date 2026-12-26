@@ -157,9 +157,10 @@ final class SqliteTurnWriter {
           db,
           """
           INSERT INTO effects(conversation_id,operation_id,id,ordinal,tool,path,digest,state,git_read,runtime,
-            exit_code,command_code) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+            exit_code,command_code,call_id,basis,approved) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
           ON CONFLICT(conversation_id,operation_id,id) DO UPDATE SET
-            state=excluded.state,exit_code=excluded.exit_code,command_code=excluded.command_code
+            state=excluded.state,exit_code=excluded.exit_code,command_code=excluded.command_code,
+            approved=excluded.approved
           """,
           conversation,
           op,
@@ -172,7 +173,10 @@ final class SqliteTurnWriter {
           item.gitRead(),
           item.runtime(),
           item.command() == null ? null : item.command().exitCode(),
-          item.command() == null ? null : item.command().code());
+          item.command() == null ? null : item.command().code(),
+          item.callId(),
+          item.basis(),
+          item.approved());
     }
   }
 

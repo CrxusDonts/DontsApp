@@ -9,8 +9,9 @@ import com.donts.backend.agent.infrastructure.engine.observability.MeasuredAgent
 import com.donts.backend.agent.infrastructure.engine.skill.SkillToolHandler;
 import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.Toolkit;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import reactor.core.scheduler.Scheduler;
 
 /** 一次运行一份，组合宿主工具和业务桥接工具。禁止 SDK 按同名覆盖已认证的处理器。 */
@@ -19,7 +20,7 @@ public final class RunToolRegistry {
   private final CapabilitySnapshot snapshot;
 
   /** 已经注册的工具，独立于 SDK 的延迟发现状态。 */
-  private final Set<String> registered = new HashSet<>();
+  private final Map<String, AgentTool> registered = new LinkedHashMap<>();
 
   /** 构建后仍由 HarnessFactory 比对完整集合。 */
   private final Toolkit toolkit = new Toolkit();
@@ -74,10 +75,15 @@ public final class RunToolRegistry {
   private void register(AgentTool tool, boolean measure) {
     if (tool == null
         || !snapshot.toolNames().contains(tool.getName())
-        || !registered.add(tool.getName())) {
+        || registered.putIfAbsent(tool.getName(), tool) != null) {
       throw new IllegalStateException("Missing, unauthorized or duplicate tool");
     }
     toolkit.registerAgentTool(measure ? MeasuredAgentTools.wrap(tool) : tool);
+  }
+
+  /** 恢复审批只能查找本次实际注册的原始工具，保留工具发现入口。 */
+  List<AgentTool> registeredTools() {
+    return List.copyOf(registered.values());
   }
 
   public Toolkit toolkit() {

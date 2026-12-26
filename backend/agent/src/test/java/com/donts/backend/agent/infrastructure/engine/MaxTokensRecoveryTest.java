@@ -280,9 +280,10 @@ class MaxTokensRecoveryTest {
         .thenReturn(new ExecutionItemPage(List.of(matching), null));
 
     AgentInitialInputAssembler assembler =
-        new AgentInitialInputAssembler(
-            new InMemoryAgentStateStore(), outputInputs, materialStore, history);
-    List<Msg> assembled = assembler.assemble(runInput(lease, true), null);
+        new AgentInitialInputAssembler(outputInputs, materialStore, history);
+    var checkpoint = new InMemoryAgentStateStore();
+    List<Msg> assembled =
+        InitialInputFixture.assemble(runInput(lease, true), checkpoint, assembler);
 
     assertThat(assembled).hasSize(2);
     assertThat(assembled.getFirst().getRole()).isEqualTo(MsgRole.USER);
@@ -292,7 +293,8 @@ class MaxTokensRecoveryTest {
     // 目标修订号变化后不再注入旧修订的截断提示。
     RunLease nextGoal = lease.toBuilder().goalRevision(4L).build();
     when(materialStore.materialViews(nextGoal)).thenReturn(List.of());
-    List<Msg> nextAssembled = assembler.assemble(runInput(nextGoal, true), null);
+    List<Msg> nextAssembled =
+        InitialInputFixture.assemble(runInput(nextGoal, true), checkpoint, assembler);
     assertThat(nextAssembled).hasSize(1);
     assertThat(nextAssembled.getFirst().getTextContent()).isEqualTo("整理全部时间线");
   }

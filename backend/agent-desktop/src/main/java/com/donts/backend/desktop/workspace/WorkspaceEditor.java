@@ -66,7 +66,7 @@ final class WorkspaceEditor {
     try (SecureDirectoryStream<Path> parent = files.directory(path.getParent())) {
       directoryKey = WorkspaceFiles.identity(parent);
       original = files.read(parent, path);
-      files.verifyReadVersion(path, original);
+      effects.verifyEdit(id, path, directoryKey, original);
     }
     String source = original.content();
     int start = source.indexOf(before);

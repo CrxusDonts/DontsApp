@@ -16,7 +16,7 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ExecutionLimits;
-import com.donts.backend.agent.infrastructure.engine.HarnessFactory;
+import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentResultEvent;
@@ -141,7 +141,7 @@ class McpActionHarnessTest {
             Set.of(),
             null);
     try (var harness =
-        HarnessFactory.agent(model, new InMemoryAgentStateStore(), toolkit, middleware, snapshot)) {
+        HarnessFixture.cloud(model, new InMemoryAgentStateStore(), toolkit, middleware, snapshot)) {
       var ctx = RuntimeContext.builder().userId("owner").sessionId("run").build();
       var events =
           harness.streamEvents("修改", ctx).collectList().block(java.time.Duration.ofSeconds(10));

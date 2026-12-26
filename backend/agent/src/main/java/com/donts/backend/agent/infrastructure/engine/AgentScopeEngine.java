@@ -1,7 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine;
 
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
-import com.donts.backend.agent.application.capability.TaskToolCatalog;
 import com.donts.backend.agent.application.execution.dto.DeliveryProgress;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
@@ -24,7 +23,6 @@ import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.agent.infrastructure.engine.approval.UserInputTools;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalResumption;
-import com.donts.backend.agent.infrastructure.engine.checkpoint.FencedAgentStateStore;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DiagramRenderTool;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages;
@@ -32,40 +30,23 @@ import com.donts.backend.agent.infrastructure.engine.delegation.DelegateTasksToo
 import com.donts.backend.agent.infrastructure.engine.durable.CloudCheckpoint;
 import com.donts.backend.agent.infrastructure.engine.mcp.McpCallToolHandler;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
-import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
-import com.donts.backend.agent.infrastructure.engine.observability.TraceRequest;
 import com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution;
 import com.donts.backend.agent.infrastructure.engine.tavily.TavilyTools;
 import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
 import com.donts.backend.agent.infrastructure.sandbox.DemandSandbox;
-import io.agentscope.core.agent.RuntimeContext;
-import io.agentscope.core.message.Msg;
-import io.agentscope.core.state.AgentStateStore;
-import io.agentscope.harness.agent.sandbox.SandboxContext;
-import io.opentelemetry.api.trace.Span;
-import io.opentelemetry.context.Scope;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.CancellationException;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import reactor.core.Disposable;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Scheduler;
 
-/**
- * 精简后的 AgentScope 执行引擎适配器；仅聚焦 Harness 装配、事件流与 ASK 暂停循环、
- * ToolDispatcher 桥接与阶段性交付核验回调，彻底剥离旧版 CandidateSettlement 收口耦合。
- */
-@Slf4j
+/** 云端为共享执行入口提供业务工具、持久化端口、审批和受控沙箱生命周期。 */
 @Component
 @RequiredArgsConstructor
 public class AgentScopeEngine implements AgentEngine {
@@ -158,14 +139,8 @@ public class AgentScopeEngine implements AgentEngine {
       Function<String, DeliveryProgress> deliveryCheck) {
     RunLease lease = input.lease();
     CapabilitySnapshot snapshot = input.capabilities();
-    // 1. 核对不可变运行输入与冻结能力快照，确保无历史缺口或越权配置。
-    if (snapshot == null
-        || !snapshot.taskId().equals(lease.taskId())
-        || snapshot.admissionGoalRevision() > lease.goalRevision()
-        || input.policy() == null) {
-      throw new IllegalStateException("Invalid task execution snapshot");
-    }
-    TaskToolCatalog.expected(snapshot);
+    // 在申请远端资源前核验本次主任务授权。
+    AgentRuntime.validate(input, RunBindings.Host.CLOUD);
     if (!snapshot.sandboxEnabled()) {
       return executeLease(input, stream, control, deliveryCheck, null);
     }
@@ -254,85 +229,6 @@ public class AgentScopeEngine implements AgentEngine {
       Function<String, DeliveryProgress> deliveryCheck,
       DemandSandbox session) {
     RunLease lease = runInput.lease();
-    CapabilitySnapshot snapshot = runInput.capabilities();
-    Span rootSpan = startRunSpan(runInput, lease, snapshot);
-    try (Scope ignored = rootSpan.makeCurrent()) {
-      EngineRunResult result =
-          executeTracedLease(runInput, stream, control, deliveryCheck, session);
-      finishRunSpan(rootSpan, result);
-      return result;
-    } catch (RuntimeException | Error failure) {
-      tracer.failSpan(rootSpan, failure);
-      throw failure;
-    } finally {
-      rootSpan.end();
-    }
-  }
-
-  private Span startRunSpan(RunInput runInput, RunLease lease, CapabilitySnapshot snapshot) {
-    Map<String, Object> metadata = new LinkedHashMap<>();
-    metadata.put("task_id", lease.taskId());
-    metadata.put("run_id", lease.runId());
-    metadata.put("goal_revision", lease.goalRevision());
-    metadata.put("sandbox_enabled", snapshot.sandboxEnabled());
-    if (snapshot.approvalMode() != null) {
-      metadata.put("approval_mode", snapshot.approvalMode().getCode());
-    }
-    TraceRequest traceRequest =
-        TraceRequest.builder()
-            .spanName("dontsapp.agent.run")
-            .traceName("agent.task")
-            .observationType("agent")
-            .sessionId(lease.conversationId())
-            .userId(lease.ownerId())
-            .input(runInput.goal())
-            .metadata(metadata)
-            .build();
-    return tracer.startSpan(traceRequest);
-  }
-
-  private void finishRunSpan(Span rootSpan, EngineRunResult result) {
-    if (result instanceof EngineRunResult.Completed completed) {
-      tracer.finishSpan(
-          rootSpan, completed.candidateAnswer(), AgentTracer.LEVEL_DEFAULT, "completed");
-    } else if (result instanceof EngineRunResult.PausedForDecision paused) {
-      tracer.finishSpan(
-          rootSpan, paused.summary(), AgentTracer.LEVEL_DEFAULT, "paused_for_decision");
-    } else if (result instanceof EngineRunResult.OutcomeUnknown unknown) {
-      tracer.finishSpan(
-          rootSpan, unknown.diagnostic(), AgentTracer.LEVEL_WARNING, "outcome_unknown");
-    } else if (result instanceof EngineRunResult.Failed failed) {
-      tracer.finishSpan(
-          rootSpan, failed.diagnostic(), AgentTracer.LEVEL_ERROR, failed.blockerCode());
-    }
-  }
-
-  private EngineRunResult executeTracedLease(
-      RunInput runInput,
-      StreamSink stream,
-      RunControl control,
-      Function<String, DeliveryProgress> deliveryCheck,
-      DemandSandbox session) {
-    RunLease lease = runInput.lease();
-    SelectedTaskModel selected =
-        new SelectedTaskModel(Objects.requireNonNull(modelSelections), modelFactory, lease);
-    selected.setModelGate(modelGate);
-    selected.setTracer(tracer);
-    selected.setKeepRunning(control::keepRunning);
-
-    AgentStateStore checkpoint = checkpoints.open(lease);
-    List<Msg> messages =
-        new AgentInitialInputAssembler(checkpoint, outputInputs, materialStore, history)
-            .assemble(runInput, session);
-    FencedAgentStateStore guarded = executionState(lease, session, checkpoint);
-    ExternalActionStore externalActionStore =
-        externalActions == null ? null : externalActions.getIfAvailable();
-    LeaseExecutionContext leaseContext =
-        LeaseExecutionContext.builder().input(runInput).stream(stream)
-            .control(control)
-            .guarded(guarded)
-            .visionSupported(() -> supportsVision(lease))
-            .build();
     EnginePersistencePorts ports =
         EnginePersistencePorts.builder()
             .personalMemory(personalMemory)
@@ -359,31 +255,25 @@ public class AgentScopeEngine implements AgentEngine {
             .delegateTasks(delegateTasks)
             .approvalHandler(approvalHandler())
             .build();
+    AgentInitialInputAssembler materials =
+        new AgentInitialInputAssembler(outputInputs, materialStore, history);
+    ExternalActionStore actions = externalActions == null ? null : externalActions.getIfAvailable();
     CloudRunTools bindings =
-        new CloudRunTools(leaseContext, ports, toolset, session, externalActionStore);
-    RuntimeContext context =
-        RuntimeContext.builder().userId(lease.ownerId()).sessionId(lease.runId()).build();
-    if (session != null) {
-      SandboxContext sandboxContext = SandboxContext.builder().externalSandbox(session).build();
-      context.put(SandboxContext.class, sandboxContext);
-    }
-    return new AgentScopeLoop(leaseContext, ports, bindings)
-        .execute(selected, messages, context, deliveryCheck);
+        new CloudRunTools(materials, ports, toolset, session, actions, deliveryCheck);
+    AgentRuntime runtime =
+        AgentRuntime.builder()
+            .lease(lease)
+            .control(control)
+            .models(modelSelections)
+            .factory(modelFactory)
+            .gate(modelGate)
+            .ports(ports)
+            .build();
+    return runtime.execute(runInput, stream, checkpoints.open(lease), bindings);
   }
 
   private AgentApprovalEventHandler approvalHandler() {
     ApprovalStore store = approvalStore == null ? null : approvalStore.getIfAvailable();
     return new AgentApprovalEventHandler(store);
-  }
-
-  private FencedAgentStateStore executionState(
-      RunLease lease, DemandSandbox session, AgentStateStore checkpoint) {
-    Runnable executionGuard =
-        session == null ? () -> {} : () -> sandboxExecution.authorize(lease, session);
-    return new FencedAgentStateStore(checkpoint, fence, lease, executionGuard);
-  }
-
-  private boolean supportsVision(RunLease lease) {
-    return modelSelections == null || modelSelections.supportsVision(lease);
   }
 }

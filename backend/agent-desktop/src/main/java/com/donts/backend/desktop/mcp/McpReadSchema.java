@@ -189,7 +189,7 @@ record McpReadSchema(McpToolView view, String digest) {
   }
 
   /** 审批前冻结，并确保网络发送的参数与预览是同一 JSON 值。 */
-  String arguments(Object raw) {
+  static String canonicalArguments(Object raw) {
     if (!(raw instanceof Map<?, ?> map)) {
       throw new IllegalArgumentException();
     }
@@ -199,11 +199,19 @@ record McpReadSchema(McpToolView view, String digest) {
     String canonical = JsonUtils.toCanonicalJson(args);
     if (Utf8.encodedLength(canonical) > BoundedToolOutput.MAX_READ_BYTES
         || canonical.codePoints().anyMatch(c -> Character.getType(c) == Character.FORMAT)
-        || SecretRedactor.containsSecret(canonical)
-        || !accepts(view.inputSchema(), JsonUtils.fromJson(canonical, Object.class))) {
+        || SecretRedactor.containsSecret(canonical)) {
       throw new IllegalArgumentException();
     }
     return canonical;
+  }
+
+  /** 首次审批前和实际发送前均以冻结定义校验同一份规范化参数。 */
+  Map<?, ?> checkedArguments(String canonical) {
+    Map<?, ?> arguments = JsonUtils.fromJson(canonical, Map.class);
+    if (!accepts(view.inputSchema(), arguments)) {
+      throw new IllegalArgumentException();
+    }
+    return arguments;
   }
 
   private static boolean accepts(Map<?, ?> schema, Object value) {

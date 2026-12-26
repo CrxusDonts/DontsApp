@@ -18,6 +18,7 @@ import io.agentscope.core.message.ToolResultState;
 import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.ToolBase;
 import io.agentscope.core.tool.ToolCallParam;
+import io.agentscope.core.tool.ToolSuspendException;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.util.ArrayList;
@@ -27,7 +28,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
@@ -213,20 +213,27 @@ public final class DesktopMcp {
 
     @Override
     public Map<String, Object> find(
-        RunLease lease, String query, String connectionId, String kind) {
-      if (!LOCAL.equals(connectionId) || !"read".equals(kind) || !names.contains(query)) {
+        RunLease lease, String callId, String query, String connectionId, String kind) {
+      if (callId == null
+          || callId.isBlank()
+          || !LOCAL.equals(connectionId)
+          || !"read".equals(kind)
+          || !names.contains(query)) {
         return Map.of(TOOLS, List.of());
       }
       McpReadSchema schema = catalog.get(query);
-      if (schema == null && seen.add("discover:" + query)) {
-        String id = UUID.randomUUID().toString();
+      String key = "discover:" + query;
+      if (schema == null && seen.add(key)) {
         String note = "只读取远程 MCP 目录并核对工具，不调用工具。";
-        WorkspaceRequest request = request(id, "mcp_discover", query, note, "");
+        WorkspaceRequest request = request(callId, "mcp_discover", query, note, "");
         try {
           schema = approved(request, client -> client.inspect(query));
           if (schema != null) {
             catalog.put(query, schema);
           }
+        } catch (ToolSuspendException pending) {
+          seen.remove(key);
+          throw pending;
         } catch (RuntimeException failure) {
           return unavailable();
         }
@@ -272,30 +279,42 @@ public final class DesktopMcp {
     }
 
     private ToolResultBlock invoke(String id, Map<String, Object> args) {
+      String key = "call:" + id;
       try {
         if (id == null
             || id.isBlank()
-            || !seen.add("call:" + id)
+            || !seen.add(key)
             || !args.keySet().equals(Set.of(MODE, CONNECTION, TOOL, ARGUMENTS))
             || !"query".equals(args.get(MODE))
             || !LOCAL.equals(args.get(CONNECTION))
             || !(args.get(TOOL) instanceof String name)
-            || !catalog.containsKey(name)) {
+            || !names.contains(name)) {
           return rejected();
         }
+        // 重启后仅原调用能取回审批时的定义摘要。重新生成预览和核对审批前不得访问服务。
         McpReadSchema schema = catalog.get(name);
-        String arguments = schema.arguments(args.get(ARGUMENTS));
+        String basis =
+            schema == null ? approval.basis(id, AgentToolNames.MCP_CALL, name) : schema.digest();
+        if (basis == null || basis.isBlank()) {
+          return rejected();
+        }
+        String arguments = McpReadSchema.canonicalArguments(args.get(ARGUMENTS));
         if (sensitive(arguments)) {
           return rejected();
         }
+        if (schema != null) {
+          schema.checkedArguments(arguments);
+        }
         String note = "将重新核对目录，再把以下参数发送给外部 MCP 服务。只读声明由服务方提供，请仅信任已核实的服务。\n" + arguments;
-        WorkspaceRequest request =
-            request(id, AgentToolNames.MCP_CALL, name, note, schema.digest());
-        String result = approved(request, client -> client.call(schema, arguments));
+        WorkspaceRequest request = request(id, AgentToolNames.MCP_CALL, name, note, basis);
+        String result = approved(request, client -> client.call(name, basis, arguments));
         if (result == null) {
           return rejected();
         }
         return ToolResultBlock.text(result).withState(ToolResultState.SUCCESS);
+      } catch (ToolSuspendException pending) {
+        seen.remove(key);
+        throw pending;
       } catch (RuntimeException failure) {
         return rejected();
       }
@@ -313,7 +332,14 @@ public final class DesktopMcp {
       String digest =
           DigestUtils.sha256Hex(
               JsonUtils.toCanonicalJson(List.of(fingerprint(), id, tool, name, version, preview)));
-      return new WorkspaceRequest(id, tool, name, preview, digest);
+      return WorkspaceRequest.builder()
+          .callId(id)
+          .tool(tool)
+          .path(name)
+          .preview(preview)
+          .digest(digest)
+          .basis(version.isEmpty() ? null : version)
+          .build();
     }
 
     private <T> T approved(WorkspaceRequest request, McpReadClient.Operation<T> operation) {

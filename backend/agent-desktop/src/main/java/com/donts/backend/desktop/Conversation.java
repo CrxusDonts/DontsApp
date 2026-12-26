@@ -68,7 +68,7 @@ record Conversation(
   /** 已批准，但未能确认操作结果。 */
   static final String UNKNOWN = "unknown";
 
-  /** 审批前等待用户，不继承到新进程。 */
+  /** 审批期间主回合已交还执行权，重启后须重新授权才能恢复。 */
   static final String AWAITING = "awaiting_approval";
 
   /** 任务失败。 */
@@ -106,6 +106,9 @@ record Conversation(
    * @param tool 工具协议名
    * @param path 操作目标
    * @param digest 参数与版本绑定摘要
+   * @param callId AgentScope 挂起的原始工具调用标识
+   * @param basis 编辑版本或外部目录定义摘要
+   * @param approved 已记录但尚未派发的用户决定
    * @param approval 端云共用的审批状态
    * @param gitRead 为真时表示本次请求使用 Git 只读权限
    * @param runtime 本次单独请求的工具链，未请求时为空
@@ -117,6 +120,9 @@ record Conversation(
       String tool,
       String path,
       String digest,
+      @JsonIgnore String callId,
+      @JsonIgnore String basis,
+      @JsonIgnore Boolean approved,
       @JsonIgnore ApprovalState approval,
       Boolean gitRead,
       String runtime,
@@ -128,6 +134,8 @@ record Conversation(
           .tool(request.tool())
           .path(request.path())
           .digest(request.digest())
+          .callId(request.callId())
+          .basis(request.basis())
           .gitRead(access == ShellAccess.GIT ? Boolean.TRUE : null)
           .runtime(access == null ? null : access.getRuntime())
           .approval(ApprovalState.PENDING)
@@ -251,7 +259,7 @@ record Conversation(
 
     Turn recover(long now) {
       boolean expired = deadlineMillis <= now;
-      boolean unsafe = AWAITING.equals(status) || !effects.isEmpty();
+      boolean unsafe = effects.stream().anyMatch(effect -> effect.approval().uncertain());
       if (active() && (expired || unsafe)) {
         return finish(INTERRUPTED, INTERRUPTED);
       }
@@ -268,7 +276,8 @@ record Conversation(
       return switch (status) {
         case COMPLETED -> TaskStatus.COMPLETED;
         case DesktopFailure.CANCELLED -> TaskStatus.CANCELLED;
-        case RUNNING, AWAITING -> TaskStatus.RUNNING;
+        case RUNNING -> TaskStatus.RUNNING;
+        case AWAITING -> TaskStatus.WAITING_CONFIRMATION;
         default -> TaskStatus.BLOCKED;
       };
     }

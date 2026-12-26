@@ -20,7 +20,6 @@ import com.donts.backend.agent.domain.task.model.MaterialRef;
 import com.donts.backend.agent.domain.task.model.OutputRef;
 import com.donts.backend.agent.domain.task.model.TaskRef;
 import com.donts.backend.agent.domain.task.model.WorkRef;
-import com.donts.backend.agent.infrastructure.engine.checkpoint.FencedAgentStateStore;
 import com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.prompt.PromptContextData;
@@ -28,7 +27,6 @@ import com.donts.backend.agent.infrastructure.engine.trace.ExecutionMessages;
 import com.donts.backend.agent.infrastructure.sandbox.DemandSandbox;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
-import io.agentscope.core.state.AgentStateStore;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,12 +34,9 @@ import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 
-/** 装配单次运行发给模型的初始消息上下文（历史回放、材料、技能、交付诉求与本轮目标）。 */
+/** 将云端的工作对象、材料、技能和交付诉求补入共享运行时构造的上下文。 */
 @RequiredArgsConstructor
 class AgentInitialInputAssembler {
-  /** 框架检查点状态持久化存储。 */
-  private final AgentStateStore agentStateStore;
-
   /** 首轮由用户明确选定的产物资料。 */
   private final OutputInputMessages outputInputs;
 
@@ -51,18 +46,10 @@ class AgentInitialInputAssembler {
   /** 任务执行轨迹读取端口（用于断点续跑时感知上次输出截断状态），可为空。 */
   private final ExecutionHistoryStore history;
 
-  AgentInitialInputAssembler(
-      AgentStateStore agentStateStore,
-      OutputInputMessages outputInputs,
-      TaskMaterialStore materialStore) {
-    this(agentStateStore, outputInputs, materialStore, null);
-  }
-
-  ArrayList<Msg> assemble(RunInput runInput, DemandSandbox session) {
+  void append(RunInput runInput, List<Msg> input, boolean first, DemandSandbox session) {
     RunLease lease = runInput.lease();
     CapabilitySnapshot snapshot = runInput.capabilities();
-    ArrayList<Msg> input = new ArrayList<>();
-    if (!agentStateStore.exists(lease.ownerId(), FencedAgentStateStore.checkpointId(lease))) {
+    if (first) {
       addInitialContext(input, runInput);
       input.addAll(outputInputs.load(lease, snapshot.inputOutputs()));
     }
@@ -127,9 +114,6 @@ class AgentInitialInputAssembler {
     }
     addRequestedDraft(input, snapshot.documentDraft());
     addTruncationContext(input, lease);
-    Msg goal = Msg.builder().role(MsgRole.USER).textContent(runInput.goal()).build();
-    input.add(goal);
-    return input;
   }
 
   private void addTruncationContext(List<Msg> input, RunLease lease) {
@@ -165,7 +149,6 @@ class AgentInitialInputAssembler {
     if (runInput.history() == null) {
       return;
     }
-    HistoryMessages.append(input, runInput.history());
     List<Map<String, Object>> workingSet =
         projectWorkingSet(runInput.visibleRefs(), runInput.lease());
     if (!workingSet.isEmpty()) {

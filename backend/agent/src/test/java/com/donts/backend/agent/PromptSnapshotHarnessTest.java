@@ -6,7 +6,7 @@ import static org.mockito.Mockito.*;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.infrastructure.engine.*;
-import com.donts.backend.agent.infrastructure.engine.SandboxHarnessFactory;
+import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPromptComposer;
 import com.donts.backend.agent.infrastructure.sandbox.FencedSandbox;
@@ -47,7 +47,7 @@ class PromptSnapshotHarnessTest {
               return fixture.text();
             });
     try (HarnessAgent harness =
-        HarnessFactory.agent(
+        HarnessFixture.cloud(
             model,
             new InMemoryAgentStateStore(),
             PromptFixtures.businessToolkit(snapshot, fixture),
@@ -66,7 +66,7 @@ class PromptSnapshotHarnessTest {
     InMemoryAgentStateStore state = new InMemoryAgentStateStore();
     Toolkit firstToolkit = PromptFixtures.businessToolkit(snapshot, fixture);
     try (HarnessAgent first =
-        HarnessFactory.agent(
+        HarnessFixture.cloud(
             fixture.model((messages, tools) -> fixture.text()),
             state,
             firstToolkit,
@@ -91,7 +91,7 @@ class PromptSnapshotHarnessTest {
             });
     Toolkit nextToolkit = PromptFixtures.businessToolkit(snapshot, fixture);
     try (HarnessAgent next =
-        HarnessFactory.agent(
+        HarnessFixture.cloud(
             resumed, state, nextToolkit, middleware(fixture, snapshot), snapshot)) {
       run(next, "继续目标");
     }
@@ -136,7 +136,7 @@ class PromptSnapshotHarnessTest {
               return fixture.text();
             });
     try (HarnessAgent harness =
-        HarnessFactory.agent(
+        HarnessFixture.cloud(
             model,
             new InMemoryAgentStateStore(),
             toolkit,
@@ -187,7 +187,7 @@ class PromptSnapshotHarnessTest {
               return fixture.text();
             });
     try (HarnessAgent harness =
-        SandboxHarnessFactory.sandboxAgent(
+        HarnessFixture.sandbox(
             model,
             new InMemoryAgentStateStore(),
             toolkit,

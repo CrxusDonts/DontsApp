@@ -8,6 +8,7 @@ import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import lombok.Builder;
 import reactor.core.scheduler.Scheduler;
+import reactor.core.scheduler.Schedulers;
 
 /**
  * 执行引擎流运行阶段共享的持久化端口、有界阻塞调度器与追踪基础设施集合。
@@ -28,4 +29,10 @@ public record EnginePersistencePorts(
     ExecutionRecorder history,
     AnswerControl streams,
     Scheduler agentBlockingScheduler,
-    AgentTracer tracer) {}
+    AgentTracer tracer) {
+  public EnginePersistencePorts {
+    agentBlockingScheduler =
+        agentBlockingScheduler == null ? Schedulers.boundedElastic() : agentBlockingScheduler;
+    tracer = tracer == null ? AgentTracer.noop() : tracer;
+  }
+}

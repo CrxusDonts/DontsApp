@@ -9,6 +9,7 @@ import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.HarnessFactory;
+import com.donts.backend.agent.infrastructure.engine.RunBindings.Host;
 import com.donts.backend.agent.infrastructure.engine.RunToolRegistry;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import io.agentscope.core.agent.RuntimeContext;
@@ -60,13 +61,15 @@ class DesktopHarnessTest {
                 return fixture.text();
               });
       try (var agent =
-          HarnessFactory.desktop(
+          HarnessFactory.agent(
               model,
               new InMemoryAgentStateStore(),
               registry.toolkit(),
               execution,
               null,
-              snapshot)) {
+              null,
+              snapshot,
+              Host.LOCAL)) {
         assertThat(agent.getToolkit().getToolNames()).isEqualTo(names);
         var context = RuntimeContext.builder().userId("owner").sessionId("run").build();
         assertThat(agent.streamEvents("总结", context).collectList().block(Duration.ofSeconds(10)))
@@ -89,13 +92,15 @@ class DesktopHarnessTest {
         .isInstanceOf(IllegalStateException.class);
     assertThatThrownBy(
             () ->
-                HarnessFactory.desktop(
+                HarnessFactory.agent(
                     mock(Model.class),
                     new InMemoryAgentStateStore(),
                     new Toolkit(),
                     mock(TaskExecutionMiddleware.class),
                     null,
-                    snapshot))
+                    null,
+                    snapshot,
+                    Host.LOCAL))
         .isInstanceOf(IllegalStateException.class);
   }
 

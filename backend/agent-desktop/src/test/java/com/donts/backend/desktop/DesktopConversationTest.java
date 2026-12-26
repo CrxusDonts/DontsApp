@@ -21,7 +21,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.FutureTask;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
@@ -225,8 +224,7 @@ class DesktopConversationTest extends DesktopScenario {
   }
 
   @Test
-  void cancelAndEofRevokePendingWritesWhileANewAccountHasNoAccessToTheOldHistory()
-      throws Exception {
+  void cancelledWritesStayStoppedAndOnlyTheSameAccountCanResumePendingApproval() throws Exception {
     when(model.stream(anyList(), any(), any()))
         .thenAnswer(
             ignored -> call("write_file", Map.of("path", "cancelled.txt", "content", "不能写入")));
@@ -244,8 +242,20 @@ class DesktopConversationTest extends DesktopScenario {
       other.error("get", ref(), "not_found");
     }
     try (Client reopened = new Client(profile)) {
-      assertThat(reopened.get().get("status").asString()).isIn("idle", "interrupted");
-      assertThat(reopened.get().toString()).doesNotContain("awaiting_approval");
+      JsonNode restored = reopened.get();
+      assertThat(restored.get("status").asString()).isEqualTo("awaiting_approval");
+      assertThat(restored.has("approval")).isFalse();
+      assertThat(restored.path("resumable").asBoolean()).isTrue();
+      reopened.ok(
+          "cancel",
+          Map.of(
+              "conversationId",
+              id,
+              "taskId",
+              restored.get("taskId").asString(),
+              "operationId",
+              restored.get("operationId").asString()));
+      assertThat(reopened.get().path("status").asString()).isEqualTo("idle");
       assertThat(project.resolve("cancelled.txt")).doesNotExist();
     }
   }
@@ -305,7 +315,14 @@ class DesktopConversationTest extends DesktopScenario {
 
   @Test
   void powerLossAfterApprovalIsUnknownAndAnUnstartedTurnRequiresReauthorization() throws Exception {
-    var request = new WorkspaceRequest("call-1", "write_file", "test.md", "完整预览", "digest");
+    var request =
+        WorkspaceRequest.builder()
+            .callId("call-1")
+            .tool("write_file")
+            .path("test.md")
+            .preview("完整预览")
+            .digest("digest")
+            .build();
     var approved =
         Conversation.Input.builder()
             .operationId(UUID.randomUUID().toString())
@@ -325,11 +342,12 @@ class DesktopConversationTest extends DesktopScenario {
               new DesktopJournal(files, queue::add, conversation),
               conversation.last(),
               CommandMode.NONE);
-      var confirm = new FutureTask<>(() -> run.confirm(request));
-      Thread.startVirtualThread(confirm);
-      run.decide((String) queue.poll(5, TimeUnit.SECONDS).get("approvalId"), true);
-      assertThat(confirm.get(5, TimeUnit.SECONDS)).isTrue();
-      // 模拟授权已记录，但工具还没回报执行结果时进程消失。
+      // 模拟派发进入执行态、尚未收到工具回执就丢失宿主。
+      var effect =
+          Conversation.Effect.pending(UUID.randomUUID().toString(), request).toBuilder()
+              .approval(com.donts.backend.agent.domain.approval.ApprovalState.EXECUTING)
+              .build();
+      run.recordEffect(run.turn().toBuilder().effects(List.of(effect)).build(), null);
       run.cancel();
       assertThatThrownBy(() -> run.accept("迟到的答复")).isInstanceOf(CancellationException.class);
     }

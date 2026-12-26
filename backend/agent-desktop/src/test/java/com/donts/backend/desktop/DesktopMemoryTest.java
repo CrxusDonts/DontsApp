@@ -14,6 +14,7 @@ import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.message.ToolResultState;
 import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.tool.ToolCallParam;
+import io.agentscope.core.tool.ToolSuspendException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -22,9 +23,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
@@ -78,7 +79,7 @@ class DesktopMemoryTest {
       var first = turn.request("try-once", SAVE);
       String denied = turn.approval(RULE, grant.path());
       assertThat(memory.manage(LIST).get("items")).isEqualTo(List.of());
-      turn.run.decide(denied, false);
+      turn.run.approvals().decide(denied, false);
       assertThat(receipt(first).get("code").asString()).isEqualTo("approval_denied");
       assertThat(receipt(turn.request("try-once", SAVE)).get("code").asString())
           .isEqualTo("duplicate_call");
@@ -128,7 +129,7 @@ class DesktopMemoryTest {
           new Turn(files, memory, new Grant(grant.path(), "new-project"), "同名项目，请记住" + RULE);
       assertThat(reset.recall()).isEmpty();
       var separate = reset.request("new-project", SAVE);
-      reset.run.decide(reset.approval(RULE, "新增"), false);
+      reset.run.approvals().decide(reset.approval(RULE, "新增"), false);
       assertThat(receipt(separate).get("code").asString()).isEqualTo("approval_denied");
       assertThat(
               reset
@@ -154,7 +155,7 @@ class DesktopMemoryTest {
       var anotherScope = new HashMap<>(proposed);
       anotherScope.put("scope", "表格");
       var scoped = hosted.request("another-scope", anotherScope);
-      hosted.run.decide(hosted.approval("新增", "场景 表格"), false);
+      hosted.run.approvals().decide(hosted.approval("新增", "场景 表格"), false);
       assertThat(receipt(scoped).get("code").asString()).isEqualTo("approval_denied");
       var update =
           Map.<String, Object>of(
@@ -191,7 +192,7 @@ class DesktopMemoryTest {
       var approval = next.approval(RULE);
       var changed =
           memory.manage(Map.of("action", "correct", "id", id, "revision", 1, "content", "风险前置"));
-      next.run.decide(approval, true);
+      next.run.approvals().decide(approval, true);
       assertThat(receipt(pending).get("code").asString()).isEqualTo("operation_conflict");
       var effects = files.require(next.run.lease().conversationId()).last().effects();
       assertThat(effects.getFirst().status()).isEqualTo("failed");
@@ -208,7 +209,7 @@ class DesktopMemoryTest {
       var off =
           memory.manage(
               Map.of("action", "settings", "revision", changed.get("revision"), "enabled", false));
-      next.run.decide(approval, true);
+      next.run.approvals().decide(approval, true);
       assertThat(receipt(proposal).get("code").asString()).isEqualTo("operation_conflict");
       assertThat(next.recall()).isEmpty();
       assertThat(next.call(LIST).get("code").asString()).isEqualTo("memory_disabled");
@@ -233,9 +234,9 @@ class DesktopMemoryTest {
       var right = second.request("second", SAVE);
       String firstApproval = first.approval(RULE);
       String secondApproval = second.approval(RULE);
-      first.run.decide(firstApproval, true);
+      first.run.approvals().decide(firstApproval, true);
       assertThat(receipt(left).get("outcome").asString()).isEqualTo("SAVED");
-      second.run.decide(secondApproval, true);
+      second.run.approvals().decide(secondApproval, true);
       assertThat(receipt(right).get("code").asString()).isEqualTo("operation_conflict");
       assertThat(count(files, RULE)).isOne();
       assertThat(first.recall()).isEqualTo(second.recall());
@@ -271,7 +272,7 @@ class DesktopMemoryTest {
                 """);
                 return null;
               });
-      turn.run.decide(id, true);
+      turn.run.approvals().decide(id, true);
       assertThat(receipt(request).get("code").asString()).isEqualTo("storage_error");
       assertThat(count(files, RULE)).isZero();
       assertThat(memory.manage(LIST)).containsEntry("revision", 2L);
@@ -324,8 +325,8 @@ class DesktopMemoryTest {
     return JsonUtils.sharedMapper().readTree(JsonUtils.toJson(value));
   }
 
-  private static JsonNode receipt(CompletableFuture<ToolResultBlock> future) throws Exception {
-    var result = future.get(5, TimeUnit.SECONDS);
+  private static JsonNode receipt(Supplier<ToolResultBlock> future) throws Exception {
+    var result = future.get();
     var data =
         JsonUtils.sharedMapper().readTree(((TextBlock) result.getOutput().getFirst()).getText());
     assertThat(result.getName()).isEqualTo("memory");
@@ -355,6 +356,7 @@ class DesktopMemoryTest {
               new DesktopJournal(files, queue::add, conversation),
               conversation.last(),
               CommandMode.NONE);
+      run.approvals().acquire(() -> false);
       session = memory.bind(run, conversation);
     }
 
@@ -362,10 +364,17 @@ class DesktopMemoryTest {
       return session.recall(run.lease());
     }
 
-    CompletableFuture<ToolResultBlock> request(String id, Map<String, Object> args) {
+    Supplier<ToolResultBlock> request(String id, Map<String, Object> args) {
       ToolUseBlock block = new ToolUseBlock(id, "memory", args);
       var params = ToolCallParam.builder().toolUseBlock(block).input(args).build();
-      return session.tools().getFirst().callAsync(params).toFuture();
+      try {
+        ToolResultBlock result = session.tools().getFirst().callAsync(params).block();
+        return () -> result;
+      } catch (ToolSuspendException suspended) {
+        run.approvals().publish();
+        return () ->
+            (ToolResultBlock) run.approvals().receipts(List.of(block), session.tools()).getFirst();
+      }
     }
 
     String approval(String... expected) throws Exception {
@@ -377,7 +386,7 @@ class DesktopMemoryTest {
 
     JsonNode approve(Map<String, Object> args, String... expected) throws Exception {
       var pending = request(UUID.randomUUID().toString(), args);
-      run.decide(approval(expected), true);
+      run.approvals().decide(approval(expected), true);
       return receipt(pending);
     }
 

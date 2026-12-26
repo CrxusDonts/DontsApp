@@ -1,6 +1,5 @@
 package com.donts.backend.agent.infrastructure.engine.checkpoint;
 
-import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import io.agentscope.core.message.ContentBlock;
@@ -9,7 +8,6 @@ import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.ToolCallState;
 import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.state.AgentState;
-import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.core.util.MessageUtils;
 import java.util.List;
 import java.util.Optional;
@@ -21,13 +19,10 @@ public final class CheckpointInput {
   private CheckpointInput() {}
 
   public static List<Msg> restore(
-      RunLease lease,
-      AgentStateStore state,
+      Optional<AgentState> saved,
       List<Msg> fallback,
       Consumer<List<Msg>> onRestore,
       Function<List<ToolUseBlock>, List<ContentBlock>> resolve) {
-    Optional<AgentState> saved =
-        state.get(lease.ownerId(), lease.runId(), "agent_state", AgentState.class);
     if (saved.isEmpty()) {
       return fallback;
     }

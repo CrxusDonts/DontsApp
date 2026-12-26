@@ -3,9 +3,7 @@ package com.donts.backend.agent.infrastructure.engine.durable;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskHandoffRow;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
-import io.agentscope.durable.DurableJson;
 import io.agentscope.durable.DurableTypes.SessionKey;
-import io.agentscope.durable.DurableTypes.Signal;
 import io.agentscope.durable.DurableTypes.ThreadBinding;
 import io.agentscope.durable.DurableTypes.TurnReceipt;
 import io.agentscope.durable.SessionBackend;
@@ -82,7 +80,7 @@ public class CloudTaskHandoff implements CloudHandoff {
     }
     Optional<TurnReceipt> admitted = turns.admission(requestId);
     if (status == TaskStatus.BLOCKED || status == TaskStatus.COMPLETED) {
-      admitted.ifPresent(receipt -> notifyDecision(task, receipt));
+      admitted.ifPresent(receipt -> notifyDecision(turns, task, receipt));
       return;
     }
 
@@ -93,7 +91,7 @@ public class CloudTaskHandoff implements CloudHandoff {
       turns
           .admission(
               lastWake == null ? new CloudTaskInput(task.id(), previous).operationId() : lastWake)
-          .ifPresent(receipt -> notifyDecision(task, receipt));
+          .ifPresent(receipt -> notifyDecision(turns, task, receipt));
     }
     if (admitted.isEmpty()) {
       if (task.wakeId() != null) {
@@ -103,16 +101,12 @@ public class CloudTaskHandoff implements CloudHandoff {
     } else if (status == TaskStatus.STOPPING) {
       turns.cancel(requestId);
     } else if (status == TaskStatus.QUEUED && task.fence() > 0) {
-      notifyDecision(task, admitted.get());
+      notifyDecision(turns, task, admitted.get());
     }
   }
 
-  private void notifyDecision(TaskHandoffRow task, TurnReceipt receipt) {
-    if (backend.turn(receipt.thread(), receipt.turnId()).status().terminal()) {
-      return;
-    }
+  private static void notifyDecision(DurableTurns turns, TaskHandoffRow task, TurnReceipt receipt) {
     String id = "decision:" + task.id() + ":" + task.fence() + ":" + task.goalRevision();
-    Signal signal = new Signal(id, DurableTurns.DECISION, DurableJson.value(task.goalRevision()));
-    backend.signal(receipt.thread(), receipt.turnId(), signal);
+    turns.notifyDecision(receipt, id, task.goalRevision());
   }
 }

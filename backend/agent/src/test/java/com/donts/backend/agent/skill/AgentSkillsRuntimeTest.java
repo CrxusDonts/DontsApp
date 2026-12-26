@@ -37,7 +37,7 @@ import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.ExecutionLimits;
-import com.donts.backend.agent.infrastructure.engine.HarnessFactory;
+import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.skill.SkillToolHandler;
 import com.donts.backend.agent.infrastructure.persistence.skill.AgentSkillMapper;
@@ -414,7 +414,7 @@ class AgentSkillsRuntimeTest {
         new SkillToolHandler(service, lease, frozen, false, null, Schedulers.immediate()));
     RuntimeContext aliceCtx = RuntimeContext.builder().userId("alice").build();
     HarnessAgent nonSandboxAgent =
-        HarnessFactory.agent(
+        HarnessFixture.cloud(
             mockModel, new InMemoryAgentStateStore(), nonSandboxToolkit, execution, snapshot);
     try {
       Msg reply =
@@ -533,7 +533,7 @@ class AgentSkillsRuntimeTest {
     sandboxSkillToolkit.registerTool(
         new SkillToolHandler(service, lease, frozen, true, null, Schedulers.immediate()));
     HarnessAgent sandboxAgent =
-        HarnessFactory.agent(
+        HarnessFixture.cloud(
             mockModel, new InMemoryAgentStateStore(), sandboxSkillToolkit, execution, snapshot);
     try {
       Msg reply =

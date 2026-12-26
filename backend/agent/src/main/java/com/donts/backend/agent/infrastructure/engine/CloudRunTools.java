@@ -1,5 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine;
 
+import com.donts.backend.agent.application.execution.dto.DeliveryProgress;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.execution.port.RunControl;
@@ -14,23 +15,28 @@ import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMi
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.agent.infrastructure.engine.observability.LangfuseAgentMiddleware;
 import com.donts.backend.agent.infrastructure.sandbox.DemandSandbox;
+import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.RequireExternalExecutionEvent;
+import io.agentscope.core.message.ContentBlock;
 import io.agentscope.core.message.Msg;
-import io.agentscope.core.state.AgentStateStore;
+import io.agentscope.core.message.ToolUseBlock;
+import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.Toolkit;
 import io.agentscope.harness.agent.HarnessAgent;
+import io.agentscope.harness.agent.sandbox.SandboxContext;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 
 /** 仅云端持有的业务、沙箱和外部服务装配，不进入模型循环。 */
 @RequiredArgsConstructor
-final class CloudRunTools implements RunBindings {
-  /** 本次运行的上下文。 */
-  private final LeaseExecutionContext context;
+final class CloudRunTools implements RunBindings, RunBindings.Approvals, RunBindings.Sandbox {
+  /** 云端任务材料和输出物的读取入口。 */
+  private final AgentInitialInputAssembler materials;
 
   /** 当前运行使用的存储和调度器。 */
   private final EnginePersistencePorts ports;
@@ -44,17 +50,61 @@ final class CloudRunTools implements RunBindings {
   /** 外部操作账本仅由云端持有。 */
   private final ExternalActionStore externalActions;
 
+  /** 仅需正式交付时挂接业务成品核验。 */
+  private final Function<String, DeliveryProgress> delivery;
+
+  @Override
+  public Optional<Function<String, DeliveryProgress>> deliveryCheck() {
+    return Optional.ofNullable(delivery);
+  }
+
+  @Override
+  public Optional<Approvals> approvals() {
+    return tools.approvalResumption() != null && tools.approvalHandler() != null
+        ? Optional.of(this)
+        : Optional.empty();
+  }
+
+  @Override
+  public Optional<Sandbox> sandbox() {
+    return session != null && tools.sandboxExecution() != null
+        ? Optional.of(this)
+        : Optional.empty();
+  }
+
+  @Override
+  public Host host() {
+    return Host.CLOUD;
+  }
+
+  @Override
+  public void appendContext(RunInput input, List<Msg> messages, boolean first) {
+    materials.append(input, messages, first, session);
+  }
+
+  @Override
+  public void configure(RuntimeContext context) {
+    SandboxContext sandboxContext = SandboxContext.builder().externalSandbox(session).build();
+    context.put(SandboxContext.class, sandboxContext);
+  }
+
+  @Override
+  public void beforeCheckpoint(RunLease lease) {
+    tools.sandboxExecution().authorize(lease, session);
+  }
+
   @Override
   public void register(
+      LeaseExecutionContext context,
       RunToolRegistry registry,
-      SelectedTaskModel model,
       AtomicReference<ToolOutcome.AwaitingDecision<?>> bridgedPending,
       AtomicReference<ToolOutcome.OutcomeUnknown<?>> bridgedUnknown) {
     RunInput input = context.input();
     RunLease lease = input.lease();
     RunControl control = context.control();
     CapabilitySnapshot snapshot = input.capabilities();
-    for (Toolkit source : collectToolSources(lease, control::keepRunning, snapshot, session)) {
+    for (Toolkit source :
+        collectToolSources(lease, control::keepRunning, snapshot, context.visionSupported())) {
       registry.addAvailable(source);
     }
     registry.addDiscovery(
@@ -80,9 +130,8 @@ final class CloudRunTools implements RunBindings {
   }
 
   private List<Toolkit> collectToolSources(
-      RunLease lease, BooleanSupplier active, CapabilitySnapshot snapshot, DemandSandbox session) {
+      RunLease lease, BooleanSupplier active, CapabilitySnapshot snapshot, BooleanSupplier vision) {
     List<Toolkit> sources = new java.util.ArrayList<>();
-    BooleanSupplier vision = resolvedVisionSupported();
     if (tools.documentAuthoringTools() != null) {
       sources.add(
           tools
@@ -108,26 +157,20 @@ final class CloudRunTools implements RunBindings {
     return sources;
   }
 
-  private BooleanSupplier resolvedVisionSupported() {
-    return context.visionSupported() == null ? () -> false : context.visionSupported();
-  }
-
   @Override
-  public ToolDispatchRegistry dispatcher() {
-    return tools.toolDispatcher();
+  public Optional<ToolDispatchRegistry> dispatcher() {
+    return Optional.ofNullable(tools.toolDispatcher());
   }
 
   @Override
   public void checkHealthy() {
-    if (session != null) {
-      session.throwIfFailed();
-    }
+    session.throwIfFailed();
   }
 
   @Override
-  public List<Msg> resume(
-      RunLease lease, AgentStateStore state, List<Msg> fallback, Consumer<List<Msg>> onRestore) {
-    return tools.approvalResumption().input(lease, state, fallback, onRestore);
+  public List<ContentBlock> receipts(
+      RunLease lease, List<ToolUseBlock> calls, List<AgentTool> registered) {
+    return ports.fence().fenced(lease, () -> tools.approvalResumption().resolve(lease, calls));
   }
 
   @Override
@@ -140,7 +183,8 @@ final class CloudRunTools implements RunBindings {
   }
 
   @Override
-  public HarnessAgent openHarness(
+  public HarnessAgent harness(
+      LeaseExecutionContext context,
       SelectedTaskModel model,
       Toolkit toolkit,
       TaskExecutionMiddleware execution,
@@ -149,22 +193,18 @@ final class CloudRunTools implements RunBindings {
     RunLease lease = context.input().lease();
     CapabilitySnapshot snapshot = context.input().capabilities();
     RunControl control = context.control();
-    if (session != null) {
-      return tools
-          .sandboxExecution()
-          .harness(
-              model,
-              context.guarded(),
-              toolkit,
-              execution,
-              compaction,
-              tracing,
-              lease,
-              session,
-              control::keepRunning,
-              snapshot);
-    }
-    return HarnessFactory.agent(
-        model, context.guarded(), toolkit, execution, compaction, tracing, snapshot);
+    return tools
+        .sandboxExecution()
+        .harness(
+            model,
+            context.guarded(),
+            toolkit,
+            execution,
+            compaction,
+            tracing,
+            lease,
+            session,
+            control::keepRunning,
+            snapshot);
   }
 }

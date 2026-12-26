@@ -53,7 +53,8 @@ public class ToolSearch {
   /** 只有外部服务宿主能提供经过授权过滤的目录。 */
   @FunctionalInterface
   public interface RemoteDirectory {
-    Map<String, Object> find(RunLease lease, String query, String connectionId, String kind);
+    Map<String, Object> find(
+        RunLease lease, String callId, String query, String connectionId, String kind);
   }
 
   public ToolSearch(RemoteDirectory remote, ToolSemanticSearch semantic, Scheduler scheduler) {
@@ -104,7 +105,7 @@ public class ToolSearch {
             .description(description)
             .inputSchema(input.jsonSchema())
             .readOnly(true)
-            .concurrencySafe(true);
+            .concurrencySafe(!(desktop && mcp));
     Toolkit toolkit = new Toolkit();
     toolkit.registerTool(
         new ToolBase(definition) {
@@ -148,6 +149,7 @@ public class ToolSearch {
       result.putAll(
           remote.find(
               lease,
+              id,
               request.query(),
               request.connectionId(),
               request.kind() == null ? "all" : request.kind()));

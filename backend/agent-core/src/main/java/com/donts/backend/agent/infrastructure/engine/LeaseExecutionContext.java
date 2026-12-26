@@ -22,4 +22,8 @@ public record LeaseExecutionContext(
     StreamSink stream,
     RunControl control,
     FencedAgentStateStore guarded,
-    BooleanSupplier visionSupported) {}
+    BooleanSupplier visionSupported) {
+  public LeaseExecutionContext {
+    visionSupported = visionSupported == null ? () -> false : visionSupported;
+  }
+}

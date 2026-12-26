@@ -337,7 +337,7 @@ class ModelSwitchingTest {
             java.util.Set.of(),
             null);
     try (var harness =
-        com.donts.backend.agent.infrastructure.engine.HarnessFactory.create(
+        com.donts.backend.agent.infrastructure.engine.HarnessFixture.empty(
             model, new io.agentscope.core.state.InMemoryAgentStateStore(), middleware)) {
       harness
           .streamEvents(

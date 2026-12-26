@@ -136,7 +136,6 @@ class TavilyHarnessTest {
     when(authoring.toolkit(eq(lease), any(), any(), any(), any())).thenReturn(core);
     when(authoring.toolkit(eq(lease), any(), any(), any(), any(), any())).thenReturn(core);
     ApprovalResumption approval = mock(ApprovalResumption.class);
-    when(approval.input(any(), any(), any(), any())).thenAnswer(i -> i.getArgument(2));
     return new AgentScopeEngine(
         memory,
         CurrentEngineFixtures.toolSearch(lease),

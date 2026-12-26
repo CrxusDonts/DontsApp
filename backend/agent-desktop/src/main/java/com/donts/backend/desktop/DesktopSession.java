@@ -1,5 +1,6 @@
 package com.donts.backend.desktop;
 
+import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.agent.infrastructure.engine.durable.DurableTurns;
@@ -12,9 +13,9 @@ import com.donts.backend.desktop.mcp.DesktopMcp;
 import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
 import io.agentscope.durable.DurableException;
 import io.agentscope.durable.DurableRuntime;
-import io.agentscope.durable.DurableTypes.LeaseControl;
 import io.agentscope.durable.DurableTypes.SessionKey;
 import io.agentscope.durable.DurableTypes.ThreadBinding;
+import io.agentscope.durable.DurableTypes.TurnReceipt;
 import io.agentscope.durable.DurableTypes.TurnStatus;
 import io.agentscope.durable.HarnessContext;
 import io.agentscope.durable.SessionBackend;
@@ -119,6 +120,17 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
     return journal.current().turns().stream().anyMatch(Turn::live);
   }
 
+  /** 只有已经交回执行权且没有活跃分工的审批才释放并发名额。 */
+  boolean executing() {
+    if (journal.current().turns().stream()
+        .flatMap(t -> t.children().stream())
+        .anyMatch(DesktopChildReport::running)) {
+      return true;
+    }
+    LocalRun run = current();
+    return run != null && !run.approvals().parked();
+  }
+
   Optional<Turn> unbound() {
     return journal.current().turns().stream()
         .filter(Turn::live)
@@ -202,7 +214,16 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
     List<Turn> live = journal.current().turns().stream().filter(Turn::live).toList();
     if (!started && !live.isEmpty()) {
       // 用户消息可能已落盘，但进程在 Durable 受理前退出。先恢复主队首，再接收任何旧批次的通知。
-      live.stream().filter(Turn::active).forEach(this::submit);
+      for (Turn turn : live) {
+        if (turn.active()) {
+          TurnReceipt receipt =
+              main.submit(new Command(turn.taskId(), turn.operation(), turn.wakeFrom()));
+          if (Conversation.AWAITING.equals(turn.status())) {
+            // 重建预览或接上已保存的决定。唤醒本身永远不代表用户批准。
+            main.notifyDecision(receipt, "attach:" + java.util.UUID.randomUUID(), turn.ordinal());
+          }
+        }
+      }
       for (Turn turn : live) {
         delegation.recover(bindings.get(turn.taskId()).run());
         if (!turn.active()) {
@@ -225,6 +246,20 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
         turn.input().model(),
         "requiresMcp",
         turn.input().mcpFingerprint() != null);
+  }
+
+  synchronized void decide(LocalRun run, String id, boolean approved) {
+    if (closed || !started || run != current()) {
+      throw new DesktopFailure(DesktopFailure.EXPIRED);
+    }
+    if (approved) {
+      verifyGrant.apply(run.turn().input());
+    }
+    TurnReceipt receipt =
+        main.admission(run.getOperationId())
+            .orElseThrow(() -> new DesktopFailure(DesktopFailure.EXPIRED));
+    run.approvals().decide(id, approved);
+    main.notifyDecision(receipt, "decision:" + id, run.turn().ordinal());
   }
 
   private void submit(Turn turn) {
@@ -293,7 +328,10 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
       Turn turn = journal.current().turn(cmd.taskId());
       TaskStatus status =
           cmd.operationId().equals(turn.operation()) ? turn.taskStatus() : TaskStatus.CANCELLED;
-      DurableTurns.finish(context, settlement, status, turn.code(), false);
+      DurableTurns.finish(context, settlement, status, turn.code(), false, turn.deadlineMillis());
+      if (binding != null && status == TaskStatus.WAITING_CONFIRMATION) {
+        binding.run().approvals().publish();
+      }
       afterProgress(cmd.taskId());
     }
   }
@@ -357,6 +395,8 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
     LocalRun run = binding.run();
     String answer = null;
     String failure = null;
+    boolean paused = false;
+    run.approvals().acquire(() -> context.verifyControl().cancellationRequested());
     try {
       TaskBlockerCode blocker = recoveryBlocker(context.initialFrame(), run.lease(), settlement);
       if (blocker != null) {
@@ -368,31 +408,41 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
             };
       } else {
         run.assertActive(run.lease());
-        run.setVerifyApproval(
-            () -> {
-              if (context.verifyControl().cancellationRequested()) {
-                throw new DesktopFailure(DesktopFailure.EXPIRED);
-              }
-            });
-        answer =
+        if (Conversation.AWAITING.equals(run.turn().status())
+            && run.getCommandMode() != verifyGrant.apply(run.turn().input())) {
+          throw new DesktopFailure(DesktopFailure.UNAVAILABLE);
+        }
+        EngineRunResult result =
             engine.execute(
                 binding,
                 journal.current(),
                 context,
                 delegation.tool(run),
                 delegation.completion(run.turn()));
+        switch (result) {
+          case EngineRunResult.Completed(String text, _) when text != null && !text.isBlank() ->
+              answer = text;
+          case EngineRunResult.PausedForDecision _ ->
+              paused = Conversation.AWAITING.equals(run.turn().status());
+          case EngineRunResult.OutcomeUnknown _ -> failure = DesktopFailure.UNCERTAIN;
+          default -> failure = DesktopFailure.MODEL;
+        }
       }
     } catch (DurableException failureInRuntime) {
       throw failureInRuntime;
     } catch (RuntimeException | LinkageError error) {
       failure = DesktopFailure.modelError(error);
+    } finally {
+      run.approvals().release();
     }
     if (!closed) {
-      LeaseControl control = context.verifyControl();
-      if (control.cancellationRequested()) {
+      if (context.verifyControl().cancellationRequested()) {
         run.cancel();
       }
-      run.finish(answer, answer == null && failure == null ? "internal_error" : failure, () -> {});
+      if (!paused || !run.keepRunning()) {
+        run.finish(
+            answer, answer == null && failure == null ? "internal_error" : failure, () -> {});
+      }
     }
   }
 

@@ -13,6 +13,7 @@ import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
+import com.donts.backend.agent.infrastructure.engine.InitialInputFixture;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalRequiredException;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalResumption;
@@ -69,11 +70,11 @@ class ApprovalResumptionAuditTest {
   private final RuntimeContext context =
       RuntimeContext.builder().userId("owner").sessionId("budget-run").build();
   private final ApprovalStore approvals = mock(ApprovalStore.class);
-  private final ApprovalResumption resumption = new ApprovalResumption(approvals);
+  private final ApprovalResumption resumption = new ApprovalResumption(approvals, null);
   private final List<Msg> fallback = List.of(new UserMessage("user", "继续原任务"));
 
   private List<Msg> resumeInput(RunLease runLease, AgentStateStore state, List<Msg> fallbackMsgs) {
-    return resumption.input(runLease, state, fallbackMsgs);
+    return InitialInputFixture.resume(resumption, runLease, state, fallbackMsgs);
   }
 
   @Test

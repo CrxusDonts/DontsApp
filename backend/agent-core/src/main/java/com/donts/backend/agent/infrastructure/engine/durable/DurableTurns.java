@@ -26,7 +26,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class DurableTurns {
   /** 宿主提交的审批决定或外部回执，唤醒正在等待的主回合。 */
-  static final String DECISION = "x.donts.decision";
+  private static final String DECISION = "x.donts.decision";
 
   /** 业务任务可有多个回合，原请求及其重投必须使用同一个受理号。 */
   public interface Command {
@@ -60,6 +60,16 @@ public final class DurableTurns {
     return backend.submit(main, input.operationId(), DurableJson.value(input));
   }
 
+  /** 只发送已提交的决定通知，凭据和工具参数都不进入信号。原回合已结束时无需唤醒。 */
+  public void notifyDecision(TurnReceipt receipt, String id, long revision) {
+    if (!main.equals(receipt.thread())) {
+      throw new IllegalArgumentException("Unexpected decision target");
+    }
+    if (!backend.turn(main, receipt.turnId()).status().terminal()) {
+      backend.signal(main, receipt.turnId(), new Signal(id, DECISION, DurableJson.value(revision)));
+    }
+  }
+
   public void cancel(String requestId) {
     admission(requestId)
         .filter(receipt -> !backend.turn(main, receipt.turnId()).status().terminal())
@@ -74,13 +84,15 @@ public final class DurableTurns {
    * @param task 宿主核对当前操作号和目标后读取的业务状态
    * @param blocker 业务阻断码，不含工具输入
    * @param started 当前执行权是否显式登记了 Run
+   * @param deadlineMillis 审批的绝对截止时间。零表示业务另行管理截止时间
    */
   public static void finish(
       HarnessContext context,
       TurnStatus settlement,
       TaskStatus task,
       String blocker,
-      boolean started) {
+      boolean started,
+      long deadlineMillis) {
     TurnStatus status = settlement != null ? settlement : turnStatus(task);
     Frame frame = context.frame();
     // 挂起时只能确认本轮开始前已看到的决断，保留提交期间刚收到的唤醒信号。
@@ -90,7 +102,8 @@ public final class DurableTurns {
             .filter(signal -> DECISION.equals(signal.key()))
             .map(Signal::id)
             .toList();
-    WaitCondition wait = status == TurnStatus.WAITING ? new WaitCondition(DECISION, 0) : null;
+    WaitCondition wait =
+        status == TurnStatus.WAITING ? new WaitCondition(DECISION, deadlineMillis) : null;
     RunChange run =
         started
             ? new RunChange(context.plannedRunId(), runStatus(status), task.getCode(), blocker)

@@ -658,8 +658,12 @@ class SelectedModelTransportTest {
                       .receipt(receipt)
                       .build()));
       var returned =
-          new com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalResumption(approvals)
-              .input(lease, stateStore, List.of());
+          InitialInputFixture.resume(
+              new com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalResumption(
+                  approvals, null),
+              lease,
+              stateStore,
+              List.of());
       var settings = mock(ModelVersions.class);
       var config =
           ModelConfiguration.builder()

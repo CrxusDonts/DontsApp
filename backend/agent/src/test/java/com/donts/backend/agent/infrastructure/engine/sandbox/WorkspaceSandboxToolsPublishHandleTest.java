@@ -35,6 +35,7 @@ import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.domain.task.model.CaptureRef;
 import com.donts.backend.agent.domain.task.model.DocumentRef;
 import com.donts.backend.agent.domain.task.model.OutputRef;
+import com.donts.backend.agent.infrastructure.engine.InitialInputFixture;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalResumption;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.sandbox.DemandSandbox;
@@ -457,7 +458,7 @@ class WorkspaceSandboxToolsPublishHandleTest {
         .thenReturn(Optional.of("d2"));
 
     ApprovalResumption resumption = new ApprovalResumption(approvalStore, providerOf(resumeConv));
-    List<Msg> resumed = resumption.input(lease, stateStore, List.of());
+    List<Msg> resumed = InitialInputFixture.resume(resumption, lease, stateStore, List.of());
     assertThat(resumed).hasSize(1);
     List<ToolResultBlock> results =
         resumed.getFirst().getContent().stream().map(ToolResultBlock.class::cast).toList();

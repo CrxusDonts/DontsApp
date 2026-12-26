@@ -28,7 +28,7 @@ import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.domain.task.model.ExecutionLimits;
-import com.donts.backend.agent.infrastructure.engine.HarnessFactory;
+import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.mcp.McpCallToolHandler;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
@@ -289,7 +289,7 @@ class StructuredToolHarnessTest {
             Set.of(),
             null);
     var harness =
-        HarnessFactory.agent(model, new InMemoryAgentStateStore(), toolkit, middleware, snapshot);
+        HarnessFixture.cloud(model, new InMemoryAgentStateStore(), toolkit, middleware, snapshot);
     try (harness) {
       return harness
           .streamEvents("目标", RuntimeContext.builder().userId("owner").sessionId("run").build())

@@ -94,7 +94,7 @@ class SandboxEngineAdmissionTest {
         fixture.authoringTools,
         fixture.diagramRenderTool,
         fixture.tavily,
-        new ApprovalResumption(approvals),
+        new ApprovalResumption(approvals, null),
         ignored -> new InMemoryAgentStateStore(),
         fixture.fence,
         fixture.budgets,

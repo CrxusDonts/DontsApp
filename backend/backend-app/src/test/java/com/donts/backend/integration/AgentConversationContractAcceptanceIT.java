@@ -250,9 +250,15 @@ class AgentConversationContractAcceptanceIT implements ConversationContract {
   }
 
   @Override
+  public void reopenForDecision(Approval approval) {
+    reopen();
+    Approval restored = waiting(approval.task(), approval.operation());
+    assertThat(restored.id()).isEqualTo(approval.id());
+    assertThat(restored.digest()).isEqualTo(approval.digest());
+  }
+
+  @Override
   public void approve(Approval approval, boolean replay) {
-    // 云端等待审批已停在持久检查点，重建运行时后再提交审批。
-    if (!replay) reopen();
     var result = approvals.confirm(session, approval.id(), approval.decision(), approval.digest());
     assertThat(result.taskId()).isEqualTo(approval.task());
     run();

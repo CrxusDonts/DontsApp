@@ -23,24 +23,20 @@ import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.message.ContentBlock;
-import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.message.ToolResultState;
 import io.agentscope.core.message.ToolUseBlock;
-import io.agentscope.core.state.AgentStateStore;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -58,37 +54,14 @@ public class ApprovalResumption {
   /** 可选注入的会话引用存储端口，用于在审批通过恢复时同步登记并返回 {@code d<n>}/{@code c<n>} 短句柄。 */
   private final ObjectProvider<ConversationStore> conversations;
 
-  @Autowired
   public ApprovalResumption(
       ApprovalStore approvals, ObjectProvider<ConversationStore> conversations) {
     this.approvals = approvals;
     this.conversations = conversations;
   }
 
-  public ApprovalResumption(ApprovalStore approvals) {
-    this(approvals, null);
-  }
-
-  /**
-   * 构造恢复输入：无挂起断点时原样返回 {@code fallback}，存在挂起调用时注入权威回执消息。
-   *
-   * @param lease 当前运行租约
-   * @param state 租约隔离的框架状态存储
-   * @param fallback 无挂起断点时的初始输入
-   * @return 下一步传给 HarnessAgent 的消息列表
-   */
-  public List<Msg> input(RunLease lease, AgentStateStore state, List<Msg> fallback) {
-    return input(lease, state, fallback, ignored -> {});
-  }
-
-  /** 与审批恢复共享同一次受租约保护的检查点读取。 */
-  public List<Msg> input(
-      RunLease lease, AgentStateStore state, List<Msg> fallback, Consumer<List<Msg>> onRestore) {
-    return CheckpointInput.restore(
-        lease, state, fallback, onRestore, pending -> resolve(lease, pending));
-  }
-
-  private List<ContentBlock> resolve(RunLease lease, List<ToolUseBlock> pending) {
+  /** 将当前租约内已经持久化的审批结果逐项映射到原调用号。 */
+  public List<ContentBlock> resolve(RunLease lease, List<ToolUseBlock> pending) {
     Map<String, ProposalResolution> resolutions =
         approvals.resolutions(lease, pending.stream().map(ToolUseBlock::getId).toList()).stream()
             .filter(r -> r.goalRevision() == lease.goalRevision())

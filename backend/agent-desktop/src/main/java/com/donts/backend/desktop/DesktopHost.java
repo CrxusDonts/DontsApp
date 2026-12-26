@@ -222,7 +222,8 @@ final class DesktopHost implements AutoCloseable {
         if (!(params.get("approved") instanceof Boolean approved)) {
           throw new DesktopFailure(DesktopFailure.INVALID);
         }
-        current.decide(uuid(params, "approvalId"), approved);
+        requireSlot(session);
+        session.decide(current, uuid(params, "approvalId"), approved);
       }
       case STEER -> {
         if (session == null) {
@@ -247,6 +248,14 @@ final class DesktopHost implements AutoCloseable {
             string(params, WORKSPACE, 4096), string(params, Conversation.WORKSPACE_IDENTITY, 512));
   }
 
+  /** 管道串行接纳用户消息、恢复和决定。取消与读取不受执行名额限制。 */
+  private void requireSlot(DesktopSession session) {
+    if ((session == null || !session.executing())
+        && sessions.values().stream().filter(DesktopSession::executing).count() >= MAX_RUNS) {
+      throw new DesktopFailure(DesktopFailure.BUSY);
+    }
+  }
+
   private DesktopSession open(Conversation before) {
     DesktopSession session = sessions.get(before.id());
     if (session != null) {
@@ -262,9 +271,6 @@ final class DesktopHost implements AutoCloseable {
               other.close();
               return true;
             });
-    if (sessions.size() >= MAX_RUNS) {
-      throw new DesktopFailure(DesktopFailure.BUSY);
-    }
     Grant root = before.root();
     session =
         new DesktopSession(
@@ -289,6 +295,7 @@ final class DesktopHost implements AutoCloseable {
     if (!Objects.equals(stored.root(), grant(stored.workspace()))) {
       throw new DesktopFailure(MISMATCH);
     }
+    requireSlot(sessions.get(id));
     reply(request, open(stored).resume(target.provider(), target.model(), key, mcp));
   }
 
@@ -334,6 +341,7 @@ final class DesktopHost implements AutoCloseable {
     String key = key(params, input.model(), mcp);
     CommandMode mode = requireGrant(workspace, expected, input);
     Conversation before = found.orElseGet(() -> Conversation.empty(id, expected));
+    requireSlot(session);
     DesktopSession target = open(before);
     try {
       target.send(input, key, mode, mcp, taskId -> reply(request, Map.of(TASK_ID, taskId)));

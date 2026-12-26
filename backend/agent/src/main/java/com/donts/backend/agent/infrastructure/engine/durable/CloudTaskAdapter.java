@@ -80,7 +80,12 @@ public class CloudTaskAdapter extends MainTurnHarness<CloudTaskInput> {
     }
     boolean stale = task.budgetEpoch() != input.budgetEpoch() || task.supersededByTaskId() != null;
     DurableTurns.finish(
-        context, settlement, stale ? TaskStatus.CANCELLED : task.status(), task.blocker(), started);
+        context,
+        settlement,
+        stale ? TaskStatus.CANCELLED : task.status(),
+        task.blocker(),
+        started,
+        0);
   }
 
   private Optional<RunLease> bind(

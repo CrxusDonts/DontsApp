@@ -18,6 +18,7 @@ import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.ToolCallParam;
+import io.agentscope.core.tool.ToolSuspendException;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -37,6 +38,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import reactor.core.scheduler.Schedulers;
 import tools.jackson.databind.JsonNode;
 
@@ -81,13 +84,18 @@ class DesktopMcpTest {
     assertThat(invalidRequest).isFalse();
   }
 
-  private DesktopMcp.Session session(boolean useToken) {
+  private DesktopMcp.Session session(boolean useToken, WorkspaceApproval approval) {
     authenticated = useToken;
     DesktopMcp config =
         DesktopMcp.parse(
             Map.of(
                 "endpoint", SERVICE, "readTools", List.of(LOOKUP), "token", useToken ? token : ""));
-    WorkspaceApproval approval =
+    return McpLoopbackFixture.bind(config, loopback, approval, active::get);
+  }
+
+  private DesktopMcp.Session session(boolean useToken) {
+    return session(
+        useToken,
         new WorkspaceApproval() {
           public boolean confirm(WorkspaceRequest req) {
             approvals.add(req);
@@ -108,8 +116,7 @@ class DesktopMcpTest {
                 };
             results.add(req.tool() + ":" + result);
           }
-        };
-    return McpLoopbackFixture.bind(config, loopback, approval, active::get);
+        });
   }
 
   private void respond(HttpExchange exchange) throws IOException {
@@ -302,6 +309,123 @@ class DesktopMcpTest {
     return Map.of("tools", tools);
   }
 
+  private record ApprovalKey(String id, String tool, String path, String digest, String basis) {}
+
+  /** 模拟宿主只保存决定依据，重建会话时没有先前的目录、原始地址或参数。 */
+  private static final class SuspendedApproval implements WorkspaceApproval {
+    private final ToolSuspendException suspended = new ToolSuspendException("awaiting_approval");
+    private final List<Outcome> settled = new ArrayList<>();
+    private ApprovalKey waiting;
+    private boolean approved;
+
+    @Override
+    public boolean confirm(WorkspaceRequest request) {
+      var key =
+          new ApprovalKey(
+              request.callId(), request.tool(), request.path(), request.digest(), request.basis());
+      if (waiting == null) {
+        waiting = key;
+      }
+      if (!waiting.equals(key)) {
+        return false;
+      }
+      if (!approved) {
+        throw suspended;
+      }
+      approved = false;
+      waiting = null;
+      return true;
+    }
+
+    @Override
+    public String basis(String callId, String tool, String path) {
+      return waiting != null
+              && waiting.id().equals(callId)
+              && waiting.tool().equals(tool)
+              && waiting.path().equals(path)
+          ? waiting.basis()
+          : null;
+    }
+
+    @Override
+    public void recordResult(WorkspaceRequest request, Outcome outcome, CommandReceipt command) {
+      settled.add(outcome);
+    }
+  }
+
+  private AgentTool discovery(DesktopMcp.Session session) {
+    return ToolSearch.desktop(session, Schedulers.boundedElastic())
+        .toolkit(null, Set.of("mcp_call", "tool_search"), false)
+        .getTool("tool_search");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void resumesTheSameToolIdsAndOnlyContactsTheServiceAfterEachApproval(boolean restart) {
+    var approval = new SuspendedApproval();
+    var first = session(true, approval);
+    var search = discovery(first);
+    var lookup = Map.of("query", LOOKUP, "connectionId", "local", "kind", "read");
+    assertThatThrownBy(() -> call(search, "directory-1", lookup)).isSameAs(approval.suspended);
+    assertThat(approval.waiting.id()).isEqualTo("directory-1");
+    assertThat(approval.waiting.tool()).isEqualTo("mcp_discover");
+    assertThat(approval.waiting.basis()).isNull();
+    assertThat(traffic).isEmpty();
+    assertThat(approval.settled).isEmpty();
+
+    var discovered = restart ? session(true, approval) : first;
+    var restoredSearch = restart ? discovery(discovered) : search;
+    approval.approved = true;
+    assertThat(call(restoredSearch, "directory-1", lookup).path("tools").size()).isOne();
+    var afterDiscovery = List.copyOf(traffic);
+    var tool = discovered.tool();
+    var parameters = queryParameters(Map.of("ticket", "编号一"));
+    assertThatThrownBy(() -> call(tool, "query-1", parameters)).isSameAs(approval.suspended);
+    assertThat(approval.waiting.id()).isEqualTo("query-1");
+    assertThat(approval.waiting.tool()).isEqualTo("mcp_call");
+    assertThat(approval.waiting.basis()).matches("[a-f0-9]{64}");
+    assertThat(approval.waiting.toString()).doesNotContain(SERVICE, token, "编号一");
+
+    var resumed = restart ? session(true, approval).tool() : tool;
+    assertThatThrownBy(() -> call(resumed, "query-1", parameters)).isSameAs(approval.suspended);
+    assertThat(traffic).containsExactlyElementsOf(afterDiscovery);
+    assertThat(approval.settled).containsExactly(Outcome.SUCCESS);
+
+    approval.approved = true;
+    assertThat(call(resumed, "query-1", parameters).path("externalText").asString())
+        .isEqualTo("工单已解决");
+    assertThat(call(resumed, "query-1", parameters).path("status").asString()).isEqualTo("error");
+    assertThat(traffic.stream().filter("tools/call"::equals)).hasSize(1);
+    assertThat(approval.settled).containsExactly(Outcome.SUCCESS, Outcome.SUCCESS);
+    assertThat(approval.waiting).isNull();
+  }
+
+  @Test
+  void aColdResumeCannotAuthorizeNewArgumentsOrUseAChangedRemoteDefinition() {
+    var approval = new SuspendedApproval();
+    var first = session(false, approval);
+    assertThatThrownBy(() -> inspect(first)).isSameAs(approval.suspended);
+    approval.approved = true;
+    assertThat(inspect(first).path("tools").size()).isOne();
+    var args = Map.of("ticket", "编号一");
+    assertThatThrownBy(() -> query(first, "read-1", args)).isSameAs(approval.suspended);
+    var afterDiscovery = List.copyOf(traffic);
+
+    approval.approved = true;
+    var cold = session(false, approval);
+    assertThat(query(cold, "other-id", args).path("status").asString()).isEqualTo("error");
+    assertThat(query(cold, "read-1", Map.of("ticket", "编号二")).path("status").asString())
+        .isEqualTo("error");
+    assertThat(traffic).containsExactlyElementsOf(afterDiscovery);
+    assertThat(approval.settled).containsExactly(Outcome.SUCCESS);
+
+    behavior = "changed";
+    var restored = session(false, approval);
+    assertThat(query(restored, "read-1", args).path("status").asString()).isEqualTo("error");
+    assertThat(approval.settled).containsExactly(Outcome.SUCCESS, Outcome.FAILED);
+    assertThat(traffic).doesNotContain("tools/call");
+  }
+
   @Test
   void onlyExplicitDiscoveryAndASeparatelyApprovedQueryReachTheService() {
     DesktopMcp.Session session = session(true);
@@ -407,7 +531,7 @@ class DesktopMcpTest {
             (endpoint, check, mark) -> {
               throw new AssertionError("Denied");
             });
-    session.find(null, LOOKUP, "local", "read");
+    session.find(null, "inspect", LOOKUP, "local", "read");
     assertThat(approvals)
         .singleElement()
         .satisfies(
@@ -635,14 +759,16 @@ class DesktopMcpTest {
   }
 
   private JsonNode inspect(DesktopMcp.Session session) {
-    return JsonUtils.sharedMapper().valueToTree(session.find(null, LOOKUP, "local", "read"));
+    return JsonUtils.sharedMapper()
+        .valueToTree(session.find(null, "inspect", LOOKUP, "local", "read"));
   }
 
   private JsonNode query(DesktopMcp.Session session, String id, Map<String, ?> args) {
-    return call(
-        session.tool(),
-        id,
-        Map.of("mode", "query", "connectionId", "local", "toolName", LOOKUP, "arguments", args));
+    return call(session.tool(), id, queryParameters(args));
+  }
+
+  private static Map<String, Object> queryParameters(Map<String, ?> args) {
+    return Map.of("mode", "query", "connectionId", "local", "toolName", LOOKUP, "arguments", args);
   }
 
   private JsonNode call(AgentTool tool, String id, Map<String, ?> args) {

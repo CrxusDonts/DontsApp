@@ -5,6 +5,7 @@ import com.donts.backend.agent.application.execution.LoopProgressGuard;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.execution.port.RunControl;
+import com.donts.backend.agent.application.execution.port.ToolDispatchRegistry;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.RunInput;
@@ -13,6 +14,7 @@ import com.donts.backend.agent.application.task.port.StreamSink;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.AgentScopeLoop.StreamResult;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalRequiredException;
+import com.donts.backend.agent.infrastructure.engine.checkpoint.CheckpointInput;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.FencedAgentStateStore;
 import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.interactive.InteractiveAnswerTool;
@@ -31,11 +33,13 @@ import io.agentscope.core.message.Msg;
 import io.agentscope.core.tool.Toolkit;
 import io.agentscope.harness.agent.HarnessAgent;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
@@ -44,7 +48,7 @@ import reactor.util.context.Context;
 
 /** 同一租约下的 SDK 流执行环境。桥接工具的停机信号单向写入，任一阶段观察到后立即交回调用者。 */
 @Slf4j
-@RequiredArgsConstructor
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class LeaseStream {
   /** 单次模型调用流式正文本地缓存字符上限，用于 MAX_TOKENS 截断诊断与续写判定。 */
   private static final int MAX_PARTIAL_TEXT_CHARS = 131_072;
@@ -61,6 +65,9 @@ public class LeaseStream {
   /** 当前任务专属，由冻结的展示权限决定是否注册。 */
   private InteractiveAnswerTool interactive;
 
+  /** 本轮已授权工具，同时作为恢复时的查询上限。 */
+  private RunToolRegistry registry;
+
   /** 桥接工具在并行工作线程中产生的首个待决策操作。 */
   private final AtomicReference<ToolOutcome.AwaitingDecision<?>> bridgedPending =
       new AtomicReference<>();
@@ -75,8 +82,11 @@ public class LeaseStream {
     RunLease lease = input.lease();
     CapabilitySnapshot snapshot = input.capabilities();
     model.bindPersonalMemory(ports.personalMemory(), ports.agentBlockingScheduler());
+    Optional<ToolDispatchRegistry> dispatcher = tools.dispatcher();
     Set<String> dispatchedNames =
-        tools.dispatcher() == null ? Set.of() : tools.dispatcher().registeredNames();
+        dispatcher.map(ToolDispatchRegistry::registeredNames).orElseGet(Set::of);
+    LoopProgressGuard progress =
+        dispatcher.map(ToolDispatchRegistry::loopGuard).orElseGet(LoopProgressGuard::new);
     TaskExecutionMiddleware execution =
         new TaskExecutionMiddleware(
             ports.budgets(),
@@ -88,13 +98,13 @@ public class LeaseStream {
             ports.agentBlockingScheduler(),
             ports.personalMemory(),
             dispatchedNames,
-            tools.dispatcher() == null ? new LoopProgressGuard() : tools.dispatcher().loopGuard());
-    RunToolRegistry registry = new RunToolRegistry(snapshot);
+            progress);
+    registry = new RunToolRegistry(snapshot);
     if (snapshot.toolNames().contains(AgentToolNames.SHOW_INTERACTIVE)) {
       interactive = new InteractiveAnswerTool(FencedAgentStateStore.checkpointId(lease));
       registry.add(interactive);
     }
-    tools.register(registry, model, bridgedPending, bridgedUnknown);
+    tools.register(context, registry, bridgedPending, bridgedUnknown);
     Toolkit toolkit = registry.toolkit();
     ModelExecutionOptions fallbackOptions =
         input.policy() == null ? ModelExecutionOptions.defaults() : input.policy().initialOptions();
@@ -110,7 +120,14 @@ public class LeaseStream {
     LangfuseAgentMiddleware tracing =
         ports.tracer() == null ? null : ports.tracer().middleware("DontsApp");
     model.enableOverflowRecovery();
-    return tools.openHarness(model, toolkit, execution, compaction, tracing);
+    if (snapshot.sandboxEnabled()) {
+      return tools
+          .sandbox()
+          .orElseThrow()
+          .harness(context, model, toolkit, execution, compaction, tracing);
+    }
+    return HarnessFactory.agent(
+        model, context.guarded(), toolkit, execution, compaction, tracing, snapshot, tools.host());
   }
 
   StreamResult runPhase(HarnessAgent harness, List<Msg> messages, RuntimeContext runtimeContext) {
@@ -120,16 +137,15 @@ public class LeaseStream {
     List<Msg> nextInput;
     try {
       nextInput =
-          ports
-              .fence()
-              .fenced(
-                  lease,
-                  () ->
-                      tools.resume(
-                          lease,
-                          context.guarded(),
-                          messages,
-                          interactive == null ? ignored -> {} : interactive::restore));
+          CheckpointInput.restore(
+              context.guarded().checkpoint(),
+              messages,
+              interactive == null ? ignored -> {} : interactive::restore,
+              calls ->
+                  tools
+                      .approvals()
+                      .orElseThrow()
+                      .receipts(lease, calls, registry.registeredTools()));
     } catch (ApprovalRequiredException stillPending) {
       return new StreamResult(
           null,
@@ -171,7 +187,7 @@ public class LeaseStream {
               .takeUntilOther(cancelSignal)
               .doOnNext(
                   event -> {
-                    tools.checkHealthy();
+                    tools.sandbox().ifPresent(RunBindings.Sandbox::checkHealthy);
                     consume(
                         event,
                         input,
@@ -248,7 +264,7 @@ public class LeaseStream {
       }
       result.set(answer.getResult().getTextContent());
     } else if (event instanceof RequireExternalExecutionEvent pending) {
-      tools.external(pending, lease, paused, external);
+      tools.approvals().orElseThrow().external(pending, lease, paused, external);
     } else if (event.getType() == AgentEventType.EXCEED_MAX_ITERS
         || event.getType() == AgentEventType.ALL_TOOLS_DENIED
         || event.getType() == AgentEventType.REQUIRE_USER_CONFIRM

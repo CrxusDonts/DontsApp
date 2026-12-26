@@ -180,7 +180,7 @@ final class DesktopMemory {
       super(definition());
       this.run = run;
       root = conversation.root();
-      message = conversation.last().input().text();
+      message = run.turn().input().text();
       admitted = enabled();
     }
 
@@ -214,6 +214,10 @@ final class DesktopMemory {
         run.assertActive(run.lease());
         Input input = TOOL.decode(params);
         Selection saved = memories.active(root);
+        String expected = run.approvals().basis(id, AgentToolNames.MEMORY, "本机长期记忆");
+        if (expected != null && !expected.equals(Long.toString(saved.settings().revision()))) {
+          throw new DesktopFailure(SqliteMemory.CONFLICT);
+        }
         if (!admitted || !saved.settings().enabled()) {
           return receipt(id, MemoryToolProtocol.preferenceOutcome(PreferenceReceipt.disabled()));
         }
@@ -227,9 +231,9 @@ final class DesktopMemory {
           return error(id, "duplicate_call", "本轮已处理该调用，请勿重放。");
         }
         return propose(id, input, saved);
-      } catch (InterruptedException interrupted) {
-        Thread.currentThread().interrupt();
-        return error(id, DesktopFailure.CANCELLED, "本次确认已取消。");
+      } catch (io.agentscope.core.tool.ToolSuspendException parked) {
+        seen.remove(id);
+        throw parked;
       } catch (DesktopFailure failure) {
         return switch (failure.getMessage()) {
           case SqliteMemory.CONFLICT -> error(id, SqliteMemory.CONFLICT, "记忆已变更或不在当前范围，请先重新查询。");
@@ -248,8 +252,7 @@ final class DesktopMemory {
           || (message.contains(text) && plain.contains(text));
     }
 
-    private ToolResultBlock propose(String id, Input input, Selection saved)
-        throws InterruptedException {
+    private ToolResultBlock propose(String id, Input input, Selection saved) {
       PreferenceCandidate old =
           ACTION_SAVE.equals(input.action()) ? null : saved.require(input.id(), input.revision());
       PreferenceChange change;
@@ -274,15 +277,16 @@ final class DesktopMemory {
       }
       SqliteMemory.validate(change);
       WorkspaceRequest request = approval(id, saved, change.before(), change.after());
-      if (!run.confirm(request)) {
+      if (!run.approvals().confirm(request)) {
         return error(id, "approval_denied", "用户未批准本次记忆变更，请勿自行重试。");
       }
-      run.commitMemory(
-          request,
-          connection -> {
-            SqliteMemory.apply(connection, saved, change);
-            return null;
-          });
+      run.approvals()
+          .commitMemory(
+              request,
+              connection -> {
+                SqliteMemory.apply(connection, saved, change);
+                return null;
+              });
       return receipt(id, MemoryToolProtocol.preferenceOutcome(change.receipt()));
     }
 
@@ -307,9 +311,16 @@ final class DesktopMemory {
                       root == null ? "" : root.identity(),
                       saved.settings().revision(),
                       old == null ? "" : old.id(),
-                      next == null ? "" : next.id(),
+                      old == null ? 0L : old.revision(),
                       preview)));
-      return new WorkspaceRequest(id, AgentToolNames.MEMORY, "本机长期记忆", preview, digest);
+      return WorkspaceRequest.builder()
+          .callId(id)
+          .tool(AgentToolNames.MEMORY)
+          .path("本机长期记忆")
+          .preview(preview)
+          .digest(digest)
+          .basis(Long.toString(saved.settings().revision()))
+          .build();
     }
   }
 

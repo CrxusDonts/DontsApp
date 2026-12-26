@@ -55,8 +55,19 @@ final class WorkspaceEffects {
         .path(path)
         .preview(preview)
         .digest(digest)
+        .basis(AgentToolNames.EDIT_FILE.equals(tool) ? version : null)
         .shellAccess(access)
         .build();
+  }
+
+  void verifyEdit(String id, java.nio.file.Path path, Object directoryKey, WorkspaceFile file)
+      throws IOException {
+    String basis = approval.basis(id, AgentToolNames.EDIT_FILE, path.toString());
+    if (basis == null) {
+      files.verifyReadVersion(path, file);
+    } else if (!basis.equals(directoryKey + "/" + file.version())) {
+      throw WorkspaceFailure.changed();
+    }
   }
 
   Map<String, Object> run(WorkspaceRequest request, Operation operation)
@@ -65,8 +76,13 @@ final class WorkspaceEffects {
     if (!seen.add(request.callId())) {
       throw new WorkspaceFailure(WorkspaceFailure.DENIED, "duplicate_call", "本轮已处理该调用，不会重新执行。");
     }
-    if (!approval.confirm(request)) {
-      throw new WorkspaceFailure(WorkspaceFailure.DENIED, "approval_denied", "用户未批准本次操作，请勿自行重试。");
+    try {
+      if (!approval.confirm(request)) {
+        throw new WorkspaceFailure(WorkspaceFailure.DENIED, "approval_denied", "用户未批准本次操作，请勿自行重试。");
+      }
+    } catch (io.agentscope.core.tool.ToolSuspendException parked) {
+      seen.remove(request.callId());
+      throw parked;
     }
 
     // 等待审批期间不持有锁和目录句柄。拿到执行权后重新验证当前代次与提案中的目标版本。

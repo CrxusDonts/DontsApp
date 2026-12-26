@@ -19,12 +19,14 @@ import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.harness.agent.HarnessAgent;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 
 /** 两端共用的一次运行。模型、回执、流控制和交付补做的顺序由此处唯一决定。 */
-@RequiredArgsConstructor
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class AgentScopeLoop {
   /** 当前租约与宿主流。 */
   private final LeaseExecutionContext run;
@@ -35,11 +37,8 @@ public final class AgentScopeLoop {
   /** 每次运行独立创建的宿主适配器。 */
   private final RunBindings bindings;
 
-  public EngineRunResult execute(
-      SelectedTaskModel selected,
-      List<Msg> messages,
-      RuntimeContext context,
-      Function<String, DeliveryProgress> deliveryCheck) {
+  EngineRunResult execute(SelectedTaskModel selected, List<Msg> messages, RuntimeContext context) {
+    Optional<Function<String, DeliveryProgress>> deliveryCheck = bindings.deliveryCheck();
     RunInput runInput = run.input();
     messages = BackgroundInput.resume(run, messages);
     RunLease lease = runInput.lease();
@@ -100,7 +99,10 @@ public final class AgentScopeLoop {
         }
 
         String fullAnswer = MaxTokensRecovery.joinContinuation(preservedPrefix, phase.answer());
-        DeliveryProgress progress = assessDelivery(deliveryCheck, fullAnswer);
+        DeliveryProgress progress =
+            fullAnswer == null
+                ? null
+                : deliveryCheck.map(check -> check.apply(fullAnswer)).orElse(null);
         candidateTrace.settle(shouldSettleCandidate(phase.answer(), progress));
         if (progress != null) {
           if (progress.discardCandidate()) {
@@ -131,11 +133,6 @@ public final class AgentScopeLoop {
     }
   }
 
-  private static DeliveryProgress assessDelivery(
-      Function<String, DeliveryProgress> deliveryCheck, String answer) {
-    return answer != null && deliveryCheck != null ? deliveryCheck.apply(answer) : null;
-  }
-
   private static boolean shouldSettleCandidate(String answer, DeliveryProgress progress) {
     return answer != null && (progress == null || !progress.discardCandidate());
   }
@@ -162,14 +159,14 @@ public final class AgentScopeLoop {
 
   private static EngineRunResult stoppedAfterFailure(
       boolean modelInterrupted,
-      Function<String, DeliveryProgress> deliveryCheck,
+      Optional<Function<String, DeliveryProgress>> deliveryCheck,
       EngineRunResult toolOutcome) {
     if (toolOutcome instanceof EngineRunResult.OutcomeUnknown
         || !modelInterrupted
-        || deliveryCheck == null) {
+        || deliveryCheck.isEmpty()) {
       return toolOutcome;
     }
-    EngineRunResult committed = stoppedForDeliveryOutcome(deliveryCheck.apply(null));
+    EngineRunResult committed = stoppedForDeliveryOutcome(deliveryCheck.orElseThrow().apply(null));
     return toolOutcome != null && !(committed instanceof EngineRunResult.Failed)
         ? toolOutcome
         : committed;

@@ -2,7 +2,7 @@ package com.donts.backend.agent;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.donts.backend.agent.infrastructure.engine.HarnessFactory;
+import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentResultEvent;
 import io.agentscope.core.message.Msg;
@@ -41,7 +41,7 @@ class Harness204Test {
     var store = new InMemoryAgentStateStore();
     var productMapper = com.donts.backend.common.json.JsonUtils.sharedMapper();
     for (int i = 0; i < 2; i++) {
-      try (var harness = HarnessFactory.create(model, store)) {
+      try (var harness = HarnessFixture.empty(model, store, null)) {
         assertThat(harness.getToolkit().getToolNames()).isEmpty();
         var ctx = RuntimeContext.builder().userId("owner").sessionId("task").build();
         var events =

@@ -39,6 +39,8 @@ public interface ConversationContract {
 
   Approval waiting(String task, String operation) throws Exception;
 
+  void reopenForDecision(Approval approval) throws Exception;
+
   void approve(Approval approval, boolean replay) throws Exception;
 
   void cancel(Approval approval) throws Exception;
@@ -104,11 +106,19 @@ public interface ConversationContract {
     assertThat(reserved.requests()).isPositive();
     assertThat(reserved).isEqualTo(metered(script().prompts().size()));
 
+    int beforeReopen = script().prompts().size();
+    reopenForDecision(approval);
+    assertThat(script().prompts()).hasSize(beforeReopen);
+    assertThat(charge(task)).isEqualTo(reserved);
+    assertThat(writes()).isEmpty();
     approve(approval, false);
     assertThat(terminal(task)).isEqualTo("completed");
     Charge settled = charge(task);
     assertThat(settled.requests()).isGreaterThan(reserved.requests());
     assertThat(settled).isEqualTo(metered(script().prompts().size()));
+    assertThat(writes()).containsExactly(accepted);
+    approve(approval, true);
+    assertThat(charge(task)).isEqualTo(settled);
     assertThat(writes()).containsExactly(accepted);
     reopen();
     assertThat(post(first)).isEqualTo(task);

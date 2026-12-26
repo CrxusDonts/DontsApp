@@ -125,8 +125,8 @@ class UnifiedSuspendApprovalTest {
     AgentState savedState = AgentState.builder().context(List.of(assistant)).build();
     stateStore.save("owner-1", "run-1", "agent_state", savedState);
 
-    ApprovalResumption resumption = new ApprovalResumption(approvals);
-    List<Msg> resumed = resumption.input(LEASE, stateStore, List.of());
+    ApprovalResumption resumption = new ApprovalResumption(approvals, null);
+    List<Msg> resumed = InitialInputFixture.resume(resumption, LEASE, stateStore, List.of());
 
     assertThat(resumed).hasSize(1);
     Msg toolMsg = resumed.getFirst();

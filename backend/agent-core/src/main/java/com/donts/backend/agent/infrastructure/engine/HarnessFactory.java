@@ -3,6 +3,7 @@ package com.donts.backend.agent.infrastructure.engine;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
+import com.donts.backend.agent.infrastructure.engine.RunBindings.Host;
 import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.observability.LangfuseAgentMiddleware;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
@@ -39,62 +40,6 @@ public final class HarnessFactory {
   private HarnessFactory() {}
 
   /**
-   * 构造无任何业务工具的最小基线 Harness（仅用于隔离验证与健康检查）。
-   *
-   * @param model 受控模型实例
-   * @param state 租约隔离的状态存储
-   * @return 零工具基线 HarnessAgent
-   */
-  public static HarnessAgent create(Model model, AgentStateStore state) {
-    HarnessAgent agent = base(model, state, new Toolkit(), false, null).build();
-    agent.getToolkit().removeTool(WAIT_ASYNC);
-    if (!agent.getToolkit().getToolNames().isEmpty()) {
-      agent.close();
-      throw new IllegalStateException(UNEXPECTED);
-    }
-    return agent;
-  }
-
-  /**
-   * 构造带任务执行中间件的零工具最小基线 Harness。
-   *
-   * @param model 受控模型实例
-   * @param state 租约隔离的状态存储
-   * @param execution 预算与记忆中间件
-   * @return 零工具基线 HarnessAgent
-   */
-  public static HarnessAgent create(
-      Model model, AgentStateStore state, TaskExecutionMiddleware execution) {
-    HarnessAgent agent =
-        base(model, state, new Toolkit(), false, execution).middleware(execution).build();
-    agent.getToolkit().removeTool(WAIT_ASYNC);
-    if (!agent.getToolkit().getToolNames().isEmpty()) {
-      agent.close();
-      throw new IllegalStateException(UNEXPECTED);
-    }
-    return agent;
-  }
-
-  /**
-   * 正式非沙箱任务装配入口：严格按准入冻结的 CapabilitySnapshot 装配工具、技能与系统提示词。
-   *
-   * @param model 受控模型实例
-   * @param state 租约隔离的状态存储
-   * @param toolkit 已按快照过滤的业务工具箱
-   * @param execution 预算、ACL 与轨迹中间件
-   * @param snapshot 准入时冻结的能力快照
-   * @return 已通过工具完整性校验的 HarnessAgent
-   */
-  public static HarnessAgent agent(
-      Model model,
-      AgentStateStore state,
-      Toolkit toolkit,
-      TaskExecutionMiddleware execution,
-      CapabilitySnapshot snapshot) {
-    return agent(model, state, toolkit, execution, null, null, snapshot);
-  }
-
-  /**
    * 正式非沙箱任务装配入口（支持最外层 Langfuse 追踪中间件与任务内 L2 上下文自动压缩）。
    *
    * @param model 受控模型实例
@@ -104,6 +49,7 @@ public final class HarnessFactory {
    * @param compaction 任务内上下文自动压缩中间件，可为空
    * @param tracing Langfuse OTel 追踪中间件，可为空
    * @param snapshot 准入时冻结的能力快照
+   * @param host 本轮宿主的授权目录
    * @return 已通过工具完整性校验的 HarnessAgent
    */
   public static HarnessAgent agent(
@@ -113,40 +59,19 @@ public final class HarnessFactory {
       TaskExecutionMiddleware execution,
       ContextCompactionMiddleware compaction,
       LangfuseAgentMiddleware tracing,
-      CapabilitySnapshot snapshot) {
+      CapabilitySnapshot snapshot,
+      Host host) {
     Objects.requireNonNull(snapshot, "CapabilitySnapshot is required");
-    // 1. 校验能力快照目录合法性并组合对应系统提示词（含冻结的 <available_skills> 段）。
-    return buildAgent(
-        model,
-        state,
-        toolkit,
-        execution,
-        compaction,
-        tracing,
-        snapshot,
-        AgentPromptComposer.compose(snapshot));
+    if (snapshot.sandboxEnabled() || !snapshot.toolNames().equals(toolkit.getToolNames())) {
+      throw new IllegalStateException(UNEXPECTED);
+    }
+    HarnessAgent agent =
+        configured(model, state, toolkit, execution, compaction, tracing, snapshot, host).build();
+    return checked(agent, snapshot, Set.of());
   }
 
-  /** 桌面进程只能从此入口装配本机目录，禁用一切隐式文件系统和 Shell。 */
-  public static HarnessAgent desktop(
-      Model model,
-      AgentStateStore state,
-      Toolkit toolkit,
-      TaskExecutionMiddleware execution,
-      ContextCompactionMiddleware compaction,
-      CapabilitySnapshot snapshot) {
-    return buildAgent(
-        model,
-        state,
-        toolkit,
-        execution,
-        compaction,
-        null,
-        snapshot,
-        AgentPromptComposer.desktop(snapshot));
-  }
-
-  private static HarnessAgent buildAgent(
+  /** 远端文件系统只在此统一装配完成后挂接；不能替换核心的权限、中间件或模型预算。 */
+  static HarnessAgent.Builder configured(
       Model model,
       AgentStateStore state,
       Toolkit toolkit,
@@ -154,28 +79,28 @@ public final class HarnessFactory {
       ContextCompactionMiddleware compaction,
       LangfuseAgentMiddleware tracing,
       CapabilitySnapshot snapshot,
-      String prompt) {
-    Set<String> expected = snapshot.toolNames();
-    if (snapshot.sandboxEnabled() || !expected.equals(toolkit.getToolNames())) {
-      throw new IllegalStateException(UNEXPECTED);
-    }
-    // 2. 逐项构建权限上下文（全部冻结工具走 ALLOW，写入审批与用户追问通过 ToolSuspendException 单跳挂起），构建后移除隐式工具并二次核验。
-    HarnessAgent.Builder agentBuilder = base(model, state, toolkit, false, execution);
+      Host host) {
+    String prompt =
+        switch (host) {
+          case CLOUD -> AgentPromptComposer.compose(snapshot);
+          case LOCAL -> AgentPromptComposer.desktop(snapshot);
+        };
+    HarnessAgent.Builder builder =
+        base(model, state, toolkit, snapshot.sandboxEnabled(), execution);
     if (tracing != null) {
-      agentBuilder.middleware(tracing);
+      builder.middleware(tracing);
     }
     if (compaction != null) {
-      agentBuilder.middleware(compaction);
+      builder.middleware(compaction);
     }
-    PermissionContextState permissionContext = permissions(snapshot);
-    HarnessAgent agent =
-        agentBuilder
-            .permissionContext(permissionContext)
-            .middleware(execution)
-            .sysPrompt(prompt)
-            .build();
+    return builder.permissionContext(permissions(snapshot)).middleware(execution).sysPrompt(prompt);
+  }
+
+  /** 移除 AgentScope 的隐式工具后，再对照本轮准入目录逐项核验。 */
+  static HarnessAgent checked(HarnessAgent agent, CapabilitySnapshot snapshot, Set<String> remove) {
     agent.getToolkit().removeTool(WAIT_ASYNC);
-    if (!agent.getToolkit().getToolNames().equals(expected)) {
+    remove.forEach(agent.getToolkit()::removeTool);
+    if (!agent.getToolkit().getToolNames().equals(snapshot.toolNames())) {
       agent.close();
       throw new IllegalStateException(UNEXPECTED);
     }

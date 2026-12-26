@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
-import com.donts.backend.agent.infrastructure.engine.HarnessFactory;
+import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
 import io.agentscope.core.model.Model;
 import io.agentscope.core.state.InMemoryAgentStateStore;
 import java.io.ByteArrayInputStream;
@@ -127,7 +127,8 @@ class AgentPromptsTest {
 
   @Test
   void realHarnessUsesTheBundledAnswerPromptWithoutRequestingAModel() {
-    try (var harness = HarnessFactory.create(mock(Model.class), new InMemoryAgentStateStore())) {
+    try (var harness =
+        HarnessFixture.empty(mock(Model.class), new InMemoryAgentStateStore(), null)) {
       assertThat(harness.getDelegate().getSysPrompt()).contains(AgentPrompt.CORE.text());
       assertThat(harness.getToolkit().getToolNames()).isEmpty();
     }

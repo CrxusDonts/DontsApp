@@ -25,7 +25,8 @@ import lombok.Getter;
 final class DesktopDatabase implements AutoCloseable {
   /** 已提交 SQL 版本的顺序也是 PRAGMA user_version。这里不扫描或导入外部文件。 */
   private static final List<String> MIGRATIONS =
-      List.of("V1__conversations.sql", "V2__memory.sql", "V3__summaries.sql");
+      List.of(
+          "V1__conversations.sql", "V2__memory.sql", "V3__summaries.sql", "V4__approval_calls.sql");
 
   /** SQLite 应用文件标识，拒绝接管来源不明的文件。 */
   private static final int APPLICATION_ID = 0x44414C31;

@@ -43,12 +43,12 @@ class ToolSearchTest {
     var input =
         Map.<String, Object>of(
             "query", "capture", "connectionId", "private-connection", "kind", "read");
-    when(remote.find(lease, "capture", "private-connection", "read"))
+    when(remote.find(lease, "request", "capture", "private-connection", "read"))
         .thenReturn(Map.of("tools", List.of(Map.of("toolName", "capture"))));
     var result = load(mixed, input);
     assertThat(result.getOutput().toString()).contains("toolName", "capture");
     assertThat(visible(receipt(result))).containsExactly("tool_search", "search");
-    verify(remote).find(lease, "capture", "private-connection", "read");
+    verify(remote).find(lease, "request", "capture", "private-connection", "read");
     assertThat(load(search.toolkit(lease, admitted, true), input).getState())
         .isEqualTo(ToolResultState.ERROR);
     assertThat(visible(receipt(load(mixed, Map.of("query", "capture")))))
@@ -62,7 +62,7 @@ class ToolSearchTest {
     var remote = mock(McpToolDirectory.class);
     var lease = mock(RunLease.class);
     when(lease.ownerId()).thenReturn("tester");
-    when(remote.find(lease, "暂存的灵感", null, "all"))
+    when(remote.find(lease, "request", "暂存的灵感", null, "all"))
         .thenReturn(Map.of("tools", List.of(Map.of("toolName", "private_remote"))));
     ToolSemanticSearch vectors =
         (owner, query, descriptions) -> {

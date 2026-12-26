@@ -152,7 +152,8 @@ class AgentWorkerReactorCancellationTest {
                 CurrentEngineFixtures.diagramRenderTool(lease),
                 fixture.tavily,
                 new ApprovalResumption(
-                    mock(com.donts.backend.agent.application.approval.port.ApprovalStore.class)),
+                    mock(com.donts.backend.agent.application.approval.port.ApprovalStore.class),
+                    null),
                 ignored -> new InMemoryAgentStateStore(),
                 fence,
                 budgets,

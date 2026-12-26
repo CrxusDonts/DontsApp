@@ -2,7 +2,6 @@ package com.donts.backend.agent.infrastructure.engine;
 
 import com.donts.backend.agent.application.execution.TraceText;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
-import com.donts.backend.agent.application.task.dto.RunLease;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.UserMessage;
@@ -22,9 +21,7 @@ final class BackgroundInput {
     if (completed == null) {
       return original;
     }
-    RunLease lease = run.input().lease();
-    Optional<AgentState> state =
-        run.guarded().get(lease.ownerId(), lease.runId(), "agent_state", AgentState.class);
+    Optional<AgentState> state = run.guarded().checkpoint();
     String marker = "completion:" + completed.wakeId();
     if (state.isPresent()
         && state.get().getContext().stream().anyMatch(m -> marker.equals(m.getId()))) {

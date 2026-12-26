@@ -49,6 +49,12 @@ public class FencedAgentStateStore implements AgentStateStore {
         : lease.taskId();
   }
 
+  /** 只在读取断点的短事务中持有围栏。后续外部审批、文件或网络操作由各宿主按调用号另行授权。 */
+  public Optional<AgentState> checkpoint() {
+    return tasks.fenced(
+        lease, () -> get(lease.ownerId(), lease.runId(), "agent_state", AgentState.class));
+  }
+
   private void scope(String user, String session) {
     if (!lease.ownerId().equals(user) || !lease.runId().equals(session)) {
       throw new IllegalArgumentException("Invalid execution scope");

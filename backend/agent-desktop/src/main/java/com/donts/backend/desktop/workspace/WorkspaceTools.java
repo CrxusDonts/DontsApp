@@ -25,7 +25,7 @@ import java.util.function.Function;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
-/** 单次本地任务可见的 AgentScope 工具。IO 和审批等待均在有界工作线程上运行。 */
+/** 单次本地任务可见的 AgentScope 工具。文件操作使用有界工作线程，审批交由宿主挂起。 */
 public final class WorkspaceTools {
   /** 经实际执行探测的本机命令范围。 */
   public enum CommandMode {

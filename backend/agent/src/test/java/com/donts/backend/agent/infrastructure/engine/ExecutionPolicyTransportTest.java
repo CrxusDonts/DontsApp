@@ -113,7 +113,7 @@ class ExecutionPolicyTransportTest {
               Set.of(),
               null);
       try (var harness =
-          HarnessFactory.create(
+          HarnessFixture.empty(
               ModelTestFactory.create(factory, runInput),
               new InMemoryAgentStateStore(),
               middleware)) {
@@ -132,7 +132,7 @@ class ExecutionPolicyTransportTest {
       when(budgets.remaining(lease)).thenReturn(new ExecutionBudgetRemaining(600_000, 128));
       includeUsage.set(false);
       try (var harness =
-          HarnessFactory.create(
+          HarnessFixture.empty(
               ModelTestFactory.create(factory, runInput),
               new InMemoryAgentStateStore(),
               middleware)) {
@@ -234,7 +234,7 @@ class ExecutionPolicyTransportTest {
               null);
       var factory = ModelTestFactory.factory(endpoint);
       try (var harness =
-          HarnessFactory.create(
+          HarnessFixture.empty(
               ModelTestFactory.create(factory, runInput),
               new InMemoryAgentStateStore(),
               middleware)) {

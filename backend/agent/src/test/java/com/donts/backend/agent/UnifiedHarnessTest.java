@@ -293,7 +293,7 @@ class UnifiedHarnessTest {
         authoringTools,
         diagramRenderTool,
         tavily,
-        new ApprovalResumption(approvalStore),
+        new ApprovalResumption(approvalStore, null),
         ignored -> checkpoint,
         fence,
         budgets,
@@ -555,7 +555,7 @@ class UnifiedHarnessTest {
             .build();
     var middleware = middleware(snapshot);
     try (var harness =
-        HarnessFactory.agent(
+        HarnessFixture.cloud(
             model((messages, tools) -> text()),
             new InMemoryAgentStateStore(),
             restricted,
@@ -650,7 +650,7 @@ class UnifiedHarnessTest {
             });
     var middleware = middleware(snapshot);
     try (var harness =
-        HarnessFactory.agent(
+        HarnessFixture.cloud(
             model, new InMemoryAgentStateStore(), toolkit(), middleware, snapshot)) {
       assertThat(TaskToolCatalog.NON_SANDBOX_TOOLS)
           .containsAll(currentNames())
@@ -668,14 +668,14 @@ class UnifiedHarnessTest {
     missing.removeTool(AgentToolNames.READ_REF);
     assertThatThrownBy(
             () ->
-                HarnessFactory.agent(
+                HarnessFixture.cloud(
                     model, new InMemoryAgentStateStore(), missing, middleware, snapshot))
         .isInstanceOf(IllegalStateException.class);
     Toolkit extra = toolkit();
     extra.registerTool(stubTool("shell", "denied"));
     assertThatThrownBy(
             () ->
-                HarnessFactory.agent(
+                HarnessFixture.cloud(
                     model, new InMemoryAgentStateStore(), extra, middleware, snapshot))
         .isInstanceOf(IllegalStateException.class);
   }
@@ -701,7 +701,7 @@ class UnifiedHarnessTest {
                     .build());
     var middleware = middleware(snapshot);
     try (var harness =
-        HarnessFactory.agent(
+        HarnessFixture.cloud(
             model, new InMemoryAgentStateStore(), toolkit(), middleware, snapshot)) {
       var events =
           harness
@@ -761,7 +761,7 @@ class UnifiedHarnessTest {
                     : text());
     var middleware = middleware(snapshot);
     try (var harness =
-        HarnessFactory.agent(
+        HarnessFixture.cloud(
             model, new InMemoryAgentStateStore(), toolkit(), middleware, snapshot)) {
       var events =
           harness

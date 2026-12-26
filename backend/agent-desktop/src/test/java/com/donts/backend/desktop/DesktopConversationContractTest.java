@@ -6,8 +6,12 @@ import static org.mockito.Mockito.when;
 
 import com.donts.testing.agent.ContractModel;
 import com.donts.testing.agent.ConversationContract;
+import io.agentscope.durable.DurableTypes.SessionKey;
+import io.agentscope.durable.DurableTypes.ThreadKey;
+import io.agentscope.durable.DurableTypes.TurnStatus;
 import java.nio.file.Files;
 import java.sql.DriverManager;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -133,6 +137,31 @@ class DesktopConversationContractTest extends DesktopScenario implements Convers
     assertThat(pending.get("taskId").asString()).isEqualTo(task);
     assertThat(pending.get("operationId").asString()).isEqualTo(operation);
     return new Approval(task, operation, pending.get("approvalId").asString(), null, null);
+  }
+
+  @Override
+  public void reopenForDecision(Approval approval) throws Exception {
+    close();
+    try (var durable = DesktopState.open(profile, id)) {
+      var main = new ThreadKey(new SessionKey("desktop", id), "main");
+      var receipt = durable.admission(main, approval.operation()).orElseThrow();
+      var parked = durable.turn(main, receipt.turnId());
+      assertThat(parked.status()).isEqualTo(TurnStatus.WAITING);
+      assertThat(parked.waiting().deadline()).isGreaterThan(System.currentTimeMillis());
+      assertThat(durable.claim(main, "unrelated", Duration.ofSeconds(1))).isEmpty();
+    }
+    client = new Client(profile);
+    var stored = client.get();
+    assertThat(stored.path("resumable").asBoolean()).isTrue();
+    assertThat(stored.has("approval")).isFalse();
+    approve(approval, true);
+    var auth = new HashMap<>(send("恢复", "edit"));
+    auth.keySet().removeAll(List.of("text", "access", "operationId"));
+    auth.put("workspaceIdentity", "changed");
+    client.error("resume", auth, "workspace_mismatch");
+    auth.put("workspaceIdentity", identity);
+    client.ok("resume", auth);
+    assertThat(waiting(approval.task(), approval.operation())).isEqualTo(approval);
   }
 
   @Override

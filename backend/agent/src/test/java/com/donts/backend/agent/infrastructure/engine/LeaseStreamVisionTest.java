@@ -113,7 +113,14 @@ class LeaseStreamVisionTest {
             .delegateTasks(delegateTools)
             .build();
 
-    var bindings = new CloudRunTools(context, ports, tools, mock(DemandSandbox.class), null);
+    var bindings =
+        new CloudRunTools(
+            mock(AgentInitialInputAssembler.class),
+            ports,
+            tools,
+            mock(DemandSandbox.class),
+            null,
+            null);
     LeaseStream stream = new LeaseStream(context, ports, bindings);
     stream.harness(model);
 

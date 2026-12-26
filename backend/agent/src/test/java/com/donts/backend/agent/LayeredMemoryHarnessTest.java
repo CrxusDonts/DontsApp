@@ -26,7 +26,7 @@ import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.AgentScopeToolBridge;
-import com.donts.backend.agent.infrastructure.engine.HarnessFactory;
+import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.memory.MemoryToolHandler;
 import com.donts.backend.identity.api.ExecutionIdentity;
@@ -244,7 +244,7 @@ class LayeredMemoryHarnessTest {
               };
             });
     try (var harness =
-        HarnessFactory.agent(model, new InMemoryAgentStateStore(), toolkit, middleware, snapshot)) {
+        HarnessFixture.cloud(model, new InMemoryAgentStateStore(), toolkit, middleware, snapshot)) {
       var context =
           RuntimeContext.builder().userId(owner.toString()).sessionId(lease.runId()).build();
       var events =

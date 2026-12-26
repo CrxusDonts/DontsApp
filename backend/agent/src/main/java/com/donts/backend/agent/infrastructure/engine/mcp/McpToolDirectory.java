@@ -23,7 +23,8 @@ public class McpToolDirectory implements ToolSearch.RemoteDirectory {
 
   /** 返回连接概览和已授权工具。服务端目录与工具参数均不送入外部向量服务。 */
   @Override
-  public Map<String, Object> find(RunLease lease, String query, String connectionId, String kind) {
+  public Map<String, Object> find(
+      RunLease lease, String callId, String query, String connectionId, String kind) {
     return fence.fenced(
         lease,
         () -> {

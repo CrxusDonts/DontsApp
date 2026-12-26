@@ -211,12 +211,12 @@ final class McpReadClient implements AutoCloseable {
     throw new IOException();
   }
 
-  String call(McpReadSchema frozen, String canonical) throws Exception {
-    String name = frozen.view().name();
-    if (!frozen.digest().equals(inspect(name).digest())) {
+  String call(String name, String basis, String canonical) throws Exception {
+    McpReadSchema current = inspect(name);
+    if (!current.digest().equals(basis)) {
       throw new IOException();
     }
-    Map<?, ?> arguments = JsonUtils.fromJson(canonical, Map.class);
+    Map<?, ?> arguments = current.checkedArguments(canonical);
     String hash = McpCallGuard.inputHash(DesktopMcp.LOCAL, name, arguments);
     guard = new McpCallGuard(DesktopMcp.LOCAL, name, hash, () -> dispatched = true);
     Map<?, ?> result =

@@ -1,12 +1,17 @@
 package com.donts.backend.agent.infrastructure.engine;
 
+import com.donts.backend.agent.application.task.dto.RunInput;
+import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.ConversationExchange;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
+import com.donts.backend.agent.infrastructure.engine.checkpoint.FencedAgentStateStore;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.prompt.PromptContextData;
 import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
+import io.agentscope.core.state.AgentStateStore;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +20,24 @@ import org.apache.commons.lang3.StringUtils;
 /** 两端把有限历史、压缩摘要、角色和未完成状态投影为相同的模型输入。 */
 public final class HistoryMessages {
   private HistoryMessages() {}
+
+  /** 框架已有上下文时不重复追加历史。工具回执与后台唤醒由主循环在这份输入的基础上恢复。 */
+  static List<Msg> initial(RunInput input, AgentStateStore checkpoint, RunBindings bindings) {
+    RunLease lease = input.lease();
+    boolean first = !checkpoint.exists(lease.ownerId(), FencedAgentStateStore.checkpointId(lease));
+    List<Msg> messages = new ArrayList<>();
+    if (first && input.history() != null) {
+      AgentPrompt recap =
+          bindings.host() == RunBindings.Host.LOCAL
+              ? AgentPrompt.DESKTOP_HISTORY_RECAP
+              : AgentPrompt.HISTORY_RECAP;
+      append(messages, input.history(), recap);
+    }
+    bindings.appendContext(input, messages, first);
+    Msg goal = Msg.builder().role(MsgRole.USER).textContent(input.goal()).build();
+    messages.add(goal);
+    return messages;
+  }
 
   public static void append(List<Msg> input, HistoryWindow history) {
     append(input, history, AgentPrompt.HISTORY_RECAP);
