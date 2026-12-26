@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine.memory;
 
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
+import com.donts.backend.agent.application.memory.port.MemoryRecall;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.prompt.PromptContextData;
@@ -18,12 +18,15 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PersonalMemoryContext {
   /** 读取已确认的个人记忆。 */
-  private final PersonalMemoryStore memories;
+  private final MemoryRecall memories;
 
   /** 从执行租约传入的可信账号标识。 */
   private final RunLease lease;
 
   public List<Msg> messages(List<Msg> messages) {
+    if (memories == null) {
+      return messages;
+    }
     try (PersonalMemoryWorkspace workspace = new PersonalMemoryWorkspace(memories, lease)) {
       MemoryGetTool memoryTool = new MemoryGetTool(workspace);
       RuntimeContext runtimeContext = RuntimeContext.builder().userId(lease.ownerId()).build();

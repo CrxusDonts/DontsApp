@@ -1,0 +1,381 @@
+package com.donts.backend.desktop;
+
+import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
+import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
+import com.donts.backend.agent.application.execution.port.RunControl;
+import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
+import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.application.task.port.AnswerControl;
+import com.donts.backend.agent.application.task.port.StreamSink;
+import com.donts.backend.agent.application.task.port.TaskFence;
+import com.donts.backend.desktop.Conversation.Effect;
+import com.donts.backend.desktop.Conversation.Turn;
+import com.donts.backend.desktop.workspace.WorkspaceApproval;
+import com.donts.backend.desktop.workspace.WorkspaceRequest;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CancellationException;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import reactor.core.publisher.Mono;
+import reactor.core.publisher.Sinks;
+
+/** 单轮租约。控制面和模型回调共享同一把锁，终态落盘后迟到的信号没有写权限。 */
+final class LocalRun
+    implements RunControl,
+        TaskFence,
+        StreamSink,
+        AnswerControl,
+        ExecutionRecorder,
+        WorkspaceApproval {
+  /** 本机每轮的墙钟预算，包含审批等待。 */
+  private final Instant end = Instant.now().plus(Duration.ofMinutes(15));
+
+  /** 仅持有本次任务上下文，不跨账号和进程使用。 */
+  private final RunLease lease;
+
+  /** 原子会话存储。 */
+  private final ConversationFiles files;
+
+  /** 进程事件输出。 */
+  private final Consumer<Map<String, Object>> output;
+
+  /** 通知共享循环取消订阅。 */
+  private final Sinks.Empty<Void> stopped = Sinks.empty();
+
+  /** 正文按流追加，边界和审批前持久化。 */
+  private final StringBuilder text = new StringBuilder();
+
+  /** 最近一次提交的同一会话。 */
+  private Conversation saved;
+
+  /** 不允许与后续任务共用的结束标记。 */
+  private volatile boolean terminal;
+
+  /** 由用户或进程退出触发。 */
+  private volatile boolean cancelled;
+
+  /** 存储出错或外部结果未知时停止后续动作。 */
+  private volatile String blocker;
+
+  /** 最近正文快照时间。 */
+  private long flushedAt;
+
+  /** 并行调用依次确认，同一时刻只允许一份提案。 */
+  private Map<String, Object> pending;
+
+  /** 控制面已记录的决定。 */
+  private Boolean decision;
+
+  /** 思考只推送状态，不输出或保存模型私有推理。 */
+  private boolean thinking;
+
+  /** 审批标识字段。 */
+  private static final String APPROVAL_ID = "approvalId";
+
+  LocalRun(
+      Conversation conversation, ConversationFiles files, Consumer<Map<String, Object>> output) {
+    this.saved = conversation;
+    this.files = files;
+    this.output = output;
+    String id = conversation.last().taskId();
+    lease =
+        RunLease.builder()
+            .ownerId("desktop")
+            .conversationId(conversation.id())
+            .taskId(id)
+            .runId(UUID.randomUUID().toString())
+            .fencing(conversation.turns().size())
+            .goalRevision(1)
+            .build();
+  }
+
+  RunLease lease() {
+    return lease;
+  }
+
+  @Override
+  public boolean keepRunning() {
+    return !terminal && !cancelled && blocker == null && Instant.now().isBefore(end);
+  }
+
+  @Override
+  public Instant deadline() {
+    return end;
+  }
+
+  @Override
+  public Mono<Void> cancelSignal() {
+    return stopped.asMono();
+  }
+
+  void cancel() {
+    synchronized (this) {
+      if (terminal || cancelled) {
+        return;
+      }
+      cancelled = true;
+      notifyAll();
+    }
+    stopped.tryEmitEmpty();
+  }
+
+  @Override
+  public void assertActive(RunLease current) {
+    if (!lease.equals(current) || !keepRunning()) {
+      throw new CancellationException();
+    }
+  }
+
+  @Override
+  public synchronized <T> T fenced(RunLease current, Supplier<T> work) {
+    assertActive(current);
+    return work.get();
+  }
+
+  synchronized Map<String, Object> view() {
+    Map<String, Object> result = saved.update(withText()).view();
+    result.put("updatedAt", saved.updatedAt());
+    if (pending != null && decision == null && keepRunning()) {
+      result.put("approval", pending);
+    }
+    return result;
+  }
+
+  private Turn withText() {
+    return saved.last().toBuilder().answer(text.toString()).build();
+  }
+
+  private void persist(Turn turn) {
+    Conversation changed = saved.update(turn);
+    try {
+      files.save(changed);
+    } catch (DesktopFailure error) {
+      blocker = DesktopFailure.STORAGE;
+      throw error;
+    }
+    saved = changed;
+    flushedAt = System.nanoTime();
+  }
+
+  private void emit(String event, Map<String, ?> fields) {
+    Map<String, Object> payload = new HashMap<>(fields);
+    payload.put("event", event);
+    payload.put("conversationId", lease.conversationId());
+    payload.put("taskId", lease.taskId());
+    payload.put("operationId", saved.last().input().operationId());
+    output.accept(payload);
+  }
+
+  @Override
+  public synchronized void accept(String delta) {
+    assertActive(lease);
+    if (delta == null || delta.isEmpty()) {
+      return;
+    }
+    text.append(delta);
+    thinking = false;
+    if (System.nanoTime() - flushedAt >= Duration.ofMillis(500).toNanos()) {
+      boundary();
+    }
+    emit("delta", Map.of("text", delta));
+  }
+
+  @Override
+  public synchronized void thinking(String ignored) {
+    if (!thinking && keepRunning()) {
+      progress(lease, "thinking");
+      thinking = true;
+    }
+  }
+
+  @Override
+  public synchronized void boundary() {
+    if (keepRunning() && !saved.last().answer().contentEquals(text)) {
+      persist(withText());
+    }
+  }
+
+  @Override
+  public synchronized void progress(RunLease current, String action) {
+    assertActive(current);
+    if (action != null && !action.isBlank()) {
+      emit("activity", Map.of("action", action));
+    }
+  }
+
+  @Override
+  public synchronized void toolExecution(RunLease current, ExecutionItemDetail detail) {
+    if ("tool".equals(detail.item().kind()) && keepRunning()) {
+      progress(current, detail.item().name());
+    }
+  }
+
+  @Override
+  public synchronized void retryAnswer(RunLease current) {
+    assertActive(current);
+    boundary();
+  }
+
+  @Override
+  public synchronized void discardAnswer(RunLease current) {
+    assertActive(current);
+    replace("");
+    boundary();
+  }
+
+  private void replace(String value) {
+    if (!value.contentEquals(text)) {
+      text.setLength(0);
+      text.append(value);
+      emit("reset", Map.of("text", value));
+    }
+  }
+
+  synchronized void meter(int requests, int settled, ModelTokenUsage usage) {
+    if (keepRunning()) {
+      persist(withText().toBuilder().requests(requests).settled(settled).usage(usage).build());
+    }
+  }
+
+  @Override
+  public synchronized boolean confirm(WorkspaceRequest request) throws InterruptedException {
+    while (pending != null) {
+      awaitChange();
+    }
+    assertActive(lease);
+    String id = UUID.randomUUID().toString();
+    List<Effect> effects = new ArrayList<>(saved.last().effects());
+    effects.add(
+        new Effect(
+            id, request.tool(), request.path(), request.digest(), Conversation.AWAITING, null));
+    persist(
+        withText().toBuilder().status(Conversation.AWAITING).effects(List.copyOf(effects)).build());
+    pending =
+        Map.of(
+            APPROVAL_ID,
+            id,
+            "tool",
+            request.tool(),
+            "path",
+            request.path(),
+            "preview",
+            request.preview());
+    try {
+      emit("approval", pending);
+      while (decision == null) {
+        awaitChange();
+      }
+      assertActive(lease);
+      return decision;
+    } finally {
+      decision = null;
+      pending = null;
+      notifyAll();
+    }
+  }
+
+  private void awaitChange() throws InterruptedException {
+    assertActive(lease);
+    wait(Math.max(1, Duration.between(Instant.now(), end).toMillis()));
+  }
+
+  synchronized void decide(String id, boolean approved) {
+    if (pending == null
+        || !id.equals(pending.get(APPROVAL_ID))
+        || decision != null
+        || !keepRunning()) {
+      throw new DesktopFailure(DesktopFailure.EXPIRED);
+    }
+    changeEffect(id, approved ? Conversation.RUNNING : "denied", null);
+    decision = approved;
+    notifyAll();
+  }
+
+  private void changeEffect(String id, String state, String result) {
+    List<Effect> effects =
+        saved.last().effects().stream()
+            .map(
+                e ->
+                    e.id().equals(id)
+                        ? new Effect(id, e.tool(), e.path(), e.digest(), state, result)
+                        : e)
+            .toList();
+    String status =
+        effects.stream().anyMatch(e -> Conversation.AWAITING.equals(e.state()))
+            ? Conversation.AWAITING
+            : Conversation.RUNNING;
+    persist(withText().toBuilder().status(status).effects(effects).build());
+  }
+
+  private void effectResult(WorkspaceRequest request, String state, String result) {
+    if (!terminal) {
+      Effect executed =
+          saved.last().effects().stream()
+              .filter(
+                  e ->
+                      request.digest().equals(e.digest()) && Conversation.RUNNING.equals(e.state()))
+              .findFirst()
+              .orElseThrow();
+      changeEffect(executed.id(), state, result);
+    }
+  }
+
+  @Override
+  public synchronized void completed(WorkspaceRequest request, boolean success) {
+    effectResult(request, "resolved", success ? "success" : Conversation.FAILED);
+  }
+
+  @Override
+  public synchronized void unknown(WorkspaceRequest request) {
+    blocker = DesktopFailure.UNCERTAIN;
+    notifyAll();
+    effectResult(request, Conversation.UNKNOWN, null);
+  }
+
+  synchronized void finish(String answer, String failure, Runnable release) {
+    if (terminal) {
+      return;
+    }
+    String code = terminalCode(failure);
+    terminal = true;
+    notifyAll();
+    if (code == null) {
+      replace(answer);
+    }
+    String outcome =
+        code == null
+            ? Conversation.COMPLETED
+            : DesktopFailure.CANCELLED.equals(code)
+                ? DesktopFailure.CANCELLED
+                : Conversation.FAILED;
+    Turn result = withText().finish(outcome, code);
+    try {
+      persist(result);
+    } catch (DesktopFailure error) {
+      result = withText().finish(Conversation.FAILED, DesktopFailure.STORAGE);
+    }
+    release.run();
+    Map<String, Object> done = new HashMap<>();
+    done.put("status", result.status());
+    if (result.code() != null) {
+      done.putAll(DesktopFailure.error(result.code()));
+    }
+    emit("done", done);
+  }
+
+  private String terminalCode(String failure) {
+    if (blocker != null) {
+      return blocker;
+    }
+    if (cancelled) {
+      return DesktopFailure.CANCELLED;
+    }
+    return Instant.now().isBefore(end) ? failure : DesktopFailure.TIMEOUT;
+  }
+}

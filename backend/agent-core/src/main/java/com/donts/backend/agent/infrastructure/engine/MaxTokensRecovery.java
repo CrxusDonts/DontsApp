@@ -1,14 +1,14 @@
 package com.donts.backend.agent.infrastructure.engine;
 
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
-import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
+import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
 import com.donts.backend.agent.application.execution.port.RunControl;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.application.task.port.AnswerControl;
 import com.donts.backend.agent.application.task.port.StreamSink;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.infrastructure.engine.trace.ExecutionMessages;
 import java.util.Locale;
 import java.util.Set;
@@ -149,9 +149,9 @@ public final class MaxTokensRecovery {
       String partialText,
       boolean maxTokensRetried,
       StreamSink stream,
-      TaskStreamStore streams,
+      AnswerControl streams,
       TaskBudgetStore budgets,
-      ExecutionHistoryStore history,
+      ExecutionRecorder history,
       RunControl control) {
     if (incomplete == null
         || incomplete.getReason() != IncompleteModelOutputException.Reason.MAX_TOKENS

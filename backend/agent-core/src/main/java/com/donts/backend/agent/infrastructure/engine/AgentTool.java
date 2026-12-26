@@ -26,6 +26,8 @@ public enum AgentTool {
       "制作交互演示",
       null,
       ToolExposure.deferred("visual", "交互演示优先调用，切换条件比较流程或数值，由客户端展示，无需 HTML")),
+  /** 本机授权目录。 */
+  LIST_FILES(AgentToolNames.LIST_FILES, "列出目录"),
   /** 远端工作区读取。 */
   READ_FILE(AgentToolNames.READ_FILE, "读取沙箱文件"),
   /** 远端工作区写入。 */

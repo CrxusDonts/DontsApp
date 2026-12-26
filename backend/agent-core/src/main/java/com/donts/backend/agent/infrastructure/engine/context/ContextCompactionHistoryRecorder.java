@@ -5,7 +5,7 @@ import com.donts.backend.agent.application.execution.dto.ExecutionItem;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemKind;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemStatus;
-import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
+import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolCatalog;
 import com.donts.backend.agent.domain.task.model.AgentToolMetadata;
@@ -45,7 +45,7 @@ final class ContextCompactionHistoryRecorder {
   /**
    * 结构化执行轨迹持久化端口。
    */
-  private final ExecutionHistoryStore history;
+  private final ExecutionRecorder history;
 
   /**
    * 当前运行可信租约。

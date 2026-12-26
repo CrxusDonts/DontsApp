@@ -3,13 +3,13 @@ package com.donts.backend.agent.infrastructure.engine;
 import com.donts.backend.agent.application.execution.dto.DeliveryProgress;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
-import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
+import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
 import com.donts.backend.agent.application.execution.port.RunControl;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.application.task.port.AnswerControl;
 import com.donts.backend.agent.application.task.port.StreamSink;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.model.DeliveryVerdict;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
@@ -44,9 +44,9 @@ public final class AgentScopeLoop {
     RunLease lease = runInput.lease();
     StreamSink stream = run.stream();
     RunControl control = run.control();
-    TaskStreamStore streams = ports.streams();
+    AnswerControl streams = ports.streams();
     TaskBudgetStore budgets = ports.budgets();
-    ExecutionHistoryStore history = ports.history();
+    ExecutionRecorder history = ports.history();
     LeaseStream execution = new LeaseStream(run, ports, bindings);
     try (HarnessAgent harness = execution.harness(selected)) {
       int externalPhases = 0;

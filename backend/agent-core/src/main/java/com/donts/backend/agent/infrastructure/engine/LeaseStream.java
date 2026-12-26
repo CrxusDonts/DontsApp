@@ -1,6 +1,7 @@
 package com.donts.backend.agent.infrastructure.engine;
 
 import com.donts.backend.agent.application.capability.TaskToolCatalog;
+import com.donts.backend.agent.application.execution.LoopProgressGuard;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.execution.port.RunControl;
@@ -86,7 +87,7 @@ public class LeaseStream {
             ports.agentBlockingScheduler(),
             ports.personalMemory(),
             dispatchedNames,
-            tools.dispatcher() == null ? null : tools.dispatcher().loopGuard());
+            tools.dispatcher() == null ? new LoopProgressGuard() : tools.dispatcher().loopGuard());
     RunToolRegistry registry = new RunToolRegistry(snapshot);
     if (snapshot.toolNames().contains(AgentToolNames.SHOW_INTERACTIVE)) {
       interactive = new InteractiveAnswerTool(FencedAgentStateStore.checkpointId(lease));

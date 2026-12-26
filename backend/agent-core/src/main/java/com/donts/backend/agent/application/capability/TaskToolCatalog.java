@@ -3,8 +3,10 @@ package com.donts.backend.agent.application.capability;
 import com.donts.backend.agent.application.content.artifact.dto.ArtifactKind;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
+import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.domain.task.model.ReadOnlyPolicy;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 
 /** 根据 产品工具分组与服务能力校验任务冻结的工具和审批集合。 */
@@ -28,15 +30,37 @@ public final class TaskToolCatalog {
   private static final Set<String> ALL_TOOLS =
       AgentToolNames.union(NON_SANDBOX_TOOLS, AgentToolNames.SANDBOX_NAMES);
 
+  /** 只存在于桌面的原生操作均须逐次确认。 */
+  private static final Set<String> LOCAL_CHANGES =
+      Set.of(AgentToolNames.WRITE_FILE, AgentToolNames.EDIT_FILE, AgentToolNames.EXECUTE);
+
+  /** 本机登记工具的上限，不从远端沙箱授权派生。 */
+  private static final Set<String> LOCAL_TOOLS =
+      AgentToolNames.union(
+          LOCAL_CHANGES,
+          Set.of(AgentToolNames.LIST_FILES, AgentToolNames.READ_FILE, AgentToolNames.LOAD_SKILL));
+
   private TaskToolCatalog() {}
+
+  public static Set<String> desktopApprovals(Set<String> names) {
+    Set<String> confirms = new HashSet<>(LOCAL_CHANGES);
+    confirms.retainAll(names);
+    return Set.copyOf(confirms);
+  }
 
   /** 本机入口独立校验，不能根据模型或客户端提交的工具名选择宿主。 */
   public static Set<String> desktop(CapabilitySnapshot snapshot) {
     Set<String> names = snapshot.toolNames();
-    if (!snapshot.readOnly()
+    Set<String> confirms = desktopApprovals(names);
+    if (snapshot.readOnly() != confirms.isEmpty()
         || snapshot.sandboxEnabled()
-        || !Set.of(AgentToolNames.READ_FILE, AgentToolNames.LOAD_SKILL).containsAll(names)
-        || !snapshot.askToolNames().isEmpty()
+        || !LOCAL_TOOLS.containsAll(names)
+        || !snapshot.askToolNames().equals(confirms)
+        || snapshot.approvalMode() != ApprovalMode.DEFAULT
+        || !snapshot.artifactKinds().isEmpty()
+        || !snapshot.mcpScopes().isEmpty()
+        || snapshot.documentDraft() != null
+        || !snapshot.executionInputs().deliveries().isEmpty()
         || !snapshot.inputOutputs().isEmpty()
         || !snapshot.executionInputs().inputAssetIds().isEmpty()
         || names.contains(AgentToolNames.LOAD_SKILL) != !snapshot.skills().isEmpty()) {
@@ -52,7 +76,7 @@ public final class TaskToolCatalog {
    * @return 属于平台注册原语返回 true
    */
   public static boolean allows(String name) {
-    return name != null && ALL_TOOLS.contains(name);
+    return name != null && (AgentToolNames.LIST_FILES.equals(name) || ALL_TOOLS.contains(name));
   }
 
   /**

@@ -1,10 +1,10 @@
 package com.donts.backend.agent.infrastructure.engine;
 
-import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
+import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
+import com.donts.backend.agent.application.memory.port.MemoryRecall;
+import com.donts.backend.agent.application.task.port.AnswerControl;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import lombok.Builder;
 import reactor.core.scheduler.Scheduler;
@@ -22,10 +22,10 @@ import reactor.core.scheduler.Scheduler;
  */
 @Builder
 public record EnginePersistencePorts(
-    PersonalMemoryStore personalMemory,
+    MemoryRecall personalMemory,
     TaskFence fence,
     TaskBudgetStore budgets,
-    ExecutionHistoryStore history,
-    TaskStreamStore streams,
+    ExecutionRecorder history,
+    AnswerControl streams,
     Scheduler agentBlockingScheduler,
     AgentTracer tracer) {}

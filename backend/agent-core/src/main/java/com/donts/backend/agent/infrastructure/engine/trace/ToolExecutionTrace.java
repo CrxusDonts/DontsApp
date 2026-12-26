@@ -9,7 +9,7 @@ import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemKind;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemStatus;
 import com.donts.backend.agent.application.execution.dto.ToolFailureCategory;
-import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
+import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolCatalog;
 import com.donts.backend.agent.domain.task.model.AgentToolMetadata;
@@ -32,7 +32,7 @@ public final class ToolExecutionTrace {
       List.of("handle", "documentId", "path", "targetId", "candidateRef", "query");
 
   /** 在租约保护下写入执行记录。 */
-  private final ExecutionHistoryStore tasks;
+  private final ExecutionRecorder tasks;
 
   /** 当前可信执行上下文。 */
   private final RunLease lease;
@@ -46,12 +46,12 @@ public final class ToolExecutionTrace {
   /** 当前批次是否已触发无进展重复失败中止。 */
   private boolean noProgressStopped;
 
-  public ToolExecutionTrace(ExecutionHistoryStore tasks, RunLease lease, List<ToolUseBlock> input) {
+  public ToolExecutionTrace(ExecutionRecorder tasks, RunLease lease, List<ToolUseBlock> input) {
     this(tasks, lease, input, null);
   }
 
   public ToolExecutionTrace(
-      ExecutionHistoryStore tasks,
+      ExecutionRecorder tasks,
       RunLease lease,
       List<ToolUseBlock> input,
       LoopProgressGuard loopGuard) {

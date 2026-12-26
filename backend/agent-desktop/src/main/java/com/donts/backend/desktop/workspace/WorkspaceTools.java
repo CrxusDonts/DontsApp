@@ -1,0 +1,237 @@
+package com.donts.backend.desktop.workspace;
+
+import com.donts.backend.agent.application.execution.tool.ToolInputSchema;
+import com.donts.backend.agent.application.execution.tool.ToolSchemas;
+import com.donts.backend.agent.domain.task.model.AgentToolNames;
+import com.donts.backend.agent.infrastructure.engine.context.BoundedToolOutput;
+import com.donts.backend.common.json.JsonUtils;
+import com.google.common.base.Utf8;
+import io.agentscope.core.message.ToolResultBlock;
+import io.agentscope.core.message.ToolResultState;
+import io.agentscope.core.tool.AgentTool;
+import io.agentscope.core.tool.ToolBase;
+import io.agentscope.core.tool.ToolCallParam;
+import java.io.IOException;
+import java.nio.file.DirectoryIteratorException;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CancellationException;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
+
+/** 单次本地任务可见的 AgentScope 工具。IO 和审批等待均在有界工作线程上运行。 */
+public final class WorkspaceTools {
+  /** 工具回执中的状态字段。 */
+  static final String STATUS = "status";
+
+  /** 工作区内的相对路径参数名。 */
+  private static final String PATH = "path";
+
+  /** 文本按 UTF-16 偏移、目录按条目索引续读。 */
+  private static final String OFFSET = "offset";
+
+  /** 目录与文件共用的只读分页入参。 */
+  private static final Map<String, Object> READ_FIELDS =
+      Map.of(PATH, ToolSchemas.stringRange(1, 4096), OFFSET, ToolSchemas.integerMin(0));
+
+  /** 当前工作区授权。 */
+  private final WorkspaceFiles files;
+
+  /** 初始化后冻结的能力集合，未注册的操作无法被模型调用。 */
+  private final List<AgentTool> tools;
+
+  public WorkspaceTools(Path root, BooleanSupplier active, WorkspaceApproval approval) {
+    this(root, active, approval, true);
+  }
+
+  public WorkspaceTools(
+      Path root, BooleanSupplier active, WorkspaceApproval approval, boolean allowExecute) {
+    files = new WorkspaceFiles(root, active);
+    List<AgentTool> available = new ArrayList<>();
+    available.add(
+        bind(
+            AgentToolNames.LIST_FILES,
+            "列出本机工作区目录的可访问条目。path 默认是根目录 .，目录名末尾有 /，按 nextOffset 续读。",
+            READ_FIELDS,
+            List.of(),
+            true,
+            this::list));
+    available.add(
+        bind(
+            AgentToolNames.READ_FILE,
+            "按工作区相对路径读取最多 1 MiB 的 UTF-8 文本。每页 16 KiB，按 nextOffset 续读。",
+            READ_FIELDS,
+            List.of(PATH),
+            true,
+            (id, args) ->
+                files.readPage(
+                    WorkspaceFiles.relative(args.get(PATH), false),
+                    ToolInputSchema.integer(args, OFFSET, 0, 0, WorkspaceFiles.MAX_BYTES))));
+    if (approval != null) {
+      WorkspaceEffects effects = new WorkspaceEffects(files, approval);
+      WorkspaceEditor editor = new WorkspaceEditor(files, effects);
+      Map<String, Object> path = ToolSchemas.stringRange(1, 4096);
+      Map<String, Object> content = ToolSchemas.stringMax(WorkspaceEditor.MAX_CHANGE);
+      available.add(
+          bind(
+              AgentToolNames.WRITE_FILE,
+              "经用户单次批准，在已有目录新建一个 UTF-8 文件。不能覆盖已有文件，单次变更预览最多 64 KiB。",
+              Map.of(PATH, path, "content", content),
+              List.of(PATH, "content"),
+              false,
+              editor::write));
+      available.add(
+          bind(
+              AgentToolNames.EDIT_FILE,
+              "先读取本机文件，再将唯一匹配的 old_string 精确替换为 new_string。变更预览最多 64 KiB，须用户批准。",
+              Map.of(PATH, path, "old_string", content, "new_string", content),
+              List.of(PATH, "old_string", "new_string"),
+              false,
+              editor::edit));
+      if (allowExecute && MacWorkspaceCommand.available(files)) {
+        MacWorkspaceCommand command = new MacWorkspaceCommand(files, effects);
+        available.add(
+            bind(
+                AgentToolNames.EXECUTE,
+                "经用户单次批准，在本机工作区根目录执行受限 /bin/sh 命令。无网络，仅系统工具。默认 30 秒，最长 120 秒。",
+                Map.of(
+                    "command",
+                    ToolSchemas.stringRange(1, MacWorkspaceCommand.MAX_CHARS),
+                    "timeout_seconds",
+                    ToolSchemas.integerRange(1, MacWorkspaceCommand.MAX_SECONDS)),
+                List.of("command"),
+                false,
+                command::execute));
+      }
+    }
+    tools = List.copyOf(available);
+  }
+
+  /** 校验工作区与宿主私有数据目录互不包含，返回可用于绑定会话的规范路径。 */
+  public static Path validateRoot(Path selected, Path dataDir) {
+    try {
+      return WorkspaceFiles.validateRoot(selected, dataDir);
+    } catch (IOException invalid) {
+      throw new IllegalArgumentException("请选择有效的项目目录，不能使用系统、用户主目录或会话数据目录。");
+    }
+  }
+
+  /** 在请求命令权限前探测当前工作区能否建立所需的系统隔离。 */
+  public static boolean canExecute(Path selected) {
+    try {
+      WorkspaceFiles workspace = new WorkspaceFiles(selected, () -> true);
+      return MacWorkspaceCommand.available(workspace);
+    } catch (IllegalArgumentException | SecurityException invalid) {
+      return false;
+    }
+  }
+
+  /** 比对宿主持久化的目录身份，防止新任务沿用已被同名替换的旧工作区授权。 */
+  public boolean matchesRoot(String identity) {
+    return files.getRootKey().toString().equals(identity);
+  }
+
+  public List<AgentTool> tools() {
+    return tools;
+  }
+
+  private Map<String, Object> list(String callId, Map<String, Object> args) throws IOException {
+    Path path = WorkspaceFiles.relative(args.getOrDefault(PATH, "."), true);
+    List<String> entries = files.list(path);
+    int offset = ToolInputSchema.integer(args, OFFSET, 0, 0, entries.size());
+    int end = offset;
+    int remaining = BoundedToolOutput.MAX_READ_BYTES;
+    while (end < entries.size() && end - offset < 200) {
+      remaining -= Utf8.encodedLength(entries.get(end)) + 3;
+      if (remaining < 0) {
+        break;
+      }
+      end++;
+    }
+    Map<String, Object> page = new HashMap<>();
+    page.put(PATH, path.toString());
+    page.put("entries", entries.subList(offset, end));
+    page.put("truncated", end < entries.size());
+    if (end < entries.size()) {
+      page.put("nextOffset", end);
+    }
+    return page;
+  }
+
+  private AgentTool bind(
+      String name,
+      String description,
+      Map<String, Object> fields,
+      List<String> required,
+      boolean readOnly,
+      Action action) {
+    ToolInputSchema<Map<String, Object>> schema =
+        ToolInputSchema.object(fields, required, Function.identity());
+    ToolBase.Builder definition =
+        ToolBase.builder()
+            .name(name)
+            .description(description)
+            .inputSchema(schema.jsonSchema())
+            .readOnly(readOnly)
+            .concurrencySafe(readOnly);
+    return new ToolBase(definition) {
+      @Override
+      public Mono<ToolResultBlock> callAsync(ToolCallParam parameter) {
+        String id = parameter.getToolUseBlock().getId();
+        return Mono.fromCallable(() -> invoke(id, parameter.getInput(), schema, action))
+            .map(result -> result.withIdAndName(id, name))
+            .subscribeOn(Schedulers.boundedElastic());
+      }
+    };
+  }
+
+  private ToolResultBlock invoke(
+      String id,
+      Map<String, Object> args,
+      ToolInputSchema<Map<String, Object>> schema,
+      Action action) {
+    try {
+      files.requireActive();
+      Map<String, Object> payload = new HashMap<>(action.run(id, schema.decode(args)));
+      files.requireActive();
+      if (WorkspaceFailure.ERROR.equals(payload.get(STATUS))) {
+        return ToolResultBlock.error(JsonUtils.toJson(payload));
+      }
+      payload.put(STATUS, "ok");
+      return ToolResultBlock.text(JsonUtils.toJson(payload)).withState(ToolResultState.SUCCESS);
+    } catch (InterruptedException interrupted) {
+      Thread.currentThread().interrupt();
+      return error("denied", "cancelled", "本次操作已取消。");
+    } catch (CancellationException cancelled) {
+      if (!Thread.currentThread().isInterrupted()) {
+        throw cancelled;
+      }
+      return error("denied", "cancelled", "本次操作已取消。");
+    } catch (WorkspaceFailure failure) {
+      return error(failure.getStatus(), failure.getCode(), failure.getMessage());
+    } catch (IllegalArgumentException invalid) {
+      return error(WorkspaceFailure.ERROR, "invalid_input", "请核对工具参数、相对路径和分页偏移量。");
+    } catch (NoSuchFileException missing) {
+      return error(WorkspaceFailure.ERROR, "not_found", "文件或父目录不存在。");
+    } catch (IOException | DirectoryIteratorException | UnsupportedOperationException failure) {
+      return error(WorkspaceFailure.ERROR, "io_error", "无法安全访问工作区，请核对路径、文件类型或访问权限。");
+    }
+  }
+
+  private static ToolResultBlock error(String status, String code, String message) {
+    return ToolResultBlock.error(
+        JsonUtils.toJson(Map.of(STATUS, status, "code", code, "message", message)));
+  }
+
+  @FunctionalInterface
+  private interface Action {
+    Map<String, Object> run(String id, Map<String, Object> args)
+        throws IOException, InterruptedException;
+  }
+}

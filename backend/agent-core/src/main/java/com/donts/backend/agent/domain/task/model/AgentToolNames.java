@@ -23,7 +23,10 @@ public final class AgentToolNames {
   /** 将经过校验的场景比较附到本轮文字回答。 */
   public static final String SHOW_INTERACTIVE = "show_interactive";
 
-  /** 远端工作区读取工具。 */
+  /** 本机授权目录分页列举工具。 */
+  public static final String LIST_FILES = "list_files";
+
+  /** 工作区读取工具。 */
   public static final String READ_FILE = "read_file";
 
   /** 远端工作区写入工具。 */

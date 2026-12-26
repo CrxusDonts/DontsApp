@@ -7,7 +7,7 @@ import com.donts.backend.agent.application.task.dto.StreamMessagePage;
 /**
  * 任务流式输出、思考片段、消息闭合及有界分页回读的单一职责持久化端口。
  */
-public interface TaskStreamStore {
+public interface TaskStreamStore extends AnswerControl {
   /**
    * 按批序号幂等写入一批有序文本与思考增量片段，并同事务追加对应流事件。
    *
@@ -31,16 +31,6 @@ public interface TaskStreamStore {
    * @param text 新增思考文本片段
    */
   void thinking(RunLease lease, String text);
-
-  /**
-   * 闭合先前未完成回答流并通知前端重新开始回答输出。
-   *
-   * @param lease 当前运行租约
-   */
-  void retryAnswer(RunLease lease);
-
-  /** 撤回本轮仍打开的无效候选答复，并通知订阅者移除该消息。 */
-  void discardAnswer(RunLease lease);
 
   /**
    * 仅闭合当前租约下仍处于打开状态的流式消息（幂等，无打开消息时静默返回）。

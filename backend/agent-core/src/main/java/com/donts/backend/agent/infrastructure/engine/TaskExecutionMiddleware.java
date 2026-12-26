@@ -4,8 +4,8 @@ import com.donts.backend.agent.application.capability.TaskToolCatalog;
 import com.donts.backend.agent.application.execution.LoopProgressGuard;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException.Reason;
-import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
+import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
+import com.donts.backend.agent.application.memory.port.MemoryRecall;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
@@ -56,7 +56,7 @@ public class TaskExecutionMiddleware implements MiddlewareBase {
   private final TaskBudgetStore budgets;
 
   /** 结构化执行轨迹持久化端口。 */
-  private final ExecutionHistoryStore history;
+  private final ExecutionRecorder history;
 
   /** 当前运行可信租约。 */
   private final RunLease lease;
@@ -74,7 +74,7 @@ public class TaskExecutionMiddleware implements MiddlewareBase {
   private final Scheduler blocking;
 
   /** 每次模型请求实时读取的个人记忆存储。 */
-  private final PersonalMemoryStore memories;
+  private final MemoryRecall memories;
 
   /** 已由应用层 ToolDispatcher 统一管理预算与轨迹的工具名集合，避免重复扣费与重复记账。 */
   private final Set<String> dispatchedToolNames;
@@ -105,13 +105,13 @@ public class TaskExecutionMiddleware implements MiddlewareBase {
    */
   public TaskExecutionMiddleware(
       TaskBudgetStore budgets,
-      ExecutionHistoryStore history,
+      ExecutionRecorder history,
       RunLease lease,
       ExecutionPolicySnapshot policy,
       CapabilitySnapshot snapshot,
       BooleanSupplier active,
       Scheduler blocking,
-      PersonalMemoryStore memories,
+      MemoryRecall memories,
       Set<String> dispatchedToolNames,
       LoopProgressGuard loopGuard) {
     this.budgets = budgets;
@@ -263,7 +263,10 @@ public class TaskExecutionMiddleware implements MiddlewareBase {
                 if (dispatched) {
                   continue;
                 }
-                boolean ask = AgentToolNames.WRITES.contains(call.getName());
+                boolean ask =
+                    snapshot == null
+                        ? AgentToolNames.WRITES.contains(call.getName())
+                        : snapshot.askToolNames().contains(call.getName());
                 String hash =
                     DigestUtils.sha256Hex(
                         JsonUtils.toCanonicalJson(

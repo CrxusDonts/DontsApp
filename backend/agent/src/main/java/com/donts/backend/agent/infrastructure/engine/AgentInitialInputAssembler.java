@@ -15,7 +15,6 @@ import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.CaptureRef;
-import com.donts.backend.agent.domain.task.model.ConversationExchange;
 import com.donts.backend.agent.domain.task.model.DocumentRef;
 import com.donts.backend.agent.domain.task.model.MaterialRef;
 import com.donts.backend.agent.domain.task.model.OutputRef;
@@ -27,7 +26,6 @@ import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.prompt.PromptContextData;
 import com.donts.backend.agent.infrastructure.engine.trace.ExecutionMessages;
 import com.donts.backend.agent.infrastructure.sandbox.DemandSandbox;
-import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.state.AgentStateStore;
@@ -167,56 +165,7 @@ class AgentInitialInputAssembler {
     if (runInput.history() == null) {
       return;
     }
-    if (runInput.history().compactionSummary() != null) {
-      Msg compaction =
-          Msg.builder()
-              .role(MsgRole.USER)
-              .textContent(
-                  PromptContextData.render(
-                      AgentPrompt.HISTORY_COMPACTION, runInput.history().compactionSummary()))
-              .build();
-      input.add(compaction);
-    }
-    if (!runInput.history().recap().isEmpty()) {
-      Msg recap =
-          Msg.builder()
-              .role(MsgRole.USER)
-              .textContent(
-                  PromptContextData.render(AgentPrompt.HISTORY_RECAP, runInput.history().recap()))
-              .build();
-      input.add(recap);
-    }
-    for (ConversationExchange exchange : runInput.history().exchanges()) {
-      if (exchange.question() != null) {
-        Msg question = Msg.builder().role(MsgRole.USER).textContent(exchange.question()).build();
-        input.add(question);
-      }
-      if (StringUtils.isNotBlank(exchange.answer())) {
-        Msg answer = Msg.builder().role(MsgRole.ASSISTANT).textContent(exchange.answer()).build();
-        input.add(answer);
-      }
-      if (exchange.status() != null && !"completed".equals(exchange.status())) {
-        Map<String, Object> state = new LinkedHashMap<>();
-        state.put("status", exchange.status());
-        if (exchange.reason() != null) {
-          state.put("reason", exchange.reason());
-        }
-        Msg outcome =
-            Msg.builder()
-                .role(MsgRole.USER)
-                .textContent("以上历史任务的已记录状态（数据）：" + JsonUtils.toJson(state))
-                .build();
-        input.add(outcome);
-      }
-    }
-    if (runInput.history().omitted() > 0) {
-      Msg omitted =
-          Msg.builder()
-              .role(MsgRole.USER)
-              .textContent("历史窗口省略 " + runInput.history().omitted() + " 轮对话（数量或字符上限）。")
-              .build();
-      input.add(omitted);
-    }
+    HistoryMessages.append(input, runInput.history());
     List<Map<String, Object>> workingSet =
         projectWorkingSet(runInput.visibleRefs(), runInput.lease());
     if (!workingSet.isEmpty()) {

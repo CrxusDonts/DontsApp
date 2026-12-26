@@ -1,0 +1,215 @@
+package com.donts.backend.desktop;
+
+import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
+import com.donts.backend.agent.domain.task.model.ConversationExchange;
+import com.donts.backend.agent.domain.task.model.HistoryWindow;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import lombok.Builder;
+import org.apache.commons.lang3.StringUtils;
+
+/**
+ * 整份会话原子替换。上次未结束的调用仅恢复显示，禁止在新进程中凭旧授权执行。
+ *
+ * @param version 文件格式版本，未来版本不得静默覆盖
+ * @param id 本机 UUID，与服务端会话命名空间隔离
+ * @param root 首次授权目录，允许无目录对话
+ * @param updatedAt 本机最后写入时间，毫秒
+ * @param turns 按首次接纳顺序排列的各轮输入及结果
+ */
+record Conversation(int version, String id, Grant root, long updatedAt, List<Turn> turns) {
+  /** 当前文件格式。 */
+  static final int VERSION = 1;
+
+  /** 正在模型或工具循环中。 */
+  static final String RUNNING = "running";
+
+  /** 结果已交付。 */
+  static final String COMPLETED = "completed";
+
+  /** 上次进程未完成任务。 */
+  static final String INTERRUPTED = "interrupted";
+
+  /** 已批准，但未能确认操作结果。 */
+  static final String UNKNOWN = "unknown";
+
+  /** 审批前等待用户，不继承到新进程。 */
+  static final String AWAITING = "awaiting_approval";
+
+  /** 任务失败。 */
+  static final String FAILED = "failed";
+
+  /**
+   * @param path 用户原始选择的绝对路径
+   * @param identity 所选目录自身的文件系统身份，防止同名替换
+   */
+  record Grant(String path, String identity) {}
+
+  /**
+   * 参与幂等比对的输入，不含凭据。
+   * @param operationId 客户端操作号
+   * @param text 原始消息
+   * @param provider 官方模型提供方
+   * @param model 模型名称
+   * @param access 仅对本轮有效的权限上限
+   */
+  record Input(String operationId, String text, String provider, String model, String access) {}
+
+  /**
+   * @param id 随机审批标识
+   * @param tool 工具协议名
+   * @param path 操作目标
+   * @param digest 参数与版本绑定摘要
+   * @param state 审批与执行状态
+   * @param status 有明确工具回执时的成功或失败
+   */
+  record Effect(String id, String tool, String path, String digest, String state, String status) {
+    Effect withState(String next) {
+      return new Effect(id, tool, path, digest, next, null);
+    }
+  }
+
+  /**
+   * @param input 已确认的不可变输入
+   * @param taskId 仅分配一次的任务标识
+   * @param status 运行状态
+   * @param answer 可见正文，含中断前保存的片段
+   * @param code 终态错误码
+   * @param effects 逐次决策及执行状态，不含命令和正文
+   * @param requests 已派发的模型请求数
+   * @param usage 已确认的计量，缺少回执时不推测费用
+   * @param settled 已确认用量的请求数
+   */
+  @Builder(toBuilder = true)
+  record Turn(
+      Input input,
+      String taskId,
+      String status,
+      String answer,
+      String code,
+      List<Effect> effects,
+      int requests,
+      ModelTokenUsage usage,
+      int settled) {
+    boolean active() {
+      return RUNNING.equals(status) || AWAITING.equals(status);
+    }
+
+    boolean uncertain() {
+      return effects.stream().anyMatch(e -> RUNNING.equals(e.state()) || UNKNOWN.equals(e.state()));
+    }
+
+    Turn finish(String result, String failure) {
+      if (uncertain()) {
+        result = UNKNOWN;
+        failure = DesktopFailure.UNCERTAIN;
+      }
+      List<Effect> resolved =
+          effects.stream()
+              .map(
+                  effect ->
+                      switch (effect.state()) {
+                        case RUNNING -> effect.withState(UNKNOWN);
+                        case AWAITING -> effect.withState("expired");
+                        default -> effect;
+                      })
+              .toList();
+      return toBuilder().status(result).code(failure).effects(resolved).build();
+    }
+
+    Map<String, Object> message(boolean user) {
+      Map<String, Object> out = new LinkedHashMap<>();
+      out.put("role", user ? "user" : "assistant");
+      out.put("text", user ? input.text() : answer);
+      out.put("operationId", input.operationId());
+      out.put("status", status);
+      if (!user) {
+        if (code != null) {
+          out.put("code", code);
+        }
+        out.put("requests", requests);
+        out.put("settled", settled);
+        out.put("usage", usage);
+        out.put("effects", effects);
+      }
+      return out;
+    }
+  }
+
+  Conversation {
+    turns = List.copyOf(turns);
+  }
+
+  Turn last() {
+    return turns.getLast();
+  }
+
+  Conversation admit(Input input) {
+    Turn next =
+        Turn.builder()
+            .input(input)
+            .taskId(UUID.randomUUID().toString())
+            .status(RUNNING)
+            .answer("")
+            .effects(List.of())
+            .build();
+    List<Turn> all = new ArrayList<>(turns);
+    all.add(next);
+    return new Conversation(version, id, root, System.currentTimeMillis(), all);
+  }
+
+  Conversation update(Turn turn) {
+    List<Turn> next = new ArrayList<>(turns);
+    next.set(next.size() - 1, turn);
+    return new Conversation(version, id, root, System.currentTimeMillis(), next);
+  }
+
+  String workspace() {
+    return root == null ? null : root.path();
+  }
+
+  HistoryWindow history() {
+    return HistoryWindow.freeze(
+        turns.subList(0, turns.size() - 1).stream()
+            .filter(turn -> COMPLETED.equals(turn.status()))
+            .map(
+                turn -> new ConversationExchange(turn.taskId(), turn.input().text(), turn.answer()))
+            .toList());
+  }
+
+  Map<String, Object> summary() {
+    Map<String, Object> result = new LinkedHashMap<>();
+    result.put("id", id);
+    result.put(
+        "title",
+        StringUtils.abbreviate(StringUtils.normalizeSpace(turns.getFirst().input().text()), 70));
+    result.put("updatedAt", updatedAt);
+    result.put("workspace", workspace());
+    return result;
+  }
+
+  Map<String, Object> view() {
+    Map<String, Object> result = summary();
+    List<Map<String, Object>> messages = new ArrayList<>();
+    for (Turn turn : turns) {
+      messages.add(turn.message(true));
+      if (!turn.active() || !turn.answer().isEmpty()) {
+        messages.add(turn.message(false));
+      }
+    }
+    result.put("messages", messages);
+    result.put(
+        "status",
+        switch (last().status()) {
+          case RUNNING, AWAITING, INTERRUPTED, UNKNOWN -> last().status();
+          default -> "idle";
+        });
+    if (last().active()) {
+      result.put("taskId", last().taskId());
+    }
+    return result;
+  }
+}

@@ -9,7 +9,7 @@ import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import java.util.List;
 
-public interface PersonalMemoryStore {
+public interface PersonalMemoryStore extends MemoryRecall {
   List<PersonalMemory> list(String owner);
 
   PersonalMemory correct(String owner, String operation, String id, long revision, String content);
@@ -21,8 +21,6 @@ public interface PersonalMemoryStore {
   MemorySettings settings(String owner);
 
   MemorySettings settings(String owner, String operation, long revision, boolean enabled);
-
-  String recall(RunLease lease);
 
   PreferenceListPage listActive(RunLease lease, String query, int offset, int limit);
 

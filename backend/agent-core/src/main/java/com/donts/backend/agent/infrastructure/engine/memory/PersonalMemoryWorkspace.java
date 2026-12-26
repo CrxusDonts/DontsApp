@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine.memory;
 
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
+import com.donts.backend.agent.application.memory.port.MemoryRecall;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.harness.agent.workspace.WorkspaceManager;
@@ -15,12 +15,12 @@ public final class PersonalMemoryWorkspace extends WorkspaceManager {
   private static final String MEMORY_FILE = "MEMORY.md";
 
   /** 读取已确认的个人记忆。 */
-  private final PersonalMemoryStore memories;
+  private final MemoryRecall memories;
 
   /** 从执行租约传入的可信账号标识。 */
   private final RunLease lease;
 
-  public PersonalMemoryWorkspace(PersonalMemoryStore memories, RunLease lease) {
+  public PersonalMemoryWorkspace(MemoryRecall memories, RunLease lease) {
     super(Path.of("/dontsapp-agent-virtual-memory"), null, null);
     this.memories = memories;
     this.lease = lease;

@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine.context;
 
-import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
+import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
 import com.donts.backend.agent.application.model.ModelReasoningEffortPolicy;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionHistoryRecorder.ActiveCompaction;
@@ -153,7 +153,7 @@ public class ContextCompactionMiddleware implements MiddlewareBase {
    */
   public ContextCompactionMiddleware(
       Model compactionModel,
-      ExecutionHistoryStore history,
+      ExecutionRecorder history,
       RunLease lease,
       Supplier<ModelWindowSpec> windowSpecSupplier,
       BooleanSupplier active,
@@ -184,7 +184,7 @@ public class ContextCompactionMiddleware implements MiddlewareBase {
    */
   public ContextCompactionMiddleware(
       Model compactionModel,
-      ExecutionHistoryStore history,
+      ExecutionRecorder history,
       RunLease lease,
       Supplier<ModelWindowSpec> windowSpecSupplier,
       BooleanSupplier active,

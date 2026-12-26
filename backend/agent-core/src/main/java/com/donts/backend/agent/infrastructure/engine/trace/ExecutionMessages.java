@@ -2,7 +2,7 @@ package com.donts.backend.agent.infrastructure.engine.trace;
 
 import com.donts.backend.agent.application.execution.TraceText;
 import com.donts.backend.agent.application.execution.dto.*;
-import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
+import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import io.agentscope.core.event.*;
 import java.time.Instant;
@@ -18,7 +18,7 @@ public final class ExecutionMessages {
   private static final String MAX_TOKENS_CALL_PREFIX = "max_tokens:g";
 
   /** 在租约下写入任务执行记录。 */
-  private final ExecutionHistoryStore tasks;
+  private final ExecutionRecorder tasks;
 
   /** 当前租约，不序列化到公开历史。 */
   private final RunLease lease;
@@ -32,7 +32,7 @@ public final class ExecutionMessages {
   /** 当前响应是否调用工具。 */
   private boolean acting;
 
-  public ExecutionMessages(ExecutionHistoryStore tasks, RunLease lease) {
+  public ExecutionMessages(ExecutionRecorder tasks, RunLease lease) {
     this.tasks = tasks;
     this.lease = lease;
   }
@@ -89,7 +89,7 @@ public final class ExecutionMessages {
    * @param lease 当前运行租约
    * @param summary 截断摘要与改道说明
    */
-  public static void recordTruncation(ExecutionHistoryStore tasks, RunLease lease, String summary) {
+  public static void recordTruncation(ExecutionRecorder tasks, RunLease lease, String summary) {
     if (tasks == null || lease == null || summary == null || summary.isBlank()) {
       return;
     }

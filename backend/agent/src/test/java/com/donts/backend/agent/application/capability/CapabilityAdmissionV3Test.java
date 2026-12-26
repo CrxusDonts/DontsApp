@@ -109,7 +109,6 @@ class CapabilityAdmissionV3Test {
           "prepare_document_edit",
           "apply_document_candidate",
           "read_execution_result",
-          "list_files",
           "glob_files",
           "grep_files",
           "inspect_sandbox_image",
@@ -292,7 +291,9 @@ class CapabilityAdmissionV3Test {
   @Test
   void catalogCoversEveryToolNameWithChineseLabel() {
     Map<String, AgentToolMetadata> all = AgentToolCatalog.all();
-    assertThat(all.keySet()).containsAll(ALL_TOOLS);
+    assertThat(all.keySet()).containsAll(ALL_TOOLS).contains(AgentToolNames.LIST_FILES);
+    assertThat(TaskToolCatalog.NON_SANDBOX_TOOLS).doesNotContain(AgentToolNames.LIST_FILES);
+    assertThat(AgentToolNames.SANDBOX_NAMES).doesNotContain(AgentToolNames.LIST_FILES);
     assertThat(all.keySet()).contains(AgentToolCatalog.CONTEXT_COMPACTION);
     assertThat(all.keySet()).doesNotContainAnyElementsOf(LEGACY_NAMES);
     for (String name : ALL_TOOLS) {

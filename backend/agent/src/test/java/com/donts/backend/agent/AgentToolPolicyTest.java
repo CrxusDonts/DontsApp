@@ -56,6 +56,7 @@ class AgentToolPolicyTest {
     Set<String> expected = new HashSet<>(CORE);
     expected.addAll(TAVILY);
     expected.addAll(SKILL);
+    expected.add("list_files");
     expected.add("render_diagram");
     expected.add("memory");
     expected.add("show_interactive");
@@ -188,6 +189,7 @@ class AgentToolPolicyTest {
     assertThat(TaskToolCatalog.NON_SANDBOX_TOOLS).containsExactlyInAnyOrderElementsOf(v3);
     Set<String> implemented = new HashSet<>(v3);
     implemented.addAll(AgentToolNames.SANDBOX_NAMES);
+    implemented.add(AgentToolNames.LIST_FILES);
     assertThat(Arrays.stream(AgentTool.values()).map(AgentTool::getCode))
         .containsExactlyInAnyOrderElementsOf(implemented);
     assertThat(AgentToolNames.WRITES)

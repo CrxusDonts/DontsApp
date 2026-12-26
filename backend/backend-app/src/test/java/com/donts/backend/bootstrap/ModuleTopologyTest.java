@@ -41,6 +41,7 @@ class ModuleTopologyTest {
             "capture",
             "blog",
             "agent-core",
+            "agent-desktop",
             "agent",
             "backend-app");
   }

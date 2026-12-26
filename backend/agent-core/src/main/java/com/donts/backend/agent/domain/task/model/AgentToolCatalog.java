@@ -89,6 +89,7 @@ public final class AgentToolCatalog {
     register(map, AgentToolNames.READ_DOC, "读取文档", ToolCategory.READ, true);
     register(map, AgentToolNames.SEARCH, "检索知识与引用", ToolCategory.SEARCH, true);
     register(map, AgentToolNames.READ_REF, "读取引用材料", ToolCategory.READ, true);
+    register(map, AgentToolNames.LIST_FILES, "列出目录", ToolCategory.READ, false);
     register(map, AgentToolNames.READ_FILE, "读取代码文件", ToolCategory.READ, true);
     register(map, AgentToolNames.WEB_SEARCH, "搜索互联网", ToolCategory.SEARCH, true);
     register(map, AgentToolNames.WEB_FETCH, "提取网页", ToolCategory.READ, true);
