@@ -28,6 +28,7 @@ import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.desktop.Conversation.Grant;
 import com.donts.backend.desktop.DesktopMemoryFile.Entry;
 import com.donts.backend.desktop.DesktopMemoryFile.Snapshot;
+import com.donts.backend.desktop.workspace.WorkspaceApproval.Outcome;
 import com.donts.backend.desktop.workspace.WorkspaceRequest;
 import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.message.ToolResultState;
@@ -340,8 +341,7 @@ final class DesktopMemory {
     }
 
     private void commit(WorkspaceRequest request, Snapshot saved, Snapshot changed) {
-      boolean success = false;
-      boolean unknown = false;
+      Outcome outcome = Outcome.FAILED;
       try {
         run.fenced(
             run.lease(),
@@ -349,25 +349,17 @@ final class DesktopMemory {
               file.replace(saved, changed);
               return null;
             });
-        success = true;
+        outcome = Outcome.SUCCESS;
       } catch (DesktopFailure failure) {
-        unknown = DesktopFailure.UNCERTAIN.equals(failure.getMessage());
+        if (DesktopFailure.UNCERTAIN.equals(failure.getMessage())) {
+          outcome = Outcome.UNKNOWN;
+        }
         throw failure;
       } finally {
-        boolean interrupted = Thread.interrupted();
         try {
-          if (unknown) {
-            run.unknown(request);
-          } else {
-            run.completed(request, success);
-          }
+          run.settle(request, outcome, null);
         } catch (RuntimeException unrecorded) {
-          run.unknown(request);
           throw new DesktopFailure(DesktopFailure.UNCERTAIN);
-        } finally {
-          if (interrupted) {
-            Thread.currentThread().interrupt();
-          }
         }
       }
     }

@@ -168,8 +168,10 @@ class MacWorkspaceCommandTest {
           }
 
           @Override
-          public void completed(WorkspaceRequest request, boolean success) {
-            completed.add(request.callId() + "/" + success);
+          public void recordResult(
+              WorkspaceRequest request, Outcome outcome, CommandReceipt command) {
+            assertThat(outcome).isNotEqualTo(Outcome.UNKNOWN);
+            completed.add(request.callId() + "/" + (outcome == Outcome.SUCCESS));
           }
         };
     assertThat(WorkspaceTools.commandMode(project)).isEqualTo(WorkspaceTools.CommandMode.SHELL);
@@ -229,9 +231,12 @@ class MacWorkspaceCommandTest {
           }
 
           @Override
-          public void unknown(WorkspaceRequest request) {
-            unknown.add(request.callId());
-            stopped.countDown();
+          public void recordResult(
+              WorkspaceRequest request, Outcome outcome, CommandReceipt command) {
+            if (outcome == Outcome.UNKNOWN) {
+              unknown.add(request.callId());
+              stopped.countDown();
+            }
           }
         };
     List<AgentTool> tools = new WorkspaceTools(temp, () -> true, channel).tools();
@@ -432,8 +437,10 @@ class MacWorkspaceCommandTest {
           }
 
           @Override
-          public void completed(WorkspaceRequest request, boolean success) {
-            completed.add(success);
+          public void recordResult(
+              WorkspaceRequest request, Outcome outcome, CommandReceipt command) {
+            assertThat(outcome).isNotEqualTo(Outcome.UNKNOWN);
+            completed.add(outcome == Outcome.SUCCESS);
           }
         };
     MacWorkspaceCommand command =

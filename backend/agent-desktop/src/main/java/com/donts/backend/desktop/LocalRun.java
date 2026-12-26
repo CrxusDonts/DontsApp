@@ -389,26 +389,17 @@ final class LocalRun
   }
 
   @Override
-  public synchronized void completed(WorkspaceRequest request, boolean success) {
-    completed(request, success, null);
-  }
-
-  @Override
-  public synchronized void completed(
-      WorkspaceRequest request, boolean success, CommandReceipt command) {
-    effectResult(request, "resolved", success ? "success" : Conversation.FAILED, command);
-  }
-
-  @Override
-  public synchronized void unknown(WorkspaceRequest request) {
-    unknown(request, null);
-  }
-
-  @Override
-  public synchronized void unknown(WorkspaceRequest request, CommandReceipt command) {
-    blocker = DesktopFailure.UNCERTAIN;
-    notifyAll();
-    effectResult(request, Conversation.UNKNOWN, null, command);
+  public synchronized void recordResult(
+      WorkspaceRequest request, Outcome outcome, CommandReceipt command) {
+    switch (outcome) {
+      case SUCCESS -> effectResult(request, "resolved", "success", command);
+      case FAILED -> effectResult(request, "resolved", Conversation.FAILED, command);
+      case UNKNOWN -> {
+        blocker = DesktopFailure.UNCERTAIN;
+        notifyAll();
+        effectResult(request, Conversation.UNKNOWN, null, command);
+      }
+    }
   }
 
   synchronized void finish(String answer, String failure, Runnable release) {

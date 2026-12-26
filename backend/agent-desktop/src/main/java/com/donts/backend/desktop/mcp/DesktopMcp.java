@@ -11,6 +11,7 @@ import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.common.security.SecretRedactor;
 import com.donts.backend.desktop.workspace.WorkspaceApproval;
+import com.donts.backend.desktop.workspace.WorkspaceApproval.Outcome;
 import com.donts.backend.desktop.workspace.WorkspaceRequest;
 import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.message.ToolResultState;
@@ -329,10 +330,12 @@ public final class DesktopMcp {
         return null;
       }
       McpReadClient client = new McpReadClient(DesktopMcp.this, endpoint, active, connections);
-      boolean success = false;
+      Outcome outcome = Outcome.FAILED;
       try (client) {
         T value = operation.execute(client);
-        success = value != null;
+        if (value != null) {
+          outcome = Outcome.SUCCESS;
+        }
         return value;
       } catch (InterruptedException stopped) {
         Thread.currentThread().interrupt();
@@ -340,24 +343,15 @@ public final class DesktopMcp {
       } catch (Exception failure) {
         return null;
       } finally {
-        boolean interrupted = Thread.interrupted();
+        if (client.unknown()) {
+          outcome = Outcome.UNKNOWN;
+          denied.add(request.path());
+        }
         try {
-          if (client.unknown()) {
-            denied.add(request.path());
-            approval.unknown(request);
-          } else {
-            try {
-              approval.completed(request, success);
-            } catch (RuntimeException unrecorded) {
-              denied.add(request.path());
-              approval.unknown(request);
-              throw unrecorded;
-            }
-          }
-        } finally {
-          if (interrupted) {
-            Thread.currentThread().interrupt();
-          }
+          approval.settle(request, outcome, null);
+        } catch (RuntimeException unrecorded) {
+          denied.add(request.path());
+          throw unrecorded;
         }
       }
     }

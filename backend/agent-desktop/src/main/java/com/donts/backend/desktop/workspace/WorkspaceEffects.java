@@ -4,6 +4,7 @@ import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.desktop.workspace.WorkspaceApproval.CommandReceipt;
+import com.donts.backend.desktop.workspace.WorkspaceApproval.Outcome;
 import com.google.common.util.concurrent.Striped;
 import java.io.IOException;
 import java.util.List;
@@ -69,8 +70,7 @@ final class WorkspaceEffects {
     }
 
     // 等待审批期间不持有锁和目录句柄。拿到执行权后重新验证当前代次与提案中的目标版本。
-    boolean unknown = false;
-    boolean success = false;
+    Outcome outcome = Outcome.FAILED;
     CommandReceipt command = null;
     try {
       Lock lock = LOCKS.get(files.getRootKey());
@@ -78,7 +78,9 @@ final class WorkspaceEffects {
       try {
         files.requireActive();
         Map<String, Object> receipt = operation.run();
-        success = !WorkspaceFailure.ERROR.equals(receipt.get(WorkspaceTools.STATUS));
+        if (!WorkspaceFailure.ERROR.equals(receipt.get(WorkspaceTools.STATUS))) {
+          outcome = Outcome.SUCCESS;
+        }
         if (AgentToolNames.EXECUTE.equals(request.tool())) {
           command =
               new CommandReceipt(
@@ -91,36 +93,18 @@ final class WorkspaceEffects {
         lock.unlock();
       }
     } catch (WorkspaceFailure failure) {
-      unknown = WorkspaceFailure.UNKNOWN.equals(failure.getStatus());
+      if (WorkspaceFailure.UNKNOWN.equals(failure.getStatus())) {
+        outcome = Outcome.UNKNOWN;
+      }
       if (AgentToolNames.EXECUTE.equals(request.tool())) {
         command = new CommandReceipt(null, null, failure.getCode());
       }
       throw failure;
     } finally {
-      finish(request, success, unknown, command);
-    }
-  }
-
-  private void finish(
-      WorkspaceRequest request, boolean success, boolean unknown, CommandReceipt command)
-      throws WorkspaceFailure {
-    // 取消可能中断 NIO 写入。回执必须有机会落盘，再恢复工作线程的中断标记。
-    boolean interrupted = Thread.interrupted();
-    try {
-      if (unknown) {
-        approval.unknown(request, command);
-      } else {
-        try {
-          approval.completed(request, success, command);
-        } catch (RuntimeException unrecorded) {
-          // 操作已经结束，若回执未能提交，不能把它误报为无副作用的失败。
-          approval.unknown(request);
-          throw WorkspaceFailure.unknown();
-        }
-      }
-    } finally {
-      if (interrupted) {
-        Thread.currentThread().interrupt();
+      try {
+        approval.settle(request, outcome, command);
+      } catch (RuntimeException unrecorded) {
+        throw WorkspaceFailure.unknown();
       }
     }
   }

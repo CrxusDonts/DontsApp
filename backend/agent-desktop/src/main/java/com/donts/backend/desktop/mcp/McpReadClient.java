@@ -8,12 +8,14 @@ import com.donts.backend.agent.infrastructure.mcp.transport.BoundedMcpHttpClient
 import com.donts.backend.common.json.JsonUtils;
 import com.google.common.base.Utf8;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -24,11 +26,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import org.apache.commons.io.IOUtils;
 
 /**
  * 一次审批只使用一个 Streamable HTTP 会话，固定路径，无回调、动态工具注册、元数据透传或隐式重连。
@@ -279,47 +283,49 @@ final class McpReadClient implements AutoCloseable {
             .header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(JsonUtils.toJson(body)))
             .build();
-    HttpResponse<byte[]> reply = send(channel.client(), req, this::check);
     if (notification) {
-      if (reply.statusCode() != 202) {
+      if (send(channel.client(), req, this::check).statusCode() != 202) {
         throw new IOException();
       }
       return Map.of();
     }
-    if (reply.statusCode() != 200) {
-      throw new IOException();
-    }
-    if (McpSchema.METHOD_INITIALIZE.equals(method)) {
-      session = reply.headers().firstValue(SESSION).orElse(null);
-      if (session != null && !session.matches("[!-~]{1,256}")) {
-        session = null;
+    check();
+    HttpResponse<InputStream> reply =
+        await(
+            channel.client().sendAsync(req, HttpResponse.BodyHandlers.ofInputStream()),
+            this::check);
+    try (InputStream input = reply.body()) {
+      if (reply.statusCode() != 200) {
         throw new IOException();
       }
+      if (McpSchema.METHOD_INITIALIZE.equals(method)) {
+        session = reply.headers().firstValue(SESSION).orElse(null);
+        if (session != null && !session.matches("[!-~]{1,256}")) {
+          session = null;
+          throw new IOException();
+        }
+      }
+      String type =
+          reply
+              .headers()
+              .firstValue("Content-Type")
+              .orElse("")
+              .split(";", 2)[0]
+              .strip()
+              .toLowerCase(Locale.ROOT);
+      // 收到响应头后仍须响应取消。读取结束即关闭订阅，SSE 无需等服务端断开连接。
+      FutureTask<Map<?, ?>> read = new FutureTask<>(() -> message(input, type, id));
+      Thread.startVirtualThread(read);
+      Map<?, ?> message = await(read, this::check);
+      if (!McpSchema.JSONRPC_VERSION.equals(message.get("jsonrpc"))
+          || !id.equals(message.get(ID))
+          || message.containsKey(METHOD)
+          || message.containsKey("error")
+          || !(message.get("result") instanceof Map<?, ?> result)) {
+        throw new IOException();
+      }
+      return result;
     }
-    String type =
-        reply
-            .headers()
-            .firstValue("Content-Type")
-            .orElse("")
-            .split(";", 2)[0]
-            .strip()
-            .toLowerCase(Locale.ROOT);
-    String response =
-        StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(reply.body())).toString();
-    Map<?, ?> message =
-        switch (type) {
-          case "application/json" -> JsonUtils.fromJson(response, Map.class);
-          case "text/event-stream" -> event(response, id);
-          default -> throw new IOException();
-        };
-    if (!McpSchema.JSONRPC_VERSION.equals(message.get("jsonrpc"))
-        || !id.equals(message.get(ID))
-        || message.containsKey(METHOD)
-        || message.containsKey("error")
-        || !(message.get("result") instanceof Map<?, ?> result)) {
-      throw new IOException();
-    }
-    return result;
   }
 
   private HttpRequest.Builder headers() {
@@ -336,10 +342,19 @@ final class McpReadClient implements AutoCloseable {
     return request;
   }
 
-  /** 只消费与当前请求匹配的事件，不响应服务端发起的请求，不追随 URL 或重连。 */
-  private static Map<?, ?> event(String response, String id) throws IOException {
+  /** 上游按原始字节限额。只消费与当前请求匹配的完整事件，不响应服务端请求或重连。 */
+  private static Map<?, ?> message(InputStream input, String type, String id) throws IOException {
+    BufferedReader reader =
+        new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8.newDecoder()));
+    if ("application/json".equals(type)) {
+      return JsonUtils.fromJson(IOUtils.toString(reader), Map.class);
+    }
+    if (!"text/event-stream".equals(type)) {
+      throw new IOException();
+    }
     StringBuilder data = new StringBuilder();
-    for (String line : response.lines().toList()) {
+    String line;
+    while ((line = reader.readLine()) != null) {
       if (line.startsWith("data:")) {
         data.append(line.substring(5).stripLeading()).append('\n');
       } else if (line.isEmpty() && !data.isEmpty()) {
@@ -356,8 +371,10 @@ final class McpReadClient implements AutoCloseable {
   static HttpResponse<byte[]> send(HttpClient client, HttpRequest request, Runnable check)
       throws Exception {
     check.run();
-    CompletableFuture<HttpResponse<byte[]>> response =
-        client.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray());
+    return await(client.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray()), check);
+  }
+
+  private static <T> T await(Future<T> response, Runnable check) throws Exception {
     try {
       while (true) {
         check.run();

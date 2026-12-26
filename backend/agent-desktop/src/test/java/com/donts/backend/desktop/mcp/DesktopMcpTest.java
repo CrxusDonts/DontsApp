@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
@@ -59,6 +60,8 @@ class DesktopMcpTest {
   @BeforeEach
   void start() throws IOException {
     server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    // 保持查询的 SSE 连接时，独立接受客户端清理会话的 DELETE。
+    server.setExecutor(Thread::startVirtualThread);
     server.createContext("/mcp", this::respond);
     server.createContext(
         "/other",
@@ -90,12 +93,19 @@ class DesktopMcpTest {
             return approve;
           }
 
-          public void completed(WorkspaceRequest req, boolean success) {
-            results.add(req.tool() + (success ? ":ok" : ":failed"));
-          }
-
-          public void unknown(WorkspaceRequest req) {
-            results.add(req.tool() + ":unknown");
+          @Override
+          public void recordResult(WorkspaceRequest req, Outcome outcome, CommandReceipt command) {
+            assertThat(command).isNull();
+            if ("lost-receipt".equals(behavior) && outcome == Outcome.SUCCESS) {
+              throw new IllegalStateException("synthetic receipt failure");
+            }
+            String result =
+                switch (outcome) {
+                  case SUCCESS -> "ok";
+                  case FAILED -> "failed";
+                  case UNKNOWN -> "unknown";
+                };
+            results.add(req.tool() + ":" + result);
           }
         };
     return McpLoopbackFixture.bind(config, loopback, approval, active::get);
@@ -194,17 +204,54 @@ class DesktopMcpTest {
               Map.of("jsonrpc", "2.0", "id", body.path("id").asString(), "result", result));
       if ("tools/call".equals(method)) {
         exchange.getResponseHeaders().add("Content-Type", "text/event-stream; charset=utf-8");
-        rpc =
-            "data: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/tools/list_changed\"}\n\n"
-                + "event: message\r\ndata: "
-                + rpc
-                + "\r\n\r\n";
+        if ("open".equals(behavior) || "partial".equals(behavior)) {
+          holdStream(exchange, rpc);
+          return;
+        }
+        if ("oversized".equals(behavior)) {
+          rpc = ":" + "x".repeat(524_288) + "\n\ndata: " + rpc + "\n\n";
+        } else if ("truncated".equals(behavior)) {
+          rpc = "data: " + rpc + "\n";
+        } else {
+          rpc =
+              "data: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/tools/list_changed\"}\n\n"
+                  + "event: message\r\ndata: "
+                  + rpc
+                  + "\r\n\r\n";
+        }
       } else {
         exchange.getResponseHeaders().add("Content-Type", "application/json");
       }
       byte[] data = rpc.getBytes(StandardCharsets.UTF_8);
       exchange.sendResponseHeaders(200, data.length);
       exchange.getResponseBody().write(data);
+    }
+  }
+
+  private void holdStream(HttpExchange exchange, String rpc) throws IOException {
+    exchange.sendResponseHeaders(200, 0);
+    String stream =
+        ": heartbeat\n\ndata: {\"jsonrpc\":\"2.0\",\"id\":\"other\",\"result\":{}}\n\n"
+            + "event: message\r\ndata: "
+            + rpc
+            + "\r\n";
+    byte[] bytes = stream.getBytes(StandardCharsets.UTF_8);
+    int split =
+        stream.substring(0, stream.indexOf("工单")).getBytes(StandardCharsets.UTF_8).length + 1;
+    var out = exchange.getResponseBody();
+    out.write(bytes, 0, split);
+    out.flush();
+    out.write(bytes, split, bytes.length - split);
+    out.flush();
+    if ("open".equals(behavior)) {
+      out.write("\r\n".getBytes(StandardCharsets.UTF_8));
+      out.flush();
+    }
+    dispatched.countDown();
+    try {
+      release.await(10, TimeUnit.SECONDS);
+    } catch (InterruptedException interrupted) {
+      Thread.currentThread().interrupt();
     }
   }
 
@@ -501,6 +548,68 @@ class DesktopMcpTest {
     query(session, "uncertain", Map.of("ticket", "编号一"));
     assertThat(traffic.stream().filter("tools/call"::equals)).hasSize(1);
     assertThat(results).endsWith("mcp_call:unknown");
+  }
+
+  @Test
+  void losingTheQueryReceiptBlocksFurtherCallsEvenWithANewId() {
+    var session = session(false);
+    assertThat(inspect(session).path("tools").size()).isOne();
+    behavior = "lost-receipt";
+    for (String id : List.of("lost", "another-call")) {
+      assertThat(query(session, id, Map.of("ticket", "编号一")).path("status").asString())
+          .isEqualTo("error");
+    }
+    assertThat(traffic.stream().filter("tools/call"::equals)).hasSize(1);
+    assertThat(results).containsExactly("mcp_discover:ok", "mcp_call:unknown");
+  }
+
+  @Test
+  void finishesOnTheMatchingEventWhileTheChunkedResponseIsStillOpen() throws Exception {
+    var session = session(true);
+    assertThat(inspect(session).path("tools").size()).isOne();
+    behavior = "open";
+    var result = new FutureTask<>(() -> query(session, "stream", Map.of("ticket", "编号一")));
+    Thread.startVirtualThread(result);
+    try {
+      assertThat(dispatched.await(5, TimeUnit.SECONDS)).isTrue();
+      assertThat(result.get(3, TimeUnit.SECONDS).path("externalText").asString())
+          .isEqualTo("工单已解决");
+      assertThat(results).containsExactly("mcp_discover:ok", "mcp_call:ok");
+      assertThat(traffic).endsWith("tools/call", "DELETE");
+    } finally {
+      release.countDown();
+      result.cancel(true);
+    }
+  }
+
+  @Test
+  void incompleteAndOversizedEventsCannotSettleTheQuery() {
+    for (String variant : List.of("truncated", "oversized")) {
+      var session = session(false);
+      assertThat(inspect(session).path("tools").size()).isOne();
+      behavior = variant;
+      assertThat(query(session, variant, Map.of("ticket", "编号一")).path("status").asString())
+          .isEqualTo("error");
+      assertThat(results).endsWith("mcp_call:unknown");
+    }
+  }
+
+  @Test
+  void cancellingAfterHeadersInterruptsThePendingEvent() throws Exception {
+    var session = session(false);
+    assertThat(inspect(session).path("tools").size()).isOne();
+    behavior = "partial";
+    var result = new FutureTask<>(() -> query(session, "pending", Map.of("ticket", "编号一")));
+    Thread.startVirtualThread(result);
+    try {
+      assertThat(dispatched.await(5, TimeUnit.SECONDS)).isTrue();
+      active.set(false);
+      assertThat(result.get(2, TimeUnit.SECONDS).path("status").asString()).isEqualTo("error");
+      assertThat(results).endsWith("mcp_call:unknown");
+    } finally {
+      release.countDown();
+      result.cancel(true);
+    }
   }
 
   @Test

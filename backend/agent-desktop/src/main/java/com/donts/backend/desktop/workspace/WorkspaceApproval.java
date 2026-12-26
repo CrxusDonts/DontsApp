@@ -6,17 +6,14 @@ public interface WorkspaceApproval {
   /** 仅在已记录本调用进入执行中后返回 true。等待确认期间须响应中断。 */
   boolean confirm(WorkspaceRequest request) throws InterruptedException;
 
-  /** 已确认操作的结果明确，包括审批后检测到冲突或命令非零退出。 */
-  default void completed(WorkspaceRequest request) {}
-
-  /** 已知成功或已知失败，命令仅在退出码为零时成功。 */
-  default void completed(WorkspaceRequest request, boolean success) {
-    completed(request);
-  }
-
-  /** 仅传递执行器生成的结构化诊断，不保存命令、标准输出和错误输出。 */
-  default void completed(WorkspaceRequest request, boolean success, CommandReceipt command) {
-    completed(request, success);
+  /** 工具根据自身执行边界判断结果，未知时禁止自动重放。 */
+  enum Outcome {
+    /** 操作成功。 */
+    SUCCESS,
+    /** 已知失败，包括版本冲突、命令非零退出等。 */
+    FAILED,
+    /** 操作可能已生效，须由用户核实。 */
+    UNKNOWN
   }
 
   /**
@@ -26,11 +23,24 @@ public interface WorkspaceApproval {
    */
   record CommandReceipt(Integer failedStage, Integer exitCode, String code) {}
 
-  /** 操作可能已部分生效。宿主应阻止自动重放，等待人工核实。 */
-  default void unknown(WorkspaceRequest request) {}
+  /** 宿主按同一份审批记录执行结果，命令诊断不含命令原文、标准输出或错误输出。 */
+  default void recordResult(WorkspaceRequest request, Outcome outcome, CommandReceipt command) {}
 
-  /** 已知的中断原因独立于副作用是否生效，不得据此将操作当作可重试的失败。 */
-  default void unknown(WorkspaceRequest request, CommandReceipt command) {
-    unknown(request);
+  /** 先让 NIO 有机会提交回执，再恢复线程的中断标记。丢失回执后只补记未知，保留已知诊断。 */
+  default void settle(WorkspaceRequest request, Outcome outcome, CommandReceipt command) {
+    boolean interrupted = Thread.interrupted();
+    try {
+      recordResult(request, outcome, command);
+    } catch (RuntimeException unrecorded) {
+      if (outcome != Outcome.UNKNOWN) {
+        interrupted |= Thread.interrupted();
+        recordResult(request, Outcome.UNKNOWN, command);
+      }
+      throw unrecorded;
+    } finally {
+      if (interrupted) {
+        Thread.currentThread().interrupt();
+      }
+    }
   }
 }

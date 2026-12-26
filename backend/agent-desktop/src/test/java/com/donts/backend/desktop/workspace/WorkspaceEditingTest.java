@@ -5,6 +5,8 @@ import static com.donts.backend.desktop.workspace.WorkspaceToolsTest.result;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.donts.backend.desktop.workspace.WorkspaceApproval.CommandReceipt;
+import com.donts.backend.desktop.workspace.WorkspaceApproval.Outcome;
 import io.agentscope.core.tool.AgentTool;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -170,13 +172,13 @@ class WorkspaceEditingTest {
           }
 
           @Override
-          public void completed(WorkspaceRequest request) {
-            throw new IllegalStateException("synthetic receipt failure");
-          }
-
-          @Override
-          public void unknown(WorkspaceRequest request) {
-            unknown.add(request);
+          public void recordResult(
+              WorkspaceRequest request, Outcome outcome, CommandReceipt command) {
+            if (outcome == Outcome.UNKNOWN) {
+              unknown.add(request);
+            } else {
+              throw new IllegalStateException("synthetic receipt failure");
+            }
           }
         };
     List<AgentTool> tools = new WorkspaceTools(root, () -> true, channel, false).tools();
@@ -200,5 +202,48 @@ class WorkspaceEditingTest {
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> WorkspaceTools.validateRoot(internal, internal.getParent()))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void retainsCommandDiagnosticsWhenTheReceiptFailsAndRestoresTheInterrupt() {
+    List<Outcome> outcomes = new CopyOnWriteArrayList<>();
+    List<CommandReceipt> diagnostics = new CopyOnWriteArrayList<>();
+    WorkspaceApproval channel =
+        new WorkspaceApproval() {
+          @Override
+          public boolean confirm(WorkspaceRequest request) {
+            return true;
+          }
+
+          @Override
+          public void recordResult(
+              WorkspaceRequest request, Outcome outcome, CommandReceipt command) {
+            assertThat(Thread.currentThread().isInterrupted()).isFalse();
+            outcomes.add(outcome);
+            diagnostics.add(command);
+            if (outcome != Outcome.UNKNOWN) {
+              Thread.currentThread().interrupt();
+              throw new IllegalStateException("synthetic receipt failure");
+            }
+          }
+        };
+    WorkspaceEffects effects = new WorkspaceEffects(new WorkspaceFiles(root, () -> true), channel);
+    WorkspaceRequest request = effects.request("command", "execute", ".", "preview", "version");
+    try {
+      assertThatThrownBy(
+              () ->
+                  effects.run(
+                      request,
+                      () -> Map.of("status", "error", "exitCode", 7, "code", "command_failed")))
+          .isInstanceOfSatisfying(
+              WorkspaceFailure.class,
+              failure -> assertThat(failure.getStatus()).isEqualTo("unknown"));
+      assertThat(Thread.currentThread().isInterrupted()).isTrue();
+    } finally {
+      Thread.interrupted();
+    }
+    assertThat(outcomes).containsExactly(Outcome.FAILED, Outcome.UNKNOWN);
+    CommandReceipt diagnostic = new CommandReceipt(null, 7, "command_failed");
+    assertThat(diagnostics).containsExactly(diagnostic, diagnostic);
   }
 }
