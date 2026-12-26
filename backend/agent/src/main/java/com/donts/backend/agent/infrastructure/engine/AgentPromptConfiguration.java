@@ -1,5 +1,6 @@
-package com.donts.backend.agent.infrastructure.engine.prompt;
+package com.donts.backend.agent.infrastructure.engine;
 
+import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompts;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;

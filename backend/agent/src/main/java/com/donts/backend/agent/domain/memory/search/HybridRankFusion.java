@@ -1,4 +1,4 @@
-package com.donts.backend.agent.domain.memory.service;
+package com.donts.backend.agent.domain.memory.search;
 
 import java.time.Duration;
 import java.time.Instant;

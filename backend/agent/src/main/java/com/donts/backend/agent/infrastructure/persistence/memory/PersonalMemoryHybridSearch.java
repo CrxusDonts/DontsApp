@@ -4,7 +4,7 @@ import com.donts.backend.agent.application.embedding.dto.QueryEmbeddings;
 import com.donts.backend.agent.application.embedding.port.QueryEmbeddingResolver;
 import com.donts.backend.agent.application.memory.dto.PreferenceCandidate;
 import com.donts.backend.agent.application.memory.dto.PreferenceListPage;
-import com.donts.backend.agent.domain.memory.service.HybridRankFusion;
+import com.donts.backend.agent.domain.memory.search.HybridRankFusion;
 import com.donts.backend.agent.infrastructure.engine.embedding.EmbeddingVectors;
 import java.time.Clock;
 import java.time.Instant;

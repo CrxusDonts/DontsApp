@@ -1,4 +1,4 @@
-package com.donts.backend.agent.domain.mcp.service;
+package com.donts.backend.agent.domain.mcp.authorization;
 
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;

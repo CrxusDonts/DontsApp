@@ -3,7 +3,7 @@ package com.donts.backend.agent.mcp;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.donts.backend.agent.domain.mcp.service.McpBusinessResource;
+import com.donts.backend.agent.domain.mcp.authorization.McpBusinessResource;
 import com.donts.backend.common.error.BusinessException;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

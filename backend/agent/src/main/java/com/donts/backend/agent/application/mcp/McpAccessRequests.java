@@ -16,7 +16,7 @@ import com.donts.backend.agent.application.mcp.port.McpBusinessAccessStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.approval.ApprovalState.Decision;
 import com.donts.backend.agent.domain.approval.ApprovalState.Outcome;
-import com.donts.backend.agent.domain.mcp.service.McpBusinessResource;
+import com.donts.backend.agent.domain.mcp.authorization.McpBusinessResource;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;

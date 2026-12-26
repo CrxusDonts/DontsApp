@@ -1,4 +1,4 @@
-package com.donts.backend.agent.domain.memory.service;
+package com.donts.backend.agent.domain.memory.search;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

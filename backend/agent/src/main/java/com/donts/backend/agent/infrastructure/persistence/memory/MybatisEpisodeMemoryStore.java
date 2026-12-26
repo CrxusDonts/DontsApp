@@ -5,7 +5,7 @@ import com.donts.backend.agent.application.embedding.port.QueryEmbeddingResolver
 import com.donts.backend.agent.application.memory.dto.EpisodeMemoryHit;
 import com.donts.backend.agent.application.memory.dto.EpisodeSearchQuery;
 import com.donts.backend.agent.application.memory.port.EpisodeMemoryStore;
-import com.donts.backend.agent.domain.memory.service.HybridRankFusion;
+import com.donts.backend.agent.domain.memory.search.HybridRankFusion;
 import com.donts.backend.agent.infrastructure.engine.embedding.EmbeddingVectors;
 import java.time.Instant;
 import java.util.ArrayList;
