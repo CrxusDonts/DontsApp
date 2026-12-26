@@ -258,7 +258,9 @@ final class LocalRun
 
   synchronized void meter(int requests, int settled, ModelTokenUsage usage) {
     if (keepRunning()) {
-      persist(withText().toBuilder().requests(requests).settled(settled).usage(usage).build());
+      Turn metered =
+          withText().toBuilder().requests(requests).settled(settled).usage(usage).build();
+      persist(metered);
     }
   }
 
@@ -273,8 +275,8 @@ final class LocalRun
     effects.add(
         new Effect(
             id, request.tool(), request.path(), request.digest(), Conversation.AWAITING, null));
-    persist(
-        withText().toBuilder().status(Conversation.AWAITING).effects(List.copyOf(effects)).build());
+    Turn proposed = withText().toBuilder().status(Conversation.AWAITING).effects(effects).build();
+    persist(proposed);
     pending =
         Map.of(
             APPROVAL_ID,
@@ -329,7 +331,8 @@ final class LocalRun
         effects.stream().anyMatch(e -> Conversation.AWAITING.equals(e.state()))
             ? Conversation.AWAITING
             : Conversation.RUNNING;
-    persist(withText().toBuilder().status(status).effects(effects).build());
+    Turn changed = withText().toBuilder().status(status).effects(effects).build();
+    persist(changed);
   }
 
   private void effectResult(WorkspaceRequest request, String state, String result) {

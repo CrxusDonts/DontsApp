@@ -105,6 +105,7 @@ class LeaseStreamVisionTest {
     EngineToolset tools =
         EngineToolset.builder()
             .documentAuthoringTools(docTools)
+            .toolSearch(ToolSearch.local(Schedulers.immediate()))
             .diagramRenderTool(diagramTools)
             .approvalResumption(mock(ApprovalResumption.class))
             .sandboxExecution(mock(SandboxExecution.class))

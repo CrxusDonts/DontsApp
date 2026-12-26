@@ -122,7 +122,7 @@ public final class WorkspaceTools {
         available.add(
             bind(
                 AgentToolNames.EXECUTE,
-                "经用户单次批准，在本机工作区根目录执行受限 /bin/sh 命令。无网络，仅系统工具。默认 30 秒，最长 120 秒。",
+                "经用户单次批准，在本机工作区根目录执行受限 /bin/sh 命令。无网络，工作区外仅允许系统工具与运行库。默认 30 秒，最长 120 秒。",
                 Map.of(
                     "command",
                     ToolSchemas.stringRange(1, MacWorkspaceCommand.MAX_CHARS),
