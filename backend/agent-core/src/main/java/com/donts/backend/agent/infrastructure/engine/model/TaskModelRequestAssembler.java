@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 
@@ -192,15 +193,17 @@ final class TaskModelRequestAssembler {
    * @param responseIds 已登记的响应标识去重集合
    * @param reasoningItems 已登记的私有推理去重集合
    * @param model 当前底层模型实例
+   * @param settle 与原生模型协议共用的本次调用结算入口
    */
   void observeResponse(
       ModelRequestBinding binding,
       ChatResponse part,
       Set<String> responseIds,
       Set<Object> reasoningItems,
-      Model model) {
+      Model model,
+      Consumer<ModelTokenUsage> settle) {
     if (!(model instanceof GeminiChatModel) && !(model instanceof OpenAIResponsesChatModel)) {
-      selections.settle(lease, binding.requestId(), toModelUsage(part.getUsage()));
+      settle.accept(toModelUsage(part.getUsage()));
     }
     if (part.getContent() != null) {
       for (ContentBlock block : part.getContent()) {

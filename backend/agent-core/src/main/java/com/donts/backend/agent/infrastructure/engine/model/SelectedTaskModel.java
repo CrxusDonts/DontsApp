@@ -4,6 +4,7 @@ import com.donts.backend.agent.application.memory.port.MemoryRecall;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
 import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
+import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
 import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore.ModelCall;
@@ -394,16 +395,15 @@ public class SelectedTaskModel implements Model {
     if (binding.options() == null || binding.remaining() == null) {
       throw new IllegalStateException("Current request policy binding is required");
     }
-    ModelRequestObservation observation =
-        new ModelRequestObservation(
-            binding,
-            usage -> {
-              if (delegated) {
-                selections.settleDelegated(lease, binding.requestId(), usage);
-              } else {
-                selections.settle(lease, binding.requestId(), usage);
-              }
-            });
+    Consumer<ModelTokenUsage> settle =
+        usage -> {
+          if (delegated) {
+            selections.settleDelegated(lease, binding.requestId(), usage);
+          } else {
+            selections.settle(lease, binding.requestId(), usage);
+          }
+        };
+    ModelRequestObservation observation = new ModelRequestObservation(binding, settle);
     Model model = factory.createBound(binding, observation);
     Set<String> responseIds = new HashSet<>();
     Set<Object> reasoningItems = new HashSet<>();
@@ -455,7 +455,7 @@ public class SelectedTaskModel implements Model {
             .doOnNext(
                 part ->
                     requestAssembler.observeResponse(
-                        binding, part, responseIds, reasoningItems, model))
+                        binding, part, responseIds, reasoningItems, model, settle))
             .doOnComplete(observation::complete)
             .doOnError(observation::fail)
             .doOnCancel(observation::cancel);
