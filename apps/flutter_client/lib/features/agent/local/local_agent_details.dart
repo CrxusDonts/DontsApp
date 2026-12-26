@@ -272,7 +272,7 @@ class _Step extends StatelessWidget {
       _ => agentExecutionToolIcon({'name': result.tool}),
     };
     final label = [
-      result.gitRead ? 'Git 只读查询' : localToolLabel(result.tool),
+      result.shellAccess.label ?? localToolLabel(result.tool),
       if (result.path case final path? when path.isNotEmpty && path != '.')
         path,
       if (count > 1) '$count 次',

@@ -428,7 +428,8 @@ class _ApprovalCard extends StatelessWidget {
     final da = context.da;
     final command = approval.tool == 'execute';
     final canApprove = vm.current.canApprove(approval);
-    final gitRead = approval.gitRead && canApprove;
+    final access = canApprove ? approval.shellAccess : LocalShellAccess.invalid;
+    final notice = localCommandNotice(approval.commandMode);
     final project = switch (approval.tool) {
       'execute' || 'edit_file' || 'write_file' => true,
       _ => false,
@@ -440,21 +441,24 @@ class _ApprovalCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(switch (approval.tool) {
-            'execute' when gitRead => '允许只读查询 Git 仓库？',
-            'execute' => '允许执行这条命令？',
+          Text(switch (access) {
+            LocalShellAccess.invalid => '无法批准这次请求',
+            LocalShellAccess.git => '允许只读查询 Git 仓库？',
+            LocalShellAccess.java => '仅允许这条命令使用 Java/JDK？',
+            LocalShellAccess.node => '仅允许这条命令使用 Node.js？',
+            _ when command => '允许执行这条命令？',
             _ => '允许${localToolLabel(approval.tool)}？',
           }, style: da.uiTextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
-          if (command || approval.gitRead)
-            Text(
-              !canApprove
-                  ? '请求的命令模式与本轮授权不符，无法批准。请拒绝或停止任务。'
-                  : gitRead
-                  ? '本次项目文件和 Git 仓库均为只读。允许读取索引和提交历史，其中可能包含以往的敏感内容。命令不能联网，输出会发给模型。'
-                  : localCommandNotice(approval.commandMode),
-              style: da.uiTextStyle(color: da.accentFg, fontSize: 13),
-            ),
+          if (command || approval.shellAccess == LocalShellAccess.invalid)
+            Text(switch (access) {
+              LocalShellAccess.invalid => '请求的命令权限与本轮授权不符。请拒绝或停止任务。',
+              LocalShellAccess.git =>
+                '本次项目文件和 Git 仓库均为只读。允许读取索引和提交历史，其中可能包含以往的敏感内容。命令不能联网，输出会发给模型。',
+              LocalShellAccess.java => 'JDK 程序和运行库只读。$notice',
+              LocalShellAccess.node => 'Node.js 程序只读，可读取主机名等系统信息。$notice',
+              LocalShellAccess.standard => notice,
+            }, style: da.uiTextStyle(color: da.accentFg, fontSize: 13)),
           if (vm.current.workspace case final workspace? when project)
             SelectableText(
               workspace,

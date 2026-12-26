@@ -36,13 +36,45 @@ enum LocalToolOutcome {
   final String label;
 }
 
+/// An extra grant belongs to one Shell command. Approvals and saved receipts
+/// must interpret it identically, including when an older helper omitted it.
+enum LocalShellAccess {
+  standard(null),
+  git('Git 只读查询'),
+  java('Java/JDK 命令', 'java'),
+  node('Node.js 命令', 'node'),
+  invalid('命令权限未知');
+
+  const LocalShellAccess(this.label, [this.runtime]);
+  final String? label;
+  final String? runtime;
+
+  static LocalShellAccess read(LocalPayload data, Object? mode) {
+    final flags = (data['gitRead'] ?? false, data['runtime']);
+    if (flags == (false, null)) return standard;
+    if (data['tool'] != 'execute' || mode != 'shell') return invalid;
+    return switch (flags) {
+      (true, null) => git,
+      (false, 'java') => java,
+      (false, 'node') => node,
+      _ => invalid,
+    };
+  }
+}
+
 typedef LocalToolResult = ({
   String tool,
-  bool gitRead,
+  LocalShellAccess shellAccess,
+  String? commandCode,
   String? path,
   LocalToolOutcome outcome,
   String? diagnostic,
 });
+
+extension LocalToolPermission on LocalToolResult {
+  bool get gitRead => shellAccess == LocalShellAccess.git;
+  String? get runtime => shellAccess.runtime;
+}
 
 class LocalChildReport {
   LocalChildReport(LocalPayload data)
@@ -83,7 +115,8 @@ class LocalChildReport {
 
 LocalToolResult _step(LocalPayload step) => (
   tool: step['tool'] as String,
-  gitRead: false,
+  shellAccess: LocalShellAccess.standard,
+  commandCode: null,
   path: step['path'] as String?,
   diagnostic: null,
   outcome: switch (step['status']) {
@@ -124,16 +157,15 @@ class LocalTurnReport {
       reads[result] = (reads[result] ?? 0) + 1;
     }
     for (final effect in _entries(data['effects'])) {
+      final command = effect['tool'] == 'execute' ? effect['command'] : null;
       effects.add((
         tool: effect['tool'] as String,
-        gitRead:
-            commandMode == 'shell' &&
-            effect['tool'] == 'execute' &&
-            effect['gitRead'] == true,
-        path: effect['path'] as String?,
-        diagnostic: effect['tool'] == 'execute'
-            ? _command(effect['command'])
+        shellAccess: LocalShellAccess.read(effect, commandMode),
+        commandCode: command is LocalPayload
+            ? command['code'] as String?
             : null,
+        path: effect['path'] as String?,
+        diagnostic: _command(command),
         outcome: switch (effect['state']) {
           'awaiting_approval' => LocalToolOutcome.awaiting,
           'expired' => LocalToolOutcome.expired,
@@ -172,9 +204,8 @@ class LocalTurnReport {
       'command_output_limit' => '中间输出超限',
       'command_timeout' => '执行超时',
       'command_io' => '输入输出失败',
-      'command_git_unavailable' => const LocalAgentFailure(
-        'command_git_unavailable',
-      ).message,
+      'command_git_unavailable' || 'command_runtime_unavailable' =>
+        LocalAgentFailure(value['code'] as String).message,
       'path_denied' => '项目路径不可用',
       _ => null,
     };
@@ -207,13 +238,16 @@ class LocalTurnReport {
 
   bool get checkShellFiles =>
       commandMode == 'shell' &&
-      effects.any(
-        (result) =>
-            result.tool == 'execute' &&
-            !result.gitRead &&
-            (result.outcome == LocalToolOutcome.failed ||
-                result.outcome == LocalToolOutcome.unknown),
-      );
+      effects.any((result) {
+        if (result.tool != 'execute' || result.gitRead) return false;
+        if (result.outcome == LocalToolOutcome.unknown) return true;
+        // Runtime discovery fails before the Shell process starts.
+        if (result.runtime != null &&
+            result.commandCode == 'command_runtime_unavailable') {
+          return false;
+        }
+        return result.outcome == LocalToolOutcome.failed;
+      });
 
   bool get needsReview =>
       children.any((child) => child.status == 'failed') ||
@@ -236,6 +270,7 @@ class LocalTurnReport {
           action.outcome == LocalToolOutcome.expired;
       if (withheld) {
         if (!action.gitRead &&
+            action.runtime == null &&
             action.tool != 'mcp_discover' &&
             action.tool != 'mcp_call') {
           continue;
@@ -244,15 +279,16 @@ class LocalTurnReport {
       }
       final result = switch (action.outcome) {
         LocalToolOutcome.denied ||
-        LocalToolOutcome.expired => action.gitRead ? '未执行' : '未发送',
+        LocalToolOutcome.expired => action.tool == 'execute' ? '未执行' : '未发送',
         LocalToolOutcome.success => '成功',
         LocalToolOutcome.failed => '失败',
         LocalToolOutcome.recorded => '结果已记录',
         _ => '待核实',
       };
       final kind = switch (action.tool) {
-        'execute' when action.gitRead => 'Git 只读查询',
-        'execute' => commandMode == 'shell' ? 'Shell 命令' : '命令',
+        'execute' =>
+          action.shellAccess.label ??
+              (commandMode == 'shell' ? 'Shell 命令' : '命令'),
         'memory' => '本机记忆',
         'mcp_discover' => '外部目录',
         'mcp_call' => '外部查询',

@@ -29,11 +29,11 @@ final class WorkspaceEffects {
   private final Set<String> seen = ConcurrentHashMap.newKeySet();
 
   WorkspaceRequest request(String id, String tool, String path, String preview, String version) {
-    return request(id, tool, path, preview, version, false);
+    return request(id, tool, path, preview, version, null);
   }
 
   WorkspaceRequest request(
-      String id, String tool, String path, String preview, String version, boolean gitRead) {
+      String id, String tool, String path, String preview, String version, ShellAccess access) {
     if (id == null || id.isBlank()) {
       throw new IllegalArgumentException("审批需要工具调用标识。");
     }
@@ -45,7 +45,7 @@ final class WorkspaceEffects {
             tool,
             path,
             version,
-            Boolean.toString(gitRead),
+            access == null ? "" : access.name(),
             preview);
     String digest = DigestUtils.sha256Hex(JsonUtils.toJson(binding));
     return WorkspaceRequest.builder()
@@ -54,7 +54,7 @@ final class WorkspaceEffects {
         .path(path)
         .preview(preview)
         .digest(digest)
-        .gitRead(gitRead)
+        .shellAccess(access)
         .build();
   }
 

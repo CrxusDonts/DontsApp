@@ -81,6 +81,13 @@ backend-app → agent ────────┐
 
 不暴露仓库配置、钩子、远程引用目录或用户配置。隐藏文件和部分引用不可读，状态、忽略规则及差异可能与终端不同。指向其他目录的 `.git` 文件和缺少命令行工具的环境返回 `command_git_unavailable`，不会改用普通 Shell 重放。
 
+单次命令也可用 `runtime` 申请 `java` 或 `node`，与只读 Git 互斥。Java 内部以 [ShellAccess](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/ShellAccess.java) 绑定权限和审批。客户端只传固定枚举值。只有批准后，[XPC 服务](../../agent-desktop/src/main/macos/Runtime.m)才从标准目录查找程序，校验真实路径与签名。服务不能接收模型指定的安装路径或环境变量。找不到时返回 `command_runtime_unavailable`。
+
+- [Java 权限](../../agent-desktop/src/main/macos/java.sbpl)覆盖用户或系统 `Library/Java/JavaVirtualMachines` 下 JDK 的 `java`、`javac`、必要的运行库和系统版本信息。
+- [Node.js 权限](../../agent-desktop/src/main/macos/node.sbpl)查找 `~/.nvm/versions/node` 下的 Node 或独立安装的 `/usr/local/bin/node`，开放对应程序及内置测试依赖的系统信息，包括主机名。
+
+两种权限都只允许查询已授权路径上层目录的元数据，不能借此列出目录或读取相邻文件。项目仍可写，个人包缓存和全局依赖不会随工具链自动开放。
+
 隔离服务不可用时，在用户选择权限前才探测 [MacTextPipeline](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/MacTextPipeline.java)。`pipeline` 只处理一个 UTF-8 文件或过滤后的目录列表，审批绑定输入版本。支持 `cat`、`grep`、`head`、`tail`、`wc`、`sort`、`uniq`、`cut`、`cksum`，首段 `ls` 复用可见条目。最多六段，输入与中间输出各限 1 MiB。可用 `tail -n +2 data.tsv | head -5` 跳过表头，或用 `grep -n -C 2 ERROR ./logs/build.log` 查前后文。非零退出码会终止整条管道。命令失败后不会切换模式重放。独立命令行宿主继续直接探测自身的 Seatbelt 能力。
 
 ## 本机长期记忆

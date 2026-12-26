@@ -76,13 +76,13 @@ void main() {
     expect(helper.decisions, isEmpty);
 
     const preview = "限时 10 秒。\n\nprintf '%s' result > '检查 结果.txt'\nexit 7";
-    helper.event('approval', {
-      'approvalId': 'shell-1',
+    const shell = <String, dynamic>{
       'tool': 'execute',
       'path': '.',
       'commandMode': 'shell',
-      'preview': preview,
-    });
+    };
+    const first = {...shell, 'approvalId': 'shell-1', 'preview': preview};
+    helper.event('approval', first);
     await tester.pumpAndSettle();
     expectShellNotice();
     expect(find.text(workspace), findsOneWidget);
@@ -95,13 +95,7 @@ void main() {
       'status': 'awaiting_approval',
       'taskId': vm.current.taskId!,
       'commandMode': 'shell',
-      'approval': <String, dynamic>{
-        'approvalId': 'shell-1',
-        'tool': 'execute',
-        'path': '.',
-        'commandMode': 'shell',
-        'preview': preview,
-      },
+      'approval': first,
     };
     final restored = LocalThread.read(checkpoint);
     expect(restored.canApprove(restored.approval!), isTrue);
@@ -176,23 +170,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(vm.current.access, LocalAccess.read);
 
-    // Git read-only access is attached to one approved command, never the turn.
-    const git = <String, dynamic>{
+    // Git and runtime permissions are attached to one command, never the turn.
+    const git = {
+      ...shell,
       'approvalId': 'git-1',
-      'tool': 'execute',
-      'commandMode': 'shell',
       'gitRead': true,
-      'path': '.',
       'preview': 'git log -1 --oneline',
     };
-    for (final (mode, tool) in [
-      ('pipeline', 'execute'),
-      ('shell', 'edit_file'),
+    const java = {
+      ...shell,
+      'approvalId': 'jdk',
+      'runtime': 'java',
+      'preview': 'java --version',
+    };
+    for (final request in [
+      {...git, 'commandMode': 'pipeline'},
+      {...git, 'tool': 'edit_file'},
+      {...git, 'runtime': 'node'},
+      {...java, 'commandMode': 'pipeline'},
+      {...java, 'tool': 'edit_file'},
+      {...java, 'runtime': 'ruby'},
     ]) {
       final invalid = LocalThread.read({
         ...checkpoint,
-        'commandMode': mode,
-        'approval': {...git, 'tool': tool, 'commandMode': mode},
+        'commandMode': request['commandMode'],
+        'approval': request,
       });
       expect(invalid.canApprove(invalid.approval!), isFalse);
     }
@@ -214,10 +216,8 @@ void main() {
     await tap(find.text('允许一次'));
     expect(helper.decisions.last['approvalId'], 'git-1');
     helper.event('approval', {
+      ...shell,
       'approvalId': 'shell-2',
-      'tool': 'execute',
-      'commandMode': 'shell',
-      'path': '.',
       'preview': 'pwd',
     });
     await tester.pumpAndSettle();
@@ -253,6 +253,53 @@ void main() {
     expect(find.textContaining('执行命令 · 退出码 0'), findsOneWidget);
     expect(find.textContaining('可能已改动项目文件'), findsNothing);
     Navigator.of(tester.element(find.text('已失败'))).pop();
+    await tester.pumpAndSettle();
+
+    vm.setAccess(LocalAccess.execute);
+    vm.current.draft = '分别检查 Java 和 Node.js 版本';
+    await vm.send();
+    final effects = <LocalPayload>[];
+    for (final (runtime, program, scope) in [
+      ('java', 'Java/JDK', 'JDK 程序和运行库只读'),
+      ('node', 'Node.js', 'Node.js 程序只读'),
+    ]) {
+      helper.event('approval', {
+        ...shell,
+        'approvalId': runtime,
+        'runtime': runtime,
+        'preview': '$runtime --version',
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('仅允许这条命令使用 $program？'), findsOneWidget);
+      expect(find.textContaining(scope), findsOneWidget);
+      expect(
+        find.textContaining('主机名'),
+        runtime == 'node' ? findsOneWidget : findsNothing,
+      );
+      expectShellNotice();
+      await tap(find.text('允许一次'));
+      expect(helper.decisions.last['approvalId'], runtime);
+      effects.add({
+        'tool': 'execute',
+        'state': 'resolved',
+        'runtime': runtime,
+        'status': runtime == 'java' ? 'failed' : 'success',
+        'command': runtime == 'java'
+            ? {'code': 'command_runtime_unavailable'}
+            : {'exitCode': 0},
+      });
+    }
+    helper.event('delta', {'text': 'Java 不可用，Node.js 可用。'});
+    helper.event('done', {'status': 'completed', 'effects': effects});
+    await tester.pumpAndSettle();
+    await tap(find.text('已批准 · Java/JDK 命令 1 次失败 · Node.js 命令 1 次成功'));
+    expect(
+      find.textContaining('Java/JDK 命令 · 请确认已在标准目录安装已签名的 JDK 或 Node.js'),
+      findsOneWidget,
+    );
+    final nodeStatus = find.textContaining('Node.js 命令 · 退出码 0');
+    expect(nodeStatus, findsOneWidget);
+    Navigator.of(tester.element(nodeStatus)).pop();
     await tester.pumpAndSettle();
   });
 

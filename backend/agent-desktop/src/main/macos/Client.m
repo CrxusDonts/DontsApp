@@ -29,11 +29,11 @@ static BOOL readText(char *buffer, uint32_t bound) {
 
 static xpc_object_t readRequest(void) {
   uint64_t ids[2];
-  uint32_t seconds, git;
+  uint32_t seconds, stage;
   char root[PATH_MAX], command[DA_MAX_COMMAND + 1];
   if (!readExact(ids, sizeof ids) || !readExact(&seconds, sizeof seconds) ||
-      !readExact(&git, sizeof git) || ntohl(git) > 1 || !readText(root, sizeof root - 1) ||
-      !readText(command, DA_MAX_COMMAND))
+      !readExact(&stage, sizeof stage) || ntohl(stage) > DANode ||
+      !readText(root, sizeof root - 1) || !readText(command, DA_MAX_COMMAND))
     return nil;
   seconds = ntohl(seconds);
   if (seconds == 0 || seconds > DA_MAX_SECONDS) return nil;
@@ -54,7 +54,7 @@ static xpc_object_t readRequest(void) {
     xpc_dictionary_set_string(msg, "root", actual);
     xpc_dictionary_set_string(msg, "command", command);
     xpc_dictionary_set_int64(msg, "seconds", seconds);
-    xpc_dictionary_set_bool(msg, "git", ntohl(git) == 1);
+    xpc_dictionary_set_uint64(msg, "stage", ntohl(stage));
   }
   close(fd);
   return msg;
@@ -109,6 +109,7 @@ int main(int argc, const char **argv) {
     if (status == DA_TIMEOUT) return 72;
     if (status == DA_DENIED) return 73;
     if (status == DA_NO_REPO) return 76;
+    if (status == DA_NO_RUNTIME) return 77;
     if (status < 0 || status > 255) return 74;
     // Shell 的两个输出流都接到 stdout 管道。只有这里能在控制管道发送退出码。
     return dprintf(STDERR_FILENO, "exit=%lld\n", status) > 0 ? 0 : 75;

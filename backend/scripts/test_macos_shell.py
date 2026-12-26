@@ -1,4 +1,5 @@
 """Exercise the signed Mac Shell and its cancellation boundary without a model or user files."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -50,10 +51,10 @@ class SignedShell:
         self.bookmark = run(issuer, "issue", self.root)
 
     def execute(self, command, *, seconds=10, client_status=0, exit_code=0,
-                active=None, stale=False, directory=None, wrong_parent=False, git=False):
+                active=None, stale=False, directory=None, wrong_parent=False, git=False, stage=0):
         identity = self.root.stat()
         request = field(self.bookmark) + bytes([wrong_parent]) + struct.pack(
-            "!QQII", identity.st_dev, identity.st_ino + int(stale), seconds, int(git))
+            "!QQII", identity.st_dev, identity.st_ino + int(stale), seconds, 1 if git else stage)
         request += field((directory or str(self.root)).encode()) + field(command.encode())
         with subprocess.Popen(self.launch, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, env={k: os.environ[k] for k in
@@ -104,6 +105,7 @@ def scripts(shell):
     require(shell.execute("echo exit=0 >&2; exit 17", exit_code=17) == "exit=0\n", "untrusted output")
     shell.execute("echo bad > marker", stale=True, client_status=67)
     shell.execute("echo bad > marker", wrong_parent=True, client_status=65)
+    shell.execute("echo bad > marker", stage=4, client_status=67)
     shell.execute("echo bad > marker", directory=str(root.parent), client_status=67)
     require(not (root / "marker").exists(), "stale grant")
     with socket.socket() as listener:
@@ -146,6 +148,31 @@ def git_access(shell):
     shell.execute("echo unexpected", git=True, client_status=76)
 
 
+def installed_tools(shell):
+    root = shell.root
+    (root / "Check.java").write_text(
+        'import java.nio.file.*; public class Check { public static void main(String[] args) '
+        'throws Exception { if (!System.getenv("HOME").equals(System.getProperty("user.home"))) '
+        'throw new IllegalStateException(); Files.createTempFile("check", ".tmp"); '
+        'System.out.println("JDK " + Runtime.version().feature()); }}\n')
+    result = shell.execute(
+        'set -eu\ntest -x "$JAVA_HOME/bin/javac" && test ! -w "$JAVA_HOME/bin/java"\n'
+        'test ! -r .env && test ! -r ../out-of-scope.txt || exit 9\n'
+        'javac Check.java && java Check', stage=2, seconds=25)
+    require(result.strip().startswith("JDK ") and (root / "Check.class").is_file(), "javac and java")
+    (root / "check.test.js").write_text(
+        'const test = require("node:test"); const assert = require("node:assert/strict");\n'
+        'const fs = require("node:fs"); test("node-fixture", () => {\n'
+        '  assert(!process.env.JAVA_HOME); assert(!process.env.AGENT_TEST_ENV);\n'
+        '  assert.throws(() => fs.readFileSync(".env"));\n'
+        '  assert.throws(() => fs.readdirSync(require("node:path").dirname(process.execPath)));\n'
+        '  fs.writeFileSync("node-result", "completed"); });\n')
+    result = shell.execute(
+        'test ! -w "$(command -v node)" && node --test check.test.js', stage=3, seconds=20)
+    require("node-fixture" in result and (root / "node-result").read_text() == "completed", "node --test")
+    shell.execute('test -z "${JAVA_HOME-}" && ! command -v node && test ! -r .git/HEAD')
+
+
 def lifecycle(shell):
     root = shell.root
     child = 'sleep 20 & echo "$!" > %s.pid; '
@@ -176,6 +203,9 @@ def lifecycle(shell):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--runtimes", action="store_true", help="Require installed signed JDK and Node.js.")
+    args = parser.parse_args()
     identifier = "dev.local.agentprobe." + secrets.token_hex(12)
     container = Path.home() / "Library/Containers" / identifier
     require(not container.exists() and not container.is_symlink(), "unused bundle ID")
@@ -188,6 +218,9 @@ def main():
             print("Signed script, build, network, exit and workspace checks passed.", flush=True)
             git_access(shell)
             print("Signed read-only Git access and isolation checks passed.", flush=True)
+            if args.runtimes:
+                installed_tools(shell)
+                print("Signed JDK and Node.js isolation checks passed.", flush=True)
             lifecycle(shell)
             print("Signed background, timeout, cancellation and project replacement checks passed.")
         finally:

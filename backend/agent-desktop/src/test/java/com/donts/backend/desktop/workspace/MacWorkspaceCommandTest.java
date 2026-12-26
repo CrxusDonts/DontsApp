@@ -4,13 +4,17 @@ import static com.donts.backend.desktop.workspace.WorkspaceToolsTest.call;
 import static com.donts.backend.desktop.workspace.WorkspaceToolsTest.result;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mockStatic;
 
+import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
 import io.agentscope.core.tool.AgentTool;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
@@ -30,7 +34,7 @@ class MacWorkspaceCommandTest {
   @TempDir Path temp;
 
   @Test
-  void gitHistoryRequiresItsOwnApprovalAndCannotBeSmuggledIntoAnOrdinaryShell() throws IOException {
+  void gitAndRuntimePermissionsRequireSeparateAppShellApprovals() throws IOException {
     Path project = Files.createDirectory(temp.resolve("project"));
     List<WorkspaceRequest> proposals = new CopyOnWriteArrayList<>();
     WorkspaceApproval decline =
@@ -40,37 +44,109 @@ class MacWorkspaceCommandTest {
         };
     Map<String, Object> query = Map.of("command", "git diff", "git_read", true);
     List<AgentTool> app =
-        new WorkspaceTools(project, () -> true, decline, WorkspaceTools.CommandMode.APP_SHELL)
-            .tools();
+        new WorkspaceTools(project, () -> true, decline, CommandMode.APP_SHELL).tools();
+    AgentTool execute =
+        app.stream().filter(tool -> "execute".equals(tool.getName())).findFirst().orElseThrow();
+    assertThat(execute.getDescription())
+        .contains("git_read=true", "runtime=java", "runtime=node", "node --test");
+    JsonNode schema = JsonUtils.sharedMapper().valueToTree(execute.getParameters());
+    JsonNode choices = JsonUtils.sharedMapper().valueToTree(List.of("java", "node"));
+    assertThat(schema.at("/properties/runtime/enum")).isEqualTo(choices);
     assertThat(
             result(app, "execute", "bad", Map.of("command", "git diff", "git_read", "true"))
                 .path("code")
                 .asString())
         .isEqualTo("invalid_input");
-    for (var mode :
-        List.of(WorkspaceTools.CommandMode.SHELL, WorkspaceTools.CommandMode.PIPELINE)) {
+    for (Object invalid : List.of(true, 2, "JAVA", " node", "npm", "/usr/bin/java")) {
+      var params = Map.<String, Object>of("command", "java -version", "runtime", invalid);
+      assertThat(result(app, "execute", params).path("code").asString()).isEqualTo("invalid_input");
+    }
+    var conflict = new HashMap<>(query);
+    conflict.put("runtime", "java");
+    assertThat(result(app, "execute", conflict).path("code").asString()).isEqualTo("invalid_input");
+    Map<String, Object> runtime = Map.of("command", "node --test", "runtime", "node");
+    for (var mode : List.of(CommandMode.SHELL, CommandMode.PIPELINE)) {
       List<AgentTool> tools = new WorkspaceTools(project, () -> true, decline, mode).tools();
       assertThat(result(tools, "execute", "query", query).path("code").asString())
+          .isEqualTo("invalid_input");
+      assertThat(result(tools, "execute", runtime).path("code").asString())
           .isEqualTo("invalid_input");
     }
     assertThat(proposals).isEmpty();
     assertThat(result(app, "execute", "query", query).path("status").asString())
         .isEqualTo("denied");
     List<AgentTool> next =
-        new WorkspaceTools(project, () -> true, decline, WorkspaceTools.CommandMode.APP_SHELL)
-            .tools();
+        new WorkspaceTools(project, () -> true, decline, CommandMode.APP_SHELL).tools();
     assertThat(
             result(next, "execute", "query", Map.of("command", "git diff"))
                 .path("status")
                 .asString())
         .isEqualTo("denied");
-    assertThat(proposals).extracting(WorkspaceRequest::gitRead).containsExactly(true, false);
+    assertThat(proposals)
+        .extracting(WorkspaceRequest::shellAccess)
+        .containsExactly(ShellAccess.GIT, ShellAccess.STANDARD);
     assertThat(proposals.getFirst().preview())
         .contains("只读", "索引", "历史", "作者", "提交给当前模型")
         .doesNotContain("修改或删除")
         .endsWith("git diff");
     assertThat(proposals.getLast().preview()).contains("修改或删除").endsWith("git diff");
     assertThat(proposals.getFirst().digest()).isNotEqualTo(proposals.getLast().digest());
+    assertThat(result(app, "execute", runtime).path("code").asString())
+        .isEqualTo("approval_denied");
+    assertThat(proposals.getLast().shellAccess()).isEqualTo(ShellAccess.NODE);
+    assertThat(proposals.getLast().preview())
+        .contains("/bin/sh", "修改或删除", "只读", "Node.js 可执行文件", "主机名", "禁止网络")
+        .endsWith("node --test");
+  }
+
+  @Test
+  void approvedRuntimeBindsTheDigestAndOnlyRunsTheRequestedToolchainOnce() throws Exception {
+    WorkspaceFiles files =
+        new WorkspaceFiles(Files.createDirectory(temp.resolve("project")), () -> true);
+    List<WorkspaceRequest> proposals = new CopyOnWriteArrayList<>();
+    WorkspaceEffects effects = new WorkspaceEffects(files, proposals::add);
+    MacWorkspaceCommand command = new MacWorkspaceCommand(files, effects, CommandMode.APP_SHELL);
+    String script = "/bin/sh verify.sh";
+    Map<String, Object> java = Map.of("command", script, "runtime", "java", "git_read", false);
+    Map<String, Object> node = Map.of("command", script, "runtime", "node");
+    var missing = new HashMap<>(java);
+    missing.put("runtime", null);
+    assertThatThrownBy(() -> command.execute("bad", missing))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThat(proposals).isEmpty();
+    assertThat(effects.request("run", "execute", ".", script, "v", ShellAccess.JAVA).digest())
+        .isNotEqualTo(
+            effects.request("run", "execute", ".", script, "v", ShellAccess.NODE).digest());
+    assertThat(List.of(ShellAccess.STANDARD, ShellAccess.GIT, ShellAccess.JAVA, ShellAccess.NODE))
+        .extracting(ShellAccess::getCode)
+        .containsExactly(0, 1, 2, 3);
+    try (var client = mockStatic(MacAppShell.class)) {
+      client
+          .when(() -> MacAppShell.execute(files, script, 30, ShellAccess.JAVA))
+          .thenReturn(Map.of("exitCode", 0, "output", "passed"));
+      client
+          .when(() -> MacAppShell.execute(files, script, 30, ShellAccess.NODE))
+          .thenThrow(
+              new WorkspaceFailure(WorkspaceFailure.DENIED, "command_runtime_unavailable", "不可用"));
+      assertThat(command.execute("run", java)).containsEntry("output", "passed");
+      assertThatThrownBy(() -> command.execute("run", node))
+          .isInstanceOfSatisfying(
+              WorkspaceFailure.class,
+              error -> assertThat(error.getCode()).isEqualTo("duplicate_call"));
+      assertThatThrownBy(() -> command.execute("next", node))
+          .isInstanceOfSatisfying(
+              WorkspaceFailure.class,
+              error -> assertThat(error.getCode()).isEqualTo("command_runtime_unavailable"));
+      client.verify(() -> MacAppShell.execute(files, script, 30, ShellAccess.JAVA));
+      client.verify(() -> MacAppShell.execute(files, script, 30, ShellAccess.NODE));
+      client.verifyNoMoreInteractions();
+    }
+    assertThat(proposals)
+        .extracting(WorkspaceRequest::shellAccess)
+        .containsExactly(ShellAccess.JAVA, ShellAccess.NODE);
+    assertThat(proposals.getFirst().preview())
+        .contains("/bin/sh", "修改或删除", "只读", "已签名 JDK", "javac", "运行库", "提交给当前模型")
+        .endsWith(script);
   }
 
   @Test

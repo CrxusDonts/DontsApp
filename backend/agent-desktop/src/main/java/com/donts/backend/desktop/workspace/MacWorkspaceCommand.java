@@ -32,9 +32,6 @@ final class MacWorkspaceCommand {
   /** 即使用户批准，仍要求命令有限时退出。 */
   static final int MAX_SECONDS = 120;
 
-  /** 单独申请只读 Git 访问，仅应用内的独立沙箱服务提供。 */
-  static final String GIT_READ = "git_read";
-
   /** 不从工作区或继承的 PATH 寻找隔离器。 */
   private static final String SANDBOX = "/usr/bin/sandbox-exec";
 
@@ -133,6 +130,10 @@ final class MacWorkspaceCommand {
                 + "只有用户需要 Git 状态、差异或历史时才设置 git_read=true 并单独请求批准。"
                 + "此时整个项目只读，可在普通仓库根目录执行 git status --short、git diff、git log。"
                 + "不使用仓库配置和钩子，忽略规则及隐藏文件的结果可能不完整。"
+                + "使用 java、javac 必须设置 runtime=java（标准系统或用户 JDK 目录）。"
+                + "使用 node、node --test 必须设置 runtime=node（NVM 或官方安装包）。"
+                + "工具链须单次批准，仍可修改或删除项目文件，不能与 git_read=true 同用。"
+                + "不提供 Maven、npm 或全局用户缓存。工具链不可用时请告知用户，不要切换模式重试。"
             : "仅系统自带命令和运行库。";
     return "逐条经用户批准，在本机项目根目录执行 /bin/sh 脚本，支持循环、管道、重定向及项目脚本。"
         + tools
@@ -148,11 +149,7 @@ final class MacWorkspaceCommand {
       throw new IllegalArgumentException("命令必须是可完整预览的普通文本。");
     }
     int timeout = ToolInputSchema.integer(args, "timeout_seconds", 30, 1, MAX_SECONDS);
-    if (args.containsKey(GIT_READ)
-        && (mode != CommandMode.APP_SHELL || !(args.get(GIT_READ) instanceof Boolean))) {
-      throw new IllegalArgumentException("只有应用内 Shell 支持布尔值 git_read。");
-    }
-    boolean gitRead = Boolean.TRUE.equals(args.get(GIT_READ));
+    ShellAccess access = ShellAccess.parse(mode, args);
     if (mode == CommandMode.PIPELINE) {
       MacTextPipeline pipeline = MacTextPipeline.parse(command);
       String version = pipeline.version(files);
@@ -167,26 +164,33 @@ final class MacWorkspaceCommand {
     }
     boolean app = mode == CommandMode.APP_SHELL;
     String limits = app ? "可用系统工具、Apple 命令行工具和独立临时目录。" : "工作区外仅允许系统工具与运行库。";
-    String permission =
-        gitRead
-            ? "仅此次允许 /bin/sh 只读访问项目和 Git 索引、历史与作者信息。历史可能包含已删除的敏感内容。"
-                + "不加载仓库配置与钩子，忽略规则和隐藏文件的结果可能不完整。"
-            : "仅此次允许在本机工作区执行 /bin/sh 命令，可读取、修改或删除项目文件。";
     String preview =
-        permission
+        permission(access)
             + "禁止网络，不读取用户环境。"
             + limits
             + "命令输出会提交给当前模型。"
             + "限时 "
             + timeout
-            + (gitRead ? " 秒。\n\n" : " 秒，取消或超时不会回滚已有变更。\n\n")
+            + (access == ShellAccess.GIT ? " 秒。\n\n" : " 秒，取消或超时不会回滚已有变更。\n\n")
             + command;
     WorkspaceRequest request =
         effects.request(
-            id, AgentToolNames.EXECUTE, ".", preview, app ? "xpc-shell-v2" : POLICY, gitRead);
+            id, AgentToolNames.EXECUTE, ".", preview, app ? "xpc-shell-v2" : POLICY, access);
     return effects.run(
         request,
-        () -> app ? MacAppShell.execute(files, command, timeout, gitRead) : run(command, timeout));
+        () -> app ? MacAppShell.execute(files, command, timeout, access) : run(command, timeout));
+  }
+
+  private static String permission(ShellAccess access) {
+    String writable = "仅此次允许在本机工作区执行 /bin/sh 命令，可读取、修改或删除项目文件。";
+    return switch (access) {
+      case STANDARD -> writable;
+      case GIT ->
+          "仅此次允许 /bin/sh 只读访问项目和 Git 索引、历史与作者信息。历史可能包含已删除的敏感内容。" + "不加载仓库配置与钩子，忽略规则和隐藏文件的结果可能不完整。";
+      case JAVA -> writable + "额外只读访问系统或用户标准目录中的已签名 JDK 工具（java、javac）和必要运行库。不提供 Maven 或全局用户缓存。";
+      case NODE ->
+          writable + "额外只读访问 NVM 或官方安装包中的 Node.js 可执行文件。Node.js 可读取主机名等系统信息。不提供 npm 或全局用户缓存。";
+    };
   }
 
   private static boolean invisible(int c) {

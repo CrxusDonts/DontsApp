@@ -26,7 +26,7 @@ case "$1" in
       -fvisibility=hidden -Wall -Wextra -Werror -Wno-unused-parameter -I "$stage" -framework Foundation
       -framework Security "$source_dir/Identity.m")
     "${compile[@]}" "$source_dir/Client.m" -o "$build/$client_bin"
-    "${compile[@]}" "$source_dir/Service.m" "$source_dir/Execute.m" -o "$worker/$worker_bin"
+    "${compile[@]}" "$source_dir/Service.m" "$source_dir/Execute.m" "$source_dir/Runtime.m" -o "$worker/$worker_bin"
     mkdir -p "$client"
     ditto "$build" "$client"
     identity="${3:--}"

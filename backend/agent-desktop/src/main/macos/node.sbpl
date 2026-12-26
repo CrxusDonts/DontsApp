@@ -1,0 +1,14 @@
+(allow file-read-metadata
+  (path-ancestors (param "ROOT"))
+  (path-ancestors (param "TEMP"))
+  (path-ancestors (param "RUNTIME")))
+(allow file-read*
+  (literal (param "RUNTIME"))
+  (literal "/System/Library/OpenSSL/openssl.cnf"))
+; Node's os and test modules use uname(2), including the host name.
+(allow sysctl-read
+  (sysctl-name "kern.ostype")
+  (sysctl-name "kern.osrelease")
+  (sysctl-name "kern.hostname")
+  (sysctl-name "kern.version")
+  (sysctl-name "hw.machine"))

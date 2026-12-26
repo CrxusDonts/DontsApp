@@ -27,3 +27,5 @@ read, lock = (here / 'git-read.sbpl').read_text().split('; Lock the prepared vie
 print('#define DA_GIT_READ ' + json.dumps(read))
 print('#define DA_GIT_LOCK ' + json.dumps(lock))
 print('#define DA_GIT_PREPARE ' + json.dumps((here / 'git-view.sh').read_text()))
+print('#define DA_JAVA ' + json.dumps((here / 'java.sbpl').read_text()))
+print('#define DA_NODE ' + json.dumps((here / 'node.sbpl').read_text()))

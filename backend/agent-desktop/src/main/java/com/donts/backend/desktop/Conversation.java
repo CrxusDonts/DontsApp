@@ -5,7 +5,9 @@ import com.donts.backend.agent.domain.task.model.ConversationDigest;
 import com.donts.backend.agent.domain.task.model.ConversationExchange;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
 import com.donts.backend.agent.domain.task.model.TaskRef;
+import com.donts.backend.desktop.workspace.ShellAccess;
 import com.donts.backend.desktop.workspace.WorkspaceApproval.CommandReceipt;
+import com.donts.backend.desktop.workspace.WorkspaceRequest;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -89,8 +91,9 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
    * @param digest 参数与版本绑定摘要
    * @param state 审批与执行状态
    * @param status 有明确工具回执时的成功或失败
-   * @param command 命令实际退出码和失败段，非命令或旧回执为空
    * @param gitRead 为真时表示本次请求使用 Git 只读权限，旧记录为空
+   * @param runtime 本次单独请求的工具链，旧记录及未请求时为空
+   * @param command 命令实际退出码和失败段，非命令或旧回执为空
    */
   @Builder(toBuilder = true)
   record Effect(
@@ -101,7 +104,31 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       String state,
       String status,
       Boolean gitRead,
+      String runtime,
       CommandReceipt command) {
+    static Effect pending(String id, WorkspaceRequest request) {
+      ShellAccess access = request.shellAccess();
+      return Effect.builder()
+          .id(id)
+          .tool(request.tool())
+          .path(request.path())
+          .digest(request.digest())
+          .gitRead(access == ShellAccess.GIT ? Boolean.TRUE : null)
+          .runtime(access == null ? null : access.getRuntime())
+          .state(AWAITING)
+          .build();
+    }
+
+    // 对话存储与审批报文只在这一处投影旧字段，工具内部只传递互斥的权限。
+    void describeScope(Map<String, Object> details) {
+      if (Boolean.TRUE.equals(gitRead)) {
+        details.put("gitRead", true);
+      }
+      if (runtime != null) {
+        details.put("runtime", runtime);
+      }
+    }
+
     Effect withState(String next) {
       return toBuilder().state(next).status(null).command(null).build();
     }

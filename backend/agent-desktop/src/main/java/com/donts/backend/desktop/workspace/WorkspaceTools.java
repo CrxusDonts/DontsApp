@@ -150,7 +150,7 @@ public final class WorkspaceTools {
         fields.put("command", ToolSchemas.stringRange(1, MacWorkspaceCommand.MAX_CHARS));
         fields.put("timeout_seconds", ToolSchemas.integerRange(1, MacWorkspaceCommand.MAX_SECONDS));
         if (mode == CommandMode.APP_SHELL) {
-          fields.put(MacWorkspaceCommand.GIT_READ, ToolSchemas.bool());
+          ShellAccess.addOptions(fields);
         }
         available.add(
             bind(

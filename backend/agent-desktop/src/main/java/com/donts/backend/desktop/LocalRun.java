@@ -312,15 +312,7 @@ final class LocalRun
     assertActive(lease);
     String id = UUID.randomUUID().toString();
     List<Effect> effects = new ArrayList<>(saved.last().effects());
-    Effect awaiting =
-        Effect.builder()
-            .id(id)
-            .tool(request.tool())
-            .path(request.path())
-            .digest(request.digest())
-            .gitRead(request.gitRead() ? Boolean.TRUE : null)
-            .state(Conversation.AWAITING)
-            .build();
+    Effect awaiting = Effect.pending(id, request);
     effects.add(awaiting);
     Turn proposed = withText().toBuilder().status(Conversation.AWAITING).effects(effects).build();
     persist(proposed);
@@ -331,9 +323,7 @@ final class LocalRun
     details.put("preview", request.preview());
     if (AgentToolNames.EXECUTE.equals(request.tool())) {
       details.put(Conversation.COMMAND_MODE, saved.last().input().commandMode());
-      if (request.gitRead()) {
-        details.put("gitRead", true);
-      }
+      awaiting.describeScope(details);
     }
     pending = Map.copyOf(details);
     try {

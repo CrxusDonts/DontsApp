@@ -111,6 +111,38 @@ def require_denied(app, method, expected, **params):
             method + " must return " + expected)
 
 
+def installed_runtimes(app, project, params, key):
+    java_code = "JAVA-" + secrets.token_hex(5)
+    node_code = "NODE-" + secrets.token_hex(5)
+    (project / "Sample.java").write_text(
+        'public class Sample { public static void main(String[] args) { '
+        f'System.out.println("{java_code}"); }} }}\n')
+    (project / "sample.test.js").write_text(
+        'const test = require("node:test"); const assert = require("node:assert/strict");\n'
+        f'test("{node_code}", () => assert.equal(6 * 7, 42));\n')
+    for runtime, script, marker in (
+            ("java", "javac Sample.java && java Sample", java_code),
+            ("node", "node --test sample.test.js", node_code)):
+        def approve(event):
+            return (event["tool"] == "execute" and event.get("commandMode") == "shell"
+                    and event.get("runtime") == runtime and not event.get("gitRead")
+                    and event["path"] == "." and "禁止网络" in event["preview"]
+                    and event["preview"].partition("\n\n")[2] == script)
+
+        request = dict(params, operationId=str(uuid.uuid4()), apiKey=key,
+                       text=f"只调用一次 execute，选择 {runtime} 工具链，原样执行下方命令。"
+                            f"只回复输出中以 {runtime.upper()}- 开头的完整代号。\n" + script)
+        _, answer, _ = app.run(request, approve)
+        require(marker in answer, runtime + " reply")
+        saved = app.call("get", conversationId=params["conversationId"])
+        effects = saved["messages"][-1]["effects"]
+        require(len(effects) == 1 and effects[0].get("runtime") == runtime
+                and not effects[0].get("gitRead") and effects[0]["command"]["exitCode"] == 0,
+                runtime + " single-use receipt")
+        print(f"Signed {runtime} passed.", flush=True)
+    return saved
+
+
 def command(args, temp, key, *, start):
     project = temp / "project"
     project.mkdir()
@@ -143,7 +175,7 @@ def command(args, temp, key, *, start):
         if args.provider:
             def approve(event):
                 return (event["tool"] == "execute" and event.get("commandMode") == "shell"
-                        and not event.get("gitRead")
+                        and not event.get("gitRead") and not event.get("runtime")
                         and event["path"] == "." and "/bin/sh" in event["preview"] and "禁止网络" in event["preview"]
                         and event["preview"].partition("\n\n")[2] == script)
 
@@ -161,7 +193,8 @@ def command(args, temp, key, *, start):
 
                 def approve_git(event):
                     return (event["tool"] == "execute" and event.get("commandMode") == "shell"
-                            and event.get("gitRead") is True and event["path"] == "."
+                            and event.get("gitRead") is True and not event.get("runtime")
+                            and event["path"] == "."
                             and "只读" in event["preview"] and "历史" in event["preview"]
                             and event["preview"].partition("\n\n")[2] == query)
 
@@ -178,6 +211,8 @@ def command(args, temp, key, *, start):
                         and not saved["messages"][1]["effects"][0].get("gitRead"),
                         "Git access belongs to a single operation")
                 print("Signed read-only Git diff passed.", flush=True)
+            if args.runtimes:
+                saved = installed_runtimes(app, project, params, key)
         listing = app.call("list")
 
     # A new operation must fail before admission. Reusing an accepted operation ID would only
@@ -223,13 +258,14 @@ def main():
     parser.add_argument("--binary", type=Path, default=TARGET / "donts-agent")
     parser.add_argument("--real", dest="provider", choices=PROVIDERS)
     parser.add_argument("--git", action="store_true", help="Also run a paid read-only Git query.")
+    parser.add_argument("--runtimes", action="store_true", help="Also run paid JDK and Node.js commands.")
     parser.add_argument("--capabilities", action="store_true",
                         help="Also run paid memory and delegation scenarios in the signed app.")
     parser.add_argument("--mcp", action="store_true", help="Also query a public documentation MCP service.")
     parser.add_argument("--public-dns", action="store_true",
                         help="Use Cloudflare 1.1.1.1 for the public MCP hostname only.")
     args = parser.parse_args()
-    if (args.git or args.capabilities or args.mcp) and not args.provider:
+    if (args.git or args.runtimes or args.capabilities or args.mcp) and not args.provider:
         parser.error("Paid scenarios require --real openai or --real gemini")
     if args.public_dns and not args.mcp:
         parser.error("--public-dns requires --mcp")

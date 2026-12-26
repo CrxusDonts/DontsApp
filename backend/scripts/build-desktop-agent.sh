@@ -54,7 +54,7 @@ cat >"$fixture" <<'EOF'
        "status":"failed","command":{"exitCode":7,"code":"command_failed"}},
       {"id":"a","tool":"execute","path":".","digest":"a","state":"resolved",
        "status":"success","gitRead":true,"command":{"exitCode":0}},
-      {"id":"b","tool":"execute","path":".","digest":"b","state":"awaiting_approval"}
+      {"id":"b","tool":"execute","path":".","digest":"b","state":"awaiting_approval","runtime":"java"}
     ],
     "requests": 0, "usage": {"inputTokens":0,"outputTokens":0,"cachedTokens":0}, "settled": 0
   }]
@@ -76,7 +76,7 @@ grep -F '"version":2' "$stage/check" >/dev/null
 "$stage/standalone/donts-agent" --data-dir "$stage/profile" >"$stage/reopen" <<'EOF'
 {"id":"history","method":"get","params":{"conversationId":"49cabdee-1095-4d85-a40c-1c0fd8721f97"}}
 EOF
-for expected in '"gitRead":true' '"exitCode":0' '"exitCode":7' '"state":"expired"'; do
+for expected in '"gitRead":true' '"exitCode":0' '"exitCode":7' '"state":"expired"' '"runtime":"java"'; do
   if ! grep -F '"id":"history"' "$stage/check" | grep -F "$expected" >/dev/null ||
       ! grep -F '"id":"history"' "$stage/reopen" | grep -F "$expected" >/dev/null; then
     echo 'Native approval recovery failed. Check desktop record reachability metadata.' >&2

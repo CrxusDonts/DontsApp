@@ -31,7 +31,7 @@ final class MacAppShell {
 
   static boolean available(WorkspaceFiles files) throws InterruptedException {
     try {
-      Map<String, Object> result = execute(files, PROBE, 2, false);
+      Map<String, Object> result = execute(files, PROBE, 2, ShellAccess.STANDARD);
       return Integer.valueOf(0).equals(result.get("exitCode"))
           && "ready".equals(result.get("output"));
     } catch (IOException | UnsupportedOperationException | SecurityException unavailable) {
@@ -64,7 +64,7 @@ final class MacAppShell {
 
   /** 只有审批后的实际操作和固定探针可以调用。每项新建连接，绝不在客户端断开后重发。 */
   static Map<String, Object> execute(
-      WorkspaceFiles files, String command, int seconds, boolean gitRead) throws IOException {
+      WorkspaceFiles files, String command, int seconds, ShellAccess access) throws IOException {
     ProcessBuilder builder = new ProcessBuilder(client().toString());
     builder.directory(files.getRoot().toFile());
     builder.environment().clear();
@@ -81,7 +81,7 @@ final class MacAppShell {
       sink.writeLong(((Number) ids.get("dev")).longValue());
       sink.writeLong(((Number) ids.get("ino")).longValue());
       sink.writeInt(seconds);
-      sink.writeInt(gitRead ? 1 : 0);
+      sink.writeInt(access.getCode());
       write(sink, files.getRoot().toString());
       write(sink, command);
       // 写端保持到命令退出。EOF 使客户端撤销本次请求并等待服务清理进程组。
@@ -173,6 +173,11 @@ final class MacAppShell {
               WorkspaceFailure.DENIED,
               "command_git_unavailable",
               "Git 只读查询需要 Apple 命令行工具和包含正常 .git 目录的项目根。不会改用普通命令执行。");
+      case 77 ->
+          throw new WorkspaceFailure(
+              WorkspaceFailure.DENIED,
+              "command_runtime_unavailable",
+              "所选本机工具链不可用。请核对安装位置和签名，不得改用普通 Shell 或其他工具链重试。");
       default -> throw WorkspaceFailure.unknown();
     }
   }
