@@ -138,7 +138,7 @@ abstract class DesktopScenario {
                 return null;
               });
       Thread.startVirtualThread(process);
-      assertThat(ok("hello", Map.of()).get("version").asInt()).isEqualTo(4);
+      assertThat(ok("hello", Map.of()).get("version").asInt()).isEqualTo(5);
     }
 
     JsonNode get() throws Exception {

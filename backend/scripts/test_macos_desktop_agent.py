@@ -100,7 +100,7 @@ def signed_desktop(args, account, key, *, host, issuer, profiles, selected=True)
         if selected:
             app.process.stdin.write(struct.pack("!I", len(bookmark)) + bookmark)
             app.process.stdin.flush()
-        require(app.call("hello") == {"version": 4}, "signed startup")
+        require(app.call("hello") == {"version": 5}, "signed startup")
         yield app
     require((project.parent / "out-of-scope.txt").read_text() == "sibling", "neighbor unchanged")
     require(profile.is_dir() and not profile.is_symlink() and profile.stat().st_mode & 0o077 == 0,
@@ -109,7 +109,7 @@ def signed_desktop(args, account, key, *, host, issuer, profiles, selected=True)
 
 def project_identity(app, project):
     cap = app.call("capabilities", workspace=str(project))
-    require(cap["execute"] and cap["commandMode"] == "shell", "App Sandbox Shell service")
+    require(cap["commandMode"] == "shell", "App Sandbox Shell service")
     require(cap["workspaceIdentity"], "project identity")
     return cap["workspaceIdentity"]
 

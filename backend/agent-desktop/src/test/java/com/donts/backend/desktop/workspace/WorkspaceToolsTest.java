@@ -35,7 +35,8 @@ class WorkspaceToolsTest {
     String readme = "构建应用🚀".repeat(1900) + "\n运行项目测试";
     Files.writeString(docs.resolve("README.md"), readme);
     AtomicBoolean active = new AtomicBoolean(true);
-    List<AgentTool> tools = new WorkspaceTools(temp, active::get, null).tools();
+    List<AgentTool> tools =
+        new WorkspaceTools(temp, active::get, null, WorkspaceTools.CommandMode.NONE).tools();
     assertThat(tools)
         .extracting(AgentTool::getName)
         .containsExactly("list_files", "read_file", "search_files");
@@ -91,7 +92,8 @@ class WorkspaceToolsTest {
     Files.createSymbolicLink(project.resolve("dir"), temp);
     Files.createLink(project.resolve("alias"), outside);
     String grant = Files.readAttributes(project, BasicFileAttributes.class).fileKey().toString();
-    WorkspaceTools workspace = new WorkspaceTools(project, () -> true, null);
+    WorkspaceTools workspace =
+        new WorkspaceTools(project, () -> true, null, WorkspaceTools.CommandMode.NONE);
     assertThat(workspace.matchesRoot(grant)).isTrue();
     List<AgentTool> tools = workspace.tools();
     assertThat(result(tools, "list_files", Map.of()).get("entries").size()).isZero();
@@ -133,7 +135,10 @@ class WorkspaceToolsTest {
     Files.move(project, temp.resolve("original"));
     Files.createDirectory(project);
     Files.writeString(project.resolve("README.md"), "unapproved");
-    assertThat(new WorkspaceTools(project, () -> true, null).matchesRoot(grant)).isFalse();
+    assertThat(
+            new WorkspaceTools(project, () -> true, null, WorkspaceTools.CommandMode.NONE)
+                .matchesRoot(grant))
+        .isFalse();
     assertThat(result(tools, "read_file", Map.of("path", "README.md")).get("code").asString())
         .isEqualTo("workspace_changed");
   }
@@ -147,7 +152,8 @@ class WorkspaceToolsTest {
     Files.writeString(temp.resolve("large.txt"), "match.*" + "x".repeat(256 * 1024));
     Files.writeString(docs.resolve("guide.md"), "match-anything\r\n" + "match.*\r\n".repeat(42));
     Files.writeString(src.resolve("match.*.txt"), "🚀".repeat(100) + "MATCH.*" + "上下文".repeat(80));
-    List<AgentTool> tools = new WorkspaceTools(temp, () -> true, null).tools();
+    List<AgentTool> tools =
+        new WorkspaceTools(temp, () -> true, null, WorkspaceTools.CommandMode.NONE).tools();
 
     JsonNode first = result(tools, "search_files", Map.of("query", "Match.*"));
     assertThat(first.get("matches").size()).isEqualTo(40);

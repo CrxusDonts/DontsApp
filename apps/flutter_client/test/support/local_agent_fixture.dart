@@ -56,6 +56,19 @@ class LocalAgentTestPipe implements Process {
 
 enum LocalAgentReplyLoss { beforeCommit, afterCommit }
 
+/// Desktop v5 carries the frozen model, permissions and structured receipts
+/// on every assistant message, including turns with no tool activity.
+const localTurnDetails = <String, dynamic>{
+  'provider': 'openai',
+  'model': 'demo',
+  'access': 'read',
+  'requests': 0,
+  'settled': 0,
+  'steps': <LocalPayload>[],
+  'effects': <LocalPayload>[],
+  'children': <LocalPayload>[],
+};
+
 class LocalAgentFixture {
   final conversations = <String, LocalPayload>{};
   final sends = <LocalPayload>[];
@@ -76,7 +89,7 @@ class LocalAgentFixture {
   LocalPayload Function(LocalPayload)? onStop;
   final processes = <LocalAgentTestPipe>[];
   LocalAgentReplyLoss? drop;
-  bool execute = false;
+  String commandMode = 'none';
   LocalPayload Function(LocalPayload)? onMemory;
   String workspaceIdentity = 'directory-1';
   String? probeFailure;
@@ -105,7 +118,7 @@ class LocalAgentFixture {
     });
     switch (request['method']) {
       case 'hello':
-        reply({'version': 4});
+        reply({'version': 5});
       case 'memory':
         reply(onMemory!(params));
       case 'list':
@@ -174,11 +187,16 @@ class LocalAgentFixture {
           return;
         }
         reply({
-          'execute': execute,
-          'commandMode': execute ? 'shell' : 'none',
+          'commandMode': commandMode,
           'workspaceIdentity': workspaceIdentity,
         });
       case 'send':
+        expect(params['access'], isIn(['read', 'edit', 'execute']));
+        if (params['access'] == 'execute') {
+          expect(params['commandMode'], 'shell');
+        } else {
+          expect(params.containsKey('commandMode'), isFalse);
+        }
         sends.add(params);
         if (wakeBeforeAcceptance case final LocalPayload wake?) {
           wakeBeforeAcceptance = null;
@@ -208,10 +226,12 @@ class LocalAgentFixture {
             'updatedAt': DateTime.now().millisecondsSinceEpoch,
             'title': params['text'],
             'messages': <LocalPayload>[],
+            'children': <LocalPayload>[],
           },
         );
         (thread['messages'] as List).add({
           'role': 'user',
+          'taskId': 'task-${sends.length}',
           'text': params['text'],
           'operationId': params['operationId'],
           'status': 'completed',
@@ -247,7 +267,13 @@ class LocalAgentFixture {
           return;
         }
         reply();
-        pipe.emit({...params, 'event': 'done', 'status': 'cancelled'});
+        pipe.emit({
+          ...params,
+          ...localTurnDetails,
+          'event': 'done',
+          'status': 'cancelled',
+          'text': _text,
+        });
       case 'delete':
         conversations.remove(id);
         reply();
@@ -264,22 +290,20 @@ class LocalAgentFixture {
     final message = {
       'operationId': sent['operationId'],
       if (event == 'done') ...{
+        ...localTurnDetails,
+        'text': _text,
+        'taskId': 'task-${sends.length}',
         'provider': sent['provider'],
         'model': sent['model'],
         'access': sent['access'],
         'commandMode': ?sent['commandMode'],
-        'effects': [],
       },
       ...fields,
     };
     if (event == 'done') {
       final thread = conversations[sent['conversationId']]!;
       thread['status'] = 'idle';
-      (thread['messages'] as List).add({
-        'role': 'assistant',
-        'text': _text,
-        ...message,
-      });
+      (thread['messages'] as List).add({'role': 'assistant', ...message});
     }
     pipe.emit({
       'event': event,

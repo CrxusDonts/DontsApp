@@ -52,7 +52,7 @@ final class DesktopHost implements AutoCloseable {
   private static final String TASK_ID = "taskId";
 
   /** 未知结果或未来版本的会话不得静默改写。 */
-  private final DesktopStore files;
+  private final DesktopStore store;
 
   /** 本机模型执行入口。 */
   private final DesktopEngine engine;
@@ -74,7 +74,7 @@ final class DesktopHost implements AutoCloseable {
 
   void handle(String request, String method, Map<String, Object> params) {
     switch (method) {
-      case "hello" -> reply(request, Map.of("version", 4));
+      case "hello" -> reply(request, Map.of("version", 5));
       case "capabilities" -> {
         Grant selected = grant(string(params, WORKSPACE, 4096));
         CommandMode mode = WorkspaceTools.commandMode(Path.of(selected.path()), macApp);
@@ -83,19 +83,17 @@ final class DesktopHost implements AutoCloseable {
             Map.of(
                 Conversation.WORKSPACE_IDENTITY,
                 selected.identity(),
-                AgentToolNames.EXECUTE,
-                mode != CommandMode.NONE,
                 Conversation.COMMAND_MODE,
                 mode.wire()));
       }
       case "memory" -> reply(request, memory.manage(params));
-      case "list" -> reply(request, Map.of("conversations", files.list()));
+      case "list" -> reply(request, Map.of("conversations", store.list()));
       case "get" -> get(request, conversationId(params), params);
       case "history" ->
           reply(
               request,
               Conversation.page(
-                  files.earlier(conversationId(params), uuid(params, Conversation.BEFORE))));
+                  store.earlier(conversationId(params), uuid(params, Conversation.BEFORE))));
       case "compact" -> compact(request, conversationId(params), params);
       case "send" -> send(request, conversationId(params), params);
       case "resume" -> resume(request, conversationId(params), params);
@@ -104,7 +102,7 @@ final class DesktopHost implements AutoCloseable {
         String taskId = uuid(params, TASK_ID);
         DesktopSession session = sessions.get(id);
         if (session == null) {
-          session = open(files.require(id));
+          session = open(store.require(id));
         }
         reply(
             request,
@@ -122,15 +120,15 @@ final class DesktopHost implements AutoCloseable {
 
   private void get(String request, String id, Map<String, Object> params) {
     DesktopSession session = sessions.get(id);
-    Conversation stored = session == null ? files.require(id) : session.getJournal().current();
+    Conversation stored = session == null ? store.require(id) : session.getJournal().current();
     LocalRun current = session == null ? null : session.current();
     Map<String, Object> fields = new java.util.LinkedHashMap<>();
-    fields.put("contextUsage", DesktopContext.usage(files, stored));
+    fields.put("contextUsage", DesktopContext.usage(store, stored));
     if (params.containsKey("pendingOperationId") || params.containsKey("pendingText")) {
       String pending = uuid(params, "pendingOperationId");
       String text = string(params, "pendingText", 65536);
       boolean accepted =
-          files
+          store
               .admission(id, pending)
               .filter(row -> !row.waking() && row.input().text().equals(text))
               .isPresent();
@@ -157,7 +155,7 @@ final class DesktopHost implements AutoCloseable {
 
   /** 摘要模型不使用项目工具。线程只持有本次授权，其他会话和本会话翻页不必等待。 */
   private void compact(String request, String id, Map<String, Object> params) {
-    Conversation current = files.require(id);
+    Conversation current = store.require(id);
     if (current.turns().stream().anyMatch(Turn::live) || compacting.size() >= MAX_RUNS) {
       throw new DesktopFailure(DesktopFailure.BUSY);
     }
@@ -179,7 +177,7 @@ final class DesktopHost implements AutoCloseable {
                   try {
                     Map<String, ?> result =
                         DesktopCompaction.compact(
-                            files,
+                            store,
                             engine,
                             current,
                             target.provider(),
@@ -212,7 +210,7 @@ final class DesktopHost implements AutoCloseable {
         if (session != null) {
           sessions.remove(id).close();
         }
-        files.delete(id);
+        store.delete(id);
       }
       case "decide" -> {
         LocalRun current = session == null ? null : session.current();
@@ -270,7 +268,7 @@ final class DesktopHost implements AutoCloseable {
     Grant root = before.root();
     session =
         new DesktopSession(
-            files,
+            store,
             before,
             engine,
             output,
@@ -281,7 +279,7 @@ final class DesktopHost implements AutoCloseable {
   }
 
   private void resume(String request, String id, Map<String, Object> params) {
-    Conversation stored = files.require(id);
+    Conversation stored = store.require(id);
     if (!Objects.equals(expected(params), stored.root())) {
       throw new DesktopFailure(MISMATCH);
     }
@@ -311,7 +309,7 @@ final class DesktopHost implements AutoCloseable {
     Input input = input(params, workspace, mcp);
     DesktopSession session = sessions.get(id);
     Optional<Conversation> found =
-        session == null ? files.load(id) : Optional.of(session.getJournal().current());
+        session == null ? store.load(id) : Optional.of(session.getJournal().current());
     if (found.isPresent()) {
       Conversation existing = found.get();
       if (!Objects.equals(expected, existing.root())) {
@@ -319,7 +317,7 @@ final class DesktopHost implements AutoCloseable {
       }
       Optional<DesktopStore.Admission> prior =
           input.replay(
-              operation -> files.admission(id, operation),
+              operation -> store.admission(id, operation),
               row -> row.waking() ? null : row.input());
       if (prior.isPresent()) {
         reply(request, Map.of(TASK_ID, prior.get().taskId()));
@@ -372,7 +370,7 @@ final class DesktopHost implements AutoCloseable {
       if (!selected.isAbsolute() || !selected.equals(selected.normalize())) {
         throw new DesktopFailure(DesktopFailure.INVALID);
       }
-      Path root = WorkspaceTools.validateRoot(selected, files.directory());
+      Path root = WorkspaceTools.validateRoot(selected, store.directory());
       BasicFileAttributes attrs =
           Files.readAttributes(root, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
       if (attrs.fileKey() == null || !attrs.isDirectory() || !Files.isReadable(root)) {
@@ -401,7 +399,7 @@ final class DesktopHost implements AutoCloseable {
 
   private static Input input(Map<String, Object> params, String workspace, DesktopMcp mcp) {
     ModelTarget target = modelTarget(params);
-    String access = params.containsKey("access") ? string(params, "access", 10) : READ;
+    String access = string(params, "access", 10);
     if (!Set.of(READ, "edit", AgentToolNames.EXECUTE).contains(access)
         || (workspace == null && !READ.equals(access))) {
       throw new DesktopFailure(DesktopFailure.INVALID);

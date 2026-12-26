@@ -80,7 +80,7 @@ void main() {
     expect(vm.current.access, LocalAccess.read);
     vm.setAccess(LocalAccess.edit);
     expect(vm.current.access, LocalAccess.edit);
-    helper.execute = true;
+    helper.commandMode = 'shell';
     await vm.chooseWorkspace(pick: () async => '/tmp/示例 项目');
     vm.setAccess(LocalAccess.execute);
     await tester.pumpAndSettle();
@@ -443,7 +443,7 @@ void main() {
 
   test('待发命令缺少可核对的 Shell 权限时只允许恢复草稿', () async {
     final outbox = LocalAgentMemoryOutbox();
-    final helper = LocalAgentFixture()..execute = true;
+    final helper = LocalAgentFixture()..commandMode = 'shell';
     final storage = LocalAgentStorage(
       'https://test.invalid',
       'mode',
@@ -453,17 +453,24 @@ void main() {
     addTearDown(vm.dispose);
     await vm.connect();
     await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
+    helper.commandMode = 'pipeline';
+    await vm.chooseWorkspace(pick: () async => '/tmp/项目');
+    expect(vm.error?.code, 'incompatible');
+    expect(vm.current.workspace, isNull);
+    helper.commandMode = 'shell';
     await vm.chooseWorkspace(pick: () async => '/tmp/项目');
     vm.setAccess(LocalAccess.execute);
     vm.current.draft = '检查项目';
     helper.drop = LocalAgentReplyLoss.beforeCommit;
     await vm.send();
     expect(outbox.values.values.single['commandMode'], 'shell');
-    outbox.values.values.single['commandMode'] = 'none';
+    outbox.values.values.single['commandMode'] = 'pipeline';
     await vm.connect();
     expect(vm.current.commandBlocked, isTrue);
     await vm.send();
     expect(vm.error?.code, 'command_unavailable');
+    expect(vm.current.draft, '检查项目');
+    expect(helper.sends, hasLength(1));
     outbox.values.values.single.remove('commandMode');
     helper.pipe.finish();
     await Future<void>.delayed(Duration.zero);
@@ -620,8 +627,15 @@ void main() {
       final capabilities = await process.request('capabilities', {
         'workspace': project.path,
       });
-      expect(capabilities['execute'], isA<bool>());
-      expect(vm.current.commandAvailable, capabilities['execute']);
+      expect(
+        capabilities.keys,
+        unorderedEquals(['workspaceIdentity', 'commandMode']),
+      );
+      expect(capabilities['commandMode'], isIn(['none', 'shell']));
+      expect(
+        vm.current.commandAvailable,
+        capabilities['commandMode'] == 'shell',
+      );
       expect(vm.current.workspaceIdentity, capabilities['workspaceIdentity']);
       await project.rename('${root.path}/原项目');
       vm.current.draft = '读取目录';

@@ -104,9 +104,8 @@ class LocalThread {
     }
     // Detached jobs can belong to earlier turns, including when the main
     // conversation is idle. Each control must keep its original parent ID.
-    for (final item
-        in (data['children'] as List? ?? const []).cast<LocalPayload>()) {
-      final child = LocalChildReport(item);
+    for (final item in (data['children'] as List).cast<LocalPayload>()) {
+      final child = LocalChildReport(item, item['operationId'] as String);
       if (child.active) {
         children[child.id] = child;
       }
@@ -129,7 +128,7 @@ class LocalThread {
     return (
       provider: provider,
       model: model,
-      requiresMcp: data['requiresMcp'] == true,
+      requiresMcp: data['requiresMcp'] as bool,
     );
   }
 
@@ -197,10 +196,10 @@ class LocalThread {
   LocalAgentFailure? workspaceFailure;
 
   LocalAgentFailure? get workspaceIssue {
-    if (workspace == null) return null;
-    if (pending != null && pending!.workspaceIdentity == null) {
+    if (pending?.validWorkspace == false) {
       return const LocalAgentFailure('unverified_submission');
     }
+    if (workspace == null) return null;
     if (workspaceIdentity == null) {
       return const LocalAgentFailure('workspace_reauthorize');
     }
@@ -213,10 +212,9 @@ class LocalThread {
   String draft = '';
   LocalAccess access = LocalAccess.read;
   bool? commandAvailable;
-  bool get commandBlocked => access == LocalAccess.execute
-      ? commandAvailable != true ||
-            (pending != null && pending!.commandMode != 'shell')
-      : pending?.commandMode != null;
+  bool get commandBlocked =>
+      pending?.validMode == false ||
+      access == LocalAccess.execute && commandAvailable != true;
   String? operationId;
   String? taskId;
   String? activity;
@@ -323,9 +321,7 @@ class LocalThread {
 
   void begin(LocalSubmission submission) {
     operationId = submission.operationId;
-    _activeMode = submission.access == LocalAccess.execute
-        ? submission.commandMode
-        : null;
+    _activeMode = submission.commandMode;
     _latest = null;
     children.removeWhere((_, child) => !child.active);
     taskId = null;
@@ -354,18 +350,13 @@ class LocalThread {
     _activeMode = null;
   }
 
-  bool _child(
-    LocalPayload data,
-    String parent,
-    String? operation,
-    bool ownTurn,
-  ) {
-    final next = LocalChildReport(data, operation: operation);
+  bool _child(LocalChildReport next, String parent, bool ownTurn) {
     final previous = children[next.id];
     if (next.taskId != parent ||
         (previous == null && !ownTurn) ||
         (previous != null &&
             (previous.taskId != parent ||
+                previous.operationId != next.operationId ||
                 !previous.active ||
                 (previous.reporting && next.running)))) {
       return false;
@@ -418,9 +409,11 @@ class LocalThread {
           (taskId == null || parent == taskId);
       if (ownTurn) taskId ??= parent;
       return _child(
-        event['child'] as LocalPayload,
+        LocalChildReport(
+          event['child'] as LocalPayload,
+          event['operationId'] as String,
+        ),
         parent,
-        event['operationId'] as String?,
         ownTurn,
       );
     }
@@ -448,21 +441,16 @@ class LocalThread {
         approval = next;
       case 'done':
         contextUsage = event['contextUsage'] as LocalPayload?;
-        for (final item
-            in (event['children'] as List? ?? const []).cast<LocalPayload>()) {
-          _child(item, taskId!, operationId, true);
+        final report = LocalTurnReport(event);
+        for (final child in report.children) {
+          _child(child, taskId!, true);
         }
-        _latest = LocalTurnReport(event);
-        if (event['text'] case final String text) {
-          _answer().content
-            ..clear()
-            ..write(text);
-        } else if (_latest!.summary != null) {
-          _answer();
-        }
-        if (!messages.last.user) {
-          messages.last.completed = event['status'] == 'completed';
-        }
+        _latest = report;
+        final answer = _answer();
+        answer.content
+          ..clear()
+          ..write(event['text'] as String);
+        answer.completed = event['status'] == 'completed';
         finish(switch (event['status']) {
           'completed' => null,
           'cancelled' => const LocalAgentFailure('cancelled'),

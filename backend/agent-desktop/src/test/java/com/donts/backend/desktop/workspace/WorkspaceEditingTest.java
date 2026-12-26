@@ -34,7 +34,7 @@ class WorkspaceEditingTest {
                 root,
                 () -> true,
                 request -> approvals.add(request) && !request.callId().equals("decline"),
-                false)
+                WorkspaceTools.CommandMode.NONE)
             .tools();
     assertThat(tools)
         .extracting(AgentTool::getName)
@@ -100,8 +100,11 @@ class WorkspaceEditingTest {
           waiting.countDown();
           return proceed.await(5, TimeUnit.SECONDS);
         };
-    List<AgentTool> held = new WorkspaceTools(project, () -> true, gate, false).tools();
-    List<AgentTool> fast = new WorkspaceTools(project, () -> true, request -> true, false).tools();
+    List<AgentTool> held =
+        new WorkspaceTools(project, () -> true, gate, WorkspaceTools.CommandMode.NONE).tools();
+    List<AgentTool> fast =
+        new WorkspaceTools(project, () -> true, request -> true, WorkspaceTools.CommandMode.NONE)
+            .tools();
     Map<String, Object> edit =
         Map.of("path", "docs/task", "old_string", "todo", "new_string", "done");
     Map<String, Object> path = Map.of("path", "docs/task");
@@ -135,7 +138,8 @@ class WorkspaceEditingTest {
             throw new AssertionError(failure);
           }
         };
-    List<AgentTool> tools = new WorkspaceTools(project, () -> true, swap, false).tools();
+    List<AgentTool> tools =
+        new WorkspaceTools(project, () -> true, swap, WorkspaceTools.CommandMode.NONE).tools();
     Map<String, Object> replacement =
         Map.of("path", "docs/task", "old_string", "done", "new_string", "replaced");
     assertThat(result(tools, "read_file", path).get("content").asString()).isEqualTo("done");
@@ -181,7 +185,8 @@ class WorkspaceEditingTest {
             }
           }
         };
-    List<AgentTool> tools = new WorkspaceTools(root, () -> true, channel, false).tools();
+    List<AgentTool> tools =
+        new WorkspaceTools(root, () -> true, channel, WorkspaceTools.CommandMode.NONE).tools();
     Map<String, Object> write = Map.of("path", "memo", "content", "approved");
     Disposable pending = call(tools, "write_file", "wait", write).subscribe();
     assertThat(waiting.await(5, TimeUnit.SECONDS)).isTrue();

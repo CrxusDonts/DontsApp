@@ -91,14 +91,15 @@ class LocalAgentStorage implements LocalMcpSettings {
       });
 
   LocalModels _metadata(LocalPayload data) {
-    final names = <LocalProvider, String>{};
-    for (final provider in LocalProvider.values) {
-      if (data[provider.name] case {'model': final String name}) {
-        names[provider] = name;
-      }
-    }
-    final active = LocalProvider.values.asNameMap()[data['provider']];
-    return LocalModels(active ?? LocalProvider.openai, names);
+    if (data.isEmpty) return const LocalModels();
+    final selected = LocalProvider.values.byName(data['provider'] as String);
+    final names = {
+      for (final provider in LocalProvider.values)
+        if (data.containsKey(provider.name))
+          provider: data[provider.name]['model'] as String,
+    };
+    if (!names.containsKey(selected)) throw const LocalAgentFailure('keychain');
+    return LocalModels(selected, names);
   }
 
   Future<LocalModels> models() => _keychain((data) async => _metadata(data));
@@ -169,11 +170,20 @@ class LocalAgentStorage implements LocalMcpSettings {
   /// goes into the outbox, a log or a long-lived controller field.
   Future<LocalPayload> request(LocalSubmission submission) =>
       _keychain((models) async {
+        if (!submission.validWorkspace) {
+          throw const LocalAgentFailure('unverified_submission');
+        }
+        if (!submission.validMode) {
+          throw const LocalAgentFailure('command_unavailable');
+        }
         final key = _apiKey(models, submission.provider);
         final revision = submission.mcpRevision;
-        if (revision == null) return submission.request(key);
-        final connection = await _mcp.forRequest(revision, models);
-        return submission._request(key, connection);
+        return {
+          ...submission._input,
+          'text': submission.content,
+          'apiKey': key,
+          if (revision != null) 'mcp': await _mcp.forRequest(revision, models),
+        };
       });
 
   Future<LocalModels> configure(
@@ -200,21 +210,26 @@ class LocalAgentStorage implements LocalMcpSettings {
     connection?.checkModel(secret, model.trim());
     data['provider'] = provider.name;
     data[provider.name] = {'model': model.trim(), 'apiKey': secret};
+    final updated = _metadata(data);
     await _storage.write(key: _key, value: jsonEncode(data));
-    return _metadata(data);
+    return updated;
   });
 
   Future<LocalModels> forget(LocalProvider provider) => _keychain((data) async {
     data.remove(provider.name);
     if (data['provider'] == provider.name) {
-      data['provider'] = _metadata(data).names.keys.firstOrNull?.name;
+      final next = LocalProvider.values
+          .where((p) => data.containsKey(p.name))
+          .firstOrNull;
+      if (next == null) {
+        await _storage.delete(key: _key);
+        return const LocalModels();
+      }
+      data['provider'] = next.name;
     }
-    if (data['provider'] == null) {
-      await _storage.delete(key: _key);
-    } else {
-      await _storage.write(key: _key, value: jsonEncode(data));
-    }
-    return _metadata(data);
+    final updated = _metadata(data);
+    await _storage.write(key: _key, value: jsonEncode(data));
+    return updated;
   });
 
   // A namespace disjoint from any cloud origin or conversation. Only an
@@ -265,30 +280,28 @@ class LocalSubmission {
   final String model;
   final LocalAccess access;
 
-  LocalPayload toJson() => {
+  // A damaged grant must not discard the draft or turn into fresh authority.
+  bool get validWorkspace => workspace == null
+      ? workspaceIdentity == null && access == LocalAccess.read
+      : workspaceIdentity?.isNotEmpty == true;
+
+  bool get validMode =>
+      commandMode == (access == LocalAccess.execute ? 'shell' : null);
+
+  LocalPayload get _input => {
     'conversationId': conversationId,
     'operationId': operationId,
-    'content': content,
     'workspace': workspace,
-    if (workspaceIdentity != null) 'workspaceIdentity': workspaceIdentity,
-    if (mcpRevision case final revision?) 'mcpRevision': _mcpRevision(revision),
+    'workspaceIdentity': ?workspaceIdentity,
     'provider': provider.name,
     'model': model,
     'access': access.name,
     'commandMode': ?commandMode,
   };
 
-  LocalPayload request(String apiKey) {
-    if (mcpRevision != null) throw const LocalAgentFailure('mcp_changed');
-    return _request(apiKey, null);
-  }
-
-  LocalPayload _request(String apiKey, LocalPayload? connection) => {
-    ...toJson()
-      ..remove('content')
-      ..remove('mcpRevision'),
-    'text': content,
-    'apiKey': apiKey,
-    'mcp': ?connection,
+  LocalPayload toJson() => {
+    ..._input,
+    'content': content,
+    if (mcpRevision case final revision?) 'mcpRevision': _mcpRevision(revision),
   };
 }

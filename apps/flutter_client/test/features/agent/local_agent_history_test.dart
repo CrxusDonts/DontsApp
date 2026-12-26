@@ -17,6 +17,7 @@ import '../../support/local_agent_fixture.dart';
 const _id = 'local-project';
 
 LocalPayload _turn(int i, {bool user = false, int? wakeTask}) => {
+  if (!user) ...localTurnDetails,
   'operationId': 'op-$i',
   'taskId': 'task-${wakeTask ?? i}',
   'role': user ? 'user' : 'assistant',
@@ -35,6 +36,7 @@ LocalPayload _history() => {
     'canCompact': true,
   },
   'updatedAt': DateTime.now().millisecondsSinceEpoch,
+  'children': <LocalPayload>[],
   'messages': <LocalPayload>[
     for (var i = 1; i <= 67; i++) ...[
       if (i != 41) _turn(i, user: true),
@@ -164,6 +166,8 @@ void main() {
         'taskId': 'task-1',
         'operationId': 'op-1',
         'childId': 'worker',
+        'reporting': false,
+        'steps': <LocalPayload>[],
         'ordinal': 1,
         'title': '开始核对',
         'status': 'running',

@@ -8,7 +8,7 @@ import java.util.function.Consumer;
 /** 同一会话各轮共用的业务记录。主回答、后台进度和主动汇报只能改写自己的部分。 */
 final class DesktopJournal {
   /** 本机业务库的会话与回执事务。 */
-  private final DesktopStore files;
+  private final DesktopStore store;
 
   /** 事件和快照共用的有序输出。 */
   private final Consumer<Map<String, Object>> output;
@@ -16,14 +16,14 @@ final class DesktopJournal {
   /** 仅在本会话的应用锁内替换，Durable 数据库调用不能持有此锁。 */
   private Conversation current;
 
-  DesktopJournal(DesktopStore files, Consumer<Map<String, Object>> output, Conversation initial) {
-    this.files = files;
+  DesktopJournal(DesktopStore store, Consumer<Map<String, Object>> output, Conversation initial) {
+    this.store = store;
     this.output = output;
     current = initial;
   }
 
   DesktopStore store() {
-    return files;
+    return store;
   }
 
   synchronized Conversation current() {
@@ -33,9 +33,9 @@ final class DesktopJournal {
   synchronized Conversation admit(Conversation.Input input) {
     Conversation next = current.admit(input);
     if (current.turns().isEmpty()) {
-      files.admit(next);
+      store.admit(next);
     } else {
-      files.save(current, next, null, null);
+      store.save(current, next, null, null);
     }
     current = next.workingSet();
     return current;
@@ -47,7 +47,7 @@ final class DesktopJournal {
 
   synchronized void save(Turn turn, DesktopDatabase.Work<Void> mutation) {
     Conversation next = current.update(turn);
-    files.save(current, next, turn, mutation);
+    store.save(current, next, turn, mutation);
     current = next;
   }
 
@@ -62,7 +62,7 @@ final class DesktopJournal {
 
   synchronized Turn wake(Turn original) {
     Conversation next = current.wake(original);
-    files.save(current, next, next.operation(original.operation()), null);
+    store.save(current, next, next.operation(original.operation()), null);
     current = next.workingSet();
     Turn resumed = next.last();
     Map<String, Object> fields = new LinkedHashMap<>();

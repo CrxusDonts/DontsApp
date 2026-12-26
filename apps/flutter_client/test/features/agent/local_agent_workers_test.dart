@@ -27,6 +27,7 @@ LocalPayload _child(
   'childId': 'worker-$index',
   'title': '核对资料 $index',
   'ordinal': index,
+  'steps': <LocalPayload>[],
   'status': status,
 };
 
@@ -174,6 +175,7 @@ void main() {
     expect(helper.conversations.containsKey(id), isTrue);
     final report = {
       ...wake,
+      ...localTurnDetails,
       'role': 'assistant',
       'waking': true,
       'status': 'completed',
@@ -267,9 +269,11 @@ void main() {
       'resumable': true,
       'provider': 'openai',
       'model': 'demo',
+      'requiresMcp': false,
       'messages': [
         {'role': 'user', 'text': '查看资料', 'operationId': 'old-op'},
         {
+          ...localTurnDetails,
           'role': 'assistant',
           'text': '正在核对。',
           'operationId': 'old-op',
@@ -287,10 +291,16 @@ void main() {
           'event': 'child',
           'child': _child(1, task: 'first', status: 'cancelled'),
         });
-        return {'resumable': true, 'provider': 'gemini', 'model': 'another'};
+        return {
+          'resumable': true,
+          'provider': 'gemini',
+          'model': 'another',
+          'requiresMcp': false,
+        };
       }
       helper.pipe.emit({
         ...active,
+        ...localTurnDetails,
         'event': 'done',
         'status': 'cancelled',
         'text': '',
@@ -343,6 +353,7 @@ void main() {
         {'role': 'user', 'text': '查看资料', 'operationId': 'old-op'},
         {
           ...source,
+          ...localTurnDetails,
           'role': 'assistant',
           'text': '正在核对。',
           'status': 'completed',
@@ -405,9 +416,11 @@ void main() {
       'resumable': true,
       'provider': 'openai',
       'model': 'demo',
+      'requiresMcp': false,
       'messages': <LocalPayload>[
         {'role': 'user', 'text': '核对资料', 'operationId': 'turn-1'},
         {
+          ...localTurnDetails,
           'role': 'assistant',
           'status': 'completed',
           'text': '正在核对。',
@@ -416,6 +429,7 @@ void main() {
         },
         {'role': 'user', 'text': '核对第二份资料', 'operationId': 'turn-2'},
         {
+          ...localTurnDetails,
           'role': 'assistant',
           'status': 'completed',
           'text': '正在查第二份资料。',
@@ -543,7 +557,7 @@ void main() {
   });
 
   testWidgets('恢复唤醒后的主回合，保留原答案、审批和追加委派的独立状态', (tester) async {
-    final helper = LocalAgentFixture()..execute = true;
+    final helper = LocalAgentFixture()..commandMode = 'shell';
     const id = 'saved-main';
     const event = {
       'conversationId': id,
@@ -567,12 +581,14 @@ void main() {
       'operationId': 'active-turn',
       'waking': true,
       'resumable': true,
+      'requiresMcp': false,
       'commandMode': 'shell',
       'provider': 'openai',
       'model': 'demo',
       'messages': [
         {'role': 'user', 'text': '请执行检查', 'operationId': 'initial'},
         {
+          ...localTurnDetails,
           'role': 'assistant',
           'text': '已交给后台。',
           'taskId': 'resumed',
@@ -580,6 +596,7 @@ void main() {
           'status': 'completed',
         },
         {
+          ...localTurnDetails,
           'role': 'assistant',
           'waking': true,
           'text': '检查',
@@ -630,8 +647,12 @@ void main() {
     });
     helper.pipe.emit({
       ...event,
+      ...localTurnDetails,
       'event': 'done',
       'status': 'completed',
+      'text': '检查成功',
+      'access': 'execute',
+      'commandMode': 'shell',
       'children': [
         _child(1, task: 'resumed', status: 'succeeded'),
         _child(2, task: 'resumed'),

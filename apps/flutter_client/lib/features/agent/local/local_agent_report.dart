@@ -29,7 +29,6 @@ enum LocalToolOutcome {
   awaiting('待确认'),
   denied('已拒绝'),
   expired('已失效'),
-  recorded('结果已记录'),
   unknown('结果待核实');
 
   const LocalToolOutcome(this.label);
@@ -37,7 +36,7 @@ enum LocalToolOutcome {
 }
 
 /// An extra grant belongs to one Shell command. Approvals and saved receipts
-/// must interpret it identically, including when an older helper omitted it.
+/// must interpret it identically. Git and runtime grants are mutually exclusive.
 enum LocalShellAccess {
   standard(null),
   git('Git 只读查询'),
@@ -50,10 +49,11 @@ enum LocalShellAccess {
   final String? runtime;
 
   static LocalShellAccess read(LocalPayload data, Object? mode) {
-    final flags = (data['gitRead'] ?? false, data['runtime']);
-    if (flags == (false, null)) return standard;
-    if (data['tool'] != 'execute' || mode != 'shell') return invalid;
-    return switch (flags) {
+    final execute = data['tool'] == 'execute';
+    if (execute && mode != 'shell') return invalid;
+    return switch ((data['gitRead'] ?? false, data['runtime'])) {
+      (false, null) => standard,
+      _ when !execute => invalid,
       (true, null) => git,
       (false, 'java') => java,
       (false, 'node') => node,
@@ -77,22 +77,22 @@ extension LocalToolPermission on LocalToolResult {
 }
 
 class LocalChildReport {
-  LocalChildReport(LocalPayload data, {String? operation})
-    : operationId = operation ?? data['operationId'] as String?,
-      id = data['childId'] as String,
+  LocalChildReport(LocalPayload data, this.operationId)
+    : id = data['childId'] as String,
       taskId = data['taskId'] as String,
       ordinal = data['ordinal'] as int,
       title = data['title'] as String,
       status = data['status'] as String,
-      reporting = data['reporting'] == true,
+      reporting = data['reporting'] as bool,
       errorCode = data['errorCode'] as String?,
       usage = LocalTurnReport._usage(data),
-      reads = LocalTurnReport._entries(data['steps'])
+      reads = (data['steps'] as List)
+          .cast<LocalPayload>()
           .map(_step)
           .toList(growable: false);
 
   final String id;
-  final String? operationId;
+  final String operationId;
   final String taskId;
   final int ordinal;
   final String title;
@@ -143,28 +143,30 @@ class LocalTurnReport {
     : operationId = data['operationId'] as String,
       status = data['status'] as String,
       code = data['code'] as String?,
-      access = LocalAccess.values.asNameMap()[data['access']],
+      access = LocalAccess.values.byName(data['access'] as String),
       commandMode = data['commandMode'] as String?,
-      _hasReceipt = data['effects'] is List,
-      children = _entries(data['children'])
-          .map(LocalChildReport.new)
+      children = (data['children'] as List)
+          .cast<LocalPayload>()
+          .map(
+            (child) => LocalChildReport(child, data['operationId'] as String),
+          )
           .toList(growable: false),
       usage = _usage(data) {
-    final provider = LocalProvider.values.asNameMap()[data['provider']];
+    final provider = LocalProvider.values.byName(data['provider'] as String);
     model = [
-      if (provider != null) provider.label,
-      if (data['model'] case final String name when name.isNotEmpty) name,
-      if (access != null) access!.label,
+      provider.label,
+      data['model'] as String,
+      access.label,
       if (commandMode == 'shell') '隔离 Shell（/bin/sh）',
     ].join(' · ');
 
     // Pagination can read the same path many times. Preserve distinct
     // outcomes, including an unsuccessful read following a successful one.
-    for (final step in _entries(data['steps'])) {
+    for (final step in (data['steps'] as List).cast<LocalPayload>()) {
       final result = _step(step);
       reads[result] = (reads[result] ?? 0) + 1;
     }
-    for (final effect in _entries(data['effects'])) {
+    for (final effect in (data['effects'] as List).cast<LocalPayload>()) {
       final command = effect['tool'] == 'execute' ? effect['command'] : null;
       effects.add((
         tool: effect['tool'] as String,
@@ -182,7 +184,7 @@ class LocalTurnReport {
           'resolved' => switch (effect['status']) {
             'success' => LocalToolOutcome.success,
             'failed' => LocalToolOutcome.failed,
-            _ => LocalToolOutcome.recorded,
+            _ => LocalToolOutcome.unknown,
           },
           _ => LocalToolOutcome.unknown,
         },
@@ -190,13 +192,10 @@ class LocalTurnReport {
     }
   }
 
-  static Iterable<LocalPayload> _entries(Object? data) =>
-      data == null ? const [] : (data as List).cast<LocalPayload>();
-
   final String operationId;
   final String status;
   final String? code;
-  final LocalAccess? access;
+  final LocalAccess access;
   final String? commandMode;
   final String usage;
   late final String model;
@@ -206,17 +205,14 @@ class LocalTurnReport {
     if (index >= 0 && children[index].active) children[index] = child;
   }
 
-  final bool _hasReceipt;
   final reads = <LocalToolResult, int>{};
   final effects = <LocalToolResult>[];
 
   String? _command(Object? value) {
     if (value is! LocalPayload) return null;
     final reason = switch (value['code']) {
-      'workspace_changed' => '命令输入已变化',
-      'command_output_limit' => '中间输出超限',
+      'workspace_changed' => '项目或文件已变化',
       'command_timeout' => '执行超时',
-      'command_io' => '输入输出失败',
       'command_git_unavailable' || 'command_runtime_unavailable' =>
         LocalAgentFailure(value['code'] as String).message,
       'path_denied' => '项目路径不可用',
@@ -293,13 +289,10 @@ class LocalTurnReport {
         LocalToolOutcome.expired => action.tool == 'execute' ? '未执行' : '未发送',
         LocalToolOutcome.success => '成功',
         LocalToolOutcome.failed => '失败',
-        LocalToolOutcome.recorded => '结果已记录',
         _ => '待核实',
       };
       final kind = switch (action.tool) {
-        'execute' =>
-          action.shellAccess.label ??
-              (commandMode == 'shell' ? 'Shell 命令' : '命令'),
+        'execute' => action.shellAccess.label ?? 'Shell 命令',
         'memory' => '本机记忆',
         'mcp_discover' => '外部目录',
         'mcp_call' => '外部查询',
@@ -337,6 +330,6 @@ class LocalTurnReport {
         (access != LocalAccess.edit && access != LocalAccess.execute)) {
       return null;
     }
-    return _hasReceipt ? '本轮未执行文件修改或命令' : '本轮未收到文件操作或命令回执';
+    return '本轮未执行文件修改或命令';
   }
 }

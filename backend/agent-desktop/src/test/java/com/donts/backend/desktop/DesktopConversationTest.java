@@ -8,6 +8,7 @@ import static org.mockito.Mockito.*;
 
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.desktop.workspace.WorkspaceRequest;
+import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.model.ToolSchema;
 import java.nio.file.Files;
@@ -306,19 +307,24 @@ class DesktopConversationTest extends DesktopScenario {
   void powerLossAfterApprovalIsUnknownAndAnUnstartedTurnRequiresReauthorization() throws Exception {
     var request = new WorkspaceRequest("call-1", "write_file", "test.md", "完整预览", "digest");
     var approved =
-        new Conversation.Input(
-            UUID.randomUUID().toString(),
-            "写入测试材料" + "长".repeat(25000) + "末尾私有样本",
-            "openai",
-            MODEL_NAME,
-            "edit");
+        Conversation.Input.builder()
+            .operationId(UUID.randomUUID().toString())
+            .text("写入测试材料" + "长".repeat(25000) + "末尾私有样本")
+            .provider("openai")
+            .model(MODEL_NAME)
+            .access("edit")
+            .build();
     Conversation conversation = Conversation.empty(id, null).admit(approved);
     String other = UUID.randomUUID().toString();
     try (var files = new SqliteConversations(profile)) {
       files.admit(conversation);
       files.admit(Conversation.empty(other, null).admit(approved));
       var queue = new LinkedBlockingQueue<Map<String, Object>>();
-      var run = new LocalRun(conversation, files, queue::add);
+      var run =
+          new LocalRun(
+              new DesktopJournal(files, queue::add, conversation),
+              conversation.last(),
+              CommandMode.NONE);
       var confirm = new FutureTask<>(() -> run.confirm(request));
       Thread.startVirtualThread(confirm);
       run.decide((String) queue.poll(5, TimeUnit.SECONDS).get("approvalId"), true);
@@ -426,7 +432,6 @@ class DesktopConversationTest extends DesktopScenario {
     try (Client client = new Client(profile, true)) {
       JsonNode capabilities = client.ok("capabilities", Map.of("workspace", project.toString()));
       assertThat(capabilities.get("commandMode").asString()).isEqualTo("none");
-      assertThat(capabilities.get("execute").asBoolean()).isFalse();
       client.error("send", params, "invalid_request");
       params.put("commandMode", "shell");
       client.error("send", params, "command_unavailable");
@@ -436,11 +441,18 @@ class DesktopConversationTest extends DesktopScenario {
   }
 
   @Test
-  void unrecognizedCommandModeCannotAuthorizeAnotherCommand() throws Exception {
+  void sendingRequiresExplicitAccessAndMatchingShellAuthorization() throws Exception {
     var params = new HashMap<>(send("核对计划", "execute"));
-    params.put("commandMode", "pipeline");
     try (Client client = new Client(profile)) {
+      params.remove("access");
       client.error("send", params, "invalid_request");
+      params.put("access", "read");
+      params.put("commandMode", "shell");
+      client.error("send", params, "invalid_request");
+      params.put("access", "execute");
+      params.put("commandMode", "unsupported");
+      client.error("send", params, "invalid_request");
+      assertThat(client.ok("list", Map.of()).get("conversations")).isEmpty();
     }
     verifyNoInteractions(model);
   }

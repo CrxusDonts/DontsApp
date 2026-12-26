@@ -261,7 +261,7 @@ def offline_recovery(start, project, *, cold_start=None):
     """Verify the same packaged JVM before embedding and inside the signed sandbox."""
     reopen = cold_start or start
     with start() as app:
-        require(app.call("hello") == {"version": 4} and not app.call("list")["conversations"], "fresh IPC account")
+        require(app.call("hello") == {"version": 5} and not app.call("list")["conversations"], "fresh IPC account")
         profile = app.data
         identity = app.call("capabilities", workspace=str(project))["workspaceIdentity"]
         before = app.call("memory", action="list")
@@ -342,7 +342,7 @@ def exercise_provider(args, provider):
                                           if access == "execute" else {}))
 
         with Desktop(args, data, key) as app:
-            require(app.call("hello")["version"] == 4 and not app.call("list")["conversations"], "empty profile")
+            require(app.call("hello")["version"] == 5 and not app.call("list")["conversations"], "empty profile")
             capabilities = app.call("capabilities", workspace=str(project))
             identity = capabilities["workspaceIdentity"]
             params = turn("请先用 list_files 列出根目录（path 为 .），再用 read_file 读取唯一的 txt 文件。仅回答其中的项目代号。")

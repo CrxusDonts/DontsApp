@@ -24,7 +24,13 @@ import org.junit.jupiter.api.Test;
 class DesktopRecoveryTest extends DesktopScenario {
   private Conversation initial() {
     var input =
-        new Conversation.Input(UUID.randomUUID().toString(), "原始问题", "openai", MODEL_NAME, "read");
+        Conversation.Input.builder()
+            .operationId(UUID.randomUUID().toString())
+            .text("原始问题")
+            .provider("openai")
+            .model(MODEL_NAME)
+            .access("read")
+            .build();
     var root = new Conversation.Grant(project.toString(), identity);
     return Conversation.empty(id, root).admit(input);
   }
@@ -94,7 +100,14 @@ class DesktopRecoveryTest extends DesktopScenario {
         runtime.start();
         assertThat(completedJob.await(12, TimeUnit.SECONDS)).isTrue();
         assertThat(local.turn().ready()).isTrue();
-        journal.admit(new Conversation.Input(pending, "中间追问", "openai", MODEL_NAME, "read"));
+        journal.admit(
+            Conversation.Input.builder()
+                .operationId(pending)
+                .text("中间追问")
+                .provider("openai")
+                .model(MODEL_NAME)
+                .access("read")
+                .build());
       }
     }
     try (Client client = new Client(profile)) {

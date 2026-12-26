@@ -99,11 +99,7 @@ record Conversation(
       String access,
       String commandMode,
       String mcpFingerprint)
-      implements MessageAdmission {
-    Input(String operationId, String text, String provider, String model, String access) {
-      this(operationId, text, provider, model, access, null, null);
-    }
-  }
+      implements MessageAdmission {}
 
   /**
    * @param id 随机审批标识
@@ -224,8 +220,8 @@ record Conversation(
       int toolCount,
       String wakeFrom) {
     Turn {
-      steps = steps == null ? List.of() : List.copyOf(steps);
-      children = children == null ? List.of() : List.copyOf(children);
+      steps = List.copyOf(steps);
+      children = List.copyOf(children);
       effects = List.copyOf(effects);
     }
 
@@ -379,6 +375,8 @@ record Conversation(
                 System.currentTimeMillis() + java.time.Duration.ofMinutes(15).toMillis())
             .status(RUNNING)
             .answer("")
+            .steps(List.of())
+            .children(List.of())
             .effects(List.of())
             .build();
     List<Turn> all = new ArrayList<>(turns);

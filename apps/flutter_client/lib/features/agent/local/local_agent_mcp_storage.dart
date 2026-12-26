@@ -162,7 +162,7 @@ class _LocalMcpVault {
     final raw = await _secure.read(key: _metadata);
     if (raw == null) return null;
     final data = jsonDecode(raw) as LocalPayload;
-    final publicDns = data['publicDns'] as bool? ?? false;
+    final publicDns = data['publicDns'] as bool;
     final connection = LocalMcpConnection._(
       _mcpRevision(data['revision'] as String),
       _mcpEndpoint(data['endpoint'] as String, publicDns: publicDns),

@@ -39,11 +39,6 @@ public final class DesktopMain {
     }
   }
 
-  static void serve(Path directory, InputStream input, PrintStream protocol, DesktopEngine engine)
-      throws IOException {
-    serve(directory, input, protocol, engine, false);
-  }
-
   static void serve(
       Path directory, InputStream input, PrintStream protocol, DesktopEngine engine, boolean app)
       throws IOException {
@@ -56,8 +51,8 @@ public final class DesktopMain {
             protocol.flush();
           }
         };
-    try (DesktopStore files = new SqliteConversations(directory);
-        DesktopHost host = new DesktopHost(files, engine, output, new DesktopMemory(files), app);
+    try (DesktopStore store = new SqliteConversations(directory);
+        DesktopHost host = new DesktopHost(store, engine, output, new DesktopMemory(store), app);
         BufferedReader reader =
             new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8))) {
       String line;

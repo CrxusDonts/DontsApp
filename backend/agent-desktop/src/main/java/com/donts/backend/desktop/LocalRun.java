@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 import lombok.Getter;
 import lombok.Setter;
@@ -103,10 +102,6 @@ final class LocalRun
 
   /** 只绑定接纳时探测到的执行路径。重开历史不携带这次执行权。 */
   @Getter private final CommandMode commandMode;
-
-  LocalRun(Conversation conversation, DesktopStore files, Consumer<Map<String, Object>> output) {
-    this(new DesktopJournal(files, output, conversation), conversation.last(), CommandMode.NONE);
-  }
 
   LocalRun(DesktopJournal journal, Turn admitted, CommandMode commandMode) {
     this.commandMode = commandMode;

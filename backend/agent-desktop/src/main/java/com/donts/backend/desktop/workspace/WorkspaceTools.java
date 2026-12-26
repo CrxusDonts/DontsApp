@@ -71,19 +71,6 @@ public final class WorkspaceTools {
   /** 初始化后冻结的能力集合，未注册的操作无法被模型调用。 */
   private final List<AgentTool> tools;
 
-  public WorkspaceTools(Path root, BooleanSupplier active, WorkspaceApproval approval) {
-    this(root, active, approval, true);
-  }
-
-  public WorkspaceTools(
-      Path root, BooleanSupplier active, WorkspaceApproval approval, boolean allowExecute) {
-    this(
-        root,
-        active,
-        approval,
-        allowExecute && approval != null ? commandMode(root) : CommandMode.NONE);
-  }
-
   /** 接纳时已按宿主上限和申请模式验证。装配工具时不重新选择或扩大执行模式。 */
   public WorkspaceTools(
       Path root, BooleanSupplier active, WorkspaceApproval approval, CommandMode mode) {
@@ -173,11 +160,6 @@ public final class WorkspaceTools {
     } catch (IOException invalid) {
       throw new IllegalArgumentException("请选择有效的项目目录，不能使用系统、用户主目录或会话数据目录。");
     }
-  }
-
-  /** 在请求命令权限前探测当前工作区能否建立所需的系统隔离。 */
-  public static CommandMode commandMode(Path selected) {
-    return commandMode(selected, false);
   }
 
   /** 应用只探测私有 XPC 服务，独立执行器只探测 Seatbelt。探测失败时不提供命令。 */

@@ -82,8 +82,25 @@ void main() {
       apiKey: _modelKey,
     );
     expect(await store.mcp(), isNull);
-    final plain = _turn().request(_modelKey);
-    expect(await store.request(_turn()), plain);
+    final modelKey = vault.keys.singleWhere((key) => key.startsWith('model.'));
+    final modelRecord = vault[modelKey]!;
+    final broken = jsonDecode(modelRecord) as LocalPayload;
+    broken.remove('provider');
+    vault[modelKey] = jsonEncode(broken);
+    await expectLater(store.models(), _failure('keychain'));
+    vault[modelKey] = modelRecord;
+    final plain = await store.request(_turn());
+    expect(plain, {
+      'conversationId': 'local-dialog',
+      'operationId': 'local-turn',
+      'text': '查询本周进度',
+      'workspace': '/project',
+      'workspaceIdentity': 'folder',
+      'provider': 'openai',
+      'model': 'test-model',
+      'apiKey': _modelKey,
+      'access': 'read',
+    });
 
     final saved = await store.saveMcp(
       expectedRevision: null,
@@ -93,13 +110,17 @@ void main() {
       token: _token,
     );
     expect(saved.publicDns, isFalse);
-    // Restoring an older connection must not opt a user into a new resolver.
+    // Missing DNS consent cannot be guessed from a saved endpoint.
     final metadataKey = vault.keys.singleWhere(
       (key) => key.startsWith('mcp.connection.'),
     );
-    final legacy = jsonDecode(vault[metadataKey]!) as LocalPayload;
-    expect(legacy.remove('publicDns'), isFalse);
-    vault[metadataKey] = jsonEncode(legacy);
+    final original = vault[metadataKey]!;
+    final incomplete = jsonDecode(original) as LocalPayload;
+    expect(incomplete.remove('publicDns'), isFalse);
+    vault[metadataKey] = jsonEncode(incomplete);
+    await expectLater(store.mcp(), _failure('keychain'));
+    expect(vault.bearerReads, 0);
+    vault[metadataKey] = original;
     expect((await store.mcp())?.publicDns, isFalse);
     expect((await store.mcp())?.revision, saved.revision);
     expect(await LocalAgentStorage(_origin, 'two').mcp(), isNull);
@@ -122,7 +143,6 @@ void main() {
     });
     final reopened = LocalAgentStorage(_origin, 'one', outbox: outbox);
     final retry = LocalSubmission.read((await reopened.pending()).single);
-    expect(() => retry.request(_modelKey), _failure('mcp_changed'));
     expect(vault.bearerReads, 0);
     expect(await reopened.request(retry), {
       ...plain,

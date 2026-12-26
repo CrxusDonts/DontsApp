@@ -75,7 +75,7 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
       implements DurableTurns.Command {}
 
   DesktopSession(
-      DesktopStore files,
+      DesktopStore store,
       Conversation before,
       DesktopEngine engine,
       Consumer<Map<String, Object>> output,
@@ -85,8 +85,8 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
     this.engine = engine;
     this.memory = memory;
     this.verifyGrant = verifyGrant;
-    journal = new DesktopJournal(files, output, before);
-    backend = DesktopState.open(files.directory(), before.id());
+    journal = new DesktopJournal(store, output, before);
+    backend = DesktopState.open(store.directory(), before.id());
     delegation = new DesktopDelegation(backend, journal, bindings, this::afterProgress);
     try {
       main = DurableTurns.open(backend, new SessionKey("desktop", before.id()), DEFINITION);

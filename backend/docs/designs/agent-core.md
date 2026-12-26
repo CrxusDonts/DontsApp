@@ -54,7 +54,7 @@ backend-app → agent ────────┐
 
 | 操作 | 保证 |
 | --- | --- |
-| `hello`、`capabilities` | 先核对私有协议版本 4。目录探测返回 `workspaceIdentity`、`execute` 和 `commandMode`（`none` 或 `shell`）。发送时复核原目录身份和授权模式。权限不匹配时，先改回草稿并重新选择 |
+| `hello`、`capabilities` | 先核对私有协议版本 5。目录探测返回 `workspaceIdentity` 和 `commandMode`（`none` 或 `shell`）。每次发送都要指定 `access`，只有选择 `execute` 时才附带 `commandMode=shell`。执行器复核目录身份和授权。权限不匹配时，先改回草稿并重新选择 |
 | `list`、`get`、`send` | 断线先读取原记录，再按操作号与内容确认是否已经受理。未确认的消息留给用户选择重试或编辑。清理旧回执失败也应保留新草稿 |
 | `history` | 从 `get` 返回的 `beforeOperationId` 向前翻 30 轮。游标对应的轮次不重复返回，结果按时间正序排列。没有更早记录时游标为空 |
 | `compact` | 空闲对话可按操作号和可选的 `instruction` 压缩。模型处理时仍可翻页。成功后，后续模型请求使用摘要及此后的新轮次 |

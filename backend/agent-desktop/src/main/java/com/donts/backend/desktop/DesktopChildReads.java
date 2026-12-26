@@ -37,7 +37,8 @@ final class DesktopChildReads {
     if (grant == null) {
       return List.of();
     }
-    WorkspaceTools workspace = new WorkspaceTools(Path.of(grant.path()), active, null, false);
+    WorkspaceTools workspace =
+        new WorkspaceTools(Path.of(grant.path()), active, null, WorkspaceTools.CommandMode.NONE);
     if (!workspace.matchesRoot(grant.identity())) {
       throw new DesktopFailure(DesktopFailure.UNAVAILABLE);
     }

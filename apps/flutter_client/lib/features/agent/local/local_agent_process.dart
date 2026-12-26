@@ -136,7 +136,7 @@ class LocalAgentProcess {
         );
     try {
       final result = await request('hello');
-      if (result['version'] != 4) {
+      if (result['version'] != 5) {
         throw const LocalAgentFailure('incompatible');
       }
     } catch (_) {
@@ -150,10 +150,9 @@ class LocalAgentProcess {
     if (result
         case {
           'workspaceIdentity': final String identity,
-          'execute': final bool execute,
           'commandMode': final String mode,
         }
-        when identity.isNotEmpty && mode == (execute ? 'shell' : 'none')) {
+        when identity.isNotEmpty && (mode == 'shell' || mode == 'none')) {
       return (identity: identity, mode: mode);
     }
     throw const LocalAgentFailure('incompatible');

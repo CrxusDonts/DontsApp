@@ -25,7 +25,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final helper = LocalAgentFixture()..execute = true;
+    final helper = LocalAgentFixture()..commandMode = 'shell';
     final vm = helper.start(
       LocalAgentStorage(
         'https://test.invalid',
@@ -98,7 +98,7 @@ void main() {
     };
     final restored = LocalThread.read(checkpoint);
     expect(restored.canApprove(restored.approval!), isTrue);
-    for (final mode in ['none', null]) {
+    for (final mode in ['none', 'pipeline', null]) {
       final changed = LocalThread.read({...checkpoint, 'commandMode': mode});
       expect(changed.canApprove(changed.approval!), isFalse);
     }
@@ -125,7 +125,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(vm.current.access, LocalAccess.read);
-    helper.execute = false;
+    helper.commandMode = 'none';
     await vm.chooseWorkspace(pick: () async => workspace);
     await tester.pumpAndSettle();
     await tap(find.text('已批准 · Shell 命令 1 次失败 · 请核对项目文件'));
@@ -201,7 +201,7 @@ void main() {
       });
       expect(invalid.canApprove(invalid.approval!), isFalse);
     }
-    helper.execute = true;
+    helper.commandMode = 'shell';
     await vm.newConversation();
     await vm.chooseWorkspace(pick: () async => workspace);
     vm.setAccess(LocalAccess.execute);
@@ -556,6 +556,7 @@ void main() {
     LocalPayload child(int n, String status) => {
       'ordinal': n,
       'childId': 'c-$n',
+      'reporting': false,
       'taskId': task,
       'title': '检查文档 $n',
       'status': status,

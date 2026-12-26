@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.donts.backend.agent.infrastructure.engine.memory.PersonalMemoryContext;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.desktop.Conversation.Grant;
+import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.TextBlock;
@@ -340,10 +341,20 @@ class DesktopMemoryTest {
 
     Turn(DesktopStore files, DesktopMemory memory, Grant root, String text) {
       var input =
-          new Conversation.Input(UUID.randomUUID().toString(), text, "openai", "sample", "read");
+          Conversation.Input.builder()
+              .operationId(UUID.randomUUID().toString())
+              .text(text)
+              .provider("openai")
+              .model("sample")
+              .access("read")
+              .build();
       var conversation = Conversation.empty(UUID.randomUUID().toString(), root).admit(input);
       files.admit(conversation);
-      run = new LocalRun(conversation, files, queue::add);
+      run =
+          new LocalRun(
+              new DesktopJournal(files, queue::add, conversation),
+              conversation.last(),
+              CommandMode.NONE);
       session = memory.bind(run, conversation);
     }
 

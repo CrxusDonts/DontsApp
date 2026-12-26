@@ -171,8 +171,10 @@ class MacWorkspaceCommandTest {
             completed.add(request.callId() + "/" + (outcome == Outcome.SUCCESS));
           }
         };
-    assertThat(WorkspaceTools.commandMode(project)).isEqualTo(WorkspaceTools.CommandMode.SHELL);
-    List<AgentTool> tools = new WorkspaceTools(project, () -> true, approval).tools();
+    assertThat(WorkspaceTools.commandMode(project, false))
+        .isEqualTo(WorkspaceTools.CommandMode.SHELL);
+    List<AgentTool> tools =
+        new WorkspaceTools(project, () -> true, approval, CommandMode.SHELL).tools();
     String script =
         """
         test "$HOME" = "$PWD" && test "$PATH" = /usr/bin:/bin || exit 11
@@ -236,7 +238,8 @@ class MacWorkspaceCommandTest {
             }
           }
         };
-    List<AgentTool> tools = new WorkspaceTools(temp, () -> true, channel).tools();
+    List<AgentTool> tools =
+        new WorkspaceTools(temp, () -> true, channel, CommandMode.SHELL).tools();
     String sleep = "sleep 20 & printf '%s' \"$!\" > ";
     Map<String, Object> slow = Map.of("command", sleep + "timeout.pid; wait", "timeout_seconds", 1);
     JsonNode timed = result(tools, "execute", "timeout", slow);

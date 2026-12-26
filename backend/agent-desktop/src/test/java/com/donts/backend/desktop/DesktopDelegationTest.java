@@ -9,6 +9,7 @@ import static org.mockito.Mockito.*;
 import com.donts.backend.agent.application.task.ParentRequestReservedException;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.model.ChatResponse;
 import io.agentscope.core.model.ToolSchema;
@@ -236,10 +237,21 @@ class DesktopDelegationTest extends DesktopScenario {
     var grant = new Conversation.Grant(project.toString(), identity);
     var base = Conversation.empty(id, grant);
     var original =
-        new Conversation.Input(UUID.randomUUID().toString(), "第一个任务", "openai", MODEL_NAME, "read");
+        Conversation.Input.builder()
+            .operationId(UUID.randomUUID().toString())
+            .text("第一个任务")
+            .provider("openai")
+            .model(MODEL_NAME)
+            .access("read")
+            .build();
     var second =
-        new Conversation.Input(
-            UUID.randomUUID().toString(), "独立新问题", "gemini", "gemini-4-hydrogen", "read");
+        Conversation.Input.builder()
+            .operationId(UUID.randomUUID().toString())
+            .text("独立新问题")
+            .provider("gemini")
+            .model("gemini-4-hydrogen")
+            .access("read")
+            .build();
     var initial = base.admit(original);
     var first = initial.last();
     var waiting =
@@ -321,14 +333,25 @@ class DesktopDelegationTest extends DesktopScenario {
   @Test
   void resumedChildrenAndCompactionCannotSpendLastParentRequestOrResetToolQuota() throws Exception {
     try (var files = new SqliteConversations(profile)) {
-      var input = new Conversation.Input("operation", "问题", "openai", MODEL_NAME, "read");
+      var input =
+          Conversation.Input.builder()
+              .operationId("operation")
+              .text("问题")
+              .provider("openai")
+              .model(MODEL_NAME)
+              .access("read")
+              .build();
       var admitted =
           Conversation.empty(id, new Conversation.Grant(project.toString(), identity)).admit(input);
       admitted =
           admitted.update(
               admitted.last().toBuilder().requests(22).settled(21).toolCount(79).build());
       files.admit(admitted);
-      var run = new LocalRun(admitted, files, message -> {});
+      var run =
+          new LocalRun(
+              new DesktopJournal(files, message -> {}, admitted),
+              admitted.last(),
+              CommandMode.NONE);
       var task =
           new DesktopEngine(access -> factory)
               .bind(run, admitted, SECRET, new DesktopMemory(files), null);

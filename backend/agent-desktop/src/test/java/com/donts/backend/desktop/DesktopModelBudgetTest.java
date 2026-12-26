@@ -22,11 +22,25 @@ class DesktopModelBudgetTest {
   void concurrentCompactionLeavesRoomForTheMainAnswer() throws Exception {
     var run = mock(LocalRun.class);
     var lease = new RunLease("run", "task", "conversation", "desktop", null, 2, 1);
-    var prior = Conversation.Turn.builder().requests(22).settled(21).effects(List.of()).build();
+    var prior =
+        Conversation.Turn.builder()
+            .requests(22)
+            .settled(21)
+            .steps(List.of())
+            .children(List.of())
+            .effects(List.of())
+            .build();
     when(run.lease()).thenReturn(lease);
     when(run.turn()).thenReturn(prior);
     when(run.deadline()).thenReturn(Instant.now().plusSeconds(240));
-    var input = new Conversation.Input("operation", "压缩后继续回答", "openai", "fixture", "read");
+    var input =
+        Conversation.Input.builder()
+            .operationId("operation")
+            .text("压缩后继续回答")
+            .provider("openai")
+            .model("fixture")
+            .access("read")
+            .build();
     var ledger = new LocalModels(run, mock(CapabilitySnapshot.class), input, "offline");
     try (var workers = Executors.newVirtualThreadPerTaskExecutor()) {
       Callable<Boolean> derive =
