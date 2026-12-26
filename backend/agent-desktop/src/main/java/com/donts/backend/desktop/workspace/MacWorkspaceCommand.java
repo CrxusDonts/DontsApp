@@ -131,11 +131,12 @@ final class MacWorkspaceCommand {
     int timeout = ToolInputSchema.integer(args, "timeout_seconds", 30, 1, MAX_SECONDS);
     if (mode == CommandMode.PIPELINE) {
       MacTextPipeline pipeline = MacTextPipeline.parse(command);
+      String version = pipeline.version(files);
       String details =
           "仅此次允许本机系统工具处理项目文本。命令只读，不运行脚本，不联网。输出会提交给当前模型。" + "限时 " + timeout + " 秒。\n\n" + command;
       WorkspaceRequest text =
-          effects.request(id, AgentToolNames.EXECUTE, ".", details, "pipeline-v1");
-      return effects.run(text, () -> pipeline.execute(files, timeout));
+          effects.request(id, AgentToolNames.EXECUTE, ".", details, "pipeline-v2/" + version);
+      return effects.run(text, () -> pipeline.execute(files, timeout, version));
     }
     if (mode != CommandMode.SHELL) {
       throw WorkspaceFailure.denied();

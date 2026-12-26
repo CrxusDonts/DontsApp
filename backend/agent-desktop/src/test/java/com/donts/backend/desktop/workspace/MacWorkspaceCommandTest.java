@@ -7,14 +7,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.agentscope.core.tool.AgentTool;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
@@ -187,9 +190,35 @@ class MacWorkspaceCommandTest {
     assertThat(command.execute("none", Map.of("command", "grep absent large.txt")))
         .containsEntry("exitCode", 1)
         .containsEntry("code", "command_failed");
+    var noMatch = command.execute("no-match", Map.of("command", "grep missing large.txt | wc -l"));
+    assertThat(noMatch)
+        .containsEntry("exitCode", 1)
+        .containsEntry("failedStage", 1)
+        .containsEntry("output", "");
+    assertThat(noMatch.get("message").toString()).contains("第 1 段", "退出码 1", "未匹配");
+    var invalid =
+        command.execute("bad-pattern", Map.of("command", "cat large.txt | grep -E '(' | wc -l"));
+    assertThat(invalid)
+        .containsEntry("exitCode", 2)
+        .containsEntry("failedStage", 2)
+        .containsEntry("output", "")
+        .containsEntry("code", "command_failed");
+    assertThat(invalid.get("message").toString()).contains("第 2 段", "退出码 2", "未执行");
+    assertThat(invalid.get("stderr").toString()).contains("grep");
+    Files.writeString(project.resolve("rows.txt"), "\n".repeat(150_000));
+    var tooMuch =
+        command.execute("many-lines", Map.of("command", "cat -n rows.txt | sort | wc -l"));
+    assertThat(tooMuch)
+        .containsEntry("failedStage", 1)
+        .containsEntry("code", "command_output_limit");
+    assertThat(tooMuch.get("message").toString()).contains("1 MiB");
+    // 限额失败不得禁用正常的命令。末段的长输出仍按共享规则保留首尾。
+    var log = command.execute("long-log", Map.of("command", "cat large.txt"));
+    assertThat(log.get("output").toString()).contains("已省略").hasSizeLessThan(17000);
     int confirmed = approvals.size();
     for (String rejected :
         List.of(
+            "ls -la",
             "cat ../neighbor",
             "cat .env",
             "cat /etc/passwd",
@@ -213,8 +242,67 @@ class MacWorkspaceCommandTest {
           .isInstanceOf(WorkspaceFailure.class)
           .hasMessageContaining("链接");
     }
+    assertThatThrownBy(() -> command.execute("missing", Map.of("command", "grep -in absent.txt")))
+        .isInstanceOf(java.nio.file.NoSuchFileException.class);
+    assertThat(approvals).hasSize(confirmed);
     assertThat(project.resolve("hacked")).doesNotExist();
     assertThat(Files.readString(privateFile)).isEqualTo("not for this app");
+  }
+
+  @Test
+  void onlyTheSelectedVersionCanFeedTextCommandsAfterApproval() throws Exception {
+    Path project = Files.createDirectory(temp.resolve("project"));
+    Path note = Files.writeString(project.resolve("notes.txt"), "old");
+    AtomicBoolean active = new AtomicBoolean(true);
+    WorkspaceFiles files = new WorkspaceFiles(project, active::get);
+    List<Boolean> completed = new CopyOnWriteArrayList<>();
+    WorkspaceApproval channel =
+        new WorkspaceApproval() {
+          @Override
+          public boolean confirm(WorkspaceRequest request) {
+            try {
+              switch (request.callId()) {
+                case "edit" -> Files.writeString(note, "changed while waiting");
+                case "replace" -> {
+                  Files.move(note, project.resolve("original"));
+                  Files.writeString(note, "changed while waiting");
+                }
+                case "list" -> Files.writeString(project.resolve("unapproved.txt"), "new");
+                case "cancel" -> active.set(false);
+                default -> {}
+              }
+            } catch (IOException failure) {
+              throw new UncheckedIOException(failure);
+            }
+            return true;
+          }
+
+          @Override
+          public void completed(WorkspaceRequest request, boolean success) {
+            completed.add(success);
+          }
+        };
+    MacWorkspaceCommand command =
+        new MacWorkspaceCommand(
+            files, new WorkspaceEffects(files, channel), WorkspaceTools.CommandMode.PIPELINE);
+    for (String id : List.of("edit", "replace", "list")) {
+      String request = id.equals("list") ? "ls | wc -l" : "cat notes.txt | head -n 1";
+      assertThatThrownBy(() -> command.execute(id, Map.of("command", request)))
+          .isInstanceOfSatisfying(
+              WorkspaceFailure.class,
+              failure -> assertThat(failure.getCode()).isEqualTo("workspace_changed"));
+    }
+    assertThat(command.execute("renew", Map.of("command", "cat notes.txt")))
+        .containsEntry("output", "changed while waiting")
+        .containsEntry("exitCode", 0);
+    MacTextPipeline pipeline = MacTextPipeline.parse("cat notes.txt | wc -l");
+    assertThat(pipeline.execute(files, 0, pipeline.version(files)))
+        .containsEntry("code", "command_timeout")
+        .containsEntry("failedStage", 1)
+        .doesNotContainKey("exitCode");
+    assertThatThrownBy(() -> command.execute("cancel", Map.of("command", "cat notes.txt | wc -l")))
+        .isInstanceOf(CancellationException.class);
+    assertThat(completed).containsExactly(false, false, false, true, false);
   }
 
   private static void assertStopped(Path pid) throws IOException, InterruptedException {
