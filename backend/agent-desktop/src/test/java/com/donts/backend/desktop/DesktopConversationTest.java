@@ -25,7 +25,6 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ObjectNode;
 
 /** 只在供应商处模拟模型响应。客户端、运行循环、文件工具、审批和重启均走真实边界。 */
 class DesktopConversationTest extends DesktopScenario {
@@ -74,10 +73,10 @@ class DesktopConversationTest extends DesktopScenario {
     }
     assertThat(Files.getPosixFilePermissions(profile))
         .isEqualTo(PosixFilePermissions.fromString("rwx------"));
-    Path stored = profile.resolve(id + ".json");
+    Path stored = profile.resolve("agent.db");
     assertThat(Files.getPosixFilePermissions(stored))
         .isEqualTo(PosixFilePermissions.fromString("rw-------"));
-    assertThat(Files.readString(stored)).doesNotContain(SECRET, "apiKey", "唯一代号是");
+    assertThat(businessStorage()).doesNotContain(SECRET, "apiKey", "唯一代号是");
     try (Client reopened = new Client(profile)) {
       assertThat(reopened.ok("list", Map.of()).at("/conversations/0/id").asString()).isEqualTo(id);
       assertThat(reopened.ok("send", params).get("taskId").asString()).isEqualTo(task);
@@ -279,49 +278,27 @@ class DesktopConversationTest extends DesktopScenario {
     }
   }
 
+  private String businessStorage() throws java.io.IOException {
+    return new String(
+        Files.readAllBytes(profile.resolve("agent.db")), java.nio.charset.StandardCharsets.UTF_8);
+  }
+
   @Test
-  void unsupportedHistoryDoesNotBlockOtherConversationsOrAllowOverwrite() throws Exception {
+  void listAndDeleteOnlyManageSqliteConversations() throws Exception {
     when(model.stream(anyList(), any(), any())).thenReturn(answer("这是当前对话。"));
     try (Client first = new Client(profile)) {
       first.ok("send", send("开始", "read"));
       first.event("done");
     }
-    String future = UUID.randomUUID().toString();
-    String damaged = UUID.randomUUID().toString();
-    String invalidEffect = UUID.randomUUID().toString();
-    Path good = profile.resolve(id + ".json");
-    Path unsupported = profile.resolve(future + ".json");
-    String content =
-        Files.readString(good).replace(id, future).replace("\"version\":2", "\"version\":9");
-    Files.writeString(unsupported, content);
-    Files.writeString(profile.resolve(damaged + ".json"), "{");
-    ObjectNode broken = JsonUtils.fromJson(Files.readString(good), ObjectNode.class);
-    broken.put("id", invalidEffect);
-    ObjectNode active = (ObjectNode) broken.at("/turns/0");
-    active.put("status", "running");
-    active.putArray("effects").addObject().put("tool", "execute").putNull("state");
-    Path brokenPath =
-        Files.writeString(profile.resolve(invalidEffect + ".json"), broken.toString());
+    Path untouched = Files.writeString(profile.resolve(id + ".json"), "保留现有文件");
     try (Client client = new Client(profile)) {
-      JsonNode history = client.ok("list", Map.of()).path("conversations");
-      assertThat(history).hasSize(4);
-      assertThat(history)
-          .filteredOn(item -> item.path("unavailable").asBoolean(false))
-          .extracting(item -> item.get("id").asString())
-          .containsExactlyInAnyOrder(future, damaged, invalidEffect);
-      for (String problem : List.of(future, damaged, invalidEffect)) {
-        Map<String, Object> request = new HashMap<>(send("新消息", "read"));
-        request.put("conversationId", problem);
-        client.error("send", request, "storage_error");
-        client.error("delete", Map.of("conversationId", problem), "storage_error");
-      }
+      assertThat(client.ok("list", Map.of()).path("conversations")).hasSize(1);
       assertThat(client.get().at("/messages/1/text").asString()).contains("当前对话");
       client.ok("delete", ref());
-      assertThat(client.ok("list", Map.of()).path("conversations")).hasSize(3);
+      assertThat(client.ok("list", Map.of()).path("conversations")).isEmpty();
     }
-    assertThat(brokenPath).hasContent(broken.toString());
-    assertThat(unsupported).hasContent(content);
-    assertThat(profile.resolve(damaged + ".json")).hasContent("{");
+    assertThat(untouched).hasContent("保留现有文件");
+    assertThat(profile.resolve(id + ".durable")).doesNotExist();
     verify(model).stream(anyList(), any(), any());
   }
 
@@ -335,12 +312,11 @@ class DesktopConversationTest extends DesktopScenario {
             "openai",
             MODEL_NAME,
             "edit");
-    Conversation conversation =
-        new Conversation(Conversation.VERSION, id, null, 0, List.of()).admit(approved);
+    Conversation conversation = Conversation.empty(id, null).admit(approved);
     String other = UUID.randomUUID().toString();
-    try (var files = new ConversationFiles(profile)) {
-      files.save(conversation);
-      files.save(new Conversation(Conversation.VERSION, other, null, 0, List.of()).admit(approved));
+    try (var files = new SqliteConversations(profile)) {
+      files.admit(conversation);
+      files.admit(Conversation.empty(other, null).admit(approved));
       var queue = new LinkedBlockingQueue<Map<String, Object>>();
       var run = new LocalRun(conversation, files, queue::add);
       var confirm = new FutureTask<>(() -> run.confirm(request));
@@ -428,8 +404,7 @@ class DesktopConversationTest extends DesktopScenario {
       client.error("decide", decision(request, true), "approval_expired");
       assertThat(client.frames.toString()).doesNotContain(bearer);
     }
-    assertThat(Files.readString(profile.resolve(id + ".json")))
-        .doesNotContain(SECRET, bearer, endpoint, "只读取远程 MCP 目录");
+    assertThat(businessStorage()).doesNotContain(SECRET, bearer, endpoint, "只读取远程 MCP 目录");
     try (Client client = new Client(profile)) {
       assertThat(client.ok("send", send).get("taskId").asString()).isEqualTo(task);
       config.put("endpoint", "https://other.example.org/mcp");
@@ -500,7 +475,7 @@ class DesktopConversationTest extends DesktopScenario {
       assertThat(effect.at("/command/exitCode").isIntegralNumber()).isFalse();
       assertThat(Files.readString(project.resolve("partial.txt"))).isEqualTo("check");
     }
-    assertThat(Files.readString(profile.resolve(id + ".json"))).doesNotContain(command, SECRET);
+    assertThat(businessStorage()).doesNotContain(command, SECRET);
     verify(model).stream(anyList(), any(), any());
   }
 }

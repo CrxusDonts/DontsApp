@@ -1,10 +1,10 @@
 package com.donts.backend.desktop.workspace;
 
+import com.donts.backend.agent.domain.approval.ApprovalState.Outcome;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.desktop.workspace.WorkspaceApproval.CommandReceipt;
-import com.donts.backend.desktop.workspace.WorkspaceApproval.Outcome;
 import com.google.common.util.concurrent.Striped;
 import java.io.IOException;
 import java.util.List;

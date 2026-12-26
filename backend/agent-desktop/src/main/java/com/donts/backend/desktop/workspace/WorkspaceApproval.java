@@ -1,20 +1,12 @@
 package com.donts.backend.desktop.workspace;
 
+import com.donts.backend.agent.domain.approval.ApprovalState.Outcome;
+
 /** 宿主负责单次确认、持久化决定与崩溃恢复。不得将相同工具的其他调用视为已确认。 */
 @FunctionalInterface
 public interface WorkspaceApproval {
   /** 仅在已记录本调用进入执行中后返回 true。等待确认期间须响应中断。 */
   boolean confirm(WorkspaceRequest request) throws InterruptedException;
-
-  /** 工具根据自身执行边界判断结果，未知时禁止自动重放。 */
-  enum Outcome {
-    /** 操作成功。 */
-    SUCCESS,
-    /** 已知失败，包括版本冲突、命令非零退出等。 */
-    FAILED,
-    /** 操作可能已生效，须由用户核实。 */
-    UNKNOWN
-  }
 
   /**
    * @param exitCode 系统进程实际退出码，未取得时为空

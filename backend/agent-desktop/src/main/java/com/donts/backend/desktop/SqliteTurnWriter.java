@@ -1,0 +1,219 @@
+package com.donts.backend.desktop;
+
+import static com.donts.backend.desktop.DesktopDatabase.update;
+
+import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
+import com.donts.backend.desktop.Conversation.Effect;
+import com.donts.backend.desktop.Conversation.Input;
+import com.donts.backend.desktop.Conversation.Step;
+import com.donts.backend.desktop.Conversation.Turn;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Objects;
+import lombok.RequiredArgsConstructor;
+
+/** 在会话修订已锁定的同一事务内增量更新一轮。任务输入、授权和审批请求一经创建不可改写。 */
+@RequiredArgsConstructor
+final class SqliteTurnWriter {
+  /** 持有当前账号的短事务。 */
+  private final Connection db;
+
+  /** 本轮所属的本机会话。 */
+  private final String conversation;
+
+  void write(Turn before, Turn next, int ordinal) throws SQLException {
+    if (before == null) {
+      if (!next.waking()) {
+        admitTask(next);
+      }
+      insert(next, ordinal);
+    } else {
+      if (!before.input().equals(next.input())
+          || !before.taskId().equals(next.taskId())
+          || !Objects.equals(before.wakeFrom(), next.wakeFrom())
+          || before.deadlineMillis() != next.deadlineMillis()) {
+        throw new DesktopFailure("operation_conflict");
+      }
+      if (!before.status().equals(next.status())
+          || !before.answer().equals(next.answer())
+          || !Objects.equals(before.code(), next.code())
+          || before.requests() != next.requests()
+          || before.settled() != next.settled()
+          || before.toolCount() != next.toolCount()
+          || !Objects.equals(before.usage(), next.usage())) {
+        progress(next);
+      }
+    }
+    steps(next.operation(), "", before == null ? List.of() : before.steps(), next.steps());
+    effects(next.operation(), before == null ? List.of() : before.effects(), next.effects());
+    children(next.operation(), before == null ? List.of() : before.children(), next.children());
+  }
+
+  private void admitTask(Turn next) throws SQLException {
+    Input input = next.input();
+    update(
+        db,
+        """
+        INSERT INTO tasks(conversation_id,task_id,user_text,provider,model,access,command_mode,mcp_fingerprint,deadline_millis)
+        VALUES(?,?,?,?,?,?,?,?,?)
+        """,
+        conversation,
+        next.taskId(),
+        input.text(),
+        input.provider(),
+        input.model(),
+        input.access(),
+        input.commandMode(),
+        input.mcpFingerprint(),
+        next.deadlineMillis());
+  }
+
+  private void insert(Turn next, int ordinal) throws SQLException {
+    ModelTokenUsage usage = next.usage();
+    update(
+        db,
+        """
+        INSERT INTO turns(conversation_id,operation_id,task_id,ordinal,wake_from,status,answer,code,
+          requests,settled,tool_count,input_tokens,output_tokens,cached_tokens)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        """,
+        conversation,
+        next.operation(),
+        next.taskId(),
+        ordinal,
+        next.wakeFrom(),
+        next.status(),
+        next.answer(),
+        next.code(),
+        next.requests(),
+        next.settled(),
+        next.toolCount(),
+        usage == null ? null : usage.inputTokens(),
+        usage == null ? null : usage.outputTokens(),
+        usage == null ? null : usage.cachedTokens());
+  }
+
+  private void progress(Turn next) throws SQLException {
+    ModelTokenUsage usage = next.usage();
+    int changed =
+        update(
+            db,
+            """
+        UPDATE turns SET status=?,answer=?,code=?,requests=?,settled=?,tool_count=?,
+          input_tokens=?,output_tokens=?,cached_tokens=?
+        WHERE conversation_id=? AND operation_id=? AND task_id=?
+        """,
+            next.status(),
+            next.answer(),
+            next.code(),
+            next.requests(),
+            next.settled(),
+            next.toolCount(),
+            usage == null ? null : usage.inputTokens(),
+            usage == null ? null : usage.outputTokens(),
+            usage == null ? null : usage.cachedTokens(),
+            conversation,
+            next.operation(),
+            next.taskId());
+    if (changed != 1) {
+      throw new DesktopFailure(DesktopFailure.STORAGE);
+    }
+  }
+
+  private void steps(String op, String child, List<Step> before, List<Step> current)
+      throws SQLException {
+    for (int i = 0; i < current.size(); i++) {
+      Step item = current.get(i);
+      if (i < before.size() && item.equals(before.get(i))) {
+        continue;
+      }
+      update(
+          db,
+          """
+          INSERT INTO steps(conversation_id,operation_id,child_id,ordinal,tool,path,status)
+          VALUES(?,?,?,?,?,?,?)
+          ON CONFLICT(conversation_id,operation_id,child_id,ordinal)
+          DO UPDATE SET status=excluded.status,tool=excluded.tool,path=excluded.path
+          """,
+          conversation,
+          op,
+          child,
+          i + 1,
+          item.tool(),
+          item.path(),
+          item.status());
+    }
+  }
+
+  private void effects(String op, List<Effect> before, List<Effect> current) throws SQLException {
+    for (int i = 0; i < current.size(); i++) {
+      Effect item = current.get(i);
+      if (i < before.size() && item.equals(before.get(i))) {
+        continue;
+      }
+      update(
+          db,
+          """
+          INSERT INTO effects(conversation_id,operation_id,id,ordinal,tool,path,digest,state,git_read,runtime,
+            exit_code,command_code) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+          ON CONFLICT(conversation_id,operation_id,id) DO UPDATE SET
+            state=excluded.state,exit_code=excluded.exit_code,command_code=excluded.command_code
+          """,
+          conversation,
+          op,
+          item.id(),
+          i + 1,
+          item.tool(),
+          item.path(),
+          item.digest(),
+          item.approval().name(),
+          item.gitRead(),
+          item.runtime(),
+          item.command() == null ? null : item.command().exitCode(),
+          item.command() == null ? null : item.command().code());
+    }
+  }
+
+  private void children(
+      String op, List<DesktopChildReport> before, List<DesktopChildReport> current)
+      throws SQLException {
+    for (int i = 0; i < current.size(); i++) {
+      DesktopChildReport child = current.get(i);
+      DesktopChildReport old = i < before.size() ? before.get(i) : null;
+      if (child.equals(old)) {
+        continue;
+      }
+      ModelTokenUsage usage = child.usage();
+      update(
+          db,
+          """
+          INSERT INTO children(conversation_id,operation_id,child_id,ordinal,title,status,requests,settled,
+            input_tokens,output_tokens,cached_tokens,error_code,call_id,fingerprint,job_id,wake_id,iteration)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+          ON CONFLICT(conversation_id,child_id) DO UPDATE SET
+            status=excluded.status,requests=excluded.requests,settled=excluded.settled,
+            input_tokens=excluded.input_tokens,output_tokens=excluded.output_tokens,cached_tokens=excluded.cached_tokens,
+            error_code=excluded.error_code,job_id=excluded.job_id,wake_id=excluded.wake_id,iteration=excluded.iteration
+          """,
+          conversation,
+          op,
+          child.childId(),
+          child.ordinal(),
+          child.title(),
+          child.status(),
+          child.requests(),
+          child.settled(),
+          usage == null ? null : usage.inputTokens(),
+          usage == null ? null : usage.outputTokens(),
+          usage == null ? null : usage.cachedTokens(),
+          child.errorCode(),
+          child.callId(),
+          child.fingerprint(),
+          child.jobId(),
+          child.wakeId(),
+          child.iteration());
+      steps(op, child.childId(), old == null ? List.of() : old.steps(), child.steps());
+    }
+  }
+}

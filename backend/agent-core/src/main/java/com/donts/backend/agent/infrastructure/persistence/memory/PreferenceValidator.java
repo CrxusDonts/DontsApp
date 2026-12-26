@@ -11,7 +11,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 
-/** 个人记忆确定性边界校验：只核验用户身份归属、敏感凭据拦截与字段长度上限，不做自然语言意图正则拦截。 */
+/** 两端共用的偏好字段校验与主题、场景规范化。账号及消息来源由宿主先行核验。 */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class PreferenceValidator {
   /** 主题最大 Unicode 码点数。 */
@@ -26,12 +26,8 @@ final class PreferenceValidator {
   /** 可选原话引用最大 Unicode 码点数。 */
   static final int QUOTE_LIMIT = 1024;
 
-  /** 校验用户身份归属与完整偏好字段；失败时返回带明确原因的结构化拒绝回执。 */
-  static Preparation prepare(MemoryEvidenceSource source, PreferenceEvidence evidence) {
-    PreferenceReceipt authRejection = verifyUserAuthored(source);
-    if (authRejection != null) {
-      return Preparation.ofRejection(authRejection);
-    }
+  /** 检查完整偏好字段，失败时返回带明确原因的拒绝回执。 */
+  static Preparation prepare(PreferenceEvidence evidence) {
     if (evidence == null) {
       return Preparation.rejected("缺少偏好参数。", "请提供简洁主题 topic 与清晰规则正文 assertion。");
     }
@@ -60,31 +56,6 @@ final class PreferenceValidator {
     return Preparation.ok(
         new PreparedPreference(
             topic, normalizedTopic, scope, normalizedScope, assertion, normalizedAssertion, quote));
-  }
-
-  /** 核验当前运行来源于用户亲自发出的对话消息（拒绝定时任务或系统合成任务写记忆）。 */
-  static PreferenceReceipt verifyUserAuthored(MemoryEvidenceSource source) {
-    if (source == null || !source.userAuthored()) {
-      return PreferenceReceipt.rejected("当前任务并非用户直接发出的消息，禁止写入或变更个人记忆。", "仅在用户直接对话请求时操作个人记忆。");
-    }
-    return null;
-  }
-
-  static String resolveUpdatedTopic(PreferenceEvidence evidence, String existingTopic) {
-    if (evidence == null || StringUtils.isBlank(evidence.topic())) {
-      return existingTopic;
-    }
-    String candidate = safeText(evidence.topic(), TOPIC_LIMIT);
-    return candidate != null && candidate.codePointCount(0, candidate.length()) >= 2
-        ? candidate
-        : null;
-  }
-
-  static String resolveUpdatedScope(PreferenceEvidence evidence, String existingScope) {
-    if (evidence == null || StringUtils.isBlank(evidence.scope())) {
-      return existingScope;
-    }
-    return safeText(evidence.scope(), SCOPE_LIMIT);
   }
 
   static String preferenceKey(String normalizedTopic, String normalizedScope) {

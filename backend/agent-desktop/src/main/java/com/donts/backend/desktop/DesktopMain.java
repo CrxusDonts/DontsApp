@@ -54,7 +54,7 @@ public final class DesktopMain {
             protocol.flush();
           }
         };
-    try (ConversationFiles files = new ConversationFiles(directory);
+    try (DesktopStore files = new SqliteConversations(directory);
         DesktopHost host = new DesktopHost(files, engine, output, new DesktopMemory(files), app);
         BufferedReader reader =
             new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8))) {

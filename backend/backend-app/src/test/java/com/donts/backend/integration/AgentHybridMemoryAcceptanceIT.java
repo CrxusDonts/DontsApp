@@ -413,6 +413,49 @@ class AgentHybridMemoryAcceptanceIT extends ManualTaskRuns {
     finishRun(otherLease);
   }
 
+  @Test
+  void preferencesShareTheDesktopRulesForScopeDeduplicationCorrectionAndForgetting()
+      throws Exception {
+    String owner = newOwner().toString();
+    SessionReference session = SandboxDatabase.liveSession(owner);
+    PersonalModelFixture.select(modelProviders, modelProfiles, owner);
+    String rule = "周报用 Markdown 列出风险";
+    RunLease original = activePreferenceRun(owner, session, "请记住，" + rule + "。");
+    var evidence = new PreferenceEvidence("周报", null, rule, null);
+    var saved = personalMemories.observeReceipt(original, evidence);
+    assertThat(saved.outcome()).isEqualTo(PreferenceOutcome.SAVED);
+    assertThat(saved.revision()).isEqualTo(1);
+    var sameTopic = personalMemories.observeReceipt(original, evidence);
+    assertThat(sameTopic.outcome()).isEqualTo(PreferenceOutcome.UNCHANGED);
+    assertThat(sameTopic.memoryId()).isEqualTo(saved.memoryId());
+    assertThat(sameTopic.hint()).contains("action=correct");
+    var sameContent =
+        personalMemories.observeReceipt(
+            original, new PreferenceEvidence("风险", null, rule + "。", null));
+    assertThat(sameContent.outcome()).isEqualTo(PreferenceOutcome.UNCHANGED);
+    assertThat(sameContent.memoryId()).isNull();
+    assertThat(personalMemories.recall(original)).contains(rule);
+    finishRun(original);
+
+    String replacement = "周报使用表格";
+    RunLease next = activePreferenceRun(owner, session, "以后请改为" + replacement + "。");
+    var corrected =
+        personalMemories.correctReceipt(
+            next, saved.memoryId(), 1, new PreferenceEvidence(null, null, replacement, null));
+    assertThat(corrected.outcome()).isEqualTo(PreferenceOutcome.SAVED);
+    assertThat(corrected.revision()).isEqualTo(2);
+    assertThat(personalMemories.recall(next)).contains(replacement).doesNotContain(rule);
+    finishRun(next);
+
+    RunLease forget = activePreferenceRun(owner, session, "请忘记周报格式");
+    assertThat(personalMemories.forget(forget, saved.memoryId(), 1))
+        .isEqualTo(PreferenceOutcome.REJECTED);
+    assertThat(personalMemories.forget(forget, saved.memoryId(), 2))
+        .isEqualTo(PreferenceOutcome.FORGOTTEN);
+    assertThat(personalMemories.recall(forget)).isEmpty();
+    finishRun(forget);
+  }
+
   private void indexAll(String ownerId) {
     int guard = 0;
     while (embeddingIndexer.processOwner(ownerId) > 0 && guard < 20) {

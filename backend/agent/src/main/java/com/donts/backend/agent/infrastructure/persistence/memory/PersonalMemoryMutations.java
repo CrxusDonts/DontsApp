@@ -3,9 +3,11 @@ package com.donts.backend.agent.infrastructure.persistence.memory;
 import com.donts.backend.agent.application.memory.dto.MemorySettings;
 import com.donts.backend.agent.application.memory.dto.PendingPreferenceCandidate;
 import com.donts.backend.agent.application.memory.dto.PersonalMemory;
+import com.donts.backend.agent.application.memory.dto.PreferenceCandidate;
 import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
 import com.donts.backend.agent.application.memory.dto.PreferenceOutcome;
 import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
+import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.domain.memory.service.PreferenceTextSanitizer;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
@@ -17,7 +19,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
-import org.apache.commons.lang3.StringUtils;
 
 /** 个人长期记忆的任务与后台回顾写入引擎：承载配额、水位、幂等、修订检查及变更回执项组装（运行于调用方事务与锁内）。 */
 final class PersonalMemoryMutations {
@@ -34,6 +35,43 @@ final class PersonalMemoryMutations {
     this.mapper = mapper;
   }
 
+  /** 核验当前运行来源于用户亲自发出的对话消息（拒绝定时任务或系统合成任务写记忆）。 */
+  private static PreferenceReceipt verifyUserAuthored(MemoryEvidenceSource source) {
+    if (source == null || !source.userAuthored()) {
+      return PreferenceReceipt.rejected("当前任务并非用户直接发出的消息，禁止写入或变更个人记忆。", "仅在用户直接对话请求时操作个人记忆。");
+    }
+    return null;
+  }
+
+  private static PreferenceValidator.Preparation verified(
+      MemoryEvidenceSource source, PreferenceEvidence evidence) {
+    PreferenceReceipt rejected = verifyUserAuthored(source);
+    return rejected == null
+        ? PreferenceValidator.prepare(evidence)
+        : PreferenceValidator.Preparation.ofRejection(rejected);
+  }
+
+  /** @param mapper 原账号锁内的持久化查询
+   * @param owner 已核对用户身份的账号
+   */
+  private record Account(PersonalMemoryMapper mapper, String owner)
+      implements PersonalMemoryStore.Scope {
+    @Override
+    public PersonalMemory byTopic(String key) {
+      return mapper.activePreference(owner, key);
+    }
+
+    @Override
+    public boolean hasContent(String scope, String normalized, String except) {
+      return mapper.hasSameQuote(owner, scope, normalized, except);
+    }
+
+    @Override
+    public int activeCount() {
+      return mapper.countActive(owner);
+    }
+  }
+
   MemorySettings settings(String owner) {
     MemorySettings settings = mapper.settings(owner);
     return settings == null ? new MemorySettings(true, 1) : settings;
@@ -44,7 +82,7 @@ final class PersonalMemoryMutations {
     if (!settings(owner).enabled()) {
       return MemoryMutationResult.withoutEvent(PreferenceReceipt.disabled());
     }
-    PreferenceValidator.Preparation prepared = PreferenceValidator.prepare(source, evidence);
+    PreferenceValidator.Preparation prepared = verified(source, evidence);
     if (prepared.rejection() != null) {
       return MemoryMutationResult.withoutEvent(prepared.rejection());
     }
@@ -68,7 +106,7 @@ final class PersonalMemoryMutations {
     if (!settings(owner).enabled()) {
       return MemoryMutationResult.withoutEvent(PreferenceReceipt.disabled());
     }
-    PreferenceValidator.Preparation prepared = PreferenceValidator.prepare(source, evidence);
+    PreferenceValidator.Preparation prepared = verified(source, evidence);
     if (prepared.rejection() != null) {
       return MemoryMutationResult.withoutEvent(prepared.rejection());
     }
@@ -125,7 +163,7 @@ final class PersonalMemoryMutations {
       PreferenceEvidence evidence,
       PendingPreferenceCandidate earlier) {
     String owner = source.ownerId();
-    PreferenceValidator.Preparation prepared = PreferenceValidator.prepare(source, evidence);
+    PreferenceValidator.Preparation prepared = verified(source, evidence);
     if (prepared.rejection() != null) {
       return MemoryMutationResult.withoutEvent(null);
     }
@@ -145,7 +183,8 @@ final class PersonalMemoryMutations {
         || mapper.hasSameQuote(
             owner,
             preference.scope(),
-            PreferenceTextSanitizer.normalizeContent(preference.assertion()))) {
+            PreferenceTextSanitizer.normalizeContent(preference.assertion()),
+            null)) {
       return MemoryMutationResult.withoutEvent(null);
     }
     MemoryMutationResult saved =
@@ -174,7 +213,7 @@ final class PersonalMemoryMutations {
     if (!settings(owner).enabled()) {
       return MemoryMutationResult.withoutEvent(PreferenceReceipt.disabled());
     }
-    PreferenceReceipt authRejection = PreferenceValidator.verifyUserAuthored(source);
+    PreferenceReceipt authRejection = verifyUserAuthored(source);
     if (authRejection != null) {
       return MemoryMutationResult.withoutEvent(authRejection);
     }
@@ -194,36 +233,16 @@ final class PersonalMemoryMutations {
       return MemoryMutationResult.withoutEvent(
           PreferenceReceipt.saved(target, revision + 1, "已更正指定个人记忆。"));
     }
-    PersonalMemory memory = mapper.get(owner, target);
-    if (!mutable(source, owner, memory, revision)) {
-      return MemoryMutationResult.withoutEvent(
-          PreferenceReceipt.rejected(
-              "目标记忆不存在、已撤回或修订号已过期（当前需使用最新 revision）。",
-              "请对照已注入的记忆列表或 memory(action=list) 核实最新 id 与 revision。"));
+    PreferenceChange change =
+        PreferenceChange.correct(
+            new Account(mapper, owner), editable(source, owner, target), revision, evidence);
+    if (!change.applies()) {
+      return MemoryMutationResult.withoutEvent(change.receipt());
     }
-    String existingTopic = mapper.preferenceTopic(owner, target);
-    String topic = PreferenceValidator.resolveUpdatedTopic(evidence, existingTopic);
-    if (topic == null) {
-      return MemoryMutationResult.withoutEvent(
-          PreferenceReceipt.rejected(
-              "更新后的 topic 无效（需 2–80 字符且不含凭据）。", "省略 topic 将保留原主题，或提供 2–80 字符的简洁主题词。"));
-    }
-    String scope = PreferenceValidator.resolveUpdatedScope(evidence, memory.scope());
-    if (evidence != null && StringUtils.isNotBlank(evidence.scope()) && scope == null) {
-      return MemoryMutationResult.withoutEvent(
-          PreferenceReceipt.rejected("更新后的 scope 超出 100 字符或包含敏感凭据。", "请提供简短范围词或省略 scope 沿用原范围。"));
-    }
-    String key =
-        PreferenceValidator.preferenceKey(
-            PreferenceTextSanitizer.normalizeKey(topic),
-            scope == null ? null : PreferenceTextSanitizer.normalizeKey(scope));
-    PersonalMemory conflict = mapper.activePreference(owner, key);
-    if (conflict != null && !conflict.id().equals(target)) {
-      return MemoryMutationResult.withoutEvent(
-          PreferenceReceipt.rejected(
-              "更新后的主题与适用范围已与另一条生效记忆冲突。",
-              "请直接修改既有条目 id=" + conflict.id() + "（revision=" + conflict.revision() + "），或保留原主题。"));
-    }
+    PreferenceCandidate next = change.after();
+    String topic = next.topic();
+    String scope = next.scope();
+    String key = PreferenceChange.topicKey(next);
     if (mapper.updatePreference(source, target, revision, assertion, key, topic, scope) != 1) {
       throw new BusinessException(ErrorCode.REVISION_CONFLICT);
     }
@@ -232,7 +251,7 @@ final class PersonalMemoryMutations {
     invalidateAllEvidence(owner, source);
     mapper.record(owner, op, fingerprint, JsonUtils.toJson(PreferenceOutcome.SAVED));
     return new MemoryMutationResult(
-        PreferenceReceipt.saved(target, saved.revision(), "已更正个人记忆并立即生效。"),
+        change.receipt(),
         PersonalMemoryEventPublisher.updatedItem(target, topic, assertion, saved.revision()));
   }
 
@@ -241,7 +260,7 @@ final class PersonalMemoryMutations {
     if (!settings(owner).enabled()) {
       return MemoryMutationResult.withoutEvent(PreferenceReceipt.disabled());
     }
-    PreferenceReceipt authRejection = PreferenceValidator.verifyUserAuthored(source);
+    PreferenceReceipt authRejection = verifyUserAuthored(source);
     if (authRejection != null) {
       return MemoryMutationResult.withoutEvent(authRejection);
     }
@@ -252,13 +271,11 @@ final class PersonalMemoryMutations {
     if (previous != null) {
       return MemoryMutationResult.withoutEvent(PreferenceReceipt.forgotten(target, revision + 1));
     }
-    PersonalMemory memory = mapper.get(owner, target);
-    if (!mutable(source, owner, memory, revision)) {
-      return MemoryMutationResult.withoutEvent(
-          PreferenceReceipt.rejected(
-              "目标记忆不存在、已撤回或修订号已过期。", "请核实已注入记忆列表或 memory(action=list) 中的最新 id 与 revision。"));
+    PreferenceChange change = PreferenceChange.forget(editable(source, owner, target), revision);
+    if (!change.applies()) {
+      return MemoryMutationResult.withoutEvent(change.receipt());
     }
-    String existingTopic = mapper.preferenceTopic(owner, target);
+    String existingTopic = change.before().topic();
     invalidateAllEvidence(owner, source);
     if (mapper.revoke(owner, target, revision, source.createdAt()) != 1) {
       throw new BusinessException(ErrorCode.REVISION_CONFLICT);
@@ -267,7 +284,7 @@ final class PersonalMemoryMutations {
     mapper.redact(owner, target, JsonUtils.toJson(revoked));
     mapper.record(owner, op, fingerprint, JsonUtils.toJson(PreferenceOutcome.FORGOTTEN));
     return new MemoryMutationResult(
-        PreferenceReceipt.forgotten(target, revoked.revision()),
+        change.receipt(),
         PersonalMemoryEventPublisher.forgottenItem(target, existingTopic, revoked.revision()));
   }
 
@@ -308,23 +325,10 @@ final class PersonalMemoryMutations {
 
   private PreferenceReceipt checkDuplicateOrStale(
       MemoryEvidenceSource source, String owner, String key, PreparedPreference preference) {
-    PersonalMemory existing = mapper.activePreference(owner, key);
-    if (existing != null) {
-      return PreferenceReceipt.unchanged(
-          existing.id(),
-          existing.revision(),
-          "同一主题与适用范围下已有生效记忆，未重复新增。",
-          "若需更新或补充该条记忆，请调用 action=correct 并传入 id="
-              + existing.id()
-              + "、revision="
-              + existing.revision()
-              + "，或使用更具体的 topic。");
-    }
-    if (mapper.hasSameQuote(
-        owner,
-        preference.scope(),
-        PreferenceTextSanitizer.normalizeContent(preference.assertion()))) {
-      return PreferenceReceipt.unchanged(null, null, "已存在相同内容的生效记忆，无需重复写入。", null);
+    PreferenceReceipt duplicate =
+        PreferenceChange.duplicate(new Account(mapper, owner), preference);
+    if (duplicate != null) {
+      return duplicate;
     }
     if (!fresh(source, mapper.lastPreferenceChange(owner, key))) {
       return PreferenceReceipt.rejected("该主题存在更新的记忆变更记录，当前旧消息不能覆盖。", "请结合用户最新消息操作。");
@@ -334,27 +338,33 @@ final class PersonalMemoryMutations {
 
   private MemoryMutationResult save(
       MemoryEvidenceSource source, String key, String topic, String scope, String content) {
-    if (mapper.countActive(source.ownerId()) >= MybatisPersonalMemoryStore.MAX_ACTIVE_MEMORIES) {
-      return MemoryMutationResult.withoutEvent(
-          PreferenceReceipt.rejected(
-              "个人长期记忆已达上限（" + MybatisPersonalMemoryStore.MAX_ACTIVE_MEMORIES + " 条），无法继续新增。",
-              "请先使用 action=forget 清理过时记忆，或用 action=correct 合并更新已有条目。"));
+    PreferenceChange change =
+        PreferenceChange.create(
+            new Account(mapper, source.ownerId()),
+            MybatisPersonalMemoryStore.MAX_ACTIVE_MEMORIES,
+            topic,
+            scope,
+            content);
+    if (!change.applies()) {
+      return MemoryMutationResult.withoutEvent(change.receipt());
     }
-    String id = UUID.randomUUID().toString();
+    String id = change.after().id();
     mapper.insertPreference(source, id, content, key, topic, scope);
     mapper.clearPreferenceEvidence(source.ownerId(), key);
     return new MemoryMutationResult(
-        PreferenceReceipt.saved(id, 1L, "已保存长期记忆并立即生效。"),
-        PersonalMemoryEventPublisher.savedItem(id, topic, content, 1L));
+        change.receipt(), PersonalMemoryEventPublisher.savedItem(id, topic, content, 1L));
   }
 
-  private boolean mutable(
-      MemoryEvidenceSource source, String owner, PersonalMemory memory, long revision) {
-    return memory != null
-        && memory.revokedAt() == null
-        && memory.revision() == revision
-        && fresh(source, mapper.evidenceAt(owner, memory.id()))
-        && freshForOwner(source, owner);
+  private PreferenceCandidate editable(MemoryEvidenceSource source, String owner, String id) {
+    PersonalMemory memory = mapper.get(owner, id);
+    if (memory == null
+        || memory.revokedAt() != null
+        || !fresh(source, mapper.evidenceAt(owner, memory.id()))
+        || !freshForOwner(source, owner)) {
+      return null;
+    }
+    return new PreferenceCandidate(
+        id, memory.revision(), mapper.preferenceTopic(owner, id), memory.scope(), memory.content());
   }
 
   private boolean freshForOwner(MemoryEvidenceSource source, String owner) {

@@ -234,7 +234,7 @@ class DesktopDelegationTest extends DesktopScenario {
   @Test
   void stoppedBeforeReauthorizationCannotWakeOrSpendAcrossTwoTargets() throws Exception {
     var grant = new Conversation.Grant(project.toString(), identity);
-    var base = new Conversation(Conversation.VERSION, id, grant, 0, List.of());
+    var base = Conversation.empty(id, grant);
     var original =
         new Conversation.Input(UUID.randomUUID().toString(), "第一个任务", "openai", MODEL_NAME, "read");
     var second =
@@ -250,6 +250,7 @@ class DesktopDelegationTest extends DesktopScenario {
             .title("已完成")
             .steps(List.of())
             .callId("batch")
+            .fingerprint("synthetic")
             .status("succeeded")
             .wakeId("awaiting")
             .build();
@@ -270,7 +271,7 @@ class DesktopDelegationTest extends DesktopScenario {
                     .children(List.of(waiting, active))
                     .build())
             .admit(second);
-    try (var files = new ConversationFiles(profile)) {
+    try (var files = new SqliteConversations(profile)) {
       files.admit(history);
     }
     try (Client client = new Client(profile)) {
@@ -319,16 +320,10 @@ class DesktopDelegationTest extends DesktopScenario {
 
   @Test
   void resumedChildrenAndCompactionCannotSpendLastParentRequestOrResetToolQuota() throws Exception {
-    try (var files = new ConversationFiles(profile)) {
+    try (var files = new SqliteConversations(profile)) {
       var input = new Conversation.Input("operation", "问题", "openai", MODEL_NAME, "read");
       var admitted =
-          new Conversation(
-                  Conversation.VERSION,
-                  id,
-                  new Conversation.Grant(project.toString(), identity),
-                  0,
-                  List.of())
-              .admit(input);
+          Conversation.empty(id, new Conversation.Grant(project.toString(), identity)).admit(input);
       admitted =
           admitted.update(
               admitted.last().toBuilder().requests(22).settled(21).toolCount(79).build());

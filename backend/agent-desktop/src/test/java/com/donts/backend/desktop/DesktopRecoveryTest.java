@@ -20,13 +20,13 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
-/** 在真实受理点、中断窗口与落盘故障处核验客户端、会话文件和框架回执一致。 */
+/** 在真实受理点、中断窗口与落盘故障处核验客户端、会话库和框架回执一致。 */
 class DesktopRecoveryTest extends DesktopScenario {
   private Conversation initial() {
     var input =
         new Conversation.Input(UUID.randomUUID().toString(), "原始问题", "openai", MODEL_NAME, "read");
     var root = new Conversation.Grant(project.toString(), identity);
-    return new Conversation(Conversation.VERSION, id, root, 0, List.of()).admit(input);
+    return Conversation.empty(id, root).admit(input);
   }
 
   @Test
@@ -55,13 +55,14 @@ class DesktopRecoveryTest extends DesktopScenario {
             .childId(item.childId())
             .title("请核对来源")
             .callId("read")
+            .fingerprint("synthetic")
             .status("running")
             .steps(List.of())
             .build();
     var completed =
         turn.toBuilder().answer("已派发").status("completed").children(List.of(projected)).build();
     // 模拟受理下一条消息的进程窗口。真实 Job 可写结果，但还不能在用户消息之前向主线程提交。
-    try (var files = new ConversationFiles(profile);
+    try (var files = new SqliteConversations(profile);
         var backend = DesktopState.open(profile, id)) {
       files.admit(initial.update(completed));
       var journal = new DesktopJournal(files, ignored -> {}, files.require(id));
@@ -113,7 +114,7 @@ class DesktopRecoveryTest extends DesktopScenario {
   void commitAndTerminalSignalsFollowDurableReceiptsEvenIfModelSetupOrTheLastSaveFails()
       throws Exception {
     var events = new ArrayList<Map<String, Object>>();
-    try (var files = new ConversationFiles(profile)) {
+    try (var files = new SqliteConversations(profile)) {
       DesktopEngine unavailable =
           new DesktopEngine(
               access -> {
@@ -138,7 +139,7 @@ class DesktopRecoveryTest extends DesktopScenario {
         .doThrow(new DesktopFailure(DesktopFailure.STORAGE))
         .doNothing()
         .when(files)
-        .save(any());
+        .save(any(), any(), any());
     assertThatThrownBy(() -> run.finish("尚未落盘", null, () -> {})).isInstanceOf(DesktopFailure.class);
     assertThat(journal.current().last().active()).isTrue();
     assertThat(events)
@@ -156,8 +157,9 @@ class DesktopRecoveryTest extends DesktopScenario {
   @Test
   void unrelatedDirectoryCannotBecomeTheSessionStoreOrBeDeleted() throws Exception {
     var folder = profile.resolve(id + ".durable");
-    try (var files = new ConversationFiles(profile)) {
-      files.save(initial().recover(Long.MAX_VALUE));
+    try (var files = new SqliteConversations(profile)) {
+      var stored = initial();
+      files.admit(stored.update(stored.last().recover(Long.MAX_VALUE)));
       Files.createDirectory(
           folder,
           java.nio.file.attribute.PosixFilePermissions.asFileAttribute(

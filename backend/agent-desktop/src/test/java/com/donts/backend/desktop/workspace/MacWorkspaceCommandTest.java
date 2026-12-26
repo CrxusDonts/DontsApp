@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mockStatic;
 
+import com.donts.backend.agent.domain.approval.ApprovalState.Outcome;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
 import io.agentscope.core.tool.AgentTool;

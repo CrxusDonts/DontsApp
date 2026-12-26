@@ -42,7 +42,7 @@ class DesktopMemoryTest {
     Path account = profile.resolve("first");
     var grant = new Grant(profile.resolve("项目").toString(), "project-1");
     String id;
-    try (var files = new ConversationFiles(account)) {
+    try (var files = new SqliteConversations(account)) {
       var memory = new DesktopMemory(files);
       var disabled = new Turn(files, memory, grant, "未启用");
       assertThat(disabled.session.tools()).isEmpty();
@@ -103,13 +103,13 @@ class DesktopMemoryTest {
           .extracting(Conversation.Effect::state)
           .containsExactly("denied", "resolved");
       assertThat(JsonUtils.toJson(effects)).doesNotContain(RULE, grant.path());
-      assertThat(Files.getPosixFilePermissions(account.resolve("personal-memory.json")))
+      assertThat(Files.getPosixFilePermissions(account.resolve("agent.db")))
           .isEqualTo(PosixFilePermissions.fromString("rw-------"));
       turn.run.finish("已保存", null, () -> {});
       files.delete(turn.run.lease().conversationId());
     }
-    try (var files = new ConversationFiles(account);
-        var other = new ConversationFiles(profile.resolve("second"))) {
+    try (var files = new SqliteConversations(account);
+        var other = new SqliteConversations(profile.resolve("second"))) {
       var memory = new DesktopMemory(files);
       var hosted = new Turn(files, memory, grant, "以后请改为周报使用表格。");
       var messages = List.of(Msg.builder().role(MsgRole.USER).textContent("写一份周报").build());
@@ -167,7 +167,7 @@ class DesktopMemoryTest {
           .contains(replacement)
           .doesNotContain(RULE);
       assertThat(hosted.call(update).get("code").asString()).isEqualTo("operation_conflict");
-      assertThat(Files.readString(account.resolve("personal-memory.json"))).doesNotContain(RULE);
+      assertThat(count(files, RULE)).isZero();
       var forget = new Turn(files, memory, grant, "请忘记周报格式");
       var removed =
           forget.approve(Map.of("action", "forget", "id", id, "revision", 2), replacement, "遗忘");
@@ -179,7 +179,7 @@ class DesktopMemoryTest {
 
   @Test
   void manualManagementWinsOverStaleApprovalsAndDisablingStopsLiveRecall() throws Exception {
-    try (var files = new ConversationFiles(profile.resolve("manual"))) {
+    try (var files = new SqliteConversations(profile.resolve("manual"))) {
       var memory = new DesktopMemory(files);
       memory.manage(ENABLE);
       var original = new Turn(files, memory, null, "请记住：" + RULE);
@@ -216,38 +216,107 @@ class DesktopMemoryTest {
       var cleared = memory.manage(Map.of("action", "clear", "revision", off.get("revision")));
       assertThat(cleared.get("items")).isEqualTo(List.of());
       assertThat(cleared.get("enabled")).isEqualTo(false);
-      assertThat(Files.readString(files.directory().resolve("personal-memory.json")))
-          .doesNotContain("风险前置");
+      assertThat(count(files, "风险前置")).isZero();
     }
   }
 
   @Test
-  void incompatibleOrRedirectedStorageNeverBecomesAnEmptyWritableLedger() throws Exception {
-    Path account = profile.resolve("private");
-    try (var files = new ConversationFiles(account)) {
+  void sameRevisionCannotApproveTwoWritesAndAReopenedAccountSeesOnlyTheWinner() throws Exception {
+    Path account = profile.resolve("concurrent");
+    try (var files = new SqliteConversations(account)) {
       var memory = new DesktopMemory(files);
       memory.manage(ENABLE);
-      var open = new Turn(files, memory, null, "记住：" + RULE);
-      open.approve(SAVE, RULE);
-      Path file = account.resolve("personal-memory.json");
-      var pending = account.resolve(".personal-memory.pending");
-      Files.writeString(pending, "未提交的草稿");
-      assertThat(open.recall()).contains(RULE).doesNotContain("未提交");
-      assertThat(pending).doesNotExist();
-      String future = "{\"version\":19,\"revision\":1,\"enabled\":false,\"items\":[]}";
-      Files.writeString(file, future);
-      assertThat(open.recall()).isEmpty();
-      assertThat(open.call(LIST).get("code").asString()).isEqualTo("storage_error");
-      assertThat(new Turn(files, memory, null, "继续提问").session.tools()).isEmpty();
-      assertThatThrownBy(() -> memory.manage(ENABLE)).hasMessage("storage_error");
-      assertThat(file).hasContent(future);
-      Path backup = profile.resolve("other");
-      Files.move(file, backup);
-      Files.createSymbolicLink(file, backup);
-      assertThatThrownBy(() -> memory.manage(LIST)).hasMessage("storage_error");
-      assertThatThrownBy(() -> memory.manage(ENABLE)).hasMessage("storage_error");
-      assertThat(backup).hasContent(future);
+      var first = new Turn(files, memory, null, "记住：" + RULE);
+      var second = new Turn(files, memory, null, "记住：" + RULE);
+      var left = first.request("first", SAVE);
+      var right = second.request("second", SAVE);
+      String firstApproval = first.approval(RULE);
+      String secondApproval = second.approval(RULE);
+      first.run.decide(firstApproval, true);
+      assertThat(receipt(left).get("outcome").asString()).isEqualTo("SAVED");
+      second.run.decide(secondApproval, true);
+      assertThat(receipt(right).get("code").asString()).isEqualTo("operation_conflict");
+      assertThat(count(files, RULE)).isOne();
+      assertThat(first.recall()).isEqualTo(second.recall());
+      first.run.finish("已记住", null, () -> {});
+      second.run.finish("已存在", null, () -> {});
     }
+    try (var files = new SqliteConversations(account)) {
+      var memory = new DesktopMemory(files);
+      assertThat(memory.manage(LIST)).containsEntry("revision", 3L);
+      assertThat(count(files, RULE)).isOne();
+      assertThat(new Turn(files, memory, null, "写周报").recall()).contains(RULE);
+      assertThat(account.resolve("personal-memory.json")).doesNotExist();
+    }
+  }
+
+  @Test
+  void storageFailureRollsBackThePreferenceAndNeverAcknowledgesTheApproval() throws Exception {
+    try (var files = new SqliteConversations(profile.resolve("rollback"))) {
+      var memory = new DesktopMemory(files);
+      memory.manage(ENABLE);
+      var turn = new Turn(files, memory, null, "记住：" + RULE);
+      var request = turn.request("rollback", SAVE);
+      String id = turn.approval(RULE);
+      files
+          .database()
+          .write(
+              db -> {
+                DesktopDatabase.update(
+                    db,
+                    """
+                CREATE TEMP TRIGGER fail_memory AFTER INSERT ON personal_memories
+                BEGIN SELECT RAISE(ABORT, 'test'); END
+                """);
+                return null;
+              });
+      turn.run.decide(id, true);
+      assertThat(receipt(request).get("code").asString()).isEqualTo("storage_error");
+      assertThat(count(files, RULE)).isZero();
+      assertThat(memory.manage(LIST)).containsEntry("revision", 2L);
+      assertThat(
+              files.require(turn.run.lease().conversationId()).last().effects().getFirst().status())
+          .isEqualTo("failed");
+      assertThat(turn.recall()).isEmpty();
+    }
+  }
+
+  @Test
+  void aMissingSettingsRowIsNotAnEmptyWritableStore() throws Exception {
+    try (var files = new SqliteConversations(profile.resolve("invalid"))) {
+      var memory = new DesktopMemory(files);
+      memory.manage(ENABLE);
+      var turn = new Turn(files, memory, null, "记住：" + RULE);
+      turn.approve(SAVE, RULE);
+      files
+          .database()
+          .write(
+              db -> {
+                DesktopDatabase.update(db, "DELETE FROM memory_settings");
+                return null;
+              });
+      assertThat(turn.recall()).isEmpty();
+      assertThat(turn.call(LIST).get("code").asString()).isEqualTo("storage_error");
+      assertThat(new Turn(files, memory, null, "继续提问").session.tools()).isEmpty();
+      assertThatThrownBy(() -> memory.manage(LIST)).hasMessage("storage_error");
+      assertThat(count(files, RULE)).isOne();
+    }
+  }
+
+  private static int count(DesktopStore files, String content) {
+    return files
+        .database()
+        .read(
+            db -> {
+              try (var query =
+                  db.prepareStatement("SELECT count(*) FROM personal_memories WHERE content=?")) {
+                query.setString(1, content);
+                try (var row = query.executeQuery()) {
+                  assertThat(row.next()).isTrue();
+                  return row.getInt(1);
+                }
+              }
+            });
   }
 
   private static JsonNode tree(Object value) {
@@ -272,9 +341,7 @@ class DesktopMemoryTest {
     Turn(DesktopStore files, DesktopMemory memory, Grant root, String text) {
       var input =
           new Conversation.Input(UUID.randomUUID().toString(), text, "openai", "sample", "read");
-      var conversation =
-          new Conversation(Conversation.VERSION, UUID.randomUUID().toString(), root, 0, List.of())
-              .admit(input);
+      var conversation = Conversation.empty(UUID.randomUUID().toString(), root).admit(input);
       files.admit(conversation);
       run = new LocalRun(conversation, files, queue::add);
       session = memory.bind(run, conversation);

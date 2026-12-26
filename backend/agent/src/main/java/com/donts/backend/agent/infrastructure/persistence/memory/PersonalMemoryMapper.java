@@ -145,9 +145,10 @@ public interface PersonalMemoryMapper {
       """
       SELECT EXISTS(SELECT 1 FROM agent_memories WHERE owner_id=#{owner} AND status='active' AND revoked_at IS NULL
         AND scope IS NOT DISTINCT FROM CAST(#{scope} AS varchar)
+        AND id IS DISTINCT FROM CAST(#{except} AS varchar)
         AND rtrim(btrim(content),'。！!；;.')=#{content})
       """)
-  boolean hasSameQuote(String owner, String scope, String content);
+  boolean hasSameQuote(String owner, String scope, String content, String except);
 
   @Delete(
       "DELETE FROM agent_memories WHERE owner_id=#{owner} AND status='pending' AND preference_key=#{key} AND source_task_id=#{task}")

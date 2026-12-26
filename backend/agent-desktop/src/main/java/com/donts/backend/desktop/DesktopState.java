@@ -41,11 +41,35 @@ final class DesktopState {
     }
   }
 
+  static void checkOwnership(Path profile, String id) {
+    Path dir = directory(profile, id);
+    if (Files.exists(dir, LinkOption.NOFOLLOW_LINKS)) {
+      try {
+        verify(dir, id);
+      } catch (IOException error) {
+        throw new DesktopFailure(DesktopFailure.STORAGE);
+      }
+    }
+  }
+
   static void delete(Path profile, String id) throws IOException {
     Path dir = directory(profile, id);
     if (Files.exists(dir, LinkOption.NOFOLLOW_LINKS)) {
-      verify(dir, id);
-      PathUtils.deleteDirectory(dir);
+      // 若进程在移除最后一个标识文件后退出，已确认属于本次删除的目录只允许为空。
+      if (Files.exists(dir.resolve(OWNER), LinkOption.NOFOLLOW_LINKS)) {
+        verify(dir, id);
+        try (var entries = Files.list(dir)) {
+          for (Path entry : entries.toList()) {
+            if (!entry.getFileName().toString().equals(OWNER)) {
+              PathUtils.delete(entry);
+            }
+          }
+        }
+        Files.delete(dir.resolve(OWNER));
+      } else if (!Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) {
+        throw new IOException("Unexpected desktop state");
+      }
+      Files.delete(dir);
     }
   }
 

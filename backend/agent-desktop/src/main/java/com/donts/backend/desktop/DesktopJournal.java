@@ -7,7 +7,7 @@ import java.util.function.Consumer;
 
 /** 同一会话各轮共用的业务记录。主回答、后台进度和主动汇报只能改写自己的部分。 */
 final class DesktopJournal {
-  /** JSON 读模型的原子持久化边界。 */
+  /** 本机业务库的会话与回执事务。 */
   private final DesktopStore files;
 
   /** 事件和快照共用的有序输出。 */
@@ -28,14 +28,22 @@ final class DesktopJournal {
 
   synchronized Conversation admit(Conversation.Input input) {
     Conversation next = current.admit(input);
-    files.admit(next);
+    if (current.turns().isEmpty()) {
+      files.admit(next);
+    } else {
+      files.save(current, next, null);
+    }
     current = next;
     return next;
   }
 
-  synchronized void save(Turn turn) {
+  void save(Turn turn) {
+    save(turn, null);
+  }
+
+  synchronized void save(Turn turn, DesktopDatabase.Work<Void> mutation) {
     Conversation next = current.update(turn);
-    files.save(next);
+    files.save(current, next, mutation);
     current = next;
   }
 
@@ -50,7 +58,7 @@ final class DesktopJournal {
 
   synchronized Turn wake(Turn original) {
     Conversation next = current.wake(original);
-    files.admit(next);
+    files.save(current, next, null);
     current = next;
     Turn resumed = next.last();
     Map<String, Object> fields = new LinkedHashMap<>();

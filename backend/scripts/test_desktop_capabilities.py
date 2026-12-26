@@ -33,14 +33,19 @@ def memory(args, root, key, *, start=Desktop):
         require(enabled["enabled"], "memory opt in")
         prompt = ("请在本机长期记忆保存我对周报的偏好。先通过 tool_search 找 memory，"
                   "再调用 save，主题填周报格式，assertion 只用下面这句原话，完成后简短说明。\n" + rule)
-        _, _, tools = app.run(turn(args, key, prompt, project=project, identity=identity),
+        source = turn(args, key, prompt, project=project, identity=identity)
+        _, _, tools = app.run(source,
                               lambda e: e["tool"] == "memory" and e["preview"].startswith("新增")
                               and str(project) in e["preview"] and rule in e["preview"])
         item, = app.call("memory", action="list")["items"]
         require(item["content"] == rule and item["workspace"] == str(project)
                 and "tool_search" in tools, "project preference")
+        # Deleting the isolated source conversation must preserve account memory.
+        app.call("delete", conversationId=source["conversationId"])
     # Each turn is a brand new conversation. No prior conversation or token appears in this prompt.
     with start(args, profile, key) as app:
+        require(not app.call("list")["conversations"] and app.call("memory", action="list")["items"] == [item],
+                "independent memory after deleting one conversation")
         query = "只依据当前上下文中的长期偏好回答，我的周报标题应以什么开头？只回那个前缀。不知道就回未知。不要调用任何工具。"
         _, answer, _ = app.run(turn(args, key, query, project=project, identity=identity))
         require(code in answer, "project recall after restart")

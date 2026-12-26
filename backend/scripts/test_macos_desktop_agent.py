@@ -2,7 +2,6 @@
 import argparse
 from contextlib import contextmanager
 from functools import partial
-import json
 import os
 from pathlib import Path
 import plistlib
@@ -11,11 +10,10 @@ import shutil
 import struct
 import subprocess
 import tempfile
-import time
 import uuid
 
 from macos_git_fixture import repository
-from test_desktop_agent import Desktop, PROVIDERS, ROOT, model_key, require
+from test_desktop_agent import Desktop, PROVIDERS, ROOT, model_key, offline_recovery, require
 from test_desktop_capabilities import controls, delegation, mcp, memory
 
 RUNNER = ROOT.parent / "apps/flutter_client/macos/Runner"
@@ -155,37 +153,6 @@ def installed_runtimes(app, project, params, key):
     return saved
 
 
-def stopped_before_resume(args, account, key, start, profile):
-    # Open the real SQLite backend with no grant, model credential or network.
-    # This also exercises signed JNI loading under library validation in release CI.
-    cid, task, operation = (str(uuid.uuid4()) for _ in range(3))
-    turn = dict(input=dict(operationId=operation, text="stop", provider="openai", model="probe", access="read"),
-                taskId=task, status="running", answer="", steps=[], children=[], effects=[],
-                requests=1, settled=0, deadlineMillis=int(time.time() * 1000) + 60000, toolCount=0)
-    file = profile / (cid + ".json")
-    with file.open("x") as out:
-        file.chmod(0o600)
-        json.dump(dict(version=2, id=cid, updatedAt=1, turns=[turn]), out)
-    with start(args, account, key, selected=False) as app:
-        parked = app.call("get", conversationId=cid)
-        require(parked["resumable"] and parked["operationId"] == operation, "recover original operation")
-        stop = app.request("cancel", conversationId=cid, taskId=task, operationId=operation)
-        done, ack = app.frame(), app.frame()
-        require(done.get("event") == "done" and done["status"] == "cancelled"
-                and done["operationId"] == operation and done["taskId"] == task
-                and done["requests"] == 1 and done["settled"] == 0, "stop before reauthorization")
-        require(ack.get("id") == stop and ack.get("result", {}).get("taskIds") == [], "stop receipt")
-        state = profile / (cid + ".durable")
-        require((state / "durable.db").stat().st_size > 0, "bundled SQLite backend")
-    with start(args, account, key, selected=False) as app:
-        saved = app.call("get", conversationId=cid)
-        require(not saved.get("resumable") and saved["messages"][-1]["status"] == "cancelled",
-                "persisted stop and no retries")
-        app.call("delete", conversationId=cid)
-        require(not file.exists() and not state.exists(), "only this conversation was removed")
-    print("Signed SQLite and stop before reauthorization passed.", flush=True)
-
-
 def command(args, temp, key, *, start):
     project = temp / "project"
     project.mkdir()
@@ -204,6 +171,9 @@ def command(args, temp, key, *, start):
     (project / ".env").write_text("synthetic-only")
     script = "/bin/sh verify.sh && cat result.txt"
     synthetic = secrets.token_hex(20)
+    # Only the initial process gets a project grant. Recovery must work cold.
+    offline_recovery(partial(start, args, account, synthetic), project,
+                     cold_start=partial(start, args, account, synthetic, selected=False))
     saved = None
     with start(args, account, key) as app:
         identity = project_identity(app, project)
@@ -258,7 +228,6 @@ def command(args, temp, key, *, start):
                 saved = installed_runtimes(app, project, params, key)
         listing = app.call("list")
 
-    stopped_before_resume(args, account, synthetic, start, app.data)
     # A new operation must fail before admission. Reusing an accepted operation ID would only
     # return the old receipt. Never send a live model credential during this denial check.
     with start(args, account, synthetic, selected=False) as app:

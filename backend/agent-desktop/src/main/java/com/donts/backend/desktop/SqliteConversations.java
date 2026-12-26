@@ -1,0 +1,265 @@
+package com.donts.backend.desktop;
+
+import static com.donts.backend.desktop.DesktopDatabase.update;
+
+import com.donts.backend.common.validation.UuidValidator;
+import com.donts.backend.desktop.Conversation.Grant;
+import com.donts.backend.desktop.Conversation.Turn;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+/** 业务会话与回执只属于 agent.db。通过公开的执行宿主边界管理每个会话的 Durable 目录。 */
+final class SqliteConversations implements DesktopStore {
+  /** 只扫描两个小型部分索引，不反序列化已结束的对话。 */
+  private static final String PENDING =
+      """
+      SELECT conversation_id,operation_id FROM turns WHERE status IN ('running','awaiting_approval')
+      UNION
+      SELECT conversation_id,operation_id FROM children WHERE status='running' OR wake_id IS NOT NULL
+      """;
+
+  /** 账号内会话更新的修订号冲突。 */
+  private static final String CONFLICT = "operation_conflict";
+
+  /** 同账号所有会话和记忆共用的唯一连接。 */
+  private final DesktopDatabase database;
+
+  /** @param conversation 会话标识
+   * @param operation 受理操作号
+   */
+  private record Pending(String conversation, String operation) {}
+
+  SqliteConversations(Path directory) throws IOException {
+    database = new DesktopDatabase(directory);
+    try {
+      for (String id : database.read(SqliteConversations::deleting)) {
+        finishDelete(id);
+      }
+      for (Pending item : database.read(SqliteConversations::pending)) {
+        database.write(
+            db -> {
+              recover(db, item);
+              return null;
+            });
+      }
+    } catch (RuntimeException error) {
+      database.close();
+      throw error;
+    }
+  }
+
+  @Override
+  public DesktopDatabase database() {
+    return database;
+  }
+
+  private static List<String> deleting(Connection db) throws SQLException {
+    List<String> ids = new ArrayList<>();
+    try (PreparedStatement query =
+            db.prepareStatement("SELECT id FROM conversations WHERE deleting=1");
+        ResultSet rows = query.executeQuery()) {
+      while (rows.next()) {
+        ids.add(rows.getString(1));
+      }
+    }
+    return ids;
+  }
+
+  private static List<Pending> pending(Connection db) throws SQLException {
+    List<Pending> items = new ArrayList<>();
+    try (PreparedStatement query = db.prepareStatement(PENDING);
+        ResultSet rows = query.executeQuery()) {
+      while (rows.next()) {
+        items.add(new Pending(rows.getString(1), rows.getString(2)));
+      }
+    }
+    return items;
+  }
+
+  private static void recover(Connection db, Pending item) throws SQLException {
+    Turn before = new SqliteTimeline(db, item.conversation(), item.operation()).load().getFirst();
+    long now = System.currentTimeMillis();
+    Turn next = before.recover(now);
+    if (next != before) {
+      SqliteTurnWriter writer = new SqliteTurnWriter(db, item.conversation());
+      writer.write(before, next, 0);
+      update(
+          db,
+          "UPDATE conversations SET revision=revision+1,updated_at=? WHERE id=?",
+          now,
+          item.conversation());
+    }
+  }
+
+  @Override
+  public List<Map<String, Object>> list() {
+    return database.read(
+        db -> {
+          List<Map<String, Object>> items = new ArrayList<>();
+          try (PreparedStatement query =
+                  db.prepareStatement(
+                      """
+              SELECT id,title,updated_at,workspace FROM conversations
+              WHERE deleting=0 ORDER BY updated_at DESC,id
+              """);
+              ResultSet rows = query.executeQuery()) {
+            while (rows.next()) {
+              items.add(
+                  Conversation.summary(
+                      rows.getString(1), rows.getString(2), rows.getLong(3), rows.getString(4)));
+            }
+          }
+          return items;
+        });
+  }
+
+  @Override
+  public Optional<Conversation> load(String id) {
+    UuidValidator.requireCanonical(id);
+    return database.read(
+        db -> {
+          try (PreparedStatement query =
+              db.prepareStatement(
+                  """
+          SELECT revision,updated_at,workspace,workspace_identity FROM conversations WHERE id=? AND deleting=0
+          """)) {
+            query.setString(1, id);
+            try (ResultSet row = query.executeQuery()) {
+              if (!row.next()) {
+                return Optional.empty();
+              }
+              Grant root =
+                  row.getString(3) == null ? null : new Grant(row.getString(3), row.getString(4));
+              List<Turn> turns = new SqliteTimeline(db, id, null).load();
+              if (turns.isEmpty()) {
+                throw new DesktopFailure(DesktopFailure.STORAGE);
+              }
+              return Optional.of(new Conversation(row.getLong(1), id, root, row.getLong(2), turns));
+            }
+          }
+        });
+  }
+
+  @Override
+  public void admit(Conversation next) {
+    UuidValidator.requireCanonical(next.id());
+    database.write(
+        db -> {
+          int added =
+              update(
+                  db,
+                  """
+          INSERT INTO conversations(id,title,workspace,workspace_identity,updated_at,revision)
+          VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING
+          """,
+                  next.id(),
+                  next.title(),
+                  next.workspace(),
+                  next.root() == null ? null : next.root().identity(),
+                  next.updatedAt(),
+                  next.revision());
+          if (added != 1) {
+            throw new DesktopFailure(CONFLICT);
+          }
+          writeTurns(db, List.of(), next);
+          return null;
+        });
+  }
+
+  @Override
+  public void save(Conversation previous, Conversation next, DesktopDatabase.Work<Void> mutation) {
+    if (!previous.id().equals(next.id())
+        || !Objects.equals(previous.root(), next.root())
+        || next.revision() != previous.revision() + 1
+        || next.turns().size() < previous.turns().size()) {
+      throw new DesktopFailure(CONFLICT);
+    }
+    database.write(
+        db -> {
+          int changed =
+              update(
+                  db,
+                  """
+          UPDATE conversations SET updated_at=?,revision=? WHERE id=? AND revision=? AND deleting=0
+          """,
+                  next.updatedAt(),
+                  next.revision(),
+                  next.id(),
+                  previous.revision());
+          if (changed != 1) {
+            throw new DesktopFailure(CONFLICT);
+          }
+          writeTurns(db, previous.turns(), next);
+          if (mutation != null) {
+            mutation.apply(db);
+          }
+          return null;
+        });
+  }
+
+  private static void writeTurns(Connection db, List<Turn> previous, Conversation next)
+      throws SQLException {
+    SqliteTurnWriter writer = new SqliteTurnWriter(db, next.id());
+    for (int i = 0; i < next.turns().size(); i++) {
+      Turn before = i < previous.size() ? previous.get(i) : null;
+      Turn turn = next.turns().get(i);
+      if (turn != before) {
+        writer.write(before, turn, i + 1);
+      }
+    }
+  }
+
+  @Override
+  public void delete(String id) {
+    UuidValidator.requireCanonical(id);
+    DesktopState.checkOwnership(directory(), id);
+    int marked =
+        database.write(
+            db -> {
+              try (PreparedStatement active =
+                  db.prepareStatement(
+                      """
+          SELECT 1 FROM turns WHERE conversation_id=? AND status IN ('running','awaiting_approval')
+          UNION ALL
+          SELECT 1 FROM children WHERE conversation_id=? AND (status='running' OR wake_id IS NOT NULL)
+          LIMIT 1
+          """)) {
+                DesktopDatabase.bind(active, id, id);
+                try (ResultSet rows = active.executeQuery()) {
+                  if (rows.next()) {
+                    throw new DesktopFailure(DesktopFailure.BUSY);
+                  }
+                }
+              }
+              return update(
+                  db, "UPDATE conversations SET deleting=1,revision=revision+1 WHERE id=?", id);
+            });
+    if (marked == 1) {
+      finishDelete(id);
+    }
+  }
+
+  /** 先记下用户的删除意图，再移除已关闭的执行目录。任一步骤崩溃都可按同一标记继续。 */
+  private void finishDelete(String id) {
+    try {
+      DesktopState.delete(directory(), id);
+    } catch (IOException failure) {
+      throw new DesktopFailure(DesktopFailure.STORAGE);
+    }
+    database.write(db -> update(db, "DELETE FROM conversations WHERE id=? AND deleting=1", id));
+  }
+
+  @Override
+  public void close() throws IOException {
+    database.close();
+  }
+}

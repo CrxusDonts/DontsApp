@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Opt-in desktop acceptance. Uses paid model calls and an isolated synthetic project."""
+"""Packaged desktop acceptance in isolated profiles. Only --provider calls paid models."""
 
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
+from functools import partial
 import json
 import os
 from pathlib import Path
 import queue
+import secrets
 import shlex
 import signal
+import sqlite3
 import subprocess
 import tempfile
 import threading
@@ -43,6 +47,32 @@ def model_key(provider):
                 if key:
                     return key
     raise RuntimeError("Provide " + name + " in the process environment or backend/agent-model.env")
+
+
+def account_database(profile):
+    db = profile / "agent.db"
+    require(profile.is_dir() and not profile.is_symlink() and profile.stat().st_mode & 0o077 == 0
+            and db.is_file() and not db.is_symlink() and db.stat().st_uid == os.getuid(),
+            "private desktop account")
+    with db.open("rb") as opened:
+        require(opened.read(16) == b"SQLite format 3\0", "SQLite account database")
+    return db
+
+
+def check_profile(profile, credential):
+    # Inspect the original bytes before another process can checkpoint a crash WAL.
+    # Neither diagnostics nor assertions include the secret or the captured data.
+    account_database(profile)
+    for path in profile.rglob("*"):
+        require(not path.is_symlink(), "private account file")
+        if not path.is_file():
+            continue
+        with path.open("rb") as content:
+            previous = b""
+            while block := content.read(65536):
+                data = previous + block
+                require(credential not in data, "private storage confidentiality")
+                previous = data[-len(credential):]
 
 
 class Desktop:
@@ -85,9 +115,7 @@ class Desktop:
         diagnostic = self.process.stderr.read()
         self.reader.join(timeout=2)
         require(self.key not in diagnostic, "stderr confidentiality")
-        for file in self.data.rglob("*") if self.data.is_dir() else ():
-            if file.is_file():
-                require(self.key not in file.read_bytes(), "private storage confidentiality")
+        check_profile(self.data, self.key)
         require(self.process.returncode == (-signal.SIGKILL if self.interrupted else 0), "agent exit")
 
     def frame(self):
@@ -190,6 +218,111 @@ class Desktop:
         return task, content, successful
 
 
+def seed_breakpoints(profile, project, identity):
+    """The real helper owns schema creation. Insert only business records in a closed test account."""
+    uri = account_database(profile).resolve().as_uri() + "?mode=rw"
+    now = int(time.time() * 1000)
+    with closing(sqlite3.connect(uri, uri=True)) as db, db:
+        db.execute("PRAGMA foreign_keys=ON")
+        require(not db.execute("SELECT 1 FROM conversations LIMIT 1").fetchone(), "unused test account")
+
+        def admit(label, *, status="running", shell=False):
+            cid, task, operation = (str(uuid.uuid4()) for _ in range(3))
+            db.execute("""INSERT INTO conversations
+                        (id,title,workspace,workspace_identity,updated_at,revision) VALUES (?,?,?,?,?,1)""",
+                       (cid, label, str(project), identity, now))
+            db.execute("""INSERT INTO tasks
+                        (conversation_id,task_id,user_text,provider,model,access,command_mode,deadline_millis)
+                        VALUES (?,?,?,'openai','probe',?,?,?)""",
+                       (cid, task, label, "execute" if shell else "read", "shell" if shell else None, now + 300000))
+            db.execute("""INSERT INTO turns (conversation_id,task_id,operation_id,ordinal,status,requests)
+                        VALUES (?,?,?,1,?,1)""", (cid, task, operation, status))
+            return dict(conversationId=cid, taskId=task, operationId=operation)
+
+        pending = admit("approval", status="awaiting_approval", shell=True)
+        uncertain = admit("unconfirmed result", shell=True)
+        parked = admit("cancel without a model")
+        for turn, ordinal, state, git, runtime, code, reason in (
+            (pending, 1, "FAILED", None, None, 7, "command_failed"),
+            (pending, 2, "APPLIED", 1, None, 0, None),
+            (pending, 3, "PENDING", None, "java", None, None),
+            (uncertain, 1, "EXECUTING", None, None, None, None),
+        ):
+            db.execute("""INSERT INTO effects
+                        (conversation_id,operation_id,id,ordinal,tool,path,digest,state,
+                         git_read,runtime,exit_code,command_code)
+                        VALUES (?,?,?,?,'execute','.',?,?,?,?,?,?)""",
+                       (turn["conversationId"], turn["operationId"], str(uuid.uuid4()), ordinal,
+                        secrets.token_hex(32), state, git, runtime, code, reason))
+    return pending, uncertain, parked
+
+
+def offline_recovery(start, project, *, cold_start=None):
+    """Verify the same packaged JVM before embedding and inside the signed sandbox."""
+    reopen = cold_start or start
+    with start() as app:
+        require(app.call("hello") == {"version": 3} and not app.call("list")["conversations"], "fresh IPC account")
+        profile = app.data
+        identity = app.call("capabilities", workspace=str(project))["workspaceIdentity"]
+        before = app.call("memory", action="list")
+        require(not before["enabled"] and not before["items"], "fresh memory settings")
+        enabled = app.call("memory", action="settings", revision=before["revision"], enabled=True)
+        require(enabled["enabled"], "memory settings receipt")
+
+    pending, uncertain, parked = seed_breakpoints(profile, project, identity)
+
+    def history(app, ref):
+        view = app.call("get", conversationId=ref["conversationId"])
+        last = view["messages"][-1]
+        require(view["workspaceIdentity"] == identity and last["taskId"] == ref["taskId"]
+                and last["operationId"] == ref["operationId"], "original task and operation")
+        return view
+
+    with reopen() as app:
+        require(app.call("memory", action="list") == enabled, "cold memory settings")
+        recovered = history(app, pending)
+        failed, git, expired = recovered["messages"][-1]["effects"]
+        require(recovered["status"] == "interrupted" and not recovered.get("resumable")
+                and failed["command"]["exitCode"] == 7 and failed["command"]["code"] == "command_failed"
+                and not failed.get("gitRead") and git["gitRead"] and git["command"]["exitCode"] == 0
+                and expired["state"] == "expired" and expired["runtime"] == "java" and not expired.get("gitRead"),
+                "command receipts, single-use grant and expired approval")
+        stale = app.request("decide", **pending, approvalId=expired["id"], approved=False)
+        result = app.frame()
+        require(result.get("id") == stale and result.get("error", {}).get("code") == "approval_expired",
+                "old approval cannot be reused")
+        unknown = history(app, uncertain)
+        last = unknown["messages"][-1]
+        require(unknown["status"] == "unknown" and not unknown.get("resumable")
+                and last["code"] == "outcome_unknown" and last["effects"][0]["state"] == "unknown",
+                "approved command without a receipt never replays")
+        suspended = app.call("get", conversationId=parked["conversationId"])
+        require(suspended.get("resumable") and suspended["operationId"] == parked["operationId"],
+                "recover original operation")
+        stop = app.request("cancel", **parked)
+        done, ack = app.frame(), app.frame()
+        require(done.get("event") == "done" and done["status"] == "cancelled"
+                and all(done.get(field) == value for field, value in parked.items())
+                and done["requests"] == 1 and done["settled"] == 0, "stop before reauthorization")
+        require(ack.get("id") == stop and ack.get("result", {}).get("taskIds") == [], "stop receipt")
+        state = profile / (parked["conversationId"] + ".durable")
+        require((state / "durable.db").stat().st_size > 0, "bundled Durable backend")
+
+    with reopen() as app:
+        saved = history(app, parked)
+        require(not saved.get("resumable") and saved["messages"][-1]["status"] == "cancelled",
+                "persisted stop and no retries")
+        app.call("delete", conversationId=parked["conversationId"])
+        require(not state.exists() and history(app, pending) == recovered and history(app, uncertain) == unknown,
+                "other conversations survive deletion unchanged")
+        for ref in (pending, uncertain):
+            app.call("delete", conversationId=ref["conversationId"])
+        require(not app.call("list")["conversations"] and app.call("memory", action="list") == enabled,
+                "account settings survive conversation deletion")
+        app.call("memory", action="settings", revision=enabled["revision"], enabled=False)
+    print("Offline SQLite approvals, independent memory, cold restart and cancellation passed.", flush=True)
+
+
 def exercise_provider(args, provider):
     key = model_key(provider)
     name = args.model or PROVIDERS[provider][1]
@@ -269,13 +402,26 @@ def exercise_provider(args, provider):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--provider", choices=list(PROVIDERS), required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--provider", choices=list(PROVIDERS))
+    mode.add_argument("--verify-bundle", type=Path, metavar="LAUNCHER",
+                      help="Run approval, receipt and restart checks offline before signing the app.")
     parser.add_argument("--model")
     parser.add_argument("--edits", action="store_true")
     parser.add_argument("--shell", action="store_true")
     parser.add_argument("--features", action="store_true",
                         help="Exercise project search, built-in skills and an interactive answer")
     options = parser.parse_args()
+    if options.verify_bundle is not None:
+        if options.model or options.edits or options.shell or options.features:
+            parser.error("Model options require --provider")
+        with tempfile.TemporaryDirectory(prefix="desktop-bundle-") as temp:
+            project = Path(temp).resolve() / "project"
+            project.mkdir()
+            profile = project.parent / "account"
+            offline_recovery(partial(Desktop, options, profile, secrets.token_hex(20),
+                                     launcher=[options.verify_bundle]), project)
+        return
     exercise_provider(options, options.provider)
 
 

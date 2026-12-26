@@ -5,8 +5,8 @@ import static com.donts.backend.desktop.workspace.WorkspaceToolsTest.result;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.donts.backend.agent.domain.approval.ApprovalState.Outcome;
 import com.donts.backend.desktop.workspace.WorkspaceApproval.CommandReceipt;
-import com.donts.backend.desktop.workspace.WorkspaceApproval.Outcome;
 import io.agentscope.core.tool.AgentTool;
 import java.io.IOException;
 import java.nio.file.Files;

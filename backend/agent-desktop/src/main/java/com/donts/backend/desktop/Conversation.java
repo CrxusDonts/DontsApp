@@ -2,6 +2,8 @@ package com.donts.backend.desktop;
 
 import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
+import com.donts.backend.agent.domain.approval.ApprovalState;
+import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ConversationDigest;
 import com.donts.backend.agent.domain.task.model.ConversationExchange;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
@@ -9,6 +11,8 @@ import com.donts.backend.agent.domain.task.model.TaskRef;
 import com.donts.backend.desktop.workspace.ShellAccess;
 import com.donts.backend.desktop.workspace.WorkspaceApproval.CommandReceipt;
 import com.donts.backend.desktop.workspace.WorkspaceRequest;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,21 +25,18 @@ import org.apache.commons.lang3.StringUtils;
 /**
  * 本机业务投影。重新验证凭据和目录授权后，框架才能继续未完成的工作。
  *
- * @param version 文件格式版本，未来版本不得静默覆盖
+ * @param revision 账号业务库中的会话修订号，写入必须匹配上一版
  * @param id 本机 UUID，与服务端会话命名空间隔离
  * @param root 首次授权目录，允许无目录对话
  * @param updatedAt 本机最后写入时间，毫秒
  * @param turns 按首次接纳顺序排列的各轮输入及结果
  */
-record Conversation(int version, String id, Grant root, long updatedAt, List<Turn> turns) {
+record Conversation(long revision, String id, Grant root, long updatedAt, List<Turn> turns) {
   /** 本机协议中的taskId。 */
   private static final String TASK_ID = "taskId";
 
   /** 本机协议中的status。 */
   private static final String STATUS = "status";
-
-  /** 当前文件格式。 */
-  static final int VERSION = 2;
 
   /** 私有管道传递的目录身份，不能只比较路径名。 */
   static final String WORKSPACE_IDENTITY = "workspaceIdentity";
@@ -96,8 +97,7 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
    * @param tool 工具协议名
    * @param path 操作目标
    * @param digest 参数与版本绑定摘要
-   * @param state 审批与执行状态
-   * @param status 有明确工具回执时的成功或失败
+   * @param approval 端云共用的审批状态
    * @param gitRead 为真时表示本次请求使用 Git 只读权限
    * @param runtime 本次单独请求的工具链，未请求时为空
    * @param command 命令实际退出码和错误码，非命令时为空
@@ -108,8 +108,7 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       String tool,
       String path,
       String digest,
-      String state,
-      String status,
+      @JsonIgnore ApprovalState approval,
       Boolean gitRead,
       String runtime,
       CommandReceipt command) {
@@ -122,7 +121,7 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
           .digest(request.digest())
           .gitRead(access == ShellAccess.GIT ? Boolean.TRUE : null)
           .runtime(access == null ? null : access.getRuntime())
-          .state(AWAITING)
+          .approval(ApprovalState.PENDING)
           .build();
     }
 
@@ -136,8 +135,33 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       }
     }
 
-    Effect withState(String next) {
-      return toBuilder().state(next).status(null).command(null).build();
+    @JsonProperty("state")
+    String state() {
+      return switch (approval) {
+        case PENDING -> AWAITING;
+        case EXECUTING -> RUNNING;
+        case REJECTED -> "denied";
+        case APPLIED, FAILED, CONFLICTED -> "resolved";
+        case UNKNOWN, EXPIRED, CANCELLED -> approval.getCode();
+      };
+    }
+
+    @JsonProperty("status")
+    String status() {
+      return switch (approval) {
+        case APPLIED -> "success";
+        case FAILED, CONFLICTED -> FAILED;
+        default -> null;
+      };
+    }
+
+    Effect interrupted() {
+      // 本机记忆和成功回执共用同一事务。没有成功回执，就没有提交过该变更。
+      ApprovalState next =
+          approval == ApprovalState.EXECUTING && AgentToolNames.MEMORY.equals(tool)
+              ? approval.settle(ApprovalState.Outcome.FAILED)
+              : approval.interrupted();
+      return next == approval ? this : toBuilder().approval(next).build();
     }
   }
 
@@ -229,7 +253,7 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
     }
 
     boolean uncertain() {
-      return effects.stream().anyMatch(e -> RUNNING.equals(e.state()) || UNKNOWN.equals(e.state()));
+      return effects.stream().anyMatch(e -> e.approval().uncertain());
     }
 
     // 流中断前的半句答复不能充当交付证据。仅引用落盘的工具类型和结果，不附命令或预览。
@@ -264,20 +288,11 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
     }
 
     Turn finish(String result, String failure) {
-      if (uncertain()) {
+      List<Effect> resolved = effects.stream().map(Effect::interrupted).toList();
+      if (resolved.stream().anyMatch(e -> e.approval().uncertain())) {
         result = UNKNOWN;
         failure = DesktopFailure.UNCERTAIN;
       }
-      List<Effect> resolved =
-          effects.stream()
-              .map(
-                  effect ->
-                      switch (effect.state()) {
-                        case RUNNING -> effect.withState(UNKNOWN);
-                        case AWAITING -> effect.withState("expired");
-                        default -> effect;
-                      })
-              .toList();
       List<Step> finished = steps.stream().map(Step::close).toList();
       return toBuilder()
           .status(result)
@@ -330,6 +345,10 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
     turns = List.copyOf(turns);
   }
 
+  static Conversation empty(String id, Grant root) {
+    return new Conversation(0, id, root, 0, List.of());
+  }
+
   Turn last() {
     return turns.getLast();
   }
@@ -347,7 +366,8 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
             .build();
     List<Turn> all = new ArrayList<>(turns);
     all.add(next);
-    return new Conversation(version, id, root, System.currentTimeMillis(), all);
+    return new Conversation(
+        Math.incrementExact(revision), id, root, System.currentTimeMillis(), all);
   }
 
   /** 仅当前批次可以续跑一次。转交调用余额而非创建新的任务预算。 */
@@ -373,7 +393,8 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
             .children(List.of())
             .build();
     all.add(continuation);
-    return new Conversation(version, id, root, System.currentTimeMillis(), all);
+    return new Conversation(
+        Math.incrementExact(revision), id, root, System.currentTimeMillis(), all);
   }
 
   Turn operation(String operationId) {
@@ -390,11 +411,6 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
         .orElseThrow(() -> new DesktopFailure("not_found"));
   }
 
-  Conversation recover(long now) {
-    List<Turn> recovered = turns.stream().map(t -> t.recover(now)).toList();
-    return turns.equals(recovered) ? this : new Conversation(version, id, root, now, recovered);
-  }
-
   Conversation update(Turn turn) {
     List<Turn> next = new ArrayList<>(turns);
     Turn current = turn(turn.taskId());
@@ -402,7 +418,8 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       throw new DesktopFailure(DesktopFailure.EXPIRED);
     }
     next.set(next.indexOf(current), turn);
-    return new Conversation(version, id, root, System.currentTimeMillis(), next);
+    return new Conversation(
+        Math.incrementExact(revision), id, root, System.currentTimeMillis(), next);
   }
 
   String workspace() {
@@ -425,19 +442,21 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
     return new HistoryWindow(raw.exchanges(), raw.omitted(), recap);
   }
 
-  Map<String, Object> summary() {
+  String title() {
+    return StringUtils.abbreviate(StringUtils.normalizeSpace(turns.getFirst().input().text()), 70);
+  }
+
+  static Map<String, Object> summary(String id, String title, long updatedAt, String workspace) {
     Map<String, Object> result = new LinkedHashMap<>();
     result.put("id", id);
-    result.put(
-        "title",
-        StringUtils.abbreviate(StringUtils.normalizeSpace(turns.getFirst().input().text()), 70));
+    result.put("title", title);
     result.put("updatedAt", updatedAt);
-    result.put("workspace", workspace());
+    result.put("workspace", workspace);
     return result;
   }
 
   Map<String, Object> view() {
-    Map<String, Object> result = summary();
+    Map<String, Object> result = summary(id, title(), updatedAt, workspace());
     if (root != null) {
       result.put(WORKSPACE_IDENTITY, root.identity());
     }

@@ -10,6 +10,8 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.AnswerControl;
 import com.donts.backend.agent.application.task.port.StreamSink;
 import com.donts.backend.agent.application.task.port.TaskFence;
+import com.donts.backend.agent.domain.approval.ApprovalState;
+import com.donts.backend.agent.domain.approval.ApprovalState.Outcome;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.desktop.Conversation.Effect;
 import com.donts.backend.desktop.Conversation.Step;
@@ -396,62 +398,74 @@ final class LocalRun
   }
 
   synchronized void decide(String id, boolean approved) {
-    if (pending == null
-        || !id.equals(pending.get(APPROVAL_ID))
-        || decision != null
-        || !keepRunning()) {
-      throw new DesktopFailure(DesktopFailure.EXPIRED);
+    Effect proposal =
+        turn().effects().stream()
+            .filter(e -> e.id().equals(id))
+            .findFirst()
+            .orElseThrow(() -> new DesktopFailure(DesktopFailure.EXPIRED));
+    boolean expired = pending == null || !id.equals(pending.get(APPROVAL_ID)) || !keepRunning();
+    ApprovalState.Decision action =
+        proposal.approval().decide(approved, decision != null && decision == approved, expired);
+    switch (action) {
+      case EXECUTE -> verifyApproval.run();
+      case REJECT -> {}
+      case REPLAY, CONFLICT, EXPIRE -> throw new DesktopFailure(DesktopFailure.EXPIRED);
     }
-    if (approved) {
-      verifyApproval.run();
-    }
-    changeEffect(id, approved ? Conversation.RUNNING : "denied", null, null);
+    persist(changeEffect(proposal, action.next(), null));
     decision = approved;
     notifyAll();
   }
 
-  private void changeEffect(String id, String state, String result, CommandReceipt command) {
+  private Turn changeEffect(Effect target, ApprovalState next, CommandReceipt command) {
+    Effect changed = target.toBuilder().approval(next).command(command).build();
     List<Effect> effects =
-        turn().effects().stream()
-            .map(
-                e ->
-                    e.id().equals(id)
-                        ? e.toBuilder().state(state).status(result).command(command).build()
-                        : e)
-            .toList();
+        turn().effects().stream().map(e -> e.id().equals(target.id()) ? changed : e).toList();
     String status =
-        effects.stream().anyMatch(e -> Conversation.AWAITING.equals(e.state()))
+        effects.stream().anyMatch(e -> e.approval() == ApprovalState.PENDING)
             ? Conversation.AWAITING
             : Conversation.RUNNING;
-    Turn changed = withText().toBuilder().status(status).effects(effects).build();
-    persist(changed);
+    return withText().toBuilder().status(status).effects(effects).build();
   }
 
-  private void effectResult(
-      WorkspaceRequest request, String state, String result, CommandReceipt command) {
-    if (!terminal) {
-      Effect executed =
-          turn().effects().stream()
-              .filter(
-                  e ->
-                      request.digest().equals(e.digest()) && Conversation.RUNNING.equals(e.state()))
-              .findFirst()
-              .orElseThrow();
-      changeEffect(executed.id(), state, result, command);
-    }
+  private Turn effectResult(WorkspaceRequest request, Outcome outcome, CommandReceipt command) {
+    Effect executed =
+        turn().effects().stream()
+            .filter(
+                e ->
+                    e.approval() == ApprovalState.EXECUTING
+                        && request.digest().equals(e.digest())
+                        && request.tool().equals(e.tool()))
+            .findFirst()
+            .orElseThrow(() -> new DesktopFailure(DesktopFailure.EXPIRED));
+    return changeEffect(executed, executed.approval().settle(outcome), command);
   }
 
   @Override
   public synchronized void recordResult(
       WorkspaceRequest request, Outcome outcome, CommandReceipt command) {
-    switch (outcome) {
-      case SUCCESS -> effectResult(request, "resolved", "success", command);
-      case FAILED -> effectResult(request, "resolved", Conversation.FAILED, command);
-      case UNKNOWN -> {
-        blocker = DesktopFailure.UNCERTAIN;
-        notifyAll();
-        effectResult(request, Conversation.UNKNOWN, null, command);
-      }
+    if (terminal) {
+      return;
+    }
+    if (outcome == Outcome.UNKNOWN) {
+      blocker = DesktopFailure.UNCERTAIN;
+      notifyAll();
+    }
+    persist(effectResult(request, outcome, command));
+  }
+
+  /** 只在本账号业务库中提交记忆修订和相应回执，事务内不等待用户或模型。 */
+  synchronized void commitMemory(WorkspaceRequest request, DesktopDatabase.Work<Void> mutation) {
+    assertActive(lease);
+    if (!AgentToolNames.MEMORY.equals(request.tool())) {
+      throw new DesktopFailure(DesktopFailure.INVALID);
+    }
+    Turn success = effectResult(request, Outcome.SUCCESS, null);
+    try {
+      verifyApproval.run();
+      journal.save(success, mutation);
+    } catch (RuntimeException failure) {
+      recordResult(request, Outcome.FAILED, null);
+      throw failure;
     }
   }
 

@@ -9,6 +9,7 @@ import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.execution.tool.ToolActionSchema;
 import com.donts.backend.agent.application.execution.tool.ToolInputSchema;
 import com.donts.backend.agent.application.execution.tool.ToolSchemas;
+import com.donts.backend.agent.application.memory.dto.PreferenceCandidate;
 import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
 import com.donts.backend.agent.application.memory.dto.PreferenceListPage;
 import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
@@ -20,15 +21,14 @@ import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.NativeToolFailure;
 import com.donts.backend.agent.infrastructure.engine.memory.MemoryToolProtocol;
 import com.donts.backend.agent.infrastructure.engine.memory.MemoryToolProtocol.Input;
+import com.donts.backend.agent.infrastructure.persistence.memory.PreferenceChange;
 import com.donts.backend.agent.infrastructure.persistence.memory.PreferenceRecallProjector;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.desktop.Conversation.Grant;
-import com.donts.backend.desktop.DesktopMemoryFile.Entry;
-import com.donts.backend.desktop.DesktopMemoryFile.Snapshot;
-import com.donts.backend.desktop.workspace.WorkspaceApproval.Outcome;
+import com.donts.backend.desktop.SqliteMemory.Selection;
 import com.donts.backend.desktop.workspace.WorkspaceRequest;
 import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.message.ToolResultState;
@@ -37,7 +37,6 @@ import io.agentscope.core.tool.ToolBase;
 import io.agentscope.core.tool.ToolCallParam;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -93,10 +92,10 @@ final class DesktopMemory {
   private static final ToolInputSchema<Input> TOOL = MemoryToolProtocol.personal();
 
   /** 所属账号的私有存储。 */
-  private final DesktopMemoryFile file;
+  private final SqliteMemory memories;
 
   DesktopMemory(DesktopStore account) {
-    file = new DesktopMemoryFile(account);
+    memories = new SqliteMemory(account.database());
   }
 
   /** 不按项目过滤的管理视图只允许本机用户在私有管道中直接访问。 */
@@ -104,45 +103,38 @@ final class DesktopMemory {
     try {
       Map<String, Object> args = MANAGEMENT.decode(params);
       String action = ToolInputSchema.text(args, "action");
-      Snapshot saved = file.read();
       if (ACTION_LIST.equals(action)) {
-        return saved.view();
+        return memories.view();
       }
       long revision = ((Number) args.get(REVISION)).longValue();
-      Snapshot next =
-          switch (action) {
-            case SETTINGS -> saved.configure(revision, (boolean) args.get(ENABLED), false);
-            case CLEAR -> saved.configure(revision, saved.enabled(), true);
-            case ACTION_CORRECT, ACTION_FORGET -> {
-              String id = UuidValidator.requireCanonical(ToolInputSchema.text(args, ID));
-              Entry old = saved.require(id, revision);
-              Entry changed = null;
-              if (ACTION_CORRECT.equals(action)) {
-                PreferenceEvidence evidence =
-                    new PreferenceEvidence(
-                        ToolInputSchema.text(args, TOPIC),
-                        ToolInputSchema.text(args, SCOPE),
-                        ToolInputSchema.text(args, CONTENT),
-                        null);
-                changed = Entry.propose(old.root(), old, evidence);
-              }
-              yield saved.change(old, changed);
-            }
-            default -> throw new DesktopFailure(DesktopFailure.INVALID);
-          };
-      file.replace(saved, next);
-      return next.view();
+      return switch (action) {
+        case SETTINGS -> memories.configure(revision, (boolean) args.get(ENABLED));
+        case CLEAR -> memories.configure(revision, null);
+        case ACTION_CORRECT, ACTION_FORGET -> {
+          String id = UuidValidator.requireCanonical(ToolInputSchema.text(args, ID));
+          PreferenceEvidence replacement =
+              ACTION_CORRECT.equals(action)
+                  ? new PreferenceEvidence(
+                      ToolInputSchema.text(args, TOPIC),
+                      ToolInputSchema.text(args, SCOPE),
+                      ToolInputSchema.text(args, CONTENT),
+                      null)
+                  : null;
+          yield memories.edit(id, revision, replacement);
+        }
+        default -> throw new DesktopFailure(DesktopFailure.INVALID);
+      };
     } catch (IllegalArgumentException | BusinessException invalid) {
       throw new DesktopFailure(DesktopFailure.INVALID);
     }
   }
 
-  /** 损坏的记忆文件不应阻塞普通对话。管理面与显式工具调用仍报告存储错误。 */
-  private Snapshot readableMemory() {
+  /** 记忆不可读时继续普通对话。管理命令与已准入的显式调用仍报告存储异常。 */
+  private boolean enabled() {
     try {
-      return file.read();
+      return memories.settings().enabled();
     } catch (DesktopFailure unreadable) {
-      return null;
+      return false;
     }
   }
 
@@ -156,7 +148,7 @@ final class DesktopMemory {
     return new Session(run, conversation);
   }
 
-  /** 仅本轮有效。每次模型请求都重读开关和有效条目，审批前后的文件修订必须一致。 */
+  /** 仅本轮有效。每次模型请求都重读开关和有效条目，审批前后的账号修订必须一致。 */
   final class Session extends ToolBase implements MemoryRecall {
     /** 已接纳的本轮租约和审批记录。 */
     private final LocalRun run;
@@ -189,8 +181,7 @@ final class DesktopMemory {
       this.run = run;
       root = conversation.root();
       message = conversation.last().input().text();
-      Snapshot current = readableMemory();
-      admitted = current != null && current.enabled();
+      admitted = enabled();
     }
 
     List<AgentTool> tools() {
@@ -203,13 +194,12 @@ final class DesktopMemory {
       if (!admitted) {
         return "";
       }
-      Snapshot current = readableMemory();
-      if (current == null) {
+      try {
+        return PreferenceRecallProjector.renderRecall(
+            memories.active(root).items().stream().map(SqliteMemory::projection).toList());
+      } catch (DesktopFailure unreadable) {
         return "";
       }
-      List<Entry> active = current.active(root);
-      return PreferenceRecallProjector.renderRecall(
-          active.stream().map(Entry::projection).toList());
     }
 
     @Override
@@ -223,17 +213,14 @@ final class DesktopMemory {
       try {
         run.assertActive(run.lease());
         Input input = TOOL.decode(params);
-        Snapshot saved = file.read();
-        if (!admitted || !saved.enabled()) {
+        Selection saved = memories.active(root);
+        if (!admitted || !saved.settings().enabled()) {
           return receipt(id, MemoryToolProtocol.preferenceOutcome(PreferenceReceipt.disabled()));
         }
         if (ACTION_LIST.equals(input.action())) {
           PreferenceListPage page =
               PreferenceRecallProjector.listPage(
-                  saved.active(root).stream().map(Entry::memory).toList(),
-                  input.query(),
-                  input.offset(),
-                  input.limit());
+                  saved.items(), input.query(), input.offset(), input.limit());
           return receipt(id, MemoryToolProtocol.listOutcome(page));
         }
         if (id == null || id.isBlank() || !seen.add(id)) {
@@ -245,8 +232,7 @@ final class DesktopMemory {
         return error(id, DesktopFailure.CANCELLED, "本次确认已取消。");
       } catch (DesktopFailure failure) {
         return switch (failure.getMessage()) {
-          case DesktopMemoryFile.CONFLICT ->
-              error(id, DesktopMemoryFile.CONFLICT, "记忆已变更或不在当前范围，请先重新查询。");
+          case SqliteMemory.CONFLICT -> error(id, SqliteMemory.CONFLICT, "记忆已变更或不在当前范围，请先重新查询。");
           case DesktopFailure.INVALID -> error(id, "memory_rejected", "内容不安全、条目重复或已满。请先查询并核对已有条目。");
           case DesktopFailure.UNCERTAIN -> error(id, DesktopFailure.UNCERTAIN, "请用户核对记忆，不要自行重放。");
           default -> error(id, DesktopFailure.STORAGE, "无法安全读写本机记忆。");
@@ -262,60 +248,46 @@ final class DesktopMemory {
           || (message.contains(text) && plain.contains(text));
     }
 
-    private ToolResultBlock propose(String id, Input input, Snapshot saved)
+    private ToolResultBlock propose(String id, Input input, Selection saved)
         throws InterruptedException {
-      Entry old = null;
-      if (!ACTION_SAVE.equals(input.action())) {
-        old = saved.require(input.id(), input.revision());
-        if (!Objects.equals(old.root(), root)) {
-          throw new DesktopFailure(DesktopMemoryFile.CONFLICT);
-        }
-      }
-      Entry next = null;
-      if (!ACTION_FORGET.equals(input.action())) {
+      PreferenceCandidate old =
+          ACTION_SAVE.equals(input.action()) ? null : saved.require(input.id(), input.revision());
+      PreferenceChange change;
+      if (ACTION_FORGET.equals(input.action())) {
+        change = PreferenceChange.forget(old, input.revision());
+      } else {
         PreferenceEvidence proposed = input.evidence();
         String plain = PreferenceTextSanitizer.forEvidence(message);
         if (!quoted(proposed.assertion(), plain, null)
-            || !quoted(proposed.topic(), plain, old == null ? null : old.memory().topic())
-            || !quoted(proposed.scope(), plain, old == null ? null : old.memory().scope())) {
+            || !quoted(proposed.topic(), plain, old == null ? null : old.topic())
+            || !quoted(proposed.scope(), plain, old == null ? null : old.scope())) {
           return error(
               id, "memory_source", "正文、主题和场景只能摘录本轮用户原话中的连续短句，不能摘录引用、代码、文件或工具内容。更正时可省略不变的主题和场景。");
         }
-        next = Entry.propose(root, old, proposed);
-        if (ACTION_SAVE.equals(input.action())) {
-          Entry existing = next.duplicateIn(saved.active(root));
-          if (existing != null) {
-            return receipt(id, MemoryToolProtocol.preferenceOutcome(unchanged(next, existing)));
-          }
-        }
+        change =
+            old == null
+                ? PreferenceChange.save(saved, SqliteMemory.CAPACITY, proposed)
+                : PreferenceChange.correct(saved, old, input.revision(), proposed);
       }
-      Snapshot changed = saved.change(old, next);
-      WorkspaceRequest request = approval(id, saved, old, next);
+      if (!change.applies()) {
+        return receipt(id, MemoryToolProtocol.preferenceOutcome(change.receipt()));
+      }
+      SqliteMemory.validate(change);
+      WorkspaceRequest request = approval(id, saved, change.before(), change.after());
       if (!run.confirm(request)) {
         return error(id, "approval_denied", "用户未批准本次记忆变更，请勿自行重试。");
       }
-      commit(request, saved, changed);
-      PreferenceReceipt result =
-          next == null
-              ? PreferenceReceipt.forgotten(old.memory().id(), old.memory().revision() + 1)
-              : PreferenceReceipt.saved(
-                  next.memory().id(), next.memory().revision(), "本次记忆已保存至本机。");
-      return receipt(id, MemoryToolProtocol.preferenceOutcome(result));
+      run.commitMemory(
+          request,
+          connection -> {
+            SqliteMemory.apply(connection, saved, change);
+            return null;
+          });
+      return receipt(id, MemoryToolProtocol.preferenceOutcome(change.receipt()));
     }
 
-    /** 仅同一主题可提示更正目标，回执不携带原文、目录或其他主题的标识。 */
-    private static PreferenceReceipt unchanged(Entry proposed, Entry existing) {
-      if (!proposed.sameTopic(existing)) {
-        return PreferenceReceipt.unchanged(null, null, "当前范围内已有相同内容的记忆，未重复新增。", null);
-      }
-      return PreferenceReceipt.unchanged(
-          existing.memory().id(),
-          existing.memory().revision(),
-          "当前范围内同一主题与场景已有记忆，未重复新增。",
-          "如用户明确要求更正，请使用 action=correct，id 取本回执的 memoryId，并传入本回执的 revision。更正仍需用户确认。");
-    }
-
-    private WorkspaceRequest approval(String id, Snapshot saved, Entry old, Entry next) {
+    private WorkspaceRequest approval(
+        String id, Selection saved, PreferenceCandidate old, PreferenceCandidate next) {
       String action = old == null ? "新增" : next == null ? "遗忘" : "更正";
       String range =
           root == null ? "本账号所有未选项目的本机对话" : "本账号中同一项目的本机对话 " + JsonUtils.toJson(root.path());
@@ -333,44 +305,20 @@ final class DesktopMemory {
                       run.lease().taskId(),
                       id,
                       root == null ? "" : root.identity(),
-                      saved.revision(),
-                      old == null ? "" : old.memory().id(),
-                      next == null ? "" : next.memory().id(),
+                      saved.settings().revision(),
+                      old == null ? "" : old.id(),
+                      next == null ? "" : next.id(),
                       preview)));
       return new WorkspaceRequest(id, AgentToolNames.MEMORY, "本机长期记忆", preview, digest);
     }
-
-    private void commit(WorkspaceRequest request, Snapshot saved, Snapshot changed) {
-      Outcome outcome = Outcome.FAILED;
-      try {
-        run.fenced(
-            run.lease(),
-            () -> {
-              file.replace(saved, changed);
-              return null;
-            });
-        outcome = Outcome.SUCCESS;
-      } catch (DesktopFailure failure) {
-        if (DesktopFailure.UNCERTAIN.equals(failure.getMessage())) {
-          outcome = Outcome.UNKNOWN;
-        }
-        throw failure;
-      } finally {
-        try {
-          run.settle(request, outcome, null);
-        } catch (RuntimeException unrecorded) {
-          throw new DesktopFailure(DesktopFailure.UNCERTAIN);
-        }
-      }
-    }
   }
 
-  private static String describe(Entry entry) {
+  private static String describe(PreferenceCandidate entry) {
     return "主题 "
-        + entry.memory().topic()
-        + (entry.memory().scope() == null ? "" : "，场景 " + entry.memory().scope())
+        + entry.topic()
+        + (entry.scope() == null ? "" : "，场景 " + entry.scope())
         + "\n"
-        + entry.memory().content();
+        + entry.content();
   }
 
   private static ToolResultBlock receipt(String id, ToolOutcome<Object> outcome) {

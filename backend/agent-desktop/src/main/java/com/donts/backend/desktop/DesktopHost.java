@@ -13,7 +13,6 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -134,8 +133,7 @@ final class DesktopHost implements AutoCloseable {
     DesktopSession session = sessions.get(id);
     switch (method) {
       case "delete" -> {
-        if ((session != null && session.busy())
-            || files.require(id).turns().stream().anyMatch(Turn::live)) {
+        if (session != null && session.busy()) {
           throw new DesktopFailure(DesktopFailure.BUSY);
         }
         if (session != null) {
@@ -265,8 +263,7 @@ final class DesktopHost implements AutoCloseable {
     }
     String key = key(params, input.model(), mcp);
     CommandMode mode = requireGrant(workspace, expected, input);
-    Conversation before =
-        found.orElseGet(() -> new Conversation(Conversation.VERSION, id, expected, 0, List.of()));
+    Conversation before = found.orElseGet(() -> Conversation.empty(id, expected));
     DesktopSession target = open(before);
     try {
       target.send(input, key, mode, mcp, taskId -> reply(request, Map.of(TASK_ID, taskId)));
