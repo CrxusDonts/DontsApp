@@ -10,6 +10,19 @@
   <artifactId>agent-desktop</artifactId>
   <dependencies>
     <dependency>
+      <groupId>com.donts</groupId>
+      <artifactId>agent-core</artifactId>
+      <version>${project.version}</version>
+      <type>test-jar</type>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
       <groupId>commons-logging</groupId>
       <artifactId>commons-logging</artifactId>
       <scope>runtime</scope>
