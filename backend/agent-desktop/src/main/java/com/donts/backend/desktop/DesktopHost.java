@@ -18,10 +18,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +25,9 @@ import lombok.RequiredArgsConstructor;
 /** stdin 单线程串行接纳。每个对话只容许一轮，同一进程的其他对话可独立执行或取消。 */
 @RequiredArgsConstructor
 final class DesktopHost implements AutoCloseable {
+  /** 本机协议中的steerChild。 */
+  private static final String STEER = "steerChild";
+
   /** 进程在单个客户端账号目录内的并发运行上限。 */
   private static final int MAX_RUNS = 4;
 
@@ -62,11 +61,8 @@ final class DesktopHost implements AutoCloseable {
   /** Flutter 应用只允许通过包内签名服务执行命令。 */
   private final boolean macApp;
 
-  /** 仅在本进程内有效的运行代次。 */
-  private final Map<String, LocalRun> runs = new ConcurrentHashMap<>();
-
-  /** 上限在接纳时检查，避免在队列中长时间持有用户密钥。 */
-  private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+  /** 控制面由 IPC 串行访问，本机执行由各自的框架宿主管理。 */
+  private final Map<String, DesktopSession> sessions = new java.util.HashMap<>();
 
   void handle(String request, String method, Map<String, Object> params) {
     switch (method) {
@@ -88,7 +84,8 @@ final class DesktopHost implements AutoCloseable {
       case "list" -> reply(request, Map.of("conversations", files.list()));
       case "get" -> get(request, conversationId(params));
       case "send" -> send(request, conversationId(params), params);
-      case "cancel", "delete", "decide", "cancelChild" -> {
+      case "resume" -> resume(request, conversationId(params), params);
+      case "cancel", "delete", "decide", "cancelChild", STEER -> {
         control(method, conversationId(params), params);
         reply(request, Map.of());
       }
@@ -97,32 +94,41 @@ final class DesktopHost implements AutoCloseable {
   }
 
   private void get(String request, String id) {
-    LocalRun current = runs.get(id);
+    DesktopSession session = sessions.get(id);
+    LocalRun current = session == null ? null : session.current();
     if (current == null) {
-      Conversation stored = files.require(id);
-      // 最后一次落盘失败时，不能把磁盘上的旧运行状态冒充成仍可控制的任务。
-      if (stored.last().active()) {
-        throw new DesktopFailure(DesktopFailure.STORAGE);
-      }
-      reply(request, stored.view());
+      Conversation stored = session == null ? files.require(id) : session.getJournal().current();
+      Map<String, Object> view = stored.view();
+      Optional<Turn> unbound =
+          session == null
+              ? stored.turns().stream().filter(Turn::live).findFirst()
+              : session.unbound();
+      unbound.ifPresent(turn -> view.putAll(DesktopSession.target(turn)));
+      reply(request, view);
       return;
     }
-    // 保持快照和后续增量不交错。
     synchronized (current) {
-      reply(request, current.view());
+      Map<String, Object> view = current.view();
+      session.unbound().ifPresent(turn -> view.putAll(DesktopSession.target(turn)));
+      reply(request, view);
     }
   }
 
   private void control(String method, String id, Map<String, Object> params) {
-    LocalRun current = runs.get(id);
+    DesktopSession session = sessions.get(id);
     switch (method) {
       case "delete" -> {
-        if (current != null) {
+        if ((session != null && session.busy())
+            || files.require(id).turns().stream().anyMatch(Turn::live)) {
           throw new DesktopFailure(DesktopFailure.BUSY);
+        }
+        if (session != null) {
+          sessions.remove(id).close();
         }
         files.delete(id);
       }
       case "decide" -> {
+        LocalRun current = session == null ? null : session.current();
         if (current == null) {
           throw new DesktopFailure(DesktopFailure.EXPIRED);
         }
@@ -131,34 +137,104 @@ final class DesktopHost implements AutoCloseable {
         }
         current.decide(uuid(params, "approvalId"), approved);
       }
-      case "cancelChild" -> {
-        if (current == null) {
+      case STEER, "cancelChild" -> {
+        if (session == null) {
           throw new DesktopFailure("child_expired");
         }
-        current.stopChild(uuid(params, TASK_ID), uuid(params, "childId"));
+        String taskId = uuid(params, TASK_ID);
+        String childId = uuid(params, "childId");
+        if (STEER.equals(method)) {
+          session
+              .getDelegation()
+              .steer(taskId, childId, uuid(params, "operationId"), string(params, "content", 4096));
+        } else {
+          session.getDelegation().cancel(taskId, childId);
+        }
       }
       case "cancel" -> {
-        if (current != null) {
-          current.cancel();
+        if (session != null) {
+          session.cancel();
         } else {
-          files.require(id);
+          Conversation conversation = files.require(id);
+          if (conversation.last().active()) {
+            files.save(
+                conversation.update(
+                    conversation
+                        .last()
+                        .finish(DesktopFailure.CANCELLED, DesktopFailure.CANCELLED)));
+          }
         }
       }
       default -> throw new DesktopFailure(DesktopFailure.INVALID);
     }
   }
 
+  private static Grant expected(Map<String, Object> params) {
+    return params.get(WORKSPACE) == null
+        ? null
+        : new Grant(
+            string(params, WORKSPACE, 4096), string(params, Conversation.WORKSPACE_IDENTITY, 512));
+  }
+
+  private DesktopSession open(Conversation before) {
+    DesktopSession session = sessions.get(before.id());
+    if (session != null) {
+      return session;
+    }
+    sessions
+        .values()
+        .removeIf(
+            other -> {
+              if (other.busy()) {
+                return false;
+              }
+              other.close();
+              return true;
+            });
+    if (sessions.size() >= MAX_RUNS) {
+      throw new DesktopFailure(DesktopFailure.BUSY);
+    }
+    session = new DesktopSession(files, before, engine, output);
+    sessions.put(before.id(), session);
+    return session;
+  }
+
+  private void resume(String request, String id, Map<String, Object> params) {
+    Conversation stored = files.require(id);
+    if (!Objects.equals(expected(params), stored.root())) {
+      throw new DesktopFailure(MISMATCH);
+    }
+    String provider = string(params, "provider", 12);
+    String model = string(params, "model", 160);
+    String key = key(params, model, null);
+    CommandMode mode =
+        stored.last().active()
+            ? requireGrant(stored.workspace(), stored.root(), stored.last().input())
+            : CommandMode.NONE;
+    if (!Objects.equals(stored.root(), grant(stored.workspace()))) {
+      throw new DesktopFailure(MISMATCH);
+    }
+    reply(request, open(stored).resume(provider, model, key, mode, memory));
+  }
+
+  private static String key(Map<String, Object> params, String model, DesktopMcp mcp) {
+    String key = string(params, "apiKey", 8192);
+    if (key.equals(model)
+        || (mcp != null && mcp.credentialConflict(key, model))
+        || !key.chars().allMatch(c -> c > 32 && c < 127)) {
+      throw new DesktopFailure(DesktopFailure.INVALID);
+    }
+    return key;
+  }
+
   private void send(String request, String id, Map<String, Object> params) {
-    String workspace = params.get(WORKSPACE) == null ? null : string(params, WORKSPACE, 4096);
-    Grant expected =
-        workspace == null
-            ? null
-            : new Grant(workspace, string(params, Conversation.WORKSPACE_IDENTITY, 512));
+    Grant expected = expected(params);
+    String workspace = expected == null ? null : expected.path();
     DesktopMcp mcp = DesktopMcp.parse(params.get("mcp"));
     Input input = input(params, workspace, mcp);
-    // 接纳串行，执行线程只会移除已结束的任务。读盘前冻结占用状态，避免用终态写入前的旧快照接纳下一轮。
-    boolean busy = runs.containsKey(id);
-    Optional<Conversation> found = files.load(id);
+    DesktopSession session = sessions.get(id);
+    Optional<Conversation> found =
+        session == null ? files.load(id) : Optional.of(session.getJournal().current());
     if (found.isPresent()) {
       Conversation existing = found.get();
       if (!Objects.equals(expected, existing.root())) {
@@ -173,28 +249,19 @@ final class DesktopHost implements AutoCloseable {
           return;
         }
       }
-      if (existing.last().active() && !busy) {
-        throw new DesktopFailure(DesktopFailure.STORAGE);
+      if (existing.last().active()
+          || (session == null
+              ? existing.turns().stream().anyMatch(Turn::live)
+              : session.unbound().isPresent())) {
+        throw new DesktopFailure(DesktopFailure.BUSY);
       }
     }
-    if (busy || runs.size() >= MAX_RUNS) {
-      throw new DesktopFailure(DesktopFailure.BUSY);
-    }
-    String key = string(params, "apiKey", 8192);
-    if (key.equals(input.model())
-        || (mcp != null && mcp.credentialConflict(key, input.model()))
-        || !key.chars().allMatch(c -> c > 32 && c < 127)) {
-      throw new DesktopFailure(DesktopFailure.INVALID);
-    }
+    String key = key(params, input.model(), mcp);
     CommandMode mode = requireGrant(workspace, expected, input);
     Conversation before =
         found.orElseGet(() -> new Conversation(Conversation.VERSION, id, expected, 0, List.of()));
-    Conversation admitted = before.admit(input);
-    LocalRun current = new LocalRun(admitted, files, output, mode);
-    files.admit(admitted);
-    runs.put(id, current);
-    reply(request, Map.of(TASK_ID, current.lease().taskId()));
-    executor.execute(() -> execute(current, admitted, key, mcp));
+    open(before)
+        .send(input, key, mode, memory, mcp, taskId -> reply(request, Map.of(TASK_ID, taskId)));
   }
 
   private CommandMode requireGrant(String workspace, Grant expected, Input input) {
@@ -205,7 +272,6 @@ final class DesktopHost implements AutoCloseable {
     if (input.commandMode() == null) {
       return CommandMode.NONE;
     }
-    // 旧 pipeline 只参与已接纳操作的幂等比对，不能触发 Shell 探测或获得新的命令授权。
     if (CommandMode.SHELL.wire().equals(input.commandMode())) {
       CommandMode actual = WorkspaceTools.commandMode(Path.of(workspace), macApp);
       if (actual != CommandMode.NONE) {
@@ -213,25 +279,6 @@ final class DesktopHost implements AutoCloseable {
       }
     }
     throw new DesktopFailure("command_unavailable");
-  }
-
-  private void execute(LocalRun current, Conversation admitted, String key, DesktopMcp mcp) {
-    String answer = null;
-    String failure = null;
-    try {
-      current.assertActive(current.lease());
-      Path root = admitted.root() == null ? null : Path.of(admitted.workspace());
-      DesktopMcp.Session external = mcp == null ? null : mcp.bind(current, current::keepRunning);
-      answer =
-          engine.execute(current, admitted, root, key, memory.bind(current, admitted), external);
-    } catch (RuntimeException | LinkageError error) {
-      failure = DesktopFailure.modelError(error);
-    } finally {
-      if (answer == null && failure == null) {
-        failure = "internal_error";
-      }
-      current.finish(answer, failure, () -> runs.remove(admitted.id(), current));
-    }
   }
 
   private Grant grant(String workspace) {
@@ -270,7 +317,7 @@ final class DesktopHost implements AutoCloseable {
             ? string(params, Conversation.COMMAND_MODE, 12)
             : null;
     if ((mode == null && params.containsKey(Conversation.COMMAND_MODE))
-        || (mode != null && !Set.of("pipeline", "shell").contains(mode))) {
+        || (mode != null && !CommandMode.SHELL.wire().equals(mode))) {
       throw new DesktopFailure(DesktopFailure.INVALID);
     }
     return Input.builder()
@@ -309,17 +356,7 @@ final class DesktopHost implements AutoCloseable {
 
   @Override
   public void close() {
-    runs.values().forEach(LocalRun::cancel);
-    executor.shutdown();
-    try {
-      if (!executor.awaitTermination(2, TimeUnit.SECONDS)) {
-        executor.shutdownNow();
-      }
-    } catch (InterruptedException interrupted) {
-      executor.shutdownNow();
-      Thread.currentThread().interrupt();
-    }
-    runs.forEach(
-        (id, run) -> run.finish(null, DesktopFailure.CANCELLED, () -> runs.remove(id, run)));
+    sessions.values().forEach(DesktopSession::close);
+    sessions.clear();
   }
 }

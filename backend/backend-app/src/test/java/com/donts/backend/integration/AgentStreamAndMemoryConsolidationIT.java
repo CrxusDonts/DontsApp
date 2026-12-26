@@ -65,7 +65,7 @@ import org.testcontainers.utility.DockerImageName;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
-class AgentStreamAndMemoryConsolidationIT {
+class AgentStreamAndMemoryConsolidationIT extends ManualTaskRuns {
   private static final List<String> DROPPED_LEGACY_TABLES =
       List.of(
           "agent_stream_segments",
@@ -471,7 +471,7 @@ class AgentStreamAndMemoryConsolidationIT {
 
   private RunLease claimTask(String taskId) {
     for (int i = 0; i < 10; i++) {
-      var claimed = taskStore.claim();
+      var claimed = claimRun();
       if (claimed.isPresent() && claimed.get().taskId().equals(taskId)) {
         return claimed.get();
       }

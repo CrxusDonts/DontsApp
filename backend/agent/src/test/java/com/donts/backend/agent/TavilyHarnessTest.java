@@ -145,7 +145,7 @@ class TavilyHarnessTest {
         CurrentEngineFixtures.diagramRenderTool(lease),
         tavily,
         approval,
-        new InMemoryAgentStateStore(),
+        ignored -> new InMemoryAgentStateStore(),
         fence,
         budgets,
         streams,

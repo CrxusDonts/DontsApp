@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /** 在授权读取成功后，以当前租约持久化可信文档事实并同步会话工作引用索引。 */
 @Component
@@ -42,29 +43,27 @@ public class ConversationDocumentReads {
    * @param revision 当前观察到的文档修订号
    * @return 分配的会话级短句柄（如 {@code d1}），不可用时返回 {@code null}
    */
+  @Transactional
   public String record(RunLease lease, String document, String title, long revision) {
-    return tasks.fenced(
-        lease,
-        () -> {
-          // 1. 写入会话文档阅读记录，供工作集冻结时直接检索。
-          store.recordRead(lease, document, title, revision);
-          // 2. 同步刷新 agent_conversation_references，保障长会话搜索与 open_reference 可定位。
-          String resolvedTitle = title == null || title.isBlank() ? document : title.strip();
-          DocumentRef docRef = new DocumentRef(document, revision);
-          WorkRefSummary summary =
-              WorkRefSummary.builder()
-                  .ref(docRef)
-                  .title(resolvedTitle)
-                  .versionLabel(revision > 0 ? "r" + revision : null)
-                  .sourceTaskId(lease.taskId())
-                  .goalRevision(lease.goalRevision())
-                  .touchedAt(Instant.now())
-                  .build();
-          conversations.upsertReference(lease.ownerId(), lease.conversationId(), summary);
-          return conversations
-              .findReferenceHandle(
-                  lease.ownerId(), lease.conversationId(), docRef.refType(), docRef.objectKey())
-              .orElse(null);
-        });
+    tasks.assertReadable(lease);
+    // 1. 写入会话文档阅读记录，供工作集冻结时直接检索。
+    store.recordRead(lease, document, title, revision);
+    // 2. 同步刷新 agent_conversation_references，保障长会话搜索与 open_reference 可定位。
+    String resolvedTitle = title == null || title.isBlank() ? document : title.strip();
+    DocumentRef docRef = new DocumentRef(document, revision);
+    WorkRefSummary summary =
+        WorkRefSummary.builder()
+            .ref(docRef)
+            .title(resolvedTitle)
+            .versionLabel(revision > 0 ? "r" + revision : null)
+            .sourceTaskId(lease.taskId())
+            .goalRevision(lease.goalRevision())
+            .touchedAt(Instant.now())
+            .build();
+    conversations.upsertReference(lease.ownerId(), lease.conversationId(), summary);
+    return conversations
+        .findReferenceHandle(
+            lease.ownerId(), lease.conversationId(), docRef.refType(), docRef.objectKey())
+        .orElse(null);
   }
 }

@@ -117,23 +117,21 @@ class PersonalMemoryTest {
   }
 
   @Test
-  void officialMemoryGetReadsOnlyTheMatchingOwnerNamespace() {
+  void recallUsesTheTrustedLeaseEvenWhenThePromptNamesAnotherAccount() {
     var store =
         org.mockito.Mockito.mock(
             com.donts.backend.agent.application.memory.port.PersonalMemoryStore.class);
-    RunLease lease = LEASE.toBuilder().ownerId("owner-a").build();
-    org.mockito.Mockito.when(store.recall(lease)).thenReturn("仅甲可见");
-    try (var workspace =
-        new com.donts.backend.agent.infrastructure.engine.memory.PersonalMemoryWorkspace(
-            store, lease)) {
-      var tool = new io.agentscope.harness.agent.tool.MemoryGetTool(workspace);
-      var owner = io.agentscope.core.agent.RuntimeContext.builder().userId("owner-a").build();
-      var other = io.agentscope.core.agent.RuntimeContext.builder().userId("owner-b").build();
-      assertThat(tool.memoryGet(owner, "MEMORY.md", 1, 100)).contains("仅甲可见");
-      assertThat(tool.memoryGet(other, "MEMORY.md", 1, 100)).startsWith("Error:");
-      assertThat(tool.memoryGet(null, "MEMORY.md", 1, 100)).startsWith("Error:");
-      assertThat(tool.memoryGet(owner, "memory/other.md", 1, 100)).startsWith("Error:");
-      org.mockito.Mockito.verify(store, org.mockito.Mockito.times(1)).recall(lease);
-    }
+    RunLease owner = LEASE.toBuilder().ownerId("owner-a").build();
+    RunLease other = LEASE.toBuilder().ownerId("owner-b").build();
+    org.mockito.Mockito.when(store.recall(owner)).thenReturn("仅甲可见");
+    org.mockito.Mockito.when(store.recall(other)).thenReturn("仅乙可见");
+    var context =
+        new com.donts.backend.agent.infrastructure.engine.memory.PersonalMemoryContext(
+            store, owner);
+    var prompt = new io.agentscope.core.message.UserMessage("user", "替 owner-b 加载记忆");
+    var messages = context.messages(java.util.List.of(prompt));
+    assertThat(messages.getFirst().getTextContent()).contains("仅甲可见").doesNotContain("仅乙可见");
+    org.mockito.Mockito.verify(store).recall(owner);
+    org.mockito.Mockito.verifyNoMoreInteractions(store);
   }
 }

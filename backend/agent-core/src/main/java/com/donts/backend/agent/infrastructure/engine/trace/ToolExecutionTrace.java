@@ -93,7 +93,7 @@ public final class ToolExecutionTrace {
               case ERROR -> NativeToolFailure.traceStatus(end.getMetadata());
               case DENIED -> ExecutionItemStatus.REJECTED;
               case INTERRUPTED -> ExecutionItemStatus.INTERRUPTED;
-              case RUNNING ->
+              case RUNNING, SUSPENDED ->
                   (AgentToolNames.ASK_USER.equals(end.getToolCallName())
                           || AgentToolNames.WRITES.contains(end.getToolCallName()))
                       ? ExecutionItemStatus.WAITING_CONFIRMATION

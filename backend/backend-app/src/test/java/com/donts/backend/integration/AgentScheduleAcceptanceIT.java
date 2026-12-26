@@ -46,7 +46,7 @@ import org.springframework.test.context.DynamicPropertySource;
       "backend.asset.enabled=false",
       "backend.agent.model-settings.master-keys.v1=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
     })
-class AgentScheduleAcceptanceIT {
+class AgentScheduleAcceptanceIT extends ManualTaskRuns {
   @Autowired AgentSchedules schedules;
   @Autowired ScheduleDispatch dispatch;
   @Autowired IdentityApi identity;
@@ -86,7 +86,7 @@ class AgentScheduleAcceptanceIT {
                 .operationId(uuid())
                 .goal("安排定时检查")
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     String future = Instant.now().plusSeconds(1800).toString();
     var schedule = schedules.create(lease, "create", "汇总资料", "once", future, null, "Asia/Shanghai");
     assertThat(schedule.createdByTaskId()).isEqualTo(admitted.id());
@@ -144,7 +144,7 @@ class AgentScheduleAcceptanceIT {
       first.get();
       second.get();
     }
-    assertThat(tasks.claim()).isEmpty();
+    assertThat(claimRun()).isEmpty();
     var snapshot = conversations.snapshot(owner, conversation);
     assertThat(snapshot.tasks()).hasSize(2);
     var triggered =
@@ -183,7 +183,7 @@ class AgentScheduleAcceptanceIT {
     assertThat(http(path, token, null, 200)).contains("completed");
     assertThat(scheduleEvents(owner, conversation)).isEqualTo(5);
     finish(lease);
-    var child = tasks.claim().orElseThrow();
+    var child = claimRun().orElseThrow();
     assertThat(child.taskId()).isEqualTo(triggered.id());
     assertThat(grants.lockActive(child)).isEmpty();
     assertThatThrownBy(
@@ -202,7 +202,7 @@ class AgentScheduleAcceptanceIT {
                 Map.of("operationId", uuid(), "digest", proposal.digest()),
                 200))
         .contains("capture_note");
-    RunLease continued = tasks.claim().orElseThrow();
+    RunLease continued = claimRun().orElseThrow();
     assertThat(continued.taskId()).isEqualTo(child.taskId());
     finish(continued);
     var branch =
@@ -232,7 +232,7 @@ class AgentScheduleAcceptanceIT {
             .operationId(uuid())
             .goal("安排通知")
             .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var schedule =
         schedules.create(
             lease, "once", "通知", "once", Instant.now().plusSeconds(1800).toString(), null, "UTC");
@@ -265,7 +265,7 @@ class AgentScheduleAcceptanceIT {
     assertThat(conversations.snapshot(owner, conversation).tasks()).hasSize(1);
     due(schedule.id());
     dispatch.poll();
-    var resumed = tasks.claim().orElseThrow();
+    var resumed = claimRun().orElseThrow();
     assertThat(resumed.sessionDigest()).isEqualTo(session(owner, fresh).digest());
     finish(resumed);
   }
@@ -284,7 +284,7 @@ class AgentScheduleAcceptanceIT {
             .operationId(uuid())
             .goal("安排两项计划")
             .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     String upcoming = Instant.now().plusSeconds(3600).toString();
     var broken = schedules.create(lease, "a", "失败重试", "once", upcoming, null, "UTC");
     var recurring = schedules.create(lease, "b", "周期工作", "cron", null, "*/5 * * * *", "UTC");
@@ -334,8 +334,8 @@ class AgentScheduleAcceptanceIT {
             jdbc.queryForObject(
                 "select count(*) from agent_tasks where schedule_id=?", Integer.class, broken.id()))
         .isEqualTo(1);
-    finish(tasks.claim().orElseThrow());
-    finish(tasks.claim().orElseThrow());
+    finish(claimRun().orElseThrow());
+    finish(claimRun().orElseThrow());
     http(
         "/api/v1/agent/conversations/" + conversation + "/schedules/" + recurring.id() + "/changes",
         token,
@@ -357,7 +357,7 @@ class AgentScheduleAcceptanceIT {
             .operationId(uuid())
             .goal("调度测试")
             .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var schedule =
         schedules.create(
             lease, "full", "通知", "once", Instant.now().plusSeconds(3600).toString(), null, "UTC");

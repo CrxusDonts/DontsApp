@@ -6,6 +6,7 @@ import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.identity.api.ExecutionIdentity;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -22,6 +23,39 @@ public class MybatisTaskFence implements TaskFence {
 
   /** 任务与运行租约状态校验入口。 */
   private final TaskMapper tasks;
+
+  /** 后台访问只从持久化绑定恢复，不借用当前主任务的运行资格。 */
+  private final BackgroundJobMapper background;
+
+  /** 原始设备的实时有效性。 */
+  private final ExecutionIdentity identity;
+
+  @Override
+  @Transactional
+  public void assertReadable(RunLease lease) {
+    if (lease != null && lease.reporting()) {
+      throw new BusinessException(ErrorCode.AGENT_LEASE_LOST);
+    }
+    assertModelActive(lease);
+  }
+
+  @Override
+  @Transactional
+  public void assertModelActive(RunLease lease) {
+    if (lease == null || lease.childId() == null) {
+      assertActive(lease);
+      return;
+    }
+    if (conversations.lockConversation(lease.ownerId(), lease.conversationId()) == null) {
+      throw new BusinessException(ErrorCode.NOT_FOUND);
+    }
+    BackgroundJobRow row = background.owned(lease.ownerId(), lease.taskId(), lease.childId());
+    if (row == null
+        || !lease.equals(row.lease(lease.reporting()))
+        || !row.authorized(identity, lease.reporting())) {
+      throw new BusinessException(ErrorCode.AGENT_LEASE_LOST);
+    }
+  }
 
   @Override
   @Transactional
@@ -40,6 +74,9 @@ public class MybatisTaskFence implements TaskFence {
       throw new BusinessException(ErrorCode.NOT_FOUND);
     }
     // 2. 核对当前运行状态、隔离令牌与目标修订，拒绝过期租约或已被引导的旧修订写入。
+    if (lease.childId() != null) {
+      throw new BusinessException(ErrorCode.AGENT_LEASE_LOST);
+    }
     String status = tasks.fenceStatus(lease.runId(), lease.fencing());
     TaskRow task = tasks.task(lease.ownerId(), lease.taskId());
     if (!TaskStatus.RUNNING.getCode().equals(status)

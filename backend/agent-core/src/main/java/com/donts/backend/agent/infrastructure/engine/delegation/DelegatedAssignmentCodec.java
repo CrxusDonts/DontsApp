@@ -1,28 +1,18 @@
 package com.donts.backend.agent.infrastructure.engine.delegation;
 
-import com.donts.backend.agent.application.execution.port.RunControl;
 import com.donts.backend.agent.application.execution.tool.ToolSchemas;
-import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
-import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
-import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.CancellationException;
-import java.util.concurrent.TimeUnit;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 
 /**
- * 委派子任务的输入解码、JSON Schema 定义与超时边界规划协作者。
+ * 委派子任务的输入解码与 JSON Schema 定义。
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class DelegatedAssignmentCodec {
@@ -60,16 +50,6 @@ final class DelegatedAssignmentCodec {
    * 子任务可选角色短标签字符上限。
    */
   static final int MAX_ROLE = 40;
-
-  /**
-   * 子任务动态超时下限（秒）。
-   */
-  private static final long MIN_CHILD_TIMEOUT_SECONDS = 300L;
-
-  /**
-   * 子任务动态超时封顶上限（秒）。
-   */
-  private static final long MAX_CHILD_TIMEOUT_SECONDS = 600L;
 
   /**
    * 允许传入分工对象的键集合。
@@ -139,82 +119,5 @@ final class DelegatedAssignmentCodec {
     String normalizedContext = rawContext == null ? null : ((String) rawContext).strip();
     String normalizedRole = rawRole == null ? null : ((String) rawRole).strip();
     return new DelegatedAssignment(goal.strip(), normalizedContext, normalizedRole);
-  }
-
-  /**
-   * 校验父运行仍未取消、未超截止时刻且持有活跃租约。
-   *
-   * @param fence 租约围栏端口
-   * @param invocation 当前父调用上下文
-   */
-  static void ensureActive(TaskFence fence, DelegatedInvocation invocation) {
-    RunControl control = invocation.control();
-    if (!control.keepRunning() || expired(control)) {
-      throw new CancellationException();
-    }
-    fence.assertActive(invocation.lease());
-  }
-
-  /**
-   * 计算单次子模型请求的有效超时上限，不超过父任务剩余预算时间与子任务总超时。
-   *
-   * @param budgets 预算存储端口
-   * @param invocation 父调用上下文
-   * @param childTimeout 子任务总超时上限
-   * @return 单次模型请求超时时间
-   */
-  static Duration resolveRequestDeadline(
-      TaskBudgetStore budgets, DelegatedInvocation invocation, Duration childTimeout) {
-    ModelExecutionOptions options = invocation.modelOptions();
-    Duration configured = Duration.ofSeconds(options.requestTimeoutSeconds());
-    ExecutionBudgetRemaining remaining = budgets.remaining(invocation.lease());
-    if (remaining != null && remaining.activeMillis() >= ModelExecutionOptions.MIN_ACTIVE_MILLIS) {
-      configured = options.requestDeadline(remaining.activeMillis());
-    } else if (remaining != null && remaining.activeMillis() > 0) {
-      configured = Duration.ofMillis(remaining.activeMillis());
-    }
-    return configured.compareTo(childTimeout) < 0 ? configured : childTimeout;
-  }
-
-  /**
-   * 按模型超时配置与父运行截止时刻计算子任务动态总超时（区间 [300s, 600s]）。
-   *
-   * @param control 父运行取消与截止控制
-   * @param modelOptions 当前模型执行选项
-   * @return 子任务总超时时间
-   */
-  static Duration timeout(RunControl control, ModelExecutionOptions modelOptions) {
-    ModelExecutionOptions options =
-        Objects.requireNonNullElse(modelOptions, ModelExecutionOptions.defaults());
-    long desiredSeconds =
-        Math.clamp(
-            options.requestTimeoutSeconds() * 2L,
-            MIN_CHILD_TIMEOUT_SECONDS,
-            MAX_CHILD_TIMEOUT_SECONDS);
-    Duration desired = Duration.ofSeconds(desiredSeconds);
-    Instant deadline = control == null ? null : control.deadline();
-    if (deadline == null) {
-      return desired;
-    }
-    Duration remaining = Duration.between(Instant.now(), deadline);
-    if (remaining.isZero() || remaining.isNegative()) {
-      return Duration.ofMillis(1);
-    }
-    return remaining.compareTo(desired) < 0 ? remaining : desired;
-  }
-
-  /**
-   * 计算自起始纳秒时刻以来的非负毫秒耗时。
-   *
-   * @param startedNanos 起始 {@link System#nanoTime()} 时刻
-   * @return 耗时毫秒数（下界为 0）
-   */
-  static long elapsedMillis(long startedNanos) {
-    return Math.max(0L, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedNanos));
-  }
-
-  private static boolean expired(RunControl control) {
-    Instant deadline = control.deadline();
-    return deadline != null && !deadline.isAfter(Instant.now());
   }
 }

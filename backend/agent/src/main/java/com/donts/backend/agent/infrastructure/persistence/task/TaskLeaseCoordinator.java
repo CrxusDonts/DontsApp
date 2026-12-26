@@ -9,6 +9,7 @@ import com.donts.backend.agent.application.task.dto.ExpiredTaskRecoveryItem;
 import com.donts.backend.agent.application.task.dto.RunInputBase;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.TaskFinishCommit;
+import com.donts.backend.agent.application.task.dto.TaskRunBinding;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.domain.task.model.AgentTask;
 import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
@@ -27,11 +28,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** 任务领取、运行记录、租约心跳、终结数据库提交与过期状态恢复的纯持久化协作者。 */
+/** 任务运行绑定、终结数据库提交与超时审批处理的纯持久化协作者。 */
 @Component
 @RequiredArgsConstructor
 class TaskLeaseCoordinator {
@@ -56,21 +56,33 @@ class TaskLeaseCoordinator {
   /** 任务状态控制协作者。 */
   private final TaskControlRepository control;
 
-  Optional<ClaimedRunCandidate> claimTaskForRun() {
-    // 1. 跳过已被其他调度器持有的会话锁，确保同一会话仅有一个活跃任务。
-    String conversationId = tasks.claimConversation();
-    if (conversationId == null) {
-      return Optional.empty();
-    }
-    TaskRow row = tasks.nextQueued(conversationId);
-    if (row == null) {
-      return Optional.empty();
-    }
-    // 2. 通过领域聚合根执行 claim 迁移并以 CAS 提交递增的隔离令牌。
-    String runId = UUID.randomUUID().toString();
+  Optional<ClaimedRunCandidate> bindTaskForRun(TaskRunBinding binding) {
+    // 1. 先锁归属会话，再核对当前预算周期与业务状态。已收尾的回合只补框架提交。
+    String conversationId = binding.conversationId();
+    control.lockConversation(binding.ownerId(), conversationId);
+    TaskRow row = control.requireTask(binding.ownerId(), binding.taskId());
     AgentTask aggregate = TaskControlRepository.toAggregate(row, approvals);
-    TaskTransition transition = aggregate.claim(runId);
-    AgentTask next = transition.next();
+    if (!conversationId.equals(aggregate.conversationId())
+        || aggregate.budgetEpoch() != binding.budgetEpoch()
+        || aggregate.supersededByTaskId() != null
+        || (aggregate.status() != TaskStatus.QUEUED
+            && aggregate.status() != TaskStatus.RUNNING
+            && aggregate.status() != TaskStatus.STOPPING)) {
+      return Optional.empty();
+    }
+    if (tasks.bindEpoch(binding) != 1) {
+      throw new BusinessException(ErrorCode.AGENT_LEASE_LOST);
+    }
+    // 2. 重领只封存上一次运行与已写入的流，离线等待时间不进入活跃预算。
+    if (aggregate.currentRunId() != null) {
+      TaskBudgetLimits limits =
+          TaskBudgetLimitResolver.resolve(tasks.findBudgetPolicyByTask(aggregate.id()));
+      tasks.retireRun(aggregate.currentRunId(), limits.activeMillis());
+      StreamMessageSupport streamSupport = new StreamMessageSupport(streams, events);
+      streamSupport.close(aggregate.ownerId(), aggregate.id(), conversationId);
+    }
+    String runId = binding.runId();
+    AgentTask next = aggregate.bindRun(runId).next();
     int updated =
         tasks.casUpdateTask(
             aggregate.id(),
@@ -87,9 +99,8 @@ class TaskLeaseCoordinator {
             next.blocker(),
             true);
     if (updated != 1) {
-      return Optional.empty();
+      throw new BusinessException(ErrorCode.AGENT_LEASE_LOST);
     }
-    tasks.cancelRunningDelegations(row.getOwnerId(), row.getId());
     List<TaskView> historyCandidates = loadHistoryCandidates(row, conversationId);
     ClaimedRunCandidate candidate =
         ClaimedRunCandidate.builder()
@@ -101,6 +112,7 @@ class TaskLeaseCoordinator {
             .sessionDigest(row.getSessionDigest())
             .budgetEpoch(row.getBudgetEpoch())
             .runId(runId)
+            .expiresAt(binding.expiresAt())
             .historyCandidates(historyCandidates)
             .build();
     return Optional.of(candidate);
@@ -118,7 +130,8 @@ class TaskLeaseCoordinator {
         history.omitted(),
         candidate.budgetEpoch(),
         candidate.goalRevision(),
-        previousOutput == null ? "" : previousOutput);
+        previousOutput == null ? "" : previousOutput,
+        candidate.expiresAt());
     TaskRow saved = control.requireTask(candidate.ownerId(), candidate.taskId());
     TaskView view = control.resolveView(saved);
     EventPayload payload = new EventPayload(view, null, null);
@@ -150,22 +163,6 @@ class TaskLeaseCoordinator {
         .previousOutput(previousOutput == null ? "" : previousOutput)
         .deliveryRequirements(requirements)
         .build();
-  }
-
-  boolean heartbeat(RunLease lease) {
-    control.lockConversation(lease.ownerId(), lease.conversationId());
-    String state = tasks.fenceStatus(lease.runId(), lease.fencing());
-    TaskMetaRow task = tasks.findTaskMeta(lease.ownerId(), lease.taskId());
-    if (task == null) {
-      throw new BusinessException(ErrorCode.NOT_FOUND);
-    }
-    if (!TaskStatus.RUNNING.getCode().equals(state)
-        || task.goalRevision() != lease.goalRevision()) {
-      return false;
-    }
-    TaskBudgetLimits limits =
-        TaskBudgetLimitResolver.resolve(tasks.findBudgetPolicyByTask(lease.taskId()));
-    return tasks.heartbeat(lease.runId(), limits.activeMillis()) == 1;
   }
 
   TaskFinishCommit commitRunCompletion(
@@ -230,7 +227,6 @@ class TaskLeaseCoordinator {
           next.answer(),
           JsonUtils.toJson(completionEvidence));
     }
-    tasks.cancelRunningDelegations(lease.ownerId(), lease.taskId());
     TaskBudgetLimits limits =
         TaskBudgetLimitResolver.resolve(tasks.findBudgetPolicyByTask(lease.taskId()));
     tasks.finishRun(lease.runId(), toRunTerminalStatus(next.status()), limits.activeMillis());
@@ -257,7 +253,7 @@ class TaskLeaseCoordinator {
         .build();
   }
 
-  List<ExpiredTaskRecoveryItem> claimAndExpirePendingAndRuns() {
+  List<ExpiredTaskRecoveryItem> expireProposals() {
     List<ExpiredTaskRecoveryItem> items = new ArrayList<>();
     // 1. 先处理超时的待审批提案，将其标记过期并阻塞等待中的任务。
     for (String taskId : approvals.expiredTasks()) {
@@ -279,38 +275,6 @@ class TaskLeaseCoordinator {
               original.getOwnerId(),
               control.resolveView(saved),
               ConversationEventKind.APPROVAL,
-              saved.getBlocker()));
-    }
-    // 2. 再处理已超过租约期限的活跃运行；仅终止确认失活的运行，不重放结果未知的写入。
-    for (String taskId : tasks.expiredTaskIds()) {
-      TaskRow original = tasks.findTask(taskId);
-      if (original == null) {
-        continue;
-      }
-      control.lockConversation(original.getOwnerId(), original.getConversationId());
-      TaskRow locked = tasks.lockTask(taskId);
-      TaskStatus nextStatus =
-          TaskStatus.fromCode(locked.getStatus()) == TaskStatus.STOPPING
-              ? TaskStatus.CANCELLED
-              : TaskStatus.BLOCKED;
-      TaskBudgetLimits limits =
-          TaskBudgetLimitResolver.resolve(tasks.findBudgetPolicyByTask(taskId));
-      if (tasks.expireRuns(taskId, nextStatus.getCode(), limits.activeMillis()) == 0) {
-        continue;
-      }
-      StreamMessageSupport streamSupport = new StreamMessageSupport(streams, events);
-      streamSupport.close(locked.getOwnerId(), taskId, locked.getConversationId());
-      approvals.invalidate(taskId, TaskStatus.CANCELLED.getCode());
-      String blocker =
-          nextStatus == TaskStatus.BLOCKED ? TaskBlockerCode.EXECUTION_INTERRUPTED.getCode() : null;
-      tasks.cancelRunningDelegations(locked.getOwnerId(), taskId);
-      tasks.forceTaskStatus(taskId, nextStatus.getCode(), null, blocker);
-      TaskRow saved = control.requireTask(locked.getOwnerId(), taskId);
-      items.add(
-          new ExpiredTaskRecoveryItem(
-              locked.getOwnerId(),
-              control.resolveView(saved),
-              ConversationEventKind.TASK,
               saved.getBlocker()));
     }
     return items;

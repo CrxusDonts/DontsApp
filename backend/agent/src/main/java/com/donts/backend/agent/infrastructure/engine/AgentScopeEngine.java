@@ -29,6 +29,7 @@ import com.donts.backend.agent.infrastructure.engine.contentedit.DiagramRenderTo
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages;
 import com.donts.backend.agent.infrastructure.engine.delegation.DelegateTasksTool;
+import com.donts.backend.agent.infrastructure.engine.durable.CloudCheckpoint;
 import com.donts.backend.agent.infrastructure.engine.mcp.McpCallToolHandler;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
@@ -46,7 +47,6 @@ import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.context.Scope;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,7 +91,7 @@ public class AgentScopeEngine implements AgentEngine {
   private final ApprovalResumption approvalResumption;
 
   /** 框架状态的持久化存储，执行时另加租约隔离。 */
-  private final AgentStateStore agentStateStore;
+  private final CloudCheckpoint.Factory checkpoints;
 
   /** 任务租约围栏端口。 */
   private final TaskFence fence;
@@ -320,8 +320,11 @@ public class AgentScopeEngine implements AgentEngine {
     selected.setTracer(tracer);
     selected.setKeepRunning(control::keepRunning);
 
-    List<Msg> messages = initialInput(runInput, session);
-    FencedAgentStateStore guarded = executionState(lease, session);
+    AgentStateStore checkpoint = checkpoints.open(lease);
+    List<Msg> messages =
+        new AgentInitialInputAssembler(checkpoint, outputInputs, materialStore, history)
+            .assemble(runInput, session);
+    FencedAgentStateStore guarded = executionState(lease, session, checkpoint);
     ExternalActionStore externalActionStore =
         externalActions == null ? null : externalActions.getIfAvailable();
     LeaseExecutionContext leaseContext =
@@ -373,15 +376,11 @@ public class AgentScopeEngine implements AgentEngine {
     return new AgentApprovalEventHandler(store);
   }
 
-  private ArrayList<Msg> initialInput(RunInput runInput, DemandSandbox session) {
-    return new AgentInitialInputAssembler(agentStateStore, outputInputs, materialStore, history)
-        .assemble(runInput, session);
-  }
-
-  private FencedAgentStateStore executionState(RunLease lease, DemandSandbox session) {
+  private FencedAgentStateStore executionState(
+      RunLease lease, DemandSandbox session, AgentStateStore checkpoint) {
     Runnable executionGuard =
         session == null ? () -> {} : () -> sandboxExecution.authorize(lease, session);
-    return new FencedAgentStateStore(agentStateStore, fence, lease, executionGuard);
+    return new FencedAgentStateStore(checkpoint, fence, lease, executionGuard);
   }
 
   private boolean supportsVision(RunLease lease) {

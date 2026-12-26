@@ -19,6 +19,7 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.TaskCompletedForTitleEvent;
 import com.donts.backend.agent.application.task.dto.TaskFinishCommit;
 import com.donts.backend.agent.application.task.dto.TaskQueueWakeRequestedEvent;
+import com.donts.backend.agent.application.task.dto.TaskRunBinding;
 import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyAccess;
 import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
@@ -33,7 +34,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 任务领取、运行输入组装、租约心跳、终结事务协调（外部动作入队/上下文占用/首轮自动标题事件/队列唤醒）与过期恢复编排器。
+ * 框架执行权绑定、运行输入组装、终结事务协调及过期待批提案处理。
  */
 @Component
 @RequiredArgsConstructor
@@ -63,12 +64,17 @@ public class TaskLeaseOrchestrator {
   private final ApplicationEventPublisher eventPublisher;
 
   @Transactional
-  public Optional<RunLease> claim() {
-    Optional<ClaimedRunCandidate> claimed = tasks.claimTaskForRun();
+  public Optional<RunLease> bindRun(TaskRunBinding binding) {
+    Optional<ClaimedRunCandidate> claimed = tasks.bindTaskForRun(binding);
     if (claimed.isEmpty()) {
       return Optional.empty();
     }
     ClaimedRunCandidate candidate = claimed.get();
+    Optional<FrozenConversationContext> existing =
+        workingSets.frozen(candidate.ownerId(), candidate.taskId(), candidate.goalRevision());
+    if (existing.isPresent()) {
+      return Optional.of(tasks.recordClaimedRun(candidate, existing.get().history()));
+    }
     HistoryWindow history =
         contextFreezer != null
             ? contextFreezer.freezeHistory(
@@ -124,11 +130,6 @@ public class TaskLeaseOrchestrator {
   }
 
   @Transactional
-  public boolean heartbeat(RunLease lease) {
-    return tasks.heartbeat(lease);
-  }
-
-  @Transactional
   public void finish(RunLease lease, DeliveryAssessment assessment, String forcedBlocker) {
     TaskFinishCommit commit = tasks.commitRunCompletion(lease, assessment, forcedBlocker);
     if (commit.skipped()) {
@@ -168,8 +169,8 @@ public class TaskLeaseOrchestrator {
   }
 
   @Transactional
-  public void recoverExpired() {
-    List<ExpiredTaskRecoveryItem> items = tasks.claimAndExpirePendingAndRuns();
+  public void expireProposals() {
+    List<ExpiredTaskRecoveryItem> items = tasks.expireProposals();
     for (ExpiredTaskRecoveryItem item : items) {
       ConversationContextUsage usage =
           TerminalContextUsageSupport.resolve(

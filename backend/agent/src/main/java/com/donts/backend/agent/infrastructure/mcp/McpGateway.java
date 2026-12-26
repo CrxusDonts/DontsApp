@@ -167,7 +167,7 @@ public class McpGateway {
             outboundProxy,
             allowProxyLoopback,
             status);
-    // 2. SDK customizeRequest在传输构建时执行并保存Bearer头；每次实际发送仍由HTTP边界重新授权。
+    // 2. 每次发出前由 SDK 注入请求头，实际发送时仍由 HTTP 边界重新授权。
     Consumer<HttpRequest.Builder> headers = credentials.headers(current);
     String origin = uri.getScheme() + "://" + uri.getRawAuthority();
     McpClientTransport transport =
@@ -176,7 +176,8 @@ public class McpGateway {
               HttpClientStreamableHttpTransport.builder(origin)
                   .endpoint(uri.getRawPath())
                   .clientBuilder(httpBuilder)
-                  .customizeRequest(headers)
+                  .httpRequestCustomizer(
+                      (builder, method, endpoint, body, context) -> headers.accept(builder))
                   .openConnectionOnStartup(false)
                   .resumableStreams(false)
                   .build();
@@ -184,7 +185,8 @@ public class McpGateway {
               HttpClientSseClientTransport.builder(origin)
                   .sseEndpoint(uri.getRawPath())
                   .clientBuilder(httpBuilder)
-                  .customizeRequest(headers)
+                  .httpRequestCustomizer(
+                      (builder, method, endpoint, body, context) -> headers.accept(builder))
                   .build();
         };
     // 3. 显式限定初始化与请求时限，包装关闭时同时释放底层HTTP资源。

@@ -8,14 +8,9 @@ import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
 import com.donts.backend.agent.infrastructure.execution.task.BoundedAgentIo;
 import com.donts.backend.common.net.OutboundProxyResolver;
-import io.agentscope.core.state.AgentStateStore;
-import io.agentscope.extensions.jdbc.dialect.AbstractJdbcDialect;
-import io.agentscope.extensions.jdbc.state.JdbcAgentStateStore;
 import java.util.concurrent.CancellationException;
-import javax.sql.DataSource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -37,18 +32,6 @@ public class AgentEngineConfiguration {
   ToolSearch toolSearch(
       McpToolDirectory remote, ToolSemanticSearch semantic, Scheduler agentBlockingScheduler) {
     return new ToolSearch(remote, semantic, agentBlockingScheduler);
-  }
-
-  @Bean
-  @DependsOnDatabaseInitialization
-  AgentStateStore agentStateStore(DataSource source) {
-    // 数据库迁移负责建表，框架存储只连接已初始化表，禁止自动创建另一套状态表。
-    AbstractJdbcDialect dialect =
-        AbstractJdbcDialect.from(source)
-            .sessionStateTableName("agent_scope_session_state")
-            .autoCreateTable(false)
-            .build();
-    return new JdbcAgentStateStore(source, dialect, false);
   }
 
   @Bean(destroyMethod = "close")

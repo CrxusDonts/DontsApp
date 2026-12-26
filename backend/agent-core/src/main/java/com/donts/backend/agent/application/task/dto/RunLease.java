@@ -15,6 +15,8 @@ import lombok.Builder;
  * @param sessionDigest 授权本次执行的设备会话摘要，非原始凭据
  * @param fencing 持久化隔离令牌，拒绝失租执行者迟到写入
  * @param goalRevision 启动本次运行时锁定的目标修订号
+ * @param childId 已获授权的只读后台分工，为空时是主运行
+ * @param reporting 仅允许为该分工已完成的结果发起主会话汇报模型请求
  */
 @Builder(toBuilder = true)
 public record RunLease(
@@ -24,9 +26,24 @@ public record RunLease(
     String ownerId,
     String sessionDigest,
     long fencing,
-    long goalRevision) {
+    long goalRevision,
+    String childId,
+    boolean reporting) {
+
+  /** 主任务的租约保持与后台分工隔离。 */
+  public RunLease(
+      String runId,
+      String taskId,
+      String conversationId,
+      String ownerId,
+      String sessionDigest,
+      long fencing,
+      long goalRevision) {
+    this(runId, taskId, conversationId, ownerId, sessionDigest, fencing, goalRevision, null, false);
+  }
+
   public RunLease {
-    if (fencing < 0 || goalRevision < 0) {
+    if (fencing < 0 || goalRevision < 0 || reporting && childId == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
   }

@@ -17,14 +17,13 @@ import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.AgentScopeEngine;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalResumption;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
-import com.donts.backend.agent.infrastructure.execution.task.AgentLeaseKeeper;
+import com.donts.backend.agent.infrastructure.execution.task.AgentRunGuard;
 import com.donts.backend.agent.infrastructure.execution.task.AgentWorker;
 import com.donts.backend.agent.infrastructure.execution.task.BoundedAgentIo;
 import com.donts.backend.identity.api.ExecutionIdentity;
@@ -36,7 +35,6 @@ import io.agentscope.core.model.Model;
 import io.agentscope.core.model.ToolSchema;
 import io.agentscope.core.state.InMemoryAgentStateStore;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
@@ -49,7 +47,6 @@ class AgentWorkerReactorCancellationTest {
   @Test
   void workerStopCancelsActualEngineProducerBeforeSlowCommitReturns() throws Exception {
     UnifiedHarnessTest fixture = new UnifiedHarnessTest();
-    TaskStore tasks = fixture.tasks;
     TaskCoordinator coordinator = mock(TaskCoordinator.class);
     TaskFence fence = fixture.fence;
     TaskBudgetStore budgets = fixture.budgets;
@@ -57,7 +54,6 @@ class AgentWorkerReactorCancellationTest {
     ExecutionHistoryStore history = fixture.history;
     TaskMaterialStore materialStore = fixture.materialStore;
     RunLease lease = fixture.lease;
-    when(coordinator.claim()).thenReturn(Optional.of(lease), Optional.empty());
     when(materialStore.materialViews(lease)).thenReturn(List.of());
     doAnswer(invocation -> ((Supplier<?>) invocation.getArgument(1)).get())
         .when(fence)
@@ -97,7 +93,7 @@ class AgentWorkerReactorCancellationTest {
     var identity = mock(ExecutionIdentity.class);
     when(identity.isActive(any())).thenReturn(true);
     try (BoundedAgentIo io = new BoundedAgentIo();
-        AgentLeaseKeeper keeper = new AgentLeaseKeeper(tasks, budgets, identity)) {
+        AgentRunGuard keeper = new AgentRunGuard(budgets, identity)) {
       var scheduler = Schedulers.fromExecutorService(io);
       try {
         var names = new java.util.HashSet<String>(AgentToolNames.MANDATORY_CORE_NAMES);
@@ -157,7 +153,7 @@ class AgentWorkerReactorCancellationTest {
                 fixture.tavily,
                 new ApprovalResumption(
                     mock(com.donts.backend.agent.application.approval.port.ApprovalStore.class)),
-                new InMemoryAgentStateStore(),
+                ignored -> new InMemoryAgentStateStore(),
                 fence,
                 budgets,
                 streams,
@@ -193,15 +189,25 @@ class AgentWorkerReactorCancellationTest {
                 new LoopProgressGuard(),
                 null,
                 null);
-        @SuppressWarnings("unchecked")
-        ObjectProvider<AgentLeaseKeeper> keeperProvider = mock(ObjectProvider.class);
-        when(keeperProvider.getIfAvailable()).thenReturn(keeper);
-        AgentWorker worker = new AgentWorker(coordinator, streams, runner, null, keeperProvider);
-        worker.start();
+        AgentWorker worker = new AgentWorker(streams, runner, keeper);
+        java.util.concurrent.atomic.AtomicBoolean revoked =
+            new java.util.concurrent.atomic.AtomicBoolean();
+        Thread invocation =
+            Thread.startVirtualThread(
+                () ->
+                    worker.execute(
+                        lease,
+                        () -> {
+                          if (revoked.get()) {
+                            throw new com.donts.backend.common.error.BusinessException(
+                                com.donts.backend.common.error.ErrorCode.AGENT_LEASE_LOST);
+                          }
+                        },
+                        () -> {}));
         try {
           assertThat(sqlEntered.await(5, TimeUnit.SECONDS)).isTrue();
           Thread.sleep(150);
-          worker.stop();
+          revoked.set(true);
           assertThat(sourceStopped.await(2, TimeUnit.SECONDS)).isTrue();
           long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
           while (io.getActiveCount() != 0 && System.nanoTime() < deadline) {
@@ -212,7 +218,8 @@ class AgentWorkerReactorCancellationTest {
           assertThat(releaseSql.getCount()).isEqualTo(1);
         } finally {
           releaseSql.countDown();
-          worker.stop();
+          invocation.interrupt();
+          invocation.join(2000);
         }
       } finally {
         scheduler.dispose();

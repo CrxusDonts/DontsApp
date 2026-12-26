@@ -1,5 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
+import com.donts.backend.agent.application.task.dto.TaskRunBinding;
 import java.time.Instant;
 import java.util.List;
 import org.apache.ibatis.annotations.Insert;
@@ -10,7 +11,7 @@ import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 /**
- * 任务聚合、调度领取、CAS 状态迁移、运行租约、控制动作与逐项交付的专属 MyBatis Mapper。
+ * 任务聚合、Durable 交接、运行围栏与逐项交付的专属 MyBatis Mapper。
  */
 @Mapper
 public interface TaskMapper {
@@ -19,12 +20,12 @@ public interface TaskMapper {
       "jsonb_build_object('id',m.id,'documentId',m.document_id,'captureId',m.capture_id,'externalSource',m.external_source,'title',m.title,'revision',m.revision,'sha256',m.sha256,'characters',m.characters,'readCharacters',m.read_characters,'byteSize',m.byte_size,'card',m.card_json)";
 
   /**
-   * 阻止同会话继续领取任务的活跃状态集合。
+   * 同会话迁移时优先恢复的已准入任务。
    */
   String ACTIVE_STATUSES = "'running','stopping','waiting_confirmation'";
 
   /**
-   * 仅领取当前 V2 能力快照与当前预算周期策略完整的排队任务。
+   * 仅交接当前 V2 能力快照与当前预算周期策略完整的排队任务。
    */
   String CURRENT_ELIGIBLE =
       " AND t.attributes->'capabilities'->>'schemaVersion'='2'"
@@ -123,7 +124,12 @@ public interface TaskMapper {
   @Update(
       """
       UPDATE agent_delegated_tasks
-      SET status='cancelled',
+      SET status='cancelled', cancel_pending=(durable_job_id IS NOT NULL),
+          steps=COALESCE((SELECT jsonb_agg(
+                CASE WHEN e->>'status'='running'
+                     THEN e || jsonb_build_object('status','cancelled','finishedAt',now()) ELSE e END
+                ORDER BY ord)
+              FROM jsonb_array_elements(steps) WITH ORDINALITY AS s(e,ord)), '[]'::jsonb),
           current_activity=NULL,
           error_code=COALESCE(error_code,'parent_cancelled'),
           error_message=COALESCE(error_message,'父任务已停止或重置，子任务同步取消。'),
@@ -147,7 +153,7 @@ public interface TaskMapper {
   int totalTaskCount(String ownerId, String conversation);
 
   @Update(
-      "UPDATE agent_tasks SET superseded_by_task_id=#{replacementTaskId},updated_at=clock_timestamp()"
+      "UPDATE agent_tasks SET superseded_by_task_id=#{replacementTaskId},durable_pending=true,updated_at=clock_timestamp()"
           + " WHERE id=#{taskId} AND owner_id=#{owner} AND superseded_by_task_id IS NULL")
   int markSuperseded(
       @Param("owner") String owner,
@@ -256,12 +262,12 @@ public interface TaskMapper {
       "INSERT INTO agent_tasks("
           + "id,conversation_id,owner_id,operation_id,session_digest,goal,original_goal,context_ids,"
           + "status,model_id,model_version,workflow_input,trigger_message_id,parent_task_id,"
-          + "source_ref_json,rework_of_task_id,queue_text_only"
+          + "source_ref_json,rework_of_task_id,queue_text_only,durable_pending"
           + ") VALUES("
           + "#{id},#{conversationId},#{ownerId},#{operationId},#{sessionDigest},#{goal},#{goal},"
           + "CAST(#{contextIds} AS jsonb),'queued',#{modelId},#{modelVersion},"
           + "CAST(#{workflowInput} AS jsonb),#{triggerMessageId},#{parentTaskId},"
-          + "CAST(#{sourceRefJson} AS jsonb),#{reworkOfTaskId},#{queueTextOnly})")
+          + "CAST(#{sourceRefJson} AS jsonb),#{reworkOfTaskId},#{queueTextOnly},true)")
   void insertTask(TaskRow row);
 
   @Update(
@@ -280,20 +286,68 @@ public interface TaskMapper {
       "UPDATE agent_tasks SET workflow_checkpoint=CAST(#{checkpoint} AS jsonb) WHERE owner_id=#{owner} AND id=#{task}")
   void workflowCheckpoint(String owner, String task, String checkpoint);
 
+  /** 旧版 AgentScope 的 JDBC 插槽格式为 ownerId:taskId[:goal:N]，迁移接管时仅导入原生状态。 */
   @Select(
-      "SELECT id FROM agent_conversations c WHERE EXISTS(SELECT 1 FROM agent_tasks t WHERE t.conversation_id=c.id AND t.status='queued' AND t.superseded_by_task_id IS NULL"
-          + CURRENT_ELIGIBLE
-          + ") AND NOT EXISTS(SELECT 1 FROM agent_tasks a WHERE a.conversation_id=c.id AND a.superseded_by_task_id IS NULL AND a.status IN ("
+      "SELECT state_data FROM agent_scope_session_state WHERE session_id=#{slot} AND state_key='agent_state' AND item_index=0")
+  String legacyCheckpoint(String slot);
+
+  /** 每页按会话截断，故障会话不能占住其他账号的入口。 */
+  int HANDOFF_PAGE_SIZE = 64;
+
+  /** 旧任务只有执行策略完整时才允许自动接管。 */
+  String HANDOFF_ELIGIBLE =
+      " t.durable_pending AND (t.status <> 'queued' OR (true" + CURRENT_ELIGIBLE + "))";
+
+  /** 框架受理键与交接确认所需的业务版本。 */
+  String HANDOFF_SELECT =
+      "SELECT t.id,t.owner_id,t.conversation_id,t.budget_epoch,t.goal_revision,t.fence,t.status,"
+          + " t.superseded_by_task_id IS NOT NULL AS superseded FROM agent_tasks t"
+          + " WHERE"
+          + HANDOFF_ELIGIBLE;
+
+  /** 迁移时先交接已经开始或待决的队首，其余输入遵循业务入库顺序。 */
+  String HANDOFF_ORDER =
+      " ORDER BY t.conversation_id,CASE WHEN t.status IN ("
           + ACTIVE_STATUSES
-          + ")) ORDER BY updated_at,id LIMIT 1 FOR UPDATE SKIP LOCKED")
-  String claimConversation();
+          + ") THEN 0 ELSE 1 END, t.created_at,t.id";
 
   @Select(
-      TASK_SELECT
-          + "WHERE t.conversation_id=#{conversation} AND t.status='queued' AND t.superseded_by_task_id IS NULL"
-          + CURRENT_ELIGIBLE
-          + " ORDER BY t.created_at,t.id LIMIT 1 FOR UPDATE OF t")
-  TaskRow nextQueued(String conversation);
+      HANDOFF_SELECT
+          + " AND t.conversation_id IN (SELECT DISTINCT t.conversation_id FROM agent_tasks t WHERE"
+          + HANDOFF_ELIGIBLE
+          + " AND t.conversation_id > #{afterConversation} ORDER BY t.conversation_id LIMIT "
+          + HANDOFF_PAGE_SIZE
+          + ")"
+          + HANDOFF_ORDER)
+  List<TaskHandoffRow> pendingHandoffs(String afterConversation);
+
+  @Select(
+      HANDOFF_SELECT
+          + " AND t.owner_id=#{owner} AND t.conversation_id=#{conversation}"
+          + HANDOFF_ORDER)
+  List<TaskHandoffRow> pendingConversationHandoffs(String owner, String conversation);
+
+  @Update(
+      """
+      UPDATE agent_tasks SET durable_pending=false
+      WHERE id=#{id} AND owner_id=#{ownerId} AND budget_epoch=#{budgetEpoch}
+        AND goal_revision=#{goalRevision} AND fence=#{fence} AND status=#{status}
+        AND (superseded_by_task_id IS NOT NULL)=#{superseded}
+      """)
+  void acknowledgeHandoff(TaskHandoffRow handoff);
+
+  /** 只有框架签发的更高代次能接管，不能用迟到的旧租约覆盖新运行。 */
+  @Update(
+      """
+      UPDATE agent_tasks t SET durable_epoch=#{epoch},durable_pending=false,in_flight_model_request=NULL
+      WHERE t.id=#{taskId} AND t.owner_id=#{ownerId} AND t.conversation_id=#{conversationId}
+        AND t.budget_epoch=#{budgetEpoch} AND t.durable_epoch < #{epoch}
+        AND t.superseded_by_task_id IS NULL AND #{expiresAt} > clock_timestamp()
+        AND NOT EXISTS (SELECT 1 FROM agent_tasks other
+          WHERE other.conversation_id=t.conversation_id AND other.id<>t.id
+            AND other.superseded_by_task_id IS NULL AND other.status IN ('running','stopping','waiting_confirmation'))
+      """)
+  int bindEpoch(TaskRunBinding binding);
 
   /**
    * 按原目标修订与原隔离令牌执行严格 CAS 更新；任一并发写入冲突时返回 0 并由上层回滚事务。
@@ -307,6 +361,7 @@ public interface TaskMapper {
           + "fence=#{nextFence},"
           + "session_digest=#{sessionDigest},"
           + "budget_epoch=#{budgetEpoch},"
+          + "durable_pending=durable_pending OR #{nextStatus} IN ('queued','stopping','cancelled'),"
           + "answer=#{answer},"
           + "blocker=#{blocker},"
           + "current_action=CASE WHEN #{clearAction} THEN NULL ELSE current_action END,"
@@ -328,7 +383,7 @@ public interface TaskMapper {
       @Param("clearAction") boolean clearAction);
 
   @Insert(
-      "INSERT INTO agent_runs(id,task_id,fencing,status,lease_until,context_json,context_omitted,budget_epoch,goal_revision,previous_output) VALUES(#{run},#{task},#{fence},'running',now()+interval '30 seconds',CAST(#{context} AS jsonb),#{omitted},#{epoch},#{revision},#{previous})")
+      "INSERT INTO agent_runs(id,task_id,fencing,status,lease_until,context_json,context_omitted,budget_epoch,goal_revision,previous_output) VALUES(#{run},#{task},#{fence},'running',#{expiresAt},CAST(#{context} AS jsonb),#{omitted},#{epoch},#{revision},#{previous})")
   void insertRun(
       String run,
       String task,
@@ -337,7 +392,8 @@ public interface TaskMapper {
       int omitted,
       int epoch,
       long revision,
-      String previous);
+      String previous,
+      Instant expiresAt);
 
   @Options(useCache = false, flushCache = Options.FlushCachePolicy.TRUE)
   @Select(
@@ -359,9 +415,15 @@ public interface TaskMapper {
       @Param("fence") long fence,
       @Param("goalRevision") long goalRevision);
 
+  /** 只投影框架已确认的到期时刻，时间预算仍由业务账本结算。 */
   @Update(
-      "UPDATE agent_runs SET lease_until=now()+interval '30 seconds',active_millis=LEAST(#{maxActiveMillis},EXTRACT(EPOCH FROM (clock_timestamp()-started_at))*1000)::bigint,updated_at=now() WHERE id=#{run} AND status='running' AND lease_until>clock_timestamp() AND EXTRACT(EPOCH FROM(clock_timestamp()-started_at))*1000+(SELECT COALESCE(SUM(pr.active_millis),0) FROM agent_runs pr WHERE pr.task_id=agent_runs.task_id AND pr.budget_epoch=agent_runs.budget_epoch AND pr.id<>agent_runs.id)<#{maxActiveMillis}")
-  int heartbeat(@Param("run") String run, @Param("maxActiveMillis") long maxActiveMillis);
+      """
+      UPDATE agent_runs SET lease_until=#{expiresAt},
+        active_millis=GREATEST(active_millis,EXTRACT(EPOCH FROM(clock_timestamp()-started_at))*1000)::bigint,
+        updated_at=clock_timestamp()
+      WHERE id=#{run} AND status='running' AND lease_until < #{expiresAt}
+      """)
+  int projectDeadline(String run, Instant expiresAt);
 
   @Update(
       "UPDATE agent_runs SET status=#{status},active_millis=LEAST(#{maxActiveMillis},EXTRACT(EPOCH FROM (clock_timestamp()-started_at))*1000)::bigint,updated_at=now() WHERE id=#{run}")
@@ -382,19 +444,17 @@ public interface TaskMapper {
           + " WHERE agent_task_revisions.result_kind IS NULL")
   void insertTaskResult(String task, long revision, String answer, String check);
 
-  @Select(
-      "SELECT t.id FROM agent_tasks t JOIN agent_runs r ON r.task_id=t.id AND r.fencing=t.fence WHERE r.status='running' AND r.lease_until<=clock_timestamp() LIMIT 50")
-  List<String> expiredTaskIds();
+  @Update(
+      """
+      UPDATE agent_runs SET status='blocked',
+        active_millis=GREATEST(active_millis,LEAST(#{maxActiveMillis},
+          EXTRACT(EPOCH FROM (LEAST(lease_until,clock_timestamp())-started_at))*1000)::bigint)
+      WHERE id=#{run} AND status='running'
+      """)
+  void retireRun(String run, long maxActiveMillis);
 
   @Update(
-      "UPDATE agent_runs SET status=#{status},active_millis=GREATEST(active_millis,LEAST(#{maxActiveMillis},EXTRACT(EPOCH FROM (LEAST(lease_until,clock_timestamp())-started_at))*1000)::bigint) WHERE task_id=#{id} AND status='running' AND lease_until<=clock_timestamp()")
-  int expireRuns(
-      @Param("id") String id,
-      @Param("status") String status,
-      @Param("maxActiveMillis") long maxActiveMillis);
-
-  @Update(
-      "UPDATE agent_tasks SET status=#{status},in_flight_model_request=CASE WHEN #{status}='running' THEN in_flight_model_request ELSE NULL END,answer=#{answer},blocker=#{blocker},updated_at=now() WHERE id=#{task}")
+      "UPDATE agent_tasks SET status=#{status},durable_pending=true,in_flight_model_request=CASE WHEN #{status}='running' THEN in_flight_model_request ELSE NULL END,answer=#{answer},blocker=#{blocker},updated_at=now() WHERE id=#{task}")
   void forceTaskStatus(String task, String status, String answer, String blocker);
 
   /**
@@ -404,7 +464,7 @@ public interface TaskMapper {
    * @return 更新行数（仅当前状态为 waiting_confirmation 时为 1）
    */
   @Update(
-      "UPDATE agent_tasks SET status='queued',in_flight_model_request=NULL,answer=NULL,blocker=NULL,current_action=NULL,updated_at=now() WHERE id=#{task} AND status='waiting_confirmation'")
+      "UPDATE agent_tasks SET status='queued',durable_pending=true,in_flight_model_request=NULL,answer=NULL,blocker=NULL,current_action=NULL,updated_at=now() WHERE id=#{task} AND status='waiting_confirmation'")
   int requeue(String task);
 
   @Update(

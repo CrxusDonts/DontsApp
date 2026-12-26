@@ -1,6 +1,5 @@
 package com.donts.backend.agent.infrastructure.mcp;
 
-import com.donts.backend.agent.application.execution.tool.ToolSchemas;
 import com.donts.backend.agent.application.mcp.dto.McpConnectionData;
 import com.donts.backend.agent.application.mcp.dto.McpToolRisk;
 import com.donts.backend.agent.application.mcp.dto.McpToolView;
@@ -10,7 +9,6 @@ import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.tool.mcp.McpClientWrapper;
-import io.modelcontextprotocol.spec.McpSchema.JsonSchema;
 import io.modelcontextprotocol.spec.McpSchema.Tool;
 import java.time.Duration;
 import java.util.*;
@@ -26,30 +24,6 @@ final class CatalogProbes {
    * 保留公开门面的端点选择、授权回调与动态调用顺序。
    */
   private final McpGateway gateway;
-
-  private static Map<String, Object> schema(JsonSchema raw) {
-    LinkedHashMap<String, Object> schema = new LinkedHashMap<String, Object>();
-    if (raw == null) {
-      return schema;
-    }
-    schema.put(ToolSchemas.PROP_TYPE, raw.type());
-    if (raw.properties() != null) {
-      schema.put(ToolSchemas.PROP_PROPERTIES, raw.properties());
-    }
-    if (raw.required() != null) {
-      schema.put(ToolSchemas.PROP_REQUIRED, raw.required());
-    }
-    if (raw.additionalProperties() != null) {
-      schema.put("additionalProperties", raw.additionalProperties());
-    }
-    if (raw.defs() != null) {
-      schema.put("$defs", raw.defs());
-    }
-    if (raw.definitions() != null) {
-      schema.put("definitions", raw.definitions());
-    }
-    return schema;
-  }
 
   public List<McpToolView> catalog(McpConnectionData connection, Runnable authorize) {
     AtomicBoolean refused = new AtomicBoolean();
@@ -87,7 +61,7 @@ final class CatalogProbes {
 
   private static McpToolView entry(McpConnectionData connection, Profile profile, Tool tool) {
     McpToolRisk risk = risk(connection, profile, tool);
-    Map<String, Object> schema = schema(tool.inputSchema());
+    Map<String, Object> schema = tool.inputSchema() == null ? Map.of() : tool.inputSchema();
     boolean hinted =
         tool.annotations() != null && Boolean.TRUE.equals(tool.annotations().readOnlyHint());
     return new McpToolView(

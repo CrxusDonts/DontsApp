@@ -144,24 +144,19 @@ public final class AgentTask {
    */
   private final String supersededByTaskId;
 
-  /**
-   * 调度器领取排队中的任务并分配新的运行标识与递增隔离令牌。
-   *
-   * @param runId 本次运行唯一标识
-   * @return 领取迁移结果
-   */
-  public TaskTransition claim(String runId) {
-    // 1. 仅 QUEUED 状态允许被领取，避免重复分配活跃租约。
-    if (status != TaskStatus.QUEUED) {
+  /** 在新租约代次已通过数据库校验后重建业务围栏，保留用户已提交的停止意图。 */
+  public TaskTransition bindRun(String runId) {
+    if (status != TaskStatus.QUEUED
+        && status != TaskStatus.RUNNING
+        && status != TaskStatus.STOPPING) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
     if (runId == null || runId.isBlank()) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    // 2. 递增隔离令牌并切换为 RUNNING，清空旧阻塞原因。
     AgentTask next =
         toBuilder()
-            .status(TaskStatus.RUNNING)
+            .status(status == TaskStatus.STOPPING ? TaskStatus.STOPPING : TaskStatus.RUNNING)
             .fence(fence + 1)
             .currentRunId(runId.strip())
             .blocker(null)

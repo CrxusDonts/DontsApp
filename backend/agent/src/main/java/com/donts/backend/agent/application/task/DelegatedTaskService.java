@@ -2,7 +2,11 @@ package com.donts.backend.agent.application.task;
 
 import com.donts.backend.agent.application.task.dto.DelegatedTaskDetailView;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
+import com.donts.backend.agent.application.task.port.DelegatedInstructions;
 import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.common.validation.UuidValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +18,29 @@ import org.springframework.stereotype.Service;
 public class DelegatedTaskService {
   /** 派生子任务持久化端口。 */
   private final DelegatedTaskStore delegatedTasks;
+
+  /** 官方 Durable Job 的追加指令入口。 */
+  private final DelegatedInstructions instructions;
+
+  /** 只向正在执行的同一分工追加。业务层先校验不可变幂等键和正文范围。 */
+  public DelegatedTaskView steer(
+      String ownerId, String taskId, String childId, String operationId, String content) {
+    if (content == null
+        || content.isBlank()
+        || content.codePointCount(0, content.length()) > 4096
+        || content
+            .codePoints()
+            .anyMatch(
+                c -> c == 0 || c >= Character.MIN_SURROGATE && c <= Character.MAX_SURROGATE)) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    return instructions.steer(
+        ownerId,
+        UuidValidator.requireCanonical(taskId),
+        UuidValidator.requireCanonical(childId),
+        UuidValidator.requireCanonical(operationId),
+        content);
+  }
 
   /**
    * 按需读取指定派生子任务的背景、增量步骤、材料与产出正文。

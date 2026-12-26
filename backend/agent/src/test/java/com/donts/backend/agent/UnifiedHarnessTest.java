@@ -295,7 +295,7 @@ class UnifiedHarnessTest {
         diagramRenderTool,
         tavily,
         new ApprovalResumption(approvalStore),
-        checkpoint,
+        ignored -> checkpoint,
         fence,
         budgets,
         streams,

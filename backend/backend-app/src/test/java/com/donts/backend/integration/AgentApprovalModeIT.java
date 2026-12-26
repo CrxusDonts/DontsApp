@@ -63,7 +63,7 @@ import org.testcontainers.utility.DockerImageName;
       "backend.asset.enabled=false",
       "backend.agent.model-settings.master-keys.v1=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
     })
-class AgentApprovalModeIT {
+class AgentApprovalModeIT extends ManualTaskRuns {
   @Container
   static final PostgreSQLContainer POSTGRES =
       new PostgreSQLContainer(
@@ -277,7 +277,7 @@ class AgentApprovalModeIT {
             200);
     assertThat(acceptedJson).contains("\"resolution\":\"task_created\"");
 
-    RunLease lease = tasks.claim().orElseThrow();
+    RunLease lease = claimRun().orElseThrow();
     CapabilitySnapshot frozen = capabilities.find(owner, lease.taskId()).orElseThrow();
     assertThat(frozen.approvalMode()).isEqualTo(ApprovalMode.BYPASS);
 

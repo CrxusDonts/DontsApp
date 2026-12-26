@@ -44,7 +44,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
-class AgentExternalActionAcceptanceIT {
+class AgentExternalActionAcceptanceIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
@@ -110,7 +110,7 @@ class AgentExternalActionAcceptanceIT {
             .operationId(op())
             .goal("外部正式操作")
             .build());
-    task = tasks.claim().orElseThrow();
+    task = claimRun().orElseThrow();
     var content =
         gateway.actionContent(
             connections.resolveAction(task, connection, "publish_note"),

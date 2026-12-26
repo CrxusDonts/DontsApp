@@ -3,23 +3,34 @@ package com.donts.backend.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.donts.backend.agent.application.conversation.ConversationCoordinator;
+import com.donts.backend.agent.application.conversation.port.ConversationDeletionStore;
 import com.donts.backend.agent.application.execution.TaskDelivery;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
 import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
-import com.donts.backend.agent.infrastructure.execution.task.TaskQueueSignal;
+import com.donts.backend.agent.infrastructure.engine.durable.BackgroundCompletionDelivery;
+import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost;
+import com.donts.backend.agent.infrastructure.persistence.checkpoint.DurableSessionRecords;
+import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.identity.api.IdentityApi;
+import io.agentscope.durable.DurableJson;
+import io.agentscope.durable.DurableTypes.SessionKey;
+import io.agentscope.durable.DurableTypes.SessionSpec;
+import io.agentscope.durable.DurableTypes.ThreadBinding;
+import io.agentscope.durable.DurableTypes.ThreadKey;
+import io.agentscope.durable.DurableTypes.ThreadSpec;
+import io.agentscope.durable.SessionBackend;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.time.Duration;
 import java.util.HexFormat;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -29,7 +40,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
-class AgentQueueSignalIT {
+class AgentQueueSignalIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
@@ -49,7 +60,12 @@ class AgentQueueSignalIT {
   com.donts.backend.agent.application.conversation.ConversationDocumentReads documentReads;
 
   @Autowired com.donts.backend.agent.application.material.KnowledgeMaterials materials;
-  @Autowired TaskQueueSignal signal;
+  @Autowired TaskMapper handoffs;
+  @Autowired BackgroundCompletionDelivery reports;
+  @Autowired SessionBackend durable;
+  @Autowired DurableSessionRecords durableRecords;
+  @Autowired ConversationDeletionStore deletion;
+  @Autowired JdbcTemplate jdbc;
   @Autowired PlatformTransactionManager transactionManager;
 
   @DynamicPropertySource
@@ -77,8 +93,20 @@ class AgentQueueSignalIT {
     return value;
   }
 
-  @Test
-  void enqueueOnlyWakesAfterActualCommitAndRollbackDoesNotWake() throws Exception {
+  private boolean pending(String conversation) {
+    TransactionTemplate read = new TransactionTemplate(transactionManager);
+    read.setPropagationBehavior(
+        org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    return Boolean.TRUE.equals(
+        read.execute(
+            status ->
+                jdbc.queryForObject(
+                    "SELECT EXISTS(SELECT 1 FROM agent_tasks WHERE conversation_id=? AND durable_pending)",
+                    Boolean.class,
+                    conversation)));
+  }
+
+  private SessionReference signedIn() throws Exception {
     String owner =
         identity
             .initialize(
@@ -92,7 +120,102 @@ class AgentQueueSignalIT {
             .formatHex(
                 MessageDigest.getInstance("SHA-256")
                     .digest(token.getBytes(StandardCharsets.UTF_8)));
-    SessionReference session = new SessionReference(owner, digest);
+    return new SessionReference(owner, digest);
+  }
+
+  @Test
+  void aReportCannotOvertakeUserInputWhileTheAfterCommitHandoffIsPaused() throws Exception {
+    SessionReference session = signedIn();
+    String owner = session.ownerId();
+    String chat =
+        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+    String parent = enqueue(session, chat, "核对章节");
+    var lease = claimRun().orElseThrow();
+    tasks.finish(
+        lease,
+        taskDelivery.assess(
+            tasks.loadRunInput(lease), new EngineRunResult.Completed("已安排核对", java.util.List.of())),
+        null);
+    String next = enqueue(session, chat, "另一个问题");
+    assertThat(pending(chat)).isTrue();
+    assertThat(handoffs.pendingHandoffs("")).anyMatch(row -> row.id().equals(next));
+    assertThat(handoffs.pendingHandoffs(chat)).noneMatch(row -> row.conversationId().equals(chat));
+    assertThat(handoffs.pendingConversationHandoffs("other", chat)).isEmpty();
+    var source = new SuperAgentHost.Task(owner, chat, parent);
+    var job = new SuperAgentHost.Job(source, "job-child", "job");
+    var result = new SuperAgentHost.Result(job, "turn", "succeeded", "核对完毕", false);
+    reports.wake(result);
+    reports.wake(result);
+    ThreadKey thread = new ThreadKey(new SessionKey(owner, chat), "main");
+    assertThat(pending(chat)).isFalse();
+    assertThat(durable.admission(thread, result.wakeId())).isPresent();
+    String accepted = durable.admission(thread, next + ":1").orElseThrow().turnId();
+    var first = durable.claim(thread, "first", java.time.Duration.ofSeconds(10)).orElseThrow();
+    assertThat(first.turnId()).isEqualTo(accepted);
+    tasks.cancel(owner, next);
+  }
+
+  private String enqueue(SessionReference session, String conversation, String goal) {
+    return tasks
+        .enqueue(
+            EnqueueTaskCommand.builder()
+                .session(session)
+                .conversationId(conversation)
+                .operationId(UUID.randomUUID().toString())
+                .goal(goal)
+                .build())
+        .id();
+  }
+
+  @Test
+  void deletingAnIdleConversationPurgesOnlyItsDurableThreadsAndLegacyState() throws Exception {
+    SessionReference session = signedIn();
+    String owner = session.ownerId();
+    String chat =
+        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+    var task =
+        tasks.enqueue(
+            EnqueueTaskCommand.builder()
+                .session(session)
+                .conversationId(chat)
+                .operationId(UUID.randomUUID().toString())
+                .goal("清理目标会话")
+                .build());
+    var lease = claimRun().orElseThrow();
+    tasks.finish(lease, null, "execution_interrupted");
+    String slot = owner + ":" + task.id() + ":goal:2";
+    jdbc.update(
+        "INSERT INTO agent_scope_session_state(session_id,state_key,state_data) VALUES(?,'agent_state','{}')",
+        slot);
+    SessionKey key = new SessionKey(owner, chat);
+    SessionKey other = new SessionKey(owner, UUID.randomUUID().toString());
+    ThreadBinding binding = new ThreadBinding("fixture", "1", "v1");
+    durable.create(new SessionSpec(key, binding, null));
+    durable.create(new SessionSpec(other, binding, null));
+    ThreadKey report = new ThreadKey(key, "report");
+    durable.createThread(new ThreadSpec(report, binding));
+    durable.submit(report, "work", DurableJson.value("材料"));
+    var keys = durableRecords.keys(owner, chat);
+    assertThat(keys)
+        .containsExactlyInAnyOrder(
+            key.storageKey(), new ThreadKey(key, "main").storageKey(), report.storageKey());
+    deletion.deleteConversation(owner, chat);
+    for (String storage : keys) {
+      for (String table : java.util.List.of("durable_work", "durable_parts", "durable_records")) {
+        assertThat(
+                jdbc.queryForObject(
+                    "SELECT count(*) FROM " + table + " WHERE record_key=?", Long.class, storage))
+            .isZero();
+      }
+    }
+    assertThat(handoffs.legacyCheckpoint(slot)).isNull();
+    assertThat(durable.session(other).key()).isEqualTo(other);
+  }
+
+  @Test
+  void enqueueOnlyWakesAfterActualCommitAndRollbackDoesNotWake() throws Exception {
+    SessionReference session = signedIn();
+    String owner = session.ownerId();
     String conversation =
         conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
     TransactionTemplate tx = new TransactionTemplate(transactionManager);
@@ -105,14 +228,10 @@ class AgentQueueSignalIT {
                   .operationId(UUID.randomUUID().toString())
                   .goal("rollback")
                   .build());
-          try {
-            assertThat(signal.await(Duration.ofMillis(10))).isFalse();
-          } catch (InterruptedException e) {
-            throw new IllegalStateException(e);
-          }
+          assertThat(pending(conversation)).isFalse();
           status.setRollbackOnly();
         });
-    assertThat(signal.await(Duration.ofMillis(20))).isFalse();
+    assertThat(pending(conversation)).isFalse();
     var queued =
         tasks.enqueue(
             EnqueueTaskCommand.builder()
@@ -121,9 +240,9 @@ class AgentQueueSignalIT {
                 .operationId(UUID.randomUUID().toString())
                 .goal("commit")
                 .build());
-    assertThat(signal.await(Duration.ofSeconds(1))).isTrue();
-    var lease = tasks.claim().orElseThrow();
-    assertThat(tasks.claim()).isEmpty();
+    assertThat(pending(conversation)).isTrue();
+    var lease = claimRun().orElseThrow();
+    assertThat(claimRun()).isEmpty();
     var racingDoc =
         knowledge.createDocument(
             owner,
@@ -320,10 +439,10 @@ class AgentQueueSignalIT {
     }
     assertThat(taskMaterials.materialViews(lease)).hasSize(20);
     tasks.finish(lease, null, "execution_interrupted");
-    assertThat(signal.await(Duration.ofMillis(20))).isFalse();
+    assertThat(pending(conversation)).isFalse();
     tasks.resume(session, queued.id(), UUID.randomUUID().toString(), 1);
-    assertThat(signal.await(Duration.ofSeconds(1))).isTrue();
-    var resumed = tasks.claim().orElseThrow();
+    assertThat(pending(conversation)).isTrue();
+    var resumed = claimRun().orElseThrow();
     tasks.finish(
         resumed,
         taskDelivery.assess(
@@ -346,8 +465,8 @@ class AgentQueueSignalIT {
                 .operationId(UUID.randomUUID().toString())
                 .goal("change title")
                 .build());
-    assertThat(signal.await(Duration.ofSeconds(1))).isTrue();
-    var editLease = tasks.claim().orElseThrow();
+    assertThat(pending(conversation)).isTrue();
+    var editLease = claimRun().orElseThrow();
     var editCommand =
         com.donts.backend.agent.application.content.dto.DocumentEditCommand.builder()
             .documentId(doc.id())
@@ -374,22 +493,18 @@ class AgentQueueSignalIT {
             writeResult;
     var proposal = approvals.inspect(owner, pending.proposalId());
     tasks.finish(editLease, null, "approval_required");
-    assertThat(signal.await(Duration.ofMillis(20))).isFalse();
+    assertThat(pending(conversation)).isFalse();
     tx.executeWithoutResult(
         status -> {
           approvals.confirm(
               session, proposal.id(), UUID.randomUUID().toString(), proposal.digest());
-          try {
-            assertThat(signal.await(Duration.ofMillis(10))).isFalse();
-          } catch (InterruptedException e) {
-            throw new IllegalStateException(e);
-          }
+          assertThat(pending(conversation)).isFalse();
           status.setRollbackOnly();
         });
-    assertThat(signal.await(Duration.ofMillis(20))).isFalse();
+    assertThat(pending(conversation)).isFalse();
     approvals.confirm(session, proposal.id(), UUID.randomUUID().toString(), proposal.digest());
-    assertThat(signal.await(Duration.ofSeconds(1))).isTrue();
-    var lastLease = tasks.claim().orElseThrow();
+    assertThat(pending(conversation)).isTrue();
+    var lastLease = claimRun().orElseThrow();
     assertThat(lastLease.taskId()).isEqualTo(editTask.id());
     var ready = new java.util.concurrent.CountDownLatch(1);
     var release = new java.util.concurrent.CountDownLatch(1);

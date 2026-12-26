@@ -27,24 +27,24 @@ public interface DelegatedTaskMapper {
   @Select(
       COLUMNS
           + """
-      WHERE parent_task_id=#{lease.taskId} AND owner_id=#{lease.ownerId}
-        AND goal_revision=#{lease.goalRevision} ORDER BY ordinal
-      """)
+          WHERE parent_task_id=#{lease.taskId} AND owner_id=#{lease.ownerId}
+            AND goal_revision=#{lease.goalRevision} ORDER BY ordinal
+          """)
   List<DelegatedTaskRow> current(@Param("lease") RunLease lease);
 
   @Select(
       COLUMNS
           + """
-      WHERE parent_task_id=#{lease.taskId} AND owner_id=#{lease.ownerId}
-        AND goal_revision=#{lease.goalRevision} AND id=#{id}
-      """)
+          WHERE parent_task_id=#{lease.taskId} AND owner_id=#{lease.ownerId}
+            AND goal_revision=#{lease.goalRevision} AND id=#{id}
+          """)
   DelegatedTaskRow get(@Param("lease") RunLease lease, @Param("id") String id);
 
   @Select(
       COLUMNS
           + """
-      WHERE parent_task_id=#{taskId} AND owner_id=#{ownerId} AND id=#{childId}
-      """)
+          WHERE parent_task_id=#{taskId} AND owner_id=#{ownerId} AND id=#{childId}
+          """)
   DelegatedTaskRow findOwned(
       @Param("ownerId") String ownerId,
       @Param("taskId") String taskId,
@@ -70,16 +70,18 @@ public interface DelegatedTaskMapper {
       """
       INSERT INTO agent_delegated_tasks(
           id,parent_task_id,owner_id,goal_revision,run_id,ordinal,
-          goal,role,context_text,fingerprint,status,max_iterations,started_at)
+          goal,role,context_text,fingerprint,status,max_iterations,started_at,dispatch_id,dispatch_session_digest,trace_parent)
       VALUES(
           #{row.id},#{lease.taskId},#{lease.ownerId},#{lease.goalRevision},#{lease.runId},#{ordinal},
           #{row.goal},#{row.role},#{row.contextText},#{row.fingerprint},'running',
-          #{row.maxIterations},#{row.startedAt})
+          #{row.maxIterations},#{row.startedAt},#{dispatch},#{lease.sessionDigest},#{trace})
       """)
   void insert(
       @Param("lease") RunLease lease,
       @Param("ordinal") int ordinal,
-      @Param("row") DelegatedTaskRow row);
+      @Param("row") DelegatedTaskRow row,
+      @Param("dispatch") String dispatchId,
+      @Param("trace") String traceParent);
 
   @Insert(
       """
@@ -158,7 +160,7 @@ public interface DelegatedTaskMapper {
   @Update(
       """
       UPDATE agent_delegated_tasks
-      SET status='cancelled',
+      SET status='cancelled', cancel_pending=(durable_job_id IS NOT NULL),
           summary=COALESCE(summary,#{errorMessage}),
           current_activity=NULL,
           error_code=#{errorCode},

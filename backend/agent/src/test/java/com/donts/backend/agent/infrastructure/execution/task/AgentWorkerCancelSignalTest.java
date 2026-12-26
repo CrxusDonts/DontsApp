@@ -22,7 +22,6 @@ import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyAcces
 import com.donts.backend.agent.application.task.port.AgentEngine;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.task.MybatisTaskBudgetStore;
@@ -31,7 +30,6 @@ import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskStreamMapper;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -42,11 +40,9 @@ import org.springframework.beans.factory.ObjectProvider;
 class AgentWorkerCancelSignalTest {
   @Test
   void keeperPollsReadOnlyBudgetWithoutForUpdate() throws Exception {
-    TaskStore tasks = mock(TaskStore.class);
     TaskBudgetStore budgets = mock(TaskBudgetStore.class);
     ExecutionIdentity identity = mock(ExecutionIdentity.class);
     when(identity.isActive(any())).thenReturn(true);
-    when(tasks.heartbeat(any())).thenReturn(true);
     RunLease lease =
         RunLease.builder()
             .ownerId("owner-1")
@@ -64,8 +60,8 @@ class AgentWorkerCancelSignalTest {
               polled.countDown();
               return new ExecutionBudgetRemaining(60_000L, 10);
             });
-    try (AgentLeaseKeeper keeper = new AgentLeaseKeeper(tasks, budgets, identity);
-        AutoCloseable active = keeper.start(lease, reason -> {})) {
+    try (AgentRunGuard keeper = new AgentRunGuard(budgets, identity);
+        AutoCloseable active = keeper.start(lease, () -> {}, reason -> {})) {
       assertThat(polled.await(2, TimeUnit.SECONDS)).isTrue();
     }
     verify(budgets, never()).remaining(any());
@@ -111,17 +107,16 @@ class AgentWorkerCancelSignalTest {
             .fencing(1L)
             .goalRevision(1L)
             .build();
-    when(tasks.claim()).thenReturn(Optional.of(lease), Optional.empty());
     when(tasks.loadRunInput(lease))
         .thenReturn(RunInput.builder().lease(lease).goal("goal").build());
 
-    AgentLeaseKeeper keeper = mock(AgentLeaseKeeper.class);
+    AgentRunGuard keeper = mock(AgentRunGuard.class);
     AtomicReference<java.util.function.Consumer<String>> stopCallback = new AtomicReference<>();
-    when(keeper.start(eq(lease), any()))
+    when(keeper.start(eq(lease), any(), any()))
         .thenAnswer(
             inv -> {
-              stopCallback.set(inv.getArgument(1));
-              return (AutoCloseable) () -> {};
+              stopCallback.set(inv.getArgument(2));
+              return (AgentRunGuard.Handle) () -> {};
             });
 
     CountDownLatch checkedPureMemory = new CountDownLatch(1);
@@ -153,12 +148,8 @@ class AgentWorkerCancelSignalTest {
     TaskRunner runner =
         new TaskRunner(
             tasks, delivery, engine, workflows, identity, new LoopProgressGuard(), null, null);
-    @SuppressWarnings("unchecked")
-    ObjectProvider<AgentLeaseKeeper> keeperProvider = mock(ObjectProvider.class);
-    when(keeperProvider.getIfAvailable()).thenReturn(keeper);
-
-    AgentWorker worker = new AgentWorker(tasks, streams, runner, null, keeperProvider);
-    worker.start();
+    AgentWorker worker = new AgentWorker(streams, runner, keeper);
+    Thread invocation = Thread.startVirtualThread(() -> worker.execute(lease, () -> {}, () -> {}));
     try {
       assertThat(checkedPureMemory.await(3, TimeUnit.SECONDS)).isTrue();
       // 100 次 keepRunning() 必须是纯内存判断，零预算表与身份查询。
@@ -171,7 +162,8 @@ class AgentWorkerCancelSignalTest {
       assertThat(recordedAfterCancel.await(2, TimeUnit.SECONDS)).isTrue();
       assertThat(keepRunningAfterCancel.get()).isFalse();
     } finally {
-      worker.stop();
+      invocation.interrupt();
+      invocation.join(2000);
     }
   }
 }

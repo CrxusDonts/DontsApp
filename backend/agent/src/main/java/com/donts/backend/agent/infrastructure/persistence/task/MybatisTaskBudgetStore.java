@@ -5,6 +5,7 @@ import com.donts.backend.agent.application.conversation.dto.ConversationEventKin
 import com.donts.backend.agent.application.conversation.dto.ConversationPromptCacheUsage;
 import com.donts.backend.agent.application.conversation.dto.EventPayload;
 import com.donts.backend.agent.application.conversation.port.ConversationContextUsageResolver;
+import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
@@ -13,6 +14,7 @@ import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyAcces
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.application.task.port.TaskViewHydrator;
+import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.common.error.BusinessException;
@@ -20,6 +22,7 @@ import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.validation.UuidValidator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
@@ -32,7 +35,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 @RequiredArgsConstructor
 public class MybatisTaskBudgetStore implements TaskBudgetStore {
-  /** 模型调用活动标签。 */
+  /** 只读分工的工具预算白名单。 */
+  private static final Set<String> BACKGROUND_READS =
+      Set.of(AgentToolNames.SEARCH, AgentToolNames.READ_DOC, AgentToolNames.READ_REF);
+
+  /** 父运行的模型活动标签。 */
   private static final String MODEL_ACTIVITY = "model";
 
   /** SHA-256 十六进制输入摘要格式。 */
@@ -65,7 +72,7 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
   @Override
   @Transactional
   public ExecutionBudgetRemaining remaining(RunLease lease) {
-    fence.assertActive(lease);
+    fence.assertModelActive(lease);
     TaskBudgetLimits limits = resolveLimits(lease.taskId());
     return budgets.remaining(
         lease.ownerId(), lease.taskId(), limits.activeMillis(), limits.modelRequests());
@@ -112,7 +119,7 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
         .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT));
   }
 
-  private boolean hasOutputBudget(ExecutionPolicySnapshot policy, int maxOutput) {
+  private boolean hasOutputBudget(ExecutionPolicySnapshot policy, long maxOutput) {
     return budgets.outputUsed(policy.taskId(), policy.budgetEpoch()) + maxOutput
         <= policy.limits().outputTokens();
   }
@@ -132,7 +139,11 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
   private void reserveModel(
       RunLease lease, String operationId, int maxOutput, boolean parentModel) {
     // 1. 锁定会话并校验租约，验证幂等操作键与正整数输出预留上限。
-    fence.assertActive(lease);
+    if (parentModel) {
+      fence.assertActive(lease);
+    } else {
+      fence.assertModelActive(lease);
+    }
     UuidValidator.requireCanonical(operationId);
     if (maxOutput < 1) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
@@ -151,11 +162,16 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
     // 3. 从权威持久化策略核对当前预算周期的输出 token 上限与请求次数限额。
     ExecutionPolicySnapshot policy = currentPolicy(lease);
     int epoch = policy.budgetEpoch();
-    if (!hasOutputBudget(policy, maxOutput)) {
+    // 只读分工不能用掉主回答的最后一次请求及其最大输出。汇报和父回答共用保留额度。
+    int protectedCalls = lease.childId() != null && !lease.reporting() ? 1 : 0;
+    if (protectedCalls > 0 && budgets.readerRequests(lease) >= DelegatedAssignment.MAX_ITERATIONS
+        || !hasOutputBudget(policy, (long) maxOutput * (1 + protectedCalls))) {
       throw new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED);
     }
     if (budgets.reserveModelRun(
-            lease.runId(), policy.limits().modelRequests(), policy.limits().activeMillis())
+            lease.runId(),
+            policy.limits().modelRequests() - protectedCalls,
+            policy.limits().activeMillis())
         != 1) {
       throw new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED);
     }
@@ -198,7 +214,11 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
       int cachedTokens,
       boolean publishLiveUsage) {
     // 1. 校验租约与用量非负约束，原子结算未结算的预留记录。
-    fence.assertActive(lease);
+    // 取消或设备失效发生在真实模型已发出之后，仍要结清它已预留的计量。
+    // SQL 按原分工、运行、任务和唯一请求匹配，绝不允许凭迟到回执新增额度或写父活动。
+    if (publishLiveUsage || lease.childId() == null) {
+      fence.assertActive(lease);
+    }
     if (inputTokens < 0 || outputTokens < 0 || cachedTokens < 0 || cachedTokens > inputTokens) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
@@ -257,7 +277,14 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
       boolean ask,
       boolean trustedRecovery) {
     // 1. 锁定会话与租约围栏，校验工具名、调用标识与输入 SHA-256 摘要。
-    fence.assertActive(lease);
+    if (lease != null && lease.childId() != null) {
+      if (ask || trustedRecovery || toolName == null || !BACKGROUND_READS.contains(toolName)) {
+        throw new BusinessException(ErrorCode.AGENT_SCOPE_REQUIRED);
+      }
+      fence.assertReadable(lease);
+    } else {
+      fence.assertActive(lease);
+    }
     if (toolName == null
         || toolName.isBlank()
         || toolName.length() > 200
@@ -273,7 +300,9 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
     if (budgets.reserveToolRun(lease.runId(), limits.toolCalls(), limits.activeMillis()) != 1) {
       throw new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED);
     }
-    budgets.setActivity(lease.taskId(), toolName);
+    if (lease.childId() == null) {
+      budgets.setActivity(lease.taskId(), toolName);
+    }
     TaskRow saved = requireTask(lease.ownerId(), lease.taskId());
     TaskView view =
         TaskViewHydrator.hydrateOneOrBase(

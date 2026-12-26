@@ -13,6 +13,7 @@ import com.donts.backend.agent.application.task.dto.RunInputBase;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.TaskAdmissionRecord;
 import com.donts.backend.agent.application.task.dto.TaskFinishCommit;
+import com.donts.backend.agent.application.task.dto.TaskRunBinding;
 import com.donts.backend.agent.application.task.dto.TaskTransitionCommit;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.application.task.port.TaskStore;
@@ -206,8 +207,8 @@ public class MybatisTaskStore implements TaskStore {
 
   @Override
   @Transactional
-  public Optional<ClaimedRunCandidate> claimTaskForRun() {
-    return leaseCoordinator.claimTaskForRun();
+  public Optional<ClaimedRunCandidate> bindTaskForRun(TaskRunBinding binding) {
+    return leaseCoordinator.bindTaskForRun(binding);
   }
 
   @Override
@@ -224,12 +225,6 @@ public class MybatisTaskStore implements TaskStore {
 
   @Override
   @Transactional
-  public boolean heartbeat(RunLease lease) {
-    return leaseCoordinator.heartbeat(lease);
-  }
-
-  @Override
-  @Transactional
   public TaskFinishCommit commitRunCompletion(
       RunLease lease, DeliveryAssessment assessment, String forcedBlocker) {
     return leaseCoordinator.commitRunCompletion(lease, assessment, forcedBlocker);
@@ -237,8 +232,8 @@ public class MybatisTaskStore implements TaskStore {
 
   @Override
   @Transactional
-  public List<ExpiredTaskRecoveryItem> claimAndExpirePendingAndRuns() {
-    return leaseCoordinator.claimAndExpirePendingAndRuns();
+  public List<ExpiredTaskRecoveryItem> expireProposals() {
+    return leaseCoordinator.expireProposals();
   }
 
   @Override

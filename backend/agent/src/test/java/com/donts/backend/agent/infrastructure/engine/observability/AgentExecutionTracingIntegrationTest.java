@@ -2,7 +2,6 @@ package com.donts.backend.agent.infrastructure.engine.observability;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -14,20 +13,14 @@ import com.donts.backend.agent.application.approval.dto.PreparedProposalBody;
 import com.donts.backend.agent.application.approval.dto.ProposalKind;
 import com.donts.backend.agent.application.approval.dto.ProposalStatus;
 import com.donts.backend.agent.application.approval.dto.ProposalSummary;
-import com.donts.backend.agent.application.conversation.OpenReference;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.conversation.port.SearchHandleIndex;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.material.ExecutionResults;
 import com.donts.backend.agent.application.model.TaskModelSelections;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
 import com.donts.backend.agent.application.model.dto.ModelView;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
-import com.donts.backend.agent.application.task.dto.DelegatedTaskBatch;
-import com.donts.backend.agent.application.task.dto.DelegatedTaskOutcome;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.application.task.dto.DocumentWorkflowInput;
 import com.donts.backend.agent.application.task.dto.DocumentWorkflowSource;
@@ -35,21 +28,15 @@ import com.donts.backend.agent.application.task.dto.DocumentWorkflowView;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
-import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
-import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
-import com.donts.backend.agent.infrastructure.engine.delegation.ActiveDelegatedRunRegistry;
-import com.donts.backend.agent.infrastructure.engine.delegation.DelegateTasksTool;
+import com.donts.backend.agent.infrastructure.engine.delegation.DelegatedScope;
+import com.donts.backend.agent.infrastructure.engine.delegation.DelegatedTaskEngine;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.ModelRequestObservation;
 import com.donts.backend.agent.infrastructure.engine.model.ModelWindowSpec;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
-import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool;
-import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
 import com.donts.backend.agent.infrastructure.engine.workflow.DocumentWorkflow;
 import com.donts.backend.agent.infrastructure.engine.workflow.DocumentWorkflowExecutor;
 import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
@@ -87,7 +74,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
 import reactor.core.publisher.Flux;
 import reactor.core.scheduler.Schedulers;
 
@@ -188,36 +174,8 @@ class AgentExecutionTracingIntegrationTest {
     OpenTelemetrySdk sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build();
     try {
       AgentTracer tracer = AgentTracer.forTesting(sdk, "test");
-      RunLease lease = new RunLease("run-2", "task-2", "conv-2", "owner-2", "sess-2", 1L, 1L);
-      CapabilitySnapshot snapshot =
-          CapabilitySnapshot.builder()
-              .taskId("task-2")
-              .schemaVersion(CapabilitySnapshot.CURRENT_SCHEMA_VERSION)
-              .admissionGoalRevision(1)
-              .toolNames(Set.of(AgentToolNames.DELEGATE_TASKS, AgentToolNames.SEARCH))
-              .askToolNames(Set.of())
-              .artifactKinds(Set.of())
-              .mcpScopes(List.of())
-              .skills(List.of())
-              .executionInputs(ExecutionInputs.empty())
-              .build();
-      DelegatedTaskStore store = mock(DelegatedTaskStore.class);
-      OpenReference openRef = mock(OpenReference.class);
-      var scheduler = Schedulers.boundedElastic();
-      @SuppressWarnings("unchecked")
-      DelegateTasksTool delegateTasks =
-          new DelegateTasksTool(
-              store,
-              new UnifiedSearchTool(
-                  null, mock(ObjectProvider.class), openRef, mock(SearchHandleIndex.class)),
-              new DocumentAuthoringTools(null, null, null, null, scheduler),
-              new UnifiedReadRefTool(openRef, null, null, mock(ConversationStore.class)),
-              mock(ExecutionResults.class),
-              mock(TaskBudgetStore.class),
-              mock(TaskFence.class),
-              new ActiveDelegatedRunRegistry(),
-              scheduler,
-              tracer);
+      java.util.concurrent.atomic.AtomicReference<String> captured =
+          new java.util.concurrent.atomic.AtomicReference<>();
       DelegatedTaskView child =
           DelegatedTaskView.builder()
               .id("child-1")
@@ -226,15 +184,6 @@ class AgentExecutionTracingIntegrationTest {
               .status("running")
               .maxIterations(12)
               .build();
-      when(store.start(eq(lease), eq("call-del"), anyList()))
-          .thenReturn(new DelegatedTaskBatch(List.of(child), true));
-      when(store.finish(eq(lease), eq("child-1"), any(DelegatedTaskOutcome.class)))
-          .thenAnswer(
-              inv -> {
-                DelegatedTaskOutcome out = inv.getArgument(2);
-                return child.toBuilder().status(out.status()).summary(out.summary()).build();
-              });
-
       Model childModel =
           tracer.wrapModel(
               new Model() {
@@ -261,9 +210,13 @@ class AgentExecutionTracingIntegrationTest {
                   .build());
 
       AgentTool tool =
-          delegateTasks.tool(
-              lease, snapshot, () -> true, childModel, ModelExecutionOptions.defaults());
-
+          DelegatedTaskEngine.tool(
+              DelegatedScope.KNOWLEDGE,
+              Schedulers.boundedElastic(),
+              (call, input) -> {
+                captured.set(BackgroundTraceContext.capture());
+                return List.of(child);
+              });
       Span parentToolSpan =
           tracer.startSpan(
               TraceRequest.builder()
@@ -271,9 +224,7 @@ class AgentExecutionTracingIntegrationTest {
                   .observationType("tool")
                   .build());
       Context parentCtx =
-          parentToolSpan
-              .storeInContext(Context.current())
-              .with(AgentTracer.ACTIVE_TOOL_SPANS, Map.of("call-del", parentToolSpan));
+          Context.root().with(AgentTracer.ACTIVE_TOOL_SPANS, Map.of("call-del", parentToolSpan));
       ToolCallParam param =
           ToolCallParam.builder()
               .toolUseBlock(
@@ -292,6 +243,24 @@ class AgentExecutionTracingIntegrationTest {
         parentToolSpan.end();
       }
       assertThat(result).isNotNull();
+
+      assertThat(captured.get()).isNotBlank();
+      // 后台执行与父工具不共享线程和 Reactor Context，仅从已持久化的 traceparent 恢复。
+      Context restored = BackgroundTraceContext.restore(captured.get());
+      Span reviewer =
+          tracer.startSpan(
+              TraceRequest.builder()
+                  .spanName("dontsapp.subagent.调研员")
+                  .observationType("agent")
+                  .build(),
+              restored);
+      try {
+        childModel.stream(List.of(), List.of(), null)
+            .contextWrite(tracer.isolatedReactorContext(Context.root().with(reviewer)))
+            .blockLast();
+      } finally {
+        reviewer.end();
+      }
 
       List<SpanData> spans = exporter.getFinishedSpanItems();
       SpanData parentData = findByName(spans, "execute_tool delegate_tasks");

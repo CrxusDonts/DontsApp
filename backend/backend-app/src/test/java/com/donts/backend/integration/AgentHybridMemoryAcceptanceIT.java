@@ -64,7 +64,7 @@ import org.springframework.test.context.DynamicPropertySource;
       "backend.agent.allow-loopback-http=true",
       "backend.agent.embedding.allow-loopback-http=true"
     })
-class AgentHybridMemoryAcceptanceIT {
+class AgentHybridMemoryAcceptanceIT extends ManualTaskRuns {
   private static final String MODEL_HNSW_1536 = "embed-1536";
   private static final String MODEL_HNSW_1536_V2 = "embed-1536-v2";
   private static final String MODEL_GENERIC_512 = "embed-512";
@@ -481,7 +481,7 @@ class AgentHybridMemoryAcceptanceIT {
                 .goal(text)
                 .triggerMessageId(message.id())
                 .build());
-    RunLease lease = tasks.claim().orElseThrow();
+    RunLease lease = claimRun().orElseThrow();
     assertThat(lease.taskId()).isEqualTo(task.id());
     return lease;
   }

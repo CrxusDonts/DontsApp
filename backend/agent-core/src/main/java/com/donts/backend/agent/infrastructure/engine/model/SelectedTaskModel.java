@@ -227,6 +227,7 @@ public class SelectedTaskModel implements Model {
    */
   public SelectedTaskModel forDelegation() {
     SelectedTaskModel child = new SelectedTaskModel(selections, factory, lease, true);
+    child.blocking = blocking;
     child.setModelGate(modelGate);
     child.setTracer(tracer);
     child.setKeepRunning(keepRunning);
@@ -253,11 +254,7 @@ public class SelectedTaskModel implements Model {
    * @return 专用于上下文摘要生成的派生模型实例
    */
   public SelectedTaskModel forCompaction() {
-    SelectedTaskModel compactionModel = new SelectedTaskModel(selections, factory, lease, true);
-    compactionModel.setModelGate(modelGate);
-    compactionModel.setTracer(tracer);
-    compactionModel.setKeepRunning(keepRunning);
-    compactionModel.setTransientRetryBackoffs(transientRetryBackoffs);
+    SelectedTaskModel compactionModel = forDelegation();
     compactionModel.compaction = true;
     return compactionModel;
   }

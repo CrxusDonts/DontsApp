@@ -41,17 +41,23 @@ final class LocalRun
         AnswerControl,
         ExecutionRecorder,
         WorkspaceApproval {
+  /** 本机协议中的child。 */
+  private static final String CHILD = "child";
+
   /** 本机每轮的墙钟预算，包含审批等待。 */
-  private final Instant end = Instant.now().plus(Duration.ofMinutes(15));
+  private final Instant end;
 
   /** 仅持有本次任务上下文，不跨账号和进程使用。 */
   private final RunLease lease;
 
-  /** 原子会话存储。 */
-  private final DesktopStore files;
+  /** 同一会话各轮只共享业务回执与有序输出，不共享模型凭据。 */
+  private final DesktopJournal journal;
 
-  /** 进程事件输出。 */
-  private final Consumer<Map<String, Object>> output;
+  /** 已退出的宿主不能生成新回执或提交工作区修改。 */
+  private volatile boolean detached;
+
+  /** 真正释放工作区副作用前核验框架的执行权。 */
+  @Setter private volatile Runnable verifyApproval = () -> {};
 
   /** 通知共享循环取消订阅。 */
   private final Sinks.Empty<Void> stopped = Sinks.empty();
@@ -61,15 +67,6 @@ final class LocalRun
 
   /** 一条工具轨迹从运行中更新到终态，不保存工具参数和正文。 */
   private final Map<String, Step> steps = new LinkedHashMap<>();
-
-  /** 同一子任务的运行、工具和结算事件替换同一份快照，不重复累加父账单。 */
-  private final Map<String, DesktopChildReport> children = new LinkedHashMap<>();
-
-  /** 单停信号在父锁之外派发，避免与子任务向父会话写回进度形成锁反转。 */
-  @Setter private volatile Consumer<String> childStopper;
-
-  /** 最近一次提交的同一会话。 */
-  private Conversation saved;
 
   /** 不允许与后续任务共用的结束标记。 */
   private volatile boolean terminal;
@@ -99,19 +96,18 @@ final class LocalRun
   @Getter private final CommandMode commandMode;
 
   LocalRun(Conversation conversation, DesktopStore files, Consumer<Map<String, Object>> output) {
-    this(conversation, files, output, CommandMode.NONE);
+    this(new DesktopJournal(files, output, conversation), conversation.last(), CommandMode.NONE);
   }
 
-  LocalRun(
-      Conversation conversation,
-      DesktopStore files,
-      Consumer<Map<String, Object>> output,
-      CommandMode commandMode) {
+  LocalRun(DesktopJournal journal, Turn admitted, CommandMode commandMode) {
     this.commandMode = commandMode;
-    this.saved = conversation;
-    this.files = files;
-    this.output = output;
-    String id = conversation.last().taskId();
+    this.journal = journal;
+    Conversation conversation = journal.current();
+    String id = admitted.taskId();
+    end = Instant.ofEpochMilli(admitted.deadlineMillis());
+    terminal = !admitted.active();
+    text.append(admitted.answer());
+    admitted.steps().forEach(step -> steps.put(UUID.randomUUID().toString(), step.close()));
     lease =
         RunLease.builder()
             .ownerId("desktop")
@@ -129,7 +125,33 @@ final class LocalRun
 
   @Override
   public boolean keepRunning() {
-    return !terminal && !cancelled && blocker == null && Instant.now().isBefore(end);
+    return !terminal && keepWorking();
+  }
+
+  Turn turn() {
+    return journal.current().turn(lease.taskId());
+  }
+
+  boolean keepWorking() {
+    return !detached
+        && !cancelled
+        && blocker == null
+        && Instant.now().isBefore(end)
+        && (!terminal || turn().live());
+  }
+
+  void requireWorking(RunLease current) {
+    if (!lease.equals(current) || !keepWorking()) {
+      throw new CancellationException();
+    }
+  }
+
+  void detach() {
+    synchronized (this) {
+      detached = true;
+      notifyAll();
+    }
+    stopped.tryEmitEmpty();
   }
 
   @Override
@@ -167,6 +189,7 @@ final class LocalRun
   }
 
   synchronized Map<String, Object> view() {
+    Conversation saved = journal.current();
     Map<String, Object> result = saved.update(withText()).view();
     result.put("updatedAt", saved.updatedAt());
     if (pending != null && decision == null && keepRunning()) {
@@ -176,32 +199,27 @@ final class LocalRun
   }
 
   private Turn withText() {
-    return saved.last().toBuilder()
-        .answer(text.toString())
-        .steps(List.copyOf(steps.values()))
-        .children(List.copyOf(children.values()))
-        .build();
+    if (terminal && !turn().active()) {
+      return turn();
+    }
+    return turn().toBuilder().answer(text.toString()).steps(List.copyOf(steps.values())).build();
   }
 
   private void persist(Turn turn) {
-    Conversation changed = saved.update(turn);
+    if (detached) {
+      throw new CancellationException();
+    }
     try {
-      files.save(changed);
+      journal.save(turn);
     } catch (DesktopFailure error) {
       blocker = DesktopFailure.STORAGE;
       throw error;
     }
-    saved = changed;
     flushedAt = System.nanoTime();
   }
 
   private void emit(String event, Map<String, ?> fields) {
-    Map<String, Object> payload = new HashMap<>(fields);
-    payload.put("event", event);
-    payload.put("conversationId", lease.conversationId());
-    payload.put("taskId", lease.taskId());
-    payload.put("operationId", saved.last().input().operationId());
-    output.accept(payload);
+    journal.emit(event, lease.taskId(), turn().input().operationId(), fields);
   }
 
   @Override
@@ -228,7 +246,7 @@ final class LocalRun
 
   @Override
   public synchronized void boundary() {
-    if (keepRunning() && !saved.last().answer().contentEquals(text)) {
+    if (keepRunning() && !turn().answer().contentEquals(text)) {
       persist(withText());
     }
   }
@@ -279,28 +297,45 @@ final class LocalRun
     }
   }
 
-  synchronized void child(DesktopChildReport report) {
-    if (!keepRunning() || !report.advances(children.get(report.childId()))) {
+  synchronized void admitChildren(List<DesktopChildReport> batch) {
+    assertActive(lease);
+    List<DesktopChildReport> entries = new ArrayList<>(turn().children());
+    entries.addAll(batch);
+    persist(withText().toBuilder().children(entries).build());
+    batch.forEach(item -> emit(CHILD, Map.of(CHILD, item.view())));
+  }
+
+  DesktopChildReport child(String id) {
+    return turn().children().stream()
+        .filter(c -> c.childId().equals(id))
+        .findFirst()
+        .orElseThrow(() -> new DesktopFailure("child_expired"));
+  }
+
+  synchronized void updateChild(
+      String id, java.util.function.UnaryOperator<DesktopChildReport> update) {
+    DesktopChildReport current = child(id);
+    DesktopChildReport next = update.apply(current);
+    if (detached || current.equals(next)) {
       return;
     }
-    children.put(report.childId(), report);
-    persist(withText());
-    emit("child", Map.of("child", report));
-  }
-
-  void stopChild(String taskId, String childId) {
-    Consumer<String> stop = childStopper;
-    if (stop == null || !keepRunning() || !lease.taskId().equals(taskId)) {
-      throw new DesktopFailure("child_expired");
+    List<DesktopChildReport> entries = new ArrayList<>(turn().children());
+    entries.set(entries.indexOf(current), next);
+    persist(withText().toBuilder().children(entries).build());
+    if (!current.view().equals(next.view())) {
+      emit(CHILD, Map.of(CHILD, next.view()));
     }
-    stop.accept(childId);
   }
 
-  synchronized void meter(int requests, int settled, ModelTokenUsage usage) {
-    if (keepRunning()) {
-      Turn metered =
-          withText().toBuilder().requests(requests).settled(settled).usage(usage).build();
-      persist(metered);
+  synchronized void meter(int requests, int settled, ModelTokenUsage usage, int toolCount) {
+    if (!detached && blocker == null) {
+      persist(
+          withText().toBuilder()
+              .requests(requests)
+              .settled(settled)
+              .usage(usage)
+              .toolCount(toolCount)
+              .build());
     }
   }
 
@@ -311,7 +346,7 @@ final class LocalRun
     }
     assertActive(lease);
     String id = UUID.randomUUID().toString();
-    List<Effect> effects = new ArrayList<>(saved.last().effects());
+    List<Effect> effects = new ArrayList<>(turn().effects());
     Effect awaiting = Effect.pending(id, request);
     effects.add(awaiting);
     Turn proposed = withText().toBuilder().status(Conversation.AWAITING).effects(effects).build();
@@ -322,7 +357,7 @@ final class LocalRun
     details.put("path", request.path());
     details.put("preview", request.preview());
     if (AgentToolNames.EXECUTE.equals(request.tool())) {
-      details.put(Conversation.COMMAND_MODE, saved.last().input().commandMode());
+      details.put(Conversation.COMMAND_MODE, turn().input().commandMode());
       awaiting.describeScope(details);
     }
     pending = Map.copyOf(details);
@@ -352,6 +387,9 @@ final class LocalRun
         || !keepRunning()) {
       throw new DesktopFailure(DesktopFailure.EXPIRED);
     }
+    if (approved) {
+      verifyApproval.run();
+    }
     changeEffect(id, approved ? Conversation.RUNNING : "denied", null, null);
     decision = approved;
     notifyAll();
@@ -359,7 +397,7 @@ final class LocalRun
 
   private void changeEffect(String id, String state, String result, CommandReceipt command) {
     List<Effect> effects =
-        saved.last().effects().stream()
+        turn().effects().stream()
             .map(
                 e ->
                     e.id().equals(id)
@@ -378,7 +416,7 @@ final class LocalRun
       WorkspaceRequest request, String state, String result, CommandReceipt command) {
     if (!terminal) {
       Effect executed =
-          saved.last().effects().stream()
+          turn().effects().stream()
               .filter(
                   e ->
                       request.digest().equals(e.digest()) && Conversation.RUNNING.equals(e.state()))
@@ -403,7 +441,7 @@ final class LocalRun
   }
 
   synchronized void finish(String answer, String failure, Runnable release) {
-    if (terminal) {
+    if (terminal || detached) {
       return;
     }
     String code = terminalCode(failure);
@@ -423,7 +461,6 @@ final class LocalRun
       persist(result);
     } catch (DesktopFailure error) {
       result = withText().finish(Conversation.FAILED, DesktopFailure.STORAGE);
-      saved = saved.update(result);
     }
     release.run();
     Map<String, Object> done = new HashMap<>();

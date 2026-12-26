@@ -1,12 +1,9 @@
 package com.donts.backend.agent.infrastructure.engine.model;
 
-import com.donts.backend.agent.application.model.ModelReasoningEffortPolicy;
-import com.donts.backend.agent.application.model.ModelReasoningEffortPolicy.GeminiThinkingMode;
 import com.google.genai.types.Content;
 import com.google.genai.types.GenerateContentConfig;
 import com.google.genai.types.GenerateContentResponse;
 import com.google.genai.types.Part;
-import com.google.genai.types.ThinkingConfig;
 import io.agentscope.core.message.ContentBlock;
 import io.agentscope.core.message.ImageBlock;
 import io.agentscope.core.message.Msg;
@@ -19,11 +16,10 @@ import io.agentscope.extensions.model.gemini.formatter.GeminiChatFormatter;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 
-/** Gemini 工具结果保留结构化回执，图片作为同轮的原生图片输入发送，并原生适配 ThinkingConfig。 */
+/** Gemini 工具结果保留结构化回执，图片作为同轮的原生图片输入发送。 */
 @RequiredArgsConstructor
 final class GeminiVisualFormatter extends GeminiChatFormatter {
   /** 仅供本适配器从本轮 GenerateOptions 取回系统规则，不写回消息历史。 */
@@ -32,18 +28,8 @@ final class GeminiVisualFormatter extends GeminiChatFormatter {
   /** 可选的单次请求观测，配置探测不绑定任务。 */
   private final ModelRequestObservation observation;
 
-  /** 模型名称，用于区分 Gemini 3+/4+ thinkingLevel 与 Gemini 2.5 thinkingBudget 线协议。 */
-  private final String modelName;
-
-  /** 是否在支持思考的 Gemini 模型上请求思考摘要（includeThoughts）。 */
-  private final boolean reasoningSummary;
-
-  GeminiVisualFormatter(ModelRequestObservation observation) {
-    this(observation, null, false);
-  }
-
   /**
-   * SDK 2.0.5 会将 SYSTEM 映射为 user。将纯文本规则放入 Gemini 原生 systemInstruction，
+   * 将纯文本规则放入 Gemini 原生 systemInstruction，
    * 否则工具回执后的语言提示会被模型误当成用户追加的任务。
    */
   static Request prepare(List<Msg> history, GenerateOptions options) {
@@ -85,75 +71,6 @@ final class GeminiVisualFormatter extends GeminiChatFormatter {
         && options.getAdditionalBodyParams().get(INSTRUCTION) instanceof String instructions) {
       configBuilder.systemInstruction(Content.fromParts(Part.fromText(instructions)));
     }
-    Integer explicitBudget = resolveThinkingBudget(options, defaultOptions);
-    if (explicitBudget != null) {
-      if (reasoningSummary && explicitBudget > 0) {
-        ThinkingConfig explicitConfig =
-            ThinkingConfig.builder().thinkingBudget(explicitBudget).includeThoughts(true).build();
-        configBuilder.thinkingConfig(explicitConfig);
-      }
-      return;
-    }
-    GeminiThinkingMode mode = ModelReasoningEffortPolicy.geminiThinkingMode(modelName);
-    if (mode == GeminiThinkingMode.UNSUPPORTED) {
-      return;
-    }
-    String effectiveEffort = resolveReasoningEffort(options, defaultOptions);
-    ThinkingConfig config = buildThinkingConfig(mode, effectiveEffort, reasoningSummary);
-    if (config != null) {
-      configBuilder.thinkingConfig(config);
-    }
-  }
-
-  private static ThinkingConfig buildThinkingConfig(
-      GeminiThinkingMode mode, String rawEffort, boolean includeSummary) {
-    String effort =
-        StringUtils.isBlank(rawEffort)
-            ? null
-            : ModelReasoningEffortPolicy.normalizeEffort(rawEffort);
-    if (mode == GeminiThinkingMode.THINKING_LEVEL) {
-      boolean hasLevel = effort != null && !ModelReasoningEffortPolicy.EFFORT_NONE.equals(effort);
-      if (!hasLevel && !includeSummary) {
-        return null;
-      }
-      ThinkingConfig.Builder builder = ThinkingConfig.builder();
-      if (hasLevel) {
-        builder.thinkingLevel(effort.toUpperCase(Locale.ROOT));
-      }
-      if (includeSummary) {
-        builder.includeThoughts(true);
-      }
-      return builder.build();
-    }
-    if (mode == GeminiThinkingMode.THINKING_BUDGET) {
-      Integer budget =
-          effort == null ? null : ModelReasoningEffortPolicy.geminiThinkingBudget(effort);
-      if (budget != null) {
-        ThinkingConfig.Builder builder = ThinkingConfig.builder().thinkingBudget(budget);
-        if (budget > 0 && includeSummary) {
-          builder.includeThoughts(true);
-        }
-        return builder.build();
-      }
-      return includeSummary ? ThinkingConfig.builder().includeThoughts(true).build() : null;
-    }
-    return null;
-  }
-
-  private static Integer resolveThinkingBudget(
-      GenerateOptions options, GenerateOptions defaultOptions) {
-    if (options != null && options.getThinkingBudget() != null) {
-      return options.getThinkingBudget();
-    }
-    return defaultOptions == null ? null : defaultOptions.getThinkingBudget();
-  }
-
-  private static String resolveReasoningEffort(
-      GenerateOptions options, GenerateOptions defaultOptions) {
-    if (options != null && options.getReasoningEffort() != null) {
-      return options.getReasoningEffort();
-    }
-    return defaultOptions == null ? null : defaultOptions.getReasoningEffort();
   }
 
   @Override

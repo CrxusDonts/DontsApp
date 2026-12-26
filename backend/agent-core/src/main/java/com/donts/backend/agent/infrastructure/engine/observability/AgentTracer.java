@@ -416,9 +416,9 @@ public class AgentTracer {
    * @param toolCallId 当前 {@code delegate_tasks} 的工具调用 ID
    * @return 指向该工具 Span 的 OTel Context（若未找到则回退当前父上下文）
    */
-  public Context resolveDelegatedToolParent(ContextView ctxView, String toolCallId) {
-    Context current = resolveCurrentContext(ctxView);
-    if (!enabled || StringUtils.isBlank(toolCallId)) {
+  public static Context resolveDelegatedToolParent(ContextView ctxView, String toolCallId) {
+    Context current = resolveOtelContext(ctxView);
+    if (StringUtils.isBlank(toolCallId)) {
       return current;
     }
     Map<String, Span> toolSpans = current.get(ACTIVE_TOOL_SPANS);

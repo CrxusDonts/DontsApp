@@ -13,8 +13,10 @@ import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.DelegatedRunCancellation;
 import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
+import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;
 import com.donts.backend.agent.domain.task.model.DelegatedStepStatus;
+import com.donts.backend.agent.infrastructure.engine.observability.BackgroundTraceContext;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.common.digest.DigestUtils;
@@ -32,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
@@ -88,7 +91,7 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
   private final ObjectProvider<ExecutionResultReader> resultReader;
 
   /**
-   * 进程内活跃子任务的取消信号通知端口。
+   * 向已领取后台分工的框架作业交接停止命令。
    */
   private final ObjectProvider<DelegatedRunCancellation> runCancellation;
 
@@ -96,6 +99,9 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
    * 可信系统时钟，统一生成微秒精度时间戳与耗时。
    */
   private final Clock clock;
+
+  /** 校验后台读取及轨迹写入的原始分工归属。 */
+  private final TaskFence fence;
 
   @Override
   @Transactional
@@ -133,7 +139,7 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     String safeActivity = DelegatedTaskSupport.optionalTrimmed(activity, 200);
-    lockLease(lease);
+    lockChild(lease, childId, false);
     if (delegated.updateIteration(lease, childId, iteration, safeActivity) == 1) {
       appendProgress(lease);
     }
@@ -157,7 +163,7 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     // 锁定父会话并核实子任务仍属于当前运行且处于 running 状态后，写入新步骤并推送摘要事件。
-    lockLease(lease);
+    lockChild(lease, childId, false);
     return steps()
         .startStep(
             lease, childId, kind, safeTitle, detailSummary, inputJson, activity, nowMicros());
@@ -182,7 +188,7 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
         || status == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    lockLease(lease);
+    lockChild(lease, childId, false);
     steps()
         .finishStep(
             lease,
@@ -209,7 +215,7 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
     if (childId == null || childId.length() != 36 || StringUtils.isBlank(thinkingText)) {
       return;
     }
-    lockLease(lease);
+    lockChild(lease, childId, false);
     steps()
         .recordThinking(
             lease, childId, title, detailSummary, thinkingText, durationMs, nowMicros());
@@ -227,7 +233,7 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
     if (childId == null || childId.length() != 36 || status == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    lockLease(lease);
+    lockChild(lease, childId, false);
     steps().recordError(lease, childId, status, title, detailSummary, diagnostic, nowMicros());
   }
 
@@ -245,7 +251,7 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
     // 1. 校验终态入参与各字段长度上限。
     DelegatedTaskOutcome normalized = DelegatedTaskSupport.validateOutcome(id, outcome);
     // 2. 锁定父会话并校验租约，已终态时按幂等语义核对，运行中则原子更新终态并闭合残余步骤。
-    lockLease(lease);
+    lockChild(lease, id, !DelegatedTaskSupport.SUCCEEDED.equals(normalized.status()));
     DelegatedTaskRow child = delegated.get(lease, id);
     if (child == null) {
       throw new BusinessException(ErrorCode.NOT_FOUND);
@@ -475,6 +481,8 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
     }
     Instant startedAt = nowMicros();
     List<DelegatedTaskView> views = new ArrayList<>();
+    String dispatchId = UUID.randomUUID().toString();
+    String trace = BackgroundTraceContext.capture();
     for (int i = 0; i < fingerprints.size(); i++) {
       String key = fingerprints.get(i);
       DelegatedTaskRow row = activeOrSucceeded.get(key);
@@ -483,7 +491,7 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
         row =
             DelegatedTaskSupport.newRunningRow(
                 lease, key, item, DelegatedAssignment.MAX_ITERATIONS, startedAt);
-        delegated.insert(lease, ++ordinal, row);
+        delegated.insert(lease, ++ordinal, row, dispatchId, trace);
       }
       views.add(row.view());
     }
@@ -518,12 +526,30 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
     return new DelegatedTaskSteps(delegated, events);
   }
 
+  private void lockChild(RunLease lease, String childId, boolean closingAfterRevocation) {
+    if (lease == null || lease.childId() == null) {
+      lockLease(lease);
+      return;
+    }
+    if (!childId.equals(lease.childId()) || lease.reporting()) {
+      throw new BusinessException(ErrorCode.AGENT_LEASE_LOST);
+    }
+    if (closingAfterRevocation) {
+      // 原设备撤销后仍须闭合正在运行的分工；后面的更新只匹配原运行和当前尚未结束的行。
+      if (conversations.lockConversation(lease.ownerId(), lease.conversationId()) == null) {
+        throw new BusinessException(ErrorCode.NOT_FOUND);
+      }
+    } else {
+      fence.assertReadable(lease);
+    }
+  }
+
   private void lockLease(RunLease lease) {
     if (lease == null
         || conversations.lockConversation(lease.ownerId(), lease.conversationId()) == null) {
       throw new BusinessException(ErrorCode.NOT_FOUND);
     }
-    if (leases.streamFence(lease) == null) {
+    if (lease.childId() != null || leases.streamFence(lease) == null) {
       throw new BusinessException(ErrorCode.AGENT_LEASE_LOST);
     }
   }

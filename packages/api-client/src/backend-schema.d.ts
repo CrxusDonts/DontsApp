@@ -2686,6 +2686,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agent/tasks/{id}/delegated/{childId}/steer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 向正在运行的同一子任务追加指令，保留上下文和原授权 */
+        post: operations["steerAgentDelegatedTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agent/tasks/{id}/queue-action": {
         parameters: {
             query?: never;
@@ -6320,6 +6337,12 @@ export interface components {
             lastCompaction?: components["schemas"]["AgentConversationLastCompaction"] | null;
             /** @description 会话全部已结算请求的真实 Prompt 缓存命中统计；无有效已结算输入用量时为 null */
             promptCache?: components["schemas"]["AgentConversationPromptCacheUsage"] | null;
+        };
+        AgentDelegatedTaskInstruction: {
+            /** Format: uuid */
+            operationId: string;
+            /** @description 追加给当前只读子任务的非空白指令。已结束的子任务不再接收新指令。 */
+            content: string;
         };
         AgentDelegatedTask: {
             /** Format: uuid */
@@ -13967,6 +13990,40 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description 幂等返回停止后或已处于终态的子任务摘要 */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        code: "success";
+                        desc: string;
+                        data: components["schemas"]["AgentDelegatedTask"];
+                    };
+                };
+            };
+            default: components["responses"]["Failure"];
+        };
+    };
+    steerAgentDelegatedTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                childId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentDelegatedTaskInstruction"];
+            };
+        };
+        responses: {
+            /** @description 已接收指令，返回子任务摘要。同一操作号与相同内容可安全重试 */
             200: {
                 headers: {
                     "Cache-Control": components["headers"]["NoStore"];

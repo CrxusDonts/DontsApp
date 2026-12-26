@@ -1,13 +1,16 @@
 package com.donts.backend.agent.infrastructure.engine.delegation;
 
+import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost;
+import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentJobs;
+import io.agentscope.durable.SessionBackend;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** 只有云端 HTTP 单停接口与运行引擎需要共享跨任务的进程级注册表。 */
+/** 向云端唯一 DurableRuntime 提供共享 Router 和只读 Worker，不另建线程池。 */
 @Configuration(proxyBeanMethods = false)
 class DelegationConfiguration {
   @Bean
-  ActiveDelegatedRunRegistry activeDelegatedRunRegistry() {
-    return new ActiveDelegatedRunRegistry();
+  SuperAgentJobs backgroundJobs(SessionBackend backend, SuperAgentHost host) {
+    return new SuperAgentJobs(backend, host);
   }
 }

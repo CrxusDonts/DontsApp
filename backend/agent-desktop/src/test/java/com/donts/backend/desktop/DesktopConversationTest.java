@@ -6,64 +6,29 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.desktop.workspace.WorkspaceRequest;
 import io.agentscope.core.message.Msg;
-import io.agentscope.core.message.TextBlock;
-import io.agentscope.core.message.ToolUseBlock;
-import io.agentscope.core.model.ChatResponse;
-import io.agentscope.core.model.ChatUsage;
-import io.agentscope.core.model.Model;
 import io.agentscope.core.model.ToolSchema;
-import java.io.ByteArrayOutputStream;
-import java.io.PipedInputStream;
-import java.io.PipedOutputStream;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import reactor.core.publisher.Flux;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /** 只在供应商处模拟模型响应。客户端、运行循环、文件工具、审批和重启均走真实边界。 */
-class DesktopConversationTest {
-  @TempDir Path temp;
-  private Path project;
-  private String identity;
-  private Path profile;
-  private final String id = UUID.randomUUID().toString();
-  private final Model model = mock(Model.class);
-  private final AgentModelFactory factory = mock(AgentModelFactory.class);
-  private static final String MODEL_NAME = "gpt-6.2-sol";
-  private static final String SECRET = "model-secret-synthetic-example";
-
-  @BeforeEach
-  void setUp() throws Exception {
-    project = Files.createDirectory(temp.resolve("project"));
-    identity = Files.readAttributes(project, BasicFileAttributes.class).fileKey().toString();
-    profile = temp.resolve("profile");
-    when(model.getModelName()).thenReturn(MODEL_NAME);
-    when(factory.createBound(any(), any())).thenReturn(model);
-  }
-
+class DesktopConversationTest extends DesktopScenario {
   @Test
   void replayAfterLostReceiptRestoresHistoryWithoutNewModelCallOrWorkspaceSwitch()
       throws Exception {
@@ -288,48 +253,29 @@ class DesktopConversationTest {
   @Test
   void finishingDuringAdmissionCannotOverwriteThePreviousAnswerWithARunningSnapshot()
       throws Exception {
-    var reading = new CountDownLatch(1);
-    var done = new CountDownLatch(1);
-    DesktopEngine engine = mock(DesktopEngine.class);
-    when(engine.execute(any(), any(), any(), any(), any(), any()))
+    var inModel = new CountDownLatch(1);
+    var finish = new CountDownLatch(1);
+    when(model.stream(anyList(), any(), any()))
         .thenAnswer(
             invocation -> {
-              assertThat(reading.await(5, TimeUnit.SECONDS)).isTrue();
-              return "已交付的正文";
+              inModel.countDown();
+              assertThat(finish.await(8, TimeUnit.SECONDS)).isTrue();
+              return answer("已交付的正文");
             })
-        .thenReturn("补充正文");
-    try (var files = spy(new ConversationFiles(profile));
-        var host =
-            new DesktopHost(
-                files,
-                engine,
-                frame -> {
-                  if ("done".equals(frame.get("event"))) {
-                    done.countDown();
-                  }
-                },
-                new DesktopMemory(files),
-                false)) {
-      host.handle("1", "send", send("原始任务", "read"));
-      doAnswer(
-              invocation -> {
-                Object running = invocation.callRealMethod();
-                reading.countDown();
-                assertThat(done.await(5, TimeUnit.SECONDS)).isTrue();
-                return running;
-              })
-          .doCallRealMethod()
-          .when(files)
-          .load(id);
+        .thenAnswer(invocation -> answer("补充正文"));
+    try (Client client = new Client(profile)) {
+      client.ok("send", send("原始任务", "read"));
+      assertThat(inModel.await(8, TimeUnit.SECONDS)).isTrue();
       var next = send("追加要求", "read");
-      assertThatThrownBy(() -> host.handle("2", "send", next))
-          .isInstanceOf(DesktopFailure.class)
-          .hasMessage(DesktopFailure.BUSY);
-      host.handle("3", "send", next);
-      var turns = files.require(id).turns();
-      assertThat(turns).hasSize(2);
-      assertThat(turns.getFirst().status()).isEqualTo("completed");
-      assertThat(turns.getFirst().answer()).isEqualTo("已交付的正文");
+      client.error("send", next, DesktopFailure.BUSY);
+      finish.countDown();
+      client.event("done");
+      client.ok("send", next);
+      client.event("done");
+      var messages = client.get().get("messages");
+      assertThat(messages.size()).isEqualTo(4);
+      assertThat(messages.at("/1/text").asString()).isEqualTo("已交付的正文");
+      assertThat(messages.at("/3/text").asString()).isEqualTo("补充正文");
     }
   }
 
@@ -380,7 +326,7 @@ class DesktopConversationTest {
   }
 
   @Test
-  void powerLossAfterApprovalIsUnknownAndAnUnapprovedTurnOnlyInterrupted() throws Exception {
+  void powerLossAfterApprovalIsUnknownAndAnUnstartedTurnRequiresReauthorization() throws Exception {
     var request = new WorkspaceRequest("call-1", "write_file", "test.md", "完整预览", "digest");
     var approved =
         new Conversation.Input(
@@ -408,8 +354,8 @@ class DesktopConversationTest {
       JsonNode original = client.get();
       assertThat(original.get("status").asString()).isEqualTo("unknown");
       assertThat(original.at("/messages/1/effects/0/state").asString()).isEqualTo("unknown");
-      assertThat(client.ok("get", Map.of("conversationId", other)).get("status").asString())
-          .isEqualTo("interrupted");
+      assertThat(client.ok("get", Map.of("conversationId", other)).get("resumable").asBoolean())
+          .isTrue();
       verifyNoInteractions(model);
       // 新一轮由用户主动发起。上次超出原文窗口的目标也需要保留审批后结果未知的事实。
       List<List<Msg>> calls = new ArrayList<>();
@@ -506,55 +452,20 @@ class DesktopConversationTest {
       assertThat(capabilities.get("commandMode").asString()).isEqualTo("none");
       assertThat(capabilities.get("execute").asBoolean()).isFalse();
       client.error("send", params, "invalid_request");
-      for (String mode : List.of("shell", "pipeline")) {
-        params.put("commandMode", mode);
-        client.error("send", params, "command_unavailable");
-      }
+      params.put("commandMode", "shell");
+      client.error("send", params, "command_unavailable");
       assertThat(client.ok("list", Map.of()).get("conversations")).isEmpty();
     }
     verifyNoInteractions(model);
   }
 
   @Test
-  void oldPipelineReceiptsCanBeReadAndReplayedButCannotAuthorizeAnotherCommand() throws Exception {
+  void unrecognizedCommandModeCannotAuthorizeAnotherCommand() throws Exception {
     var params = new HashMap<>(send("核对计划", "execute"));
     params.put("commandMode", "pipeline");
-    String task = UUID.randomUUID().toString();
-    String receipt =
-        """
-        {"version":1,"id":"%s","root":%s,"updatedAt":1,"turns":[
-          {"input":{"operationId":"%s","text":"核对计划","provider":"openai",
-                    "model":"%s","access":"execute","commandMode":"pipeline"},
-           "taskId":"%s","status":"completed","answer":"没找到。","requests":2,"settled":0,
-           "effects":[{"id":"old","tool":"execute","path":".","digest":"hash",
-                       "state":"resolved","status":"failed",
-                       "command":{"failedStage":2,"exitCode":1,"code":"command_failed"}}]}]}
-        """
-            .formatted(
-                id,
-                JsonUtils.toJson(new Conversation.Grant(project.toString(), identity)),
-                params.get("operationId"),
-                MODEL_NAME,
-                task);
-    Files.createDirectory(
-        profile,
-        PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
-    Path path = Files.writeString(profile.resolve(id + ".json"), receipt);
     try (Client client = new Client(profile)) {
-      JsonNode message = client.get().at("/messages/1");
-      assertThat(message.get("commandMode").asString()).isEqualTo("pipeline");
-      JsonNode command = message.at("/effects/0/command");
-      assertThat(command.get("failedStage").asInt()).isEqualTo(2);
-      assertThat(command.get("exitCode").asInt()).isEqualTo(1);
-      assertThat(command.get("code").asString()).isEqualTo("command_failed");
-      assertThat(client.ok("send", params).get("taskId").asString()).isEqualTo(task);
-      params.put("commandMode", "shell");
-      client.error("send", params, "operation_conflict");
-      params.put("operationId", UUID.randomUUID().toString());
-      params.put("commandMode", "pipeline");
-      client.error("send", params, "command_unavailable");
+      client.error("send", params, "invalid_request");
     }
-    assertThat(path).hasContent(receipt);
     verifyNoInteractions(model);
   }
 
@@ -590,151 +501,5 @@ class DesktopConversationTest {
     }
     assertThat(Files.readString(profile.resolve(id + ".json"))).doesNotContain(command, SECRET);
     verify(model).stream(anyList(), any(), any());
-  }
-
-  private Map<String, Object> ref() {
-    return Map.of("conversationId", id);
-  }
-
-  private Map<String, Object> decision(String approval, boolean allow) {
-    return Map.of("conversationId", id, "approvalId", approval, "approved", allow);
-  }
-
-  private Map<String, Object> send(String text, String access) {
-    return Map.of(
-        "conversationId",
-        id,
-        "operationId",
-        UUID.randomUUID().toString(),
-        "text",
-        text,
-        "workspace",
-        project.toString(),
-        "workspaceIdentity",
-        identity,
-        "provider",
-        "openai",
-        "model",
-        MODEL_NAME,
-        "apiKey",
-        SECRET,
-        "access",
-        access);
-  }
-
-  private Flux<ChatResponse> call(String name, Map<String, Object> input) {
-    ToolUseBlock block =
-        ToolUseBlock.builder()
-            .id(UUID.randomUUID().toString())
-            .name(name)
-            .input(input)
-            .content(JsonUtils.toJson(input))
-            .build();
-    return response(block, "tool_calls");
-  }
-
-  private Flux<ChatResponse> answer(String value) {
-    return response(TextBlock.builder().text(value).build(), "stop");
-  }
-
-  private Flux<ChatResponse> response(
-      io.agentscope.core.message.ContentBlock content, String finish) {
-    ChatUsage usage = ChatUsage.builder().inputTokens(10).outputTokens(5).cachedTokens(0).build();
-    ChatResponse value =
-        ChatResponse.builder().content(List.of(content)).usage(usage).finishReason(finish).build();
-    return Flux.just(value);
-  }
-
-  private final class Client implements AutoCloseable {
-    final List<JsonNode> frames = new ArrayList<>();
-    final BlockingQueue<String> responses = new LinkedBlockingQueue<>();
-    final PipedOutputStream output = new PipedOutputStream();
-    final FutureTask<Void> process;
-    int cursor;
-    int sequence;
-
-    Client(Path data) throws Exception {
-      this(data, false);
-    }
-
-    Client(Path data, boolean app) throws Exception {
-      PipedInputStream input = new PipedInputStream(output);
-      var protocol =
-          new PrintStream(
-              new ByteArrayOutputStream() {
-                @Override
-                public synchronized void flush() {
-                  if (size() != 0) {
-                    responses.add(toString(StandardCharsets.UTF_8));
-                    reset();
-                  }
-                }
-              });
-      process =
-          new FutureTask<>(
-              () -> {
-                DesktopMain.serve(data, input, protocol, new DesktopEngine(access -> factory), app);
-                return null;
-              });
-      Thread.startVirtualThread(process);
-      assertThat(ok("hello", Map.of()).get("version").asInt()).isEqualTo(2);
-    }
-
-    JsonNode get() throws Exception {
-      return ok("get", ref());
-    }
-
-    JsonNode ok(String method, Map<String, Object> params) throws Exception {
-      JsonNode result = request(method, params);
-      assertThat(result.has("error")).as(result.toString()).isFalse();
-      return result.get("result");
-    }
-
-    void error(String method, Map<String, Object> params, String expected) throws Exception {
-      assertThat(request(method, params).at("/error/code").asString()).isEqualTo(expected);
-    }
-
-    JsonNode request(String method, Map<String, Object> params) throws Exception {
-      String token = Integer.toString(++sequence);
-      byte[] body =
-          (JsonUtils.toJson(Map.of("id", token, "method", method, "params", params)) + "\n")
-              .getBytes(StandardCharsets.UTF_8);
-      output.write(body);
-      output.flush();
-      JsonNode frame;
-      do {
-        frame = next();
-      } while (!frame.has("id"));
-      assertThat(frame.get("id").asString()).isEqualTo(token);
-      return frame;
-    }
-
-    JsonNode event(String event) throws Exception {
-      while (true) {
-        if (cursor == frames.size()) {
-          next();
-        }
-        JsonNode frame = frames.get(cursor++);
-        if (frame.has("event")) {
-          if (event.equals(frame.get("event").asString())) {
-            return frame;
-          }
-          assertThat(frame.get("event").asString()).as(frame.toString()).isNotEqualTo("done");
-        }
-      }
-    }
-
-    JsonNode next() throws Exception {
-      String raw = responses.poll(12, TimeUnit.SECONDS);
-      assertThat(raw).isNotNull().doesNotContain(SECRET);
-      JsonNode frame = JsonUtils.sharedMapper().readTree(raw);
-      frames.add(frame);
-      return frame;
-    }
-
-    public void close() throws Exception {
-      output.close();
-      process.get(6, TimeUnit.SECONDS);
-    }
   }
 }

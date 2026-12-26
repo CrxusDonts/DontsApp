@@ -32,7 +32,7 @@ import org.springframework.test.context.DynamicPropertySource;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
-class AgentStreamPerformanceIT {
+class AgentStreamPerformanceIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
@@ -71,8 +71,8 @@ class AgentStreamPerformanceIT {
               .goal("performance")
               .build());
     }
-    RunLease first = tasks.claim().orElseThrow();
-    RunLease second = tasks.claim().orElseThrow();
+    RunLease first = claimRun().orElseThrow();
+    RunLease second = claimRun().orElseThrow();
     CountDownLatch ready = new CountDownLatch(2);
     CountDownLatch start = new CountDownLatch(1);
     String mode = System.getenv().getOrDefault("AGENT_PERFORMANCE_MODE", "legacy");

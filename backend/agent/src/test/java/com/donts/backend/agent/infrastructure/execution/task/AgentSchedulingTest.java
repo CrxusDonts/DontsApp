@@ -12,7 +12,6 @@ import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.AgentEngine;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import java.time.Duration;
@@ -21,17 +20,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 class AgentSchedulingTest {
-  @SuppressWarnings("unchecked")
-  private static ObjectProvider<AgentLeaseKeeper> providerOf(AgentLeaseKeeper keeper) {
-    ObjectProvider<AgentLeaseKeeper> provider = mock(ObjectProvider.class);
-    when(provider.getIfAvailable()).thenReturn(keeper);
-    return provider;
-  }
-
   @SuppressWarnings("unchecked")
   private static TaskRunner runner(
       TaskCoordinator tasks, AgentEngine engine, ExecutionIdentity identity) {
@@ -45,47 +35,14 @@ class AgentSchedulingTest {
   }
 
   @Test
-  void wakesOnlyAfterCommitAndCoalescesSignals() throws Exception {
-    TaskQueueSignal signal = new TaskQueueSignal();
-    TransactionSynchronizationManager.initSynchronization();
-    try {
-      signal.afterCommitWake();
-      assertThat(signal.await(Duration.ofMillis(1))).isFalse();
-      for (TransactionSynchronization item :
-          TransactionSynchronizationManager.getSynchronizations()) item.afterCommit();
-      assertThat(signal.await(Duration.ofMillis(20))).isTrue();
-      assertThat(signal.await(Duration.ofMillis(1))).isFalse();
-    } finally {
-      TransactionSynchronizationManager.clearSynchronization();
-    }
-  }
-
-  @Test
-  void rollbackDoesNotNotifyWorker() throws Exception {
-    TaskQueueSignal signal = new TaskQueueSignal();
-    TransactionSynchronizationManager.initSynchronization();
-    try {
-      signal.afterCommitWake();
-      for (TransactionSynchronization item :
-          TransactionSynchronizationManager.getSynchronizations()) {
-        item.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
-      }
-      assertThat(signal.await(Duration.ofMillis(2))).isFalse();
-    } finally {
-      TransactionSynchronizationManager.clearSynchronization();
-    }
-  }
-
-  @Test
   void independentControlObservesRevocationWhenTaskIsBlocked() throws Exception {
-    TaskStore tasks = mock(TaskStore.class);
     TaskBudgetStore budgets = mock(TaskBudgetStore.class);
     ExecutionIdentity identity = mock(ExecutionIdentity.class);
     when(identity.isActive(any())).thenReturn(false);
     RunLease lease = RunLease.builder().ownerId("owner").sessionDigest("session").build();
     CountDownLatch stopped = new CountDownLatch(1);
-    try (AgentLeaseKeeper keeper = new AgentLeaseKeeper(tasks, budgets, identity);
-        AutoCloseable active = keeper.start(lease, reason -> stopped.countDown())) {
+    try (AgentRunGuard keeper = new AgentRunGuard(budgets, identity);
+        AutoCloseable active = keeper.start(lease, () -> {}, reason -> stopped.countDown())) {
       assertThat(stopped.await(2, TimeUnit.SECONDS)).isTrue();
     }
   }
@@ -125,13 +82,11 @@ class AgentSchedulingTest {
   }
 
   @Test
-  void leaseKeeperToleratesTransientErrorsResetsOnRecoveryAndStopsImmediatelyOnFatalError()
+  void guardToleratesTransientErrorsResetsOnRecoveryAndStopsImmediatelyOnFatalError()
       throws Exception {
-    TaskStore tasks = mock(TaskStore.class);
     TaskBudgetStore budgets = mock(TaskBudgetStore.class);
     ExecutionIdentity identity = mock(ExecutionIdentity.class);
     when(identity.isActive(any())).thenReturn(true);
-    when(tasks.heartbeat(any())).thenReturn(true);
     RunLease lease =
         RunLease.builder()
             .ownerId("owner")
@@ -160,8 +115,8 @@ class AgentSchedulingTest {
             });
     java.util.concurrent.atomic.AtomicReference<String> stopReason =
         new java.util.concurrent.atomic.AtomicReference<>();
-    try (AgentLeaseKeeper keeper = new AgentLeaseKeeper(tasks, budgets, identity);
-        AutoCloseable active = keeper.start(lease, stopReason::set)) {
+    try (AgentRunGuard keeper = new AgentRunGuard(budgets, identity);
+        AutoCloseable active = keeper.start(lease, () -> {}, stopReason::set)) {
       assertThat(fourthTick.await(6, TimeUnit.SECONDS)).isTrue();
       assertThat(stopReason.get()).isNull();
     }
@@ -175,10 +130,11 @@ class AgentSchedulingTest {
     CountDownLatch fatalStopped = new CountDownLatch(1);
     java.util.concurrent.atomic.AtomicReference<String> fatalReason =
         new java.util.concurrent.atomic.AtomicReference<>();
-    try (AgentLeaseKeeper keeper = new AgentLeaseKeeper(tasks, fatalBudgets, identity);
+    try (AgentRunGuard keeper = new AgentRunGuard(fatalBudgets, identity);
         AutoCloseable active =
             keeper.start(
                 lease,
+                () -> {},
                 reason -> {
                   fatalReason.set(reason);
                   fatalStopped.countDown();
@@ -194,10 +150,11 @@ class AgentSchedulingTest {
     CountDownLatch thresholdStopped = new CountDownLatch(1);
     java.util.concurrent.atomic.AtomicReference<String> thresholdReason =
         new java.util.concurrent.atomic.AtomicReference<>();
-    try (AgentLeaseKeeper keeper = new AgentLeaseKeeper(tasks, failingBudgets, identity);
+    try (AgentRunGuard keeper = new AgentRunGuard(failingBudgets, identity);
         AutoCloseable active =
             keeper.start(
                 lease,
+                () -> {},
                 reason -> {
                   thresholdReason.set(reason);
                   thresholdStopped.countDown();
@@ -208,18 +165,16 @@ class AgentSchedulingTest {
   }
 
   @Test
-  void renewsLeaseWhileAllToolWorkersAreBlocked() throws Exception {
-    TaskStore tasks = mock(TaskStore.class);
+  void validatesOwnershipWhileAllToolWorkersAreBlocked() throws Exception {
     TaskBudgetStore budgets = mock(TaskBudgetStore.class);
     ExecutionIdentity identity = mock(ExecutionIdentity.class);
     when(identity.isActive(any())).thenReturn(true);
-    when(tasks.heartbeat(any())).thenReturn(true);
     RunLease lease = RunLease.builder().ownerId("owner").sessionDigest("session").build();
     CountDownLatch started = new CountDownLatch(8);
     CountDownLatch release = new CountDownLatch(1);
     try (BoundedAgentIo io = new BoundedAgentIo();
-        AgentLeaseKeeper keeper = new AgentLeaseKeeper(tasks, budgets, identity);
-        AutoCloseable active = keeper.start(lease, reason -> {})) {
+        AgentRunGuard keeper = new AgentRunGuard(budgets, identity);
+        AutoCloseable active = keeper.start(lease, () -> {}, reason -> {})) {
       for (int i = 0; i < 8; i++) {
         io.submit(
             () -> {
@@ -232,7 +187,7 @@ class AgentSchedulingTest {
             });
       }
       assertThat(started.await(2, TimeUnit.SECONDS)).isTrue();
-      verify(tasks, timeout(10000).times(1)).heartbeat(lease);
+      verify(budgets, timeout(3000).atLeast(2)).remainingReadOnly(lease);
       release.countDown();
     }
   }
@@ -338,86 +293,25 @@ class AgentSchedulingTest {
     TaskStreamStore streams = mock(TaskStreamStore.class);
     AgentEngine engine = mock(AgentEngine.class);
     ExecutionIdentity identity = mock(ExecutionIdentity.class);
-    AgentLeaseKeeper keeper = mock(AgentLeaseKeeper.class);
+    AgentRunGuard keeper = mock(AgentRunGuard.class);
     RunLease lease = RunLease.builder().ownerId("owner").sessionDigest("session").build();
-    when(tasks.claim()).thenReturn(java.util.Optional.of(lease), java.util.Optional.empty());
     when(identity.isActive(any())).thenReturn(true);
-    when(keeper.start(eq(lease), any()))
+    when(keeper.start(eq(lease), any(), any()))
         .thenAnswer(
             invocation -> {
-              java.util.function.Consumer<String> callback = invocation.getArgument(1);
+              java.util.function.Consumer<String> callback = invocation.getArgument(2);
               callback.accept("execution_interrupted");
-              return (AutoCloseable) () -> {};
+              return (AgentRunGuard.Handle) () -> {};
             });
     when(engine.execute(argThat(in -> in != null && lease.equals(in.lease())), any(), any(), any()))
         .thenThrow(new IllegalStateException("model failure"));
-    AgentWorker worker =
-        new AgentWorker(tasks, streams, runner(tasks, engine, identity), null, providerOf(keeper));
-    worker.start();
-    try {
-      verify(tasks, timeout(2000)).finish(lease, null, "model_execution_failed");
-    } finally {
-      worker.stop();
-    }
-  }
-
-  @Test
-  void workerNeverRunsMoreThanTwoAndInterruptsBlockedTasksOnStop() throws Exception {
-    TaskStore tasks = mock(TaskStore.class);
-    TaskCoordinator coordinator = mock(TaskCoordinator.class);
-    TaskBudgetStore budgets = mock(TaskBudgetStore.class);
-    TaskStreamStore streams = mock(TaskStreamStore.class);
-    AgentEngine engine = mock(AgentEngine.class);
-    ExecutionIdentity identity = mock(ExecutionIdentity.class);
-    when(identity.isActive(any())).thenReturn(true);
-    when(tasks.heartbeat(any())).thenReturn(true);
-    RunLease a = RunLease.builder().ownerId("owner").sessionDigest("session").taskId("a").build();
-    RunLease b = RunLease.builder().ownerId("owner").sessionDigest("session").taskId("b").build();
-    RunLease c = RunLease.builder().ownerId("owner").sessionDigest("session").taskId("c").build();
-    when(coordinator.claim())
-        .thenReturn(
-            java.util.Optional.of(a),
-            java.util.Optional.of(b),
-            java.util.Optional.of(c),
-            java.util.Optional.empty());
-    CountDownLatch firstTwo = new CountDownLatch(2);
-    CountDownLatch interrupted = new CountDownLatch(2);
-    when(engine.execute(any(), any(), any(), any()))
-        .thenAnswer(
-            call -> {
-              firstTwo.countDown();
-              try {
-                new CountDownLatch(1).await();
-              } catch (InterruptedException expected) {
-                interrupted.countDown();
-                throw expected;
-              }
-              return null;
-            });
-    try (AgentLeaseKeeper keeper = new AgentLeaseKeeper(tasks, budgets, identity)) {
-      AgentWorker worker =
-          new AgentWorker(
-              coordinator,
-              streams,
-              runner(coordinator, engine, identity),
-              null,
-              providerOf(keeper));
-      worker.start();
-      try {
-        assertThat(firstTwo.await(4, TimeUnit.SECONDS)).isTrue();
-        verify(coordinator, times(2)).claim();
-        worker.stop();
-        assertThat(interrupted.await(2, TimeUnit.SECONDS)).isTrue();
-        verify(engine, times(2)).execute(any(), any(), any(), any());
-      } finally {
-        worker.stop();
-      }
-    }
+    AgentWorker worker = new AgentWorker(streams, runner(tasks, engine, identity), keeper);
+    worker.execute(lease, () -> {}, () -> {});
+    verify(tasks).finish(lease, null, "model_execution_failed");
   }
 
   @Test
   void cancelledWorkerClearsInterruptBeforeFencedFinish() throws Exception {
-    TaskStore tasks = mock(TaskStore.class);
     TaskCoordinator coordinator = mock(TaskCoordinator.class);
     TaskBudgetStore budgets = mock(TaskBudgetStore.class);
     TaskStreamStore streams = mock(TaskStreamStore.class);
@@ -425,7 +319,6 @@ class AgentSchedulingTest {
     ExecutionIdentity identity = mock(ExecutionIdentity.class);
     when(identity.isActive(any())).thenReturn(true);
     var lease = RunLease.builder().ownerId("owner").sessionDigest("session").taskId("task").build();
-    when(coordinator.claim()).thenReturn(java.util.Optional.of(lease), java.util.Optional.empty());
     CountDownLatch entered = new CountDownLatch(1);
     CountDownLatch finished = new CountDownLatch(1);
     java.util.concurrent.atomic.AtomicBoolean interruptedAtFinish =
@@ -450,39 +343,34 @@ class AgentSchedulingTest {
             })
         .when(coordinator)
         .finish(eq(lease), isNull(), anyString());
-    try (AgentLeaseKeeper keeper = new AgentLeaseKeeper(tasks, budgets, identity)) {
-      AgentWorker worker =
-          new AgentWorker(
-              coordinator,
-              streams,
-              runner(coordinator, engine, identity),
-              null,
-              providerOf(keeper));
-      worker.start();
+    try (AgentRunGuard keeper = new AgentRunGuard(budgets, identity)) {
+      AgentWorker worker = new AgentWorker(streams, runner(coordinator, engine, identity), keeper);
+      Thread thread = Thread.startVirtualThread(() -> worker.execute(lease, () -> {}, () -> {}));
       try {
         assertThat(entered.await(3, TimeUnit.SECONDS)).isTrue();
-        worker.stop();
+        thread.interrupt();
         assertThat(finished.await(2, TimeUnit.SECONDS)).isTrue();
         assertThat(interruptedAtFinish.get()).isFalse();
       } finally {
-        worker.stop();
+        thread.interrupt();
+        thread.join(2000);
       }
     }
   }
 
   @Test
   void keeperCloseWaitsForAlreadyRunningStopCallback() throws Exception {
-    TaskStore tasks = mock(TaskStore.class);
     TaskBudgetStore budgets = mock(TaskBudgetStore.class);
     ExecutionIdentity identity = mock(ExecutionIdentity.class);
     when(identity.isActive(any())).thenReturn(false);
     var lease = RunLease.builder().ownerId("owner").sessionDigest("session").build();
     CountDownLatch entered = new CountDownLatch(1);
     CountDownLatch release = new CountDownLatch(1);
-    try (AgentLeaseKeeper keeper = new AgentLeaseKeeper(tasks, budgets, identity)) {
+    try (AgentRunGuard keeper = new AgentRunGuard(budgets, identity)) {
       AutoCloseable active =
           keeper.start(
               lease,
+              () -> {},
               reason -> {
                 entered.countDown();
                 try {
@@ -506,151 +394,6 @@ class AgentSchedulingTest {
       } finally {
         release.countDown();
       }
-    }
-  }
-
-  @Test
-  void repeatedStopDoesNotInterruptAnAlreadyFinishingTransaction() throws Exception {
-    TaskStore tasks = mock(TaskStore.class);
-    TaskCoordinator coordinator = mock(TaskCoordinator.class);
-    TaskBudgetStore budgets = mock(TaskBudgetStore.class);
-    TaskStreamStore streams = mock(TaskStreamStore.class);
-    AgentEngine engine = mock(AgentEngine.class);
-    ExecutionIdentity identity = mock(ExecutionIdentity.class);
-    when(identity.isActive(any())).thenReturn(true);
-    var lease = RunLease.builder().ownerId("owner").sessionDigest("session").taskId("task").build();
-    when(coordinator.claim()).thenReturn(java.util.Optional.of(lease), java.util.Optional.empty());
-    CountDownLatch entered = new CountDownLatch(1);
-    CountDownLatch finishing = new CountDownLatch(1);
-    CountDownLatch release = new CountDownLatch(1);
-    CountDownLatch finished = new CountDownLatch(1);
-    java.util.concurrent.atomic.AtomicBoolean finishInterrupted =
-        new java.util.concurrent.atomic.AtomicBoolean();
-    when(engine.execute(argThat(in -> in != null && lease.equals(in.lease())), any(), any(), any()))
-        .thenAnswer(
-            call -> {
-              entered.countDown();
-              try {
-                new CountDownLatch(1).await();
-              } catch (InterruptedException expected) {
-                Thread.currentThread().interrupt();
-                throw new java.util.concurrent.CancellationException();
-              }
-              return null;
-            });
-    doAnswer(
-            call -> {
-              finishing.countDown();
-              try {
-                release.await();
-              } catch (InterruptedException e) {
-                finishInterrupted.set(true);
-              } finally {
-                finished.countDown();
-              }
-              return null;
-            })
-        .when(coordinator)
-        .finish(eq(lease), isNull(), anyString());
-    try (AgentLeaseKeeper keeper = new AgentLeaseKeeper(tasks, budgets, identity)) {
-      AgentWorker worker =
-          new AgentWorker(
-              coordinator,
-              streams,
-              runner(coordinator, engine, identity),
-              null,
-              providerOf(keeper));
-      worker.start();
-      try {
-        assertThat(entered.await(3, TimeUnit.SECONDS)).isTrue();
-        worker.stop();
-        assertThat(finishing.await(2, TimeUnit.SECONDS)).isTrue();
-        worker.stop();
-        release.countDown();
-        assertThat(finished.await(2, TimeUnit.SECONDS)).isTrue();
-        assertThat(finishInterrupted.get()).isFalse();
-      } finally {
-        release.countDown();
-        worker.stop();
-      }
-    }
-  }
-
-  @Test
-  void shutdownDoesNotDispatchClaimReturnedAfterStop() throws Exception {
-    TaskCoordinator tasks = mock(TaskCoordinator.class);
-    TaskBudgetStore budgets = mock(TaskBudgetStore.class);
-    TaskStreamStore streams = mock(TaskStreamStore.class);
-    AgentEngine engine = mock(AgentEngine.class);
-    ExecutionIdentity identity = mock(ExecutionIdentity.class);
-    RunLease lease =
-        RunLease.builder().ownerId("owner").sessionDigest("session").taskId("late").build();
-    CountDownLatch claiming = new CountDownLatch(1);
-    CountDownLatch release = new CountDownLatch(1);
-    CountDownLatch returned = new CountDownLatch(1);
-    when(tasks.claim())
-        .thenAnswer(
-            call -> {
-              claiming.countDown();
-              while (true) {
-                try {
-                  release.await();
-                  break;
-                } catch (InterruptedException ignored) {
-                }
-              }
-              returned.countDown();
-              return java.util.Optional.of(lease);
-            });
-    CountDownLatch engineEntered = new CountDownLatch(1);
-    when(engine.execute(any(), any(), any(), any()))
-        .thenAnswer(
-            call -> {
-              engineEntered.countDown();
-              return null;
-            });
-    AgentWorker worker =
-        new AgentWorker(tasks, streams, runner(tasks, engine, identity), null, null);
-    worker.start();
-    try {
-      assertThat(claiming.await(2, TimeUnit.SECONDS)).isTrue();
-      worker.stop();
-      release.countDown();
-      assertThat(returned.await(2, TimeUnit.SECONDS)).isTrue();
-      assertThat(engineEntered.await(1, TimeUnit.SECONDS)).isFalse();
-    } finally {
-      release.countDown();
-      worker.stop();
-    }
-  }
-
-  @Test
-  void rejectedKeeperStartReleasesExecutionSlot() throws Exception {
-    TaskCoordinator tasks = mock(TaskCoordinator.class);
-    TaskBudgetStore budgets = mock(TaskBudgetStore.class);
-    TaskStreamStore streams = mock(TaskStreamStore.class);
-    AgentEngine engine = mock(AgentEngine.class);
-    ExecutionIdentity identity = mock(ExecutionIdentity.class);
-    AgentLeaseKeeper keeper = mock(AgentLeaseKeeper.class);
-    RunLease lease =
-        RunLease.builder().ownerId("owner").sessionDigest("session").taskId("late").build();
-    when(tasks.claim())
-        .thenReturn(
-            java.util.Optional.of(lease),
-            java.util.Optional.of(lease),
-            java.util.Optional.of(lease),
-            java.util.Optional.empty());
-    when(keeper.start(any(), any()))
-        .thenThrow(new java.util.concurrent.RejectedExecutionException());
-    AgentWorker worker =
-        new AgentWorker(tasks, streams, runner(tasks, engine, identity), null, providerOf(keeper));
-    worker.start();
-    try {
-      verify(tasks, timeout(4000).atLeast(3)).claim();
-      verify(engine, never()).execute(any(), any(), any(), any());
-      verify(tasks, never()).finish(any(), any(), any());
-    } finally {
-      worker.stop();
     }
   }
 }

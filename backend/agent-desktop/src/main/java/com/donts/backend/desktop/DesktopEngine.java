@@ -20,6 +20,7 @@ import com.donts.backend.agent.infrastructure.engine.RunToolRegistry;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.ToolSearch;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.CheckpointInput;
+import com.donts.backend.agent.infrastructure.engine.checkpoint.DurableCheckpoint;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.FencedAgentStateStore;
 import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
@@ -36,9 +37,9 @@ import io.agentscope.core.event.RequireExternalExecutionEvent;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.state.AgentStateStore;
-import io.agentscope.core.state.InMemoryAgentStateStore;
 import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.Toolkit;
+import io.agentscope.durable.HarnessContext;
 import io.agentscope.harness.agent.HarnessAgent;
 import java.nio.file.Path;
 import java.time.ZoneId;
@@ -71,32 +72,70 @@ final class DesktopEngine {
     this(access -> new AgentModelFactory(access, null));
   }
 
-  String execute(
+  /** 当前进程重新授权的模型和工具，生命周期不超过本轮及其未结束的后台分工。
+   * @param run 本次授权的任务
+   * @param models 父子共用的预算和模型入口
+   * @param selected 主模型
+   * @param snapshot 原始授权上界
+   * @param tools 主会话工具
+   * @param memory 当前主回合记忆
+   * @param external 仅当前主回合的外部连接
+   */
+  record Binding(
       LocalRun run,
-      Conversation conversation,
-      Path root,
-      String key,
+      LocalModels models,
+      SelectedTaskModel selected,
+      CapabilitySnapshot snapshot,
+      List<AgentTool> tools,
       DesktopMemory.Session memory,
-      DesktopMcp.Session mcp) {
+      DesktopMcp.Session external) {}
+
+  Binding bind(
+      LocalRun run, Conversation conversation, String key, DesktopMemory memory, DesktopMcp mcp) {
+    Conversation.Turn turn = run.turn();
     RunLease lease = run.lease();
-    Conversation.Input request = conversation.last().input();
+    Path root = conversation.root() == null ? null : Path.of(conversation.workspace());
     List<AgentTool> tools =
-        new ArrayList<>(workspaceTools(run, root, request, conversation.root()));
-    tools.addAll(memory.tools());
-    if (mcp != null) {
-      tools.add(mcp.tool());
+        new ArrayList<>(workspaceTools(run, root, turn.input(), conversation.root()));
+    DesktopMemory.Session personal = turn.active() ? memory.bind(run, conversation) : null;
+    if (personal != null) {
+      tools.addAll(personal.tools());
+    }
+    DesktopMcp.Session external = mcp == null ? null : mcp.bind(run, run::keepRunning);
+    if (external != null) {
+      tools.add(external.tool());
     }
     CapabilitySnapshot snapshot = capabilities(lease, tools);
-    LocalModels models = new LocalModels(run, snapshot, request, key);
+    LocalModels models = new LocalModels(run, snapshot, turn.input(), key);
     SelectedTaskModel selected = new SelectedTaskModel(models, factories.apply(models), lease);
     selected.setKeepRunning(run::keepRunning);
     selected.setModelGate(gate);
     selected.setTracer(AgentTracer.noop());
-    tools.add(
-        DesktopDelegation.tool(run, models, snapshot, selected, conversation.root(), run::child));
+    return new Binding(run, models, selected, snapshot, List.copyOf(tools), personal, external);
+  }
+
+  SelectedTaskModel reportModel(Binding binding) {
+    SelectedTaskModel model =
+        new SelectedTaskModel(
+            binding.models(), factories.apply(binding.models()), binding.run().lease());
+    model.setKeepRunning(binding.run()::keepWorking);
+    model.setModelGate(gate);
+    model.setTracer(AgentTracer.noop());
+    return model;
+  }
+
+  String execute(
+      Binding task, Conversation conversation, HarnessContext harness, AgentTool delegation) {
+    LocalRun run = task.run();
+    RunLease lease = run.lease();
+    LocalModels models = task.models();
+    CapabilitySnapshot snapshot = task.snapshot();
+    SelectedTaskModel selected = task.selected();
+    List<AgentTool> tools = new ArrayList<>(task.tools());
+    tools.add(delegation);
     RunInput input = input(lease, snapshot, conversation);
     FencedAgentStateStore state =
-        new FencedAgentStateStore(new InMemoryAgentStateStore(), run, lease);
+        new FencedAgentStateStore(new DurableCheckpoint(harness, lease, () -> null), run, lease);
     LeaseExecutionContext context =
         LeaseExecutionContext.builder().input(input).stream(run)
             .control(run)
@@ -109,7 +148,7 @@ final class DesktopEngine {
             .budgets(models)
             .history(run)
             .streams(run)
-            .personalMemory(memory)
+            .personalMemory(task.memory())
             .agentBlockingScheduler(Schedulers.boundedElastic())
             .tracer(AgentTracer.noop())
             .build();
@@ -126,7 +165,7 @@ final class DesktopEngine {
             .state(state)
             .lease(lease)
             .skills(skills)
-            .search(ToolSearch.desktop(mcp, Schedulers.boundedElastic()))
+            .search(ToolSearch.desktop(task.external(), Schedulers.boundedElastic()))
             .build();
     AgentScopeLoop loop = new AgentScopeLoop(context, ports, bindings);
     EngineRunResult result = loop.execute(selected, messages, runtime, null);
@@ -143,7 +182,8 @@ final class DesktopEngine {
     if (root == null) {
       return List.of();
     }
-    WorkspaceApproval approval = "read".equals(request.access()) ? null : run;
+    WorkspaceApproval approval =
+        !run.turn().active() || "read".equals(request.access()) ? null : run;
     WorkspaceTools workspace =
         new WorkspaceTools(root, run::keepRunning, approval, run.getCommandMode());
     if (!workspace.matchesRoot(grant.identity())) {
@@ -207,7 +247,7 @@ final class DesktopEngine {
    * @param search 绑定本轮外部目录的发现工具
    * @param tools 仅由用户在本机选择的能力
    * @param snapshot 需与真实工具一致的本轮快照
-   * @param state 当前租约的易失检查点，进程重启后仅恢复对话记录
+   * @param state 同一任务有执行权时可读写的框架检查点
    */
   @Builder
   private record Bindings(

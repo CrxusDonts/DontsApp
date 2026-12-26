@@ -23,6 +23,7 @@ import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.model.DeliveryVerdict;
+import com.donts.backend.agent.infrastructure.execution.task.AgentRunGuard;
 import com.donts.backend.agent.infrastructure.execution.task.AgentWorker;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
@@ -47,7 +48,9 @@ class AgentWorkerSessionTest {
     TaskRunner runner =
         new TaskRunner(
             tasks, delivery, engine, workflows, identity, new LoopProgressGuard(), null, null);
-    return new AgentWorker(tasks, streams, runner, null, null);
+    AgentRunGuard guard = mock(AgentRunGuard.class);
+    when(guard.start(any(), any(), any())).thenReturn(() -> {});
+    return new AgentWorker(streams, runner, guard);
   }
 
   private static RunLease lease() {
@@ -72,9 +75,7 @@ class AgentWorkerSessionTest {
   }
 
   private static void invokeExecute(AgentWorker worker, RunLease lease) throws Exception {
-    var execute = AgentWorker.class.getDeclaredMethod("execute", RunLease.class);
-    execute.setAccessible(true);
-    execute.invoke(worker, lease);
+    worker.execute(lease, () -> {}, () -> {});
   }
 
   @Test

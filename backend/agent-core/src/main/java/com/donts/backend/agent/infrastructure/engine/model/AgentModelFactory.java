@@ -14,7 +14,6 @@ import com.google.genai.types.ClientOptions;
 import com.google.genai.types.HttpOptions;
 import com.google.genai.types.HttpRetryOptions;
 import io.agentscope.core.model.*;
-import io.agentscope.extensions.model.gemini.GeminiChatModel;
 import io.agentscope.extensions.model.openaiofficial.OpenAIResponsesChatModel;
 import java.io.IOException;
 import java.net.Proxy;
@@ -207,24 +206,13 @@ public class AgentModelFactory {
     ExecutionConfig execution = ExecutionConfig.builder().maxAttempts(1).timeout(timeout).build();
     GenerateOptions.Builder options =
         GenerateOptions.builder().maxTokens(maxOutputTokens).executionConfig(execution);
-    if (reasoningEffort != null) {
-      options.reasoningEffort(reasoningEffort);
-    }
     if (temperature != null) {
       options.temperature(temperature);
     }
     GenerateOptions configuredOptions = options.build();
-    return GeminiChatModel.builder()
-        .formatter(
-            new GeminiVisualFormatter(observation, config.modelName(), config.reasoningSummary()))
-        .apiKey(apiKey)
-        .baseUrl(config.baseUrl())
-        .modelName(config.modelName())
-        .streamEnabled(true)
-        .httpOptions(httpOptions)
-        .clientOptions(clientOptions)
-        .defaultOptions(configuredOptions)
-        .build();
+    GeminiVisualFormatter formatter = new GeminiVisualFormatter(observation);
+    return new GeminiRequestModel(
+        config, apiKey, httpOptions, clientOptions, configuredOptions, formatter, reasoningEffort);
   }
 
   private static OpenAIResponsesChatModel buildResponsesModelForConfig(

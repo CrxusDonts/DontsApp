@@ -25,7 +25,7 @@ import org.springframework.test.context.DynamicPropertySource;
       "backend.agent.enabled=true",
       "backend.agent.model-settings.master-keys.v1=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
     })
-class AgentModelHttpAcceptanceIT {
+class AgentModelHttpAcceptanceIT extends ManualTaskRuns {
   @Autowired IdentityApi identity;
   @Autowired TaskCoordinator tasks;
   @Autowired ConversationCoordinator conversationCoordinator;
@@ -243,7 +243,7 @@ class AgentModelHttpAcceptanceIT {
             token,
             JsonUtils.toJson(taskBody));
     assertThat(enqueued.statusCode()).isEqualTo(200);
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     String requestId = UUID.randomUUID().toString();
     selections.beginRequest(lease, requestId);
     var snapshot =

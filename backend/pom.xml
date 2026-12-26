@@ -19,8 +19,9 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <mybatis-plus.version>3.5.18</mybatis-plus.version>
     <sa-token.version>1.46.0</sa-token.version>
-    <agentscope.version>2.0.5</agentscope.version>
-    <google-genai.version>1.58.0</google-genai.version>
+    <agentscope.version>2.1.0-beta2</agentscope.version>
+    <opentelemetry.version>1.68.0</opentelemetry.version>
+    <google-genai.version>2.6.0</google-genai.version>
     <commons-lang3.version>3.21.0</commons-lang3.version>
     <commons-io.version>2.22.0</commons-io.version>
     <commons-compress.version>1.28.0</commons-compress.version>
@@ -50,7 +51,12 @@
       </dependency>
       <dependency>
         <groupId>io.agentscope</groupId>
-        <artifactId>agentscope-extensions-jdbc</artifactId>
+        <artifactId>agentscope-durable-adapter-harness-agentscope</artifactId>
+        <version>${agentscope.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.agentscope</groupId>
+        <artifactId>agentscope-extensions-durable-jdbc</artifactId>
         <version>${agentscope.version}</version>
       </dependency>
       <dependency>

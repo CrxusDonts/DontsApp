@@ -12,7 +12,6 @@ import com.donts.backend.agent.application.model.port.ModelCredentials;
 import com.donts.backend.agent.application.model.port.ModelDefaults;
 import com.donts.backend.agent.application.model.port.ModelProfileStore;
 import com.google.genai.types.GenerateContentConfig;
-import com.google.genai.types.ThinkingConfig;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.ToolResultBlock;
@@ -57,33 +56,22 @@ class GeminiVisualFormatterTest {
   }
 
   @Test
-  void setsIncludeThoughtsEvenWhenExplicitThinkingBudgetPresent() {
-    GeminiVisualFormatter formatter = new GeminiVisualFormatter(null, "gemini-2.5-pro", true);
-    GenerateContentConfig.Builder builder = GenerateContentConfig.builder();
-    GenerateOptions options = GenerateOptions.builder().thinkingBudget(4096).build();
-
-    formatter.applyOptions(builder, options, null);
-    GenerateContentConfig built = builder.build();
-
-    assertThat(built.thinkingConfig()).isPresent();
-    ThinkingConfig thinking = built.thinkingConfig().get();
-    assertThat(thinking.thinkingBudget()).contains(4096);
-    assertThat(thinking.includeThoughts()).contains(true);
-    assertThat(thinking.thinkingLevel()).isEmpty();
-  }
-
-  @Test
-  void setsIncludeThoughtsWithDefaultAdaptiveBudgetForGemini4Neon() {
-    GeminiVisualFormatter formatter = new GeminiVisualFormatter(null, "gemini-4-neon", true);
-    GenerateContentConfig.Builder builder = GenerateContentConfig.builder();
-
-    formatter.applyOptions(builder, GenerateOptions.builder().build(), null);
-    GenerateContentConfig built = builder.build();
-
-    assertThat(built.thinkingConfig()).isPresent();
-    ThinkingConfig thinking = built.thinkingConfig().get();
-    assertThat(thinking.includeThoughts()).contains(true);
-    assertThat(thinking.thinkingBudget()).isEmpty();
+  void adaptiveThinkingKeepsItsDefaultBudgetAndHonorsExplicitLimits() {
+    var budget =
+        com.donts.backend.agent.application.model.ModelReasoningEffortPolicy.GeminiThinkingMode
+            .THINKING_BUDGET;
+    var level =
+        com.donts.backend.agent.application.model.ModelReasoningEffortPolicy.GeminiThinkingMode
+            .THINKING_LEVEL;
+    var explicit = GenerateOptions.builder().thinkingBudget(4096).build();
+    var selected = GeminiRequestModel.thinking(explicit, budget, "high", true);
+    assertThat(selected.getThinkingBudget()).isEqualTo(4096);
+    assertThat(selected.getIncludeThoughts()).isTrue();
+    assertThat(selected.getReasoningEffort()).isNull();
+    var adaptive = GeminiRequestModel.thinking(null, level, null, true);
+    assertThat(adaptive.getIncludeThoughts()).isTrue();
+    assertThat(adaptive.getThinkingBudget()).isNull();
+    assertThat(adaptive.getReasoningEffort()).isNull();
   }
 
   @Test

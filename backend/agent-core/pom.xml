@@ -10,6 +10,15 @@
   <artifactId>agent-core</artifactId>
   <dependencies>
     <dependency>
+      <groupId>io.agentscope</groupId>
+      <artifactId>agentscope-durable-adapter-harness-agentscope</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.agentscope</groupId>
+      <artifactId>agentscope-extensions-durable-jdbc</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>commons-io</groupId>
       <artifactId>commons-io</artifactId>
     </dependency>

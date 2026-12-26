@@ -251,7 +251,7 @@ class SyntheticModel(BaseHTTPRequestHandler):
                     return self.emit(tool=('create', 'write_doc', {'title': '模型切换验收', 'markdown': '保留原模型。'}))
                 return self.emit('已保存模型切换验收记录。')
         question = goal
-        if 'FAIL' in question:
+        if 'FAIL' in question and not getattr(self.server, 'contract_failure_resolved', False):
             self.send_response(503)
             self.end_headers()
             self.wfile.write(json.dumps({"error": {"message": "synthetic-sensitive-provider-error " + str(self.headers.get("Authorization"))}}).encode())
@@ -757,25 +757,29 @@ class AgentRuntime(ClientRuntime):
             until(lambda: next((value for value in self.snapshot(token, conversation)['tasks'] if value['id'] == interrupted['id'] and value['modelRequests'] >= 1 and value.get('currentText')), None))
             os.killpg(app.pid, signal.SIGKILL)
             app.wait(timeout=10)
-            # Advance only this owned run's lease deadline, then restart the real JVM against unchanged PG/Redis.
-            self.sql(pg, "UPDATE agent_runs SET lease_until=now()-interval '1 second' WHERE task_id='" + interrupted['id'] + "'")
+            # Let Durable reclaim its own lease after a hard JVM exit. Neither queue nor budget is edited.
             self.launch_backend(env, command)
-            restored = self.task(token, conversation, interrupted['id'], 'blocked')
-            assert restored['blocker'] == 'execution_interrupted'
-            assert restored['modelRequests'] >= 1
-            checks.append('real JAR restart preserves task, partial output, budget and blocked unknown outcome')
+            restored = self.task(token, conversation, interrupted['id'], 'completed', timeout=90)
+            assert restored['authorization'] == 1 and restored['modelRequests'] >= 2
+            assert self.sql(pg, "SELECT count(DISTINCT budget_epoch) FROM agent_runs WHERE task_id='" + interrupted['id'] + "'") == '1'
+            assert self.sql(pg, "SELECT count(*) FROM agent_runs WHERE task_id='" + interrupted['id'] + "' AND status='running'") == '0'
+            assert self.sql(pg, "SELECT count(*) FROM agent_stream_messages WHERE task_id='" + interrupted['id'] + "' AND closed_sequence IS NOT NULL") != '0'
+            checks.append('hard JVM restart automatically recovers the Durable turn, seals partial output and preserves budget')
+
+            # A genuine provider failure still requires explicit authorization and a fresh budget.
+            model.contract_failure_resolved = True
             resume_input = {
                 'operationId': str(uuid.uuid4()),
                 'action': 'resume',
-                'targetTaskId': interrupted['id'],
-                'expectedGoalRevision': restored['goalRevision'],
+                'targetTaskId': failure['id'],
+                'expectedGoalRevision': blocked['goalRevision'],
             }
             resumed_accepted = self.post_message(token, conversation, resume_input)
-            assert resumed_accepted['resolution'] == 'task_resumed' and resumed_accepted['task']['id'] == interrupted['id']
-            resumed = self.task(token, conversation, interrupted['id'], 'completed')
-            assert resumed['authorization'] == 2 and resumed['modelRequests'] >= restored['modelRequests']
+            assert resumed_accepted['resolution'] == 'task_resumed' and resumed_accepted['task']['id'] == failure['id']
+            resumed = self.task(token, conversation, failure['id'], 'completed')
+            assert resumed['authorization'] == 2 and resumed['modelRequests'] >= blocked['modelRequests']
             resumed_replay = self.post_message(token, conversation, resume_input)
-            assert resumed_replay['resolution'] == 'task_resumed' and resumed_replay['task']['id'] == interrupted['id']
+            assert resumed_replay['resolution'] == 'task_resumed' and resumed_replay['task']['id'] == failure['id']
             checks.append('explicit resume reopens framework task checkpoint with new authorization and cumulative usage')
             self.sql(pg, "DELETE FROM agent_events WHERE conversation_id='" + conversation + "'")
             assert self.call('GET', f'/api/v1/agent/conversations/{conversation}/events?after=0', token, status=409) == 'agent_resync_required'
@@ -783,7 +787,7 @@ class AgentRuntime(ClientRuntime):
             checks.append('expired event prefix requires snapshot and retains authoritative answer')
             for logfile in self.directory.glob('java-*.log'):
                 assert 'synthetic-contract-only' not in logfile.read_text(), 'Model credentials must never enter application logs'
-            for table in ['agent_tasks', 'agent_events', 'agent_scope_session_state']:
+            for table in ['agent_tasks', 'agent_events', 'agent_scope_session_state', 'durable_records', 'durable_parts', 'durable_work']:
                 assert self.sql(pg, "SELECT count(*) FROM " + table + " t WHERE to_jsonb(t)::text LIKE '%synthetic-contract-only%'") == '0', 'Model credentials must never enter persisted Agent state'
             checks.append('model credentials absent from API, application logs, task/event and framework state rows')
 
@@ -827,6 +831,8 @@ def main():
     ], help='Run the experience suite (default) or one isolated scenario')
     parser.add_argument('--real-provider', choices=['openai', 'gemini'],
                         help='Opt in to paid real-core requests using the same provider as the desktop suite')
+    parser.add_argument('--real-delegation-only', action='store_true',
+                        help='Limit paid real-core requests to the background delegation scenario')
     parser.add_argument('--api-style', choices=['responses'], default='responses')
     parser.add_argument('--reasoning-fixture', choices=['summary-only', 'encrypted'], default='summary-only',
                         help='Explicit synthetic reasoning replay mode; summary-only exercises safe outgoing reasoning projection')
@@ -843,6 +849,8 @@ def main():
     args = parser.parse_args()
     if (args.scenario == 'real-core') != bool(args.real_provider):
         parser.error('--scenario real-core and --real-provider must be used together')
+    if args.real_delegation_only and args.scenario != 'real-core':
+        parser.error('--real-delegation-only requires --scenario real-core and --real-provider')
     if args.scenario == 'github-mcp' and not all(os.environ.get(k) for k in ['TEST_GITHUB_MCP_REPOSITORY','TEST_GITHUB_MCP_TOKEN']):
         parser.error('github-mcp requires an explicitly approved repository and test credential')
     if args.scenario == 'performance':
@@ -864,6 +872,7 @@ def main():
     runtime.api_style = args.api_style
     runtime.scenario = args.scenario
     runtime.real_provider = args.real_provider
+    runtime.real_delegation_only = args.real_delegation_only
     try:
         from scripts.acceptance.agent.behavior.options import configure
         configure(parser, args, runtime)

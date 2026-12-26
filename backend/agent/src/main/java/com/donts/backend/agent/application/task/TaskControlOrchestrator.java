@@ -24,6 +24,7 @@ import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.model.AgentTask;
 import com.donts.backend.agent.domain.task.model.DeliveryRequirement;
 import com.donts.backend.agent.domain.task.model.TaskActionKind;
+import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.agent.domain.task.model.TaskTransition;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.util.List;
@@ -173,7 +174,8 @@ public class TaskControlOrchestrator {
             : null;
     tasks.appendTaskTransitionEvent(
         previous.ownerId(), previous.id(), view, commit.intent(), commit.blocker(), contextUsage);
-    if (commit.requeue() && eventPublisher != null) {
+    if (eventPublisher != null
+        && (commit.requeue() || commit.terminal() || next.status() == TaskStatus.STOPPING)) {
       eventPublisher.publishEvent(new TaskQueueWakeRequestedEvent());
     }
     return view;

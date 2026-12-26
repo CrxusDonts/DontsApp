@@ -77,7 +77,7 @@ class LeaseStreamVisionTest {
     DelegateTasksTool delegateTools = mock(DelegateTasksTool.class);
     AgentTool delegateTool = mock(AgentTool.class);
     when(delegateTool.getName()).thenReturn(AgentToolNames.DELEGATE_TASKS);
-    when(delegateTools.tool(any(), any(), any(), any(), any(), any())).thenReturn(delegateTool);
+    when(delegateTools.tool(any())).thenReturn(delegateTool);
     UserInputTools userInputTools = mock(UserInputTools.class);
     Toolkit userInputToolkit = new Toolkit();
     AgentTool askTool = mock(AgentTool.class);
@@ -125,9 +125,7 @@ class LeaseStreamVisionTest {
     verify(diagramTools).toolkit(eq(lease), any(), any(), diagramVision.capture());
     assertThat(diagramVision.getValue().getAsBoolean()).isFalse();
 
-    ArgumentCaptor<BooleanSupplier> delegateVision = ArgumentCaptor.forClass(BooleanSupplier.class);
-    verify(delegateTools)
-        .tool(eq(lease), eq(snapshot), any(), any(), any(), delegateVision.capture());
-    assertThat(delegateVision.getValue().getAsBoolean()).isFalse();
+    // 后台分工有独立的请求绑定，领取时再从原会话查询视觉能力。
+    verify(delegateTools).tool(lease);
   }
 }

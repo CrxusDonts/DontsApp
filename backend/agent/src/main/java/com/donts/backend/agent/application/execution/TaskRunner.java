@@ -88,7 +88,7 @@ public class TaskRunner {
    * @param lease 调度器领取签发的可信运行租约
    * @param stream 有序流式输出汇聚器
    * @param control 取消与截止时刻控制句柄
-   * @param beforeFinish 进入最终数据库提交前的清理回调（停止心跳与清除线程中断位）
+   * @param beforeFinish 进入最终数据库提交前的清理回调（核验执行权与清除线程中断位）
    * @param closeStream 正常结束时刷盘并关闭流缓冲的回调
    * @param discardStream 异常或会话撤销时丢弃未提交流缓冲的回调
    * @param stopReason 读取控制通道记录的停机或撤销阻塞原因
@@ -102,6 +102,7 @@ public class TaskRunner {
       Runnable discardStream,
       Supplier<String> stopReason) {
     RunInput effectiveInput = null;
+    boolean submitting = false;
     try {
       // 1. 按当前租约装载不可变 RunInput，并确保本目标修订已初始化交付要求。
       RunInput loaded = tasks.loadRunInput(lease);
@@ -134,10 +135,11 @@ public class TaskRunner {
                 answer -> delivery.assessProgress(executionInput, answer));
       }
 
-      // 3. 停止心跳控制并清除中断位，随后在最终提交前再次核验发起设备会话仍处于激活状态。
+      // 3. 核实框架执行权并清除中断位，随后在最终提交前再次核验发起设备会话仍处于激活状态。
       beforeFinish.run();
       if (!isSessionActive(lease)) {
         safeRun(discardStream);
+        submitting = true;
         tasks.finish(lease, null, TaskBlockerCode.SESSION_REVOKED.getCode());
         return;
       }
@@ -150,11 +152,15 @@ public class TaskRunner {
       }
       DeliveryAssessment assessment = delivery.assess(executionInput, result);
       String forcedBlocker = resolveForcedBlocker(result, assessment);
+      submitting = true;
       tasks.finish(lease, assessment, forcedBlocker);
     } catch (Exception error) {
       // 5. 异常路径先停止控制并丢弃未刷流，再仍按已有权威事实评估交付，保留此前已发布的正式产物！
-      beforeFinish.run();
       safeRun(discardStream);
+      if (submitting) {
+        throw error;
+      }
+      beforeFinish.run();
       Exception unwrapped = unwrap(error);
       String code = classifyFailureCode(lease, stopReason, unwrapped);
       if (TaskBlockerCode.isModelFailure(code)) {
@@ -176,11 +182,7 @@ public class TaskRunner {
           log.warn("异常收尾交付评估降级：taskId={}", lease.taskId());
         }
       }
-      try {
-        tasks.finish(lease, fallbackAssessment, preferCommittedBlocker(fallbackAssessment, code));
-      } catch (Exception finishError) {
-        log.warn("任务收尾提交未完成，等待持久租约恢复：taskId={}", lease.taskId());
-      }
+      tasks.finish(lease, fallbackAssessment, preferCommittedBlocker(fallbackAssessment, code));
     } finally {
       // 6. 释放本轮运行在防空转守卫中的内存状态。
       loopGuard.clearRun(lease.taskId(), lease.goalRevision());

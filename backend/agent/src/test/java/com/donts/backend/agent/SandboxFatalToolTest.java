@@ -185,7 +185,7 @@ class SandboxFatalToolTest {
             CurrentEngineFixtures.diagramRenderTool(fixture.lease),
             fixture.tavily,
             new ApprovalResumption(mock(ApprovalStore.class)),
-            state,
+            ignored -> state,
             fixture.fence,
             fixture.budgets,
             fixture.streams,

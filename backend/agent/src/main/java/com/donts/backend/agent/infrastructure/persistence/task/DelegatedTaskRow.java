@@ -66,7 +66,7 @@ public record DelegatedTaskRow(
    *
    * @return 轻量派生子任务摘要
    */
-  DelegatedTaskView view() {
+  public DelegatedTaskView view() {
     return DelegatedTaskView.builder()
         .id(id)
         .goal(goal)

@@ -13,6 +13,7 @@ import com.donts.backend.agent.infrastructure.sandbox.FencedSandbox;
 import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentResultEvent;
+import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.model.*;
 import io.agentscope.core.state.InMemoryAgentStateStore;
@@ -36,13 +37,13 @@ class PromptSnapshotHarnessTest {
         fixture.model(
             (messages, tools) -> {
               requests.incrementAndGet();
-              assertThat(messages.getLast().getRole()).isEqualTo(MsgRole.SYSTEM);
-              assertThat(messages.getLast().getTextContent()).contains("简体中文", "过程说明");
-              assertThat(messages)
-                  .filteredOn(
-                      message ->
-                          message.getTextContent().equals(AgentPrompt.RESPONSE_LANGUAGE.text()))
+              // AgentScope 将同轮系统提示合并到开头，实际目标和工具回执仍在末尾。
+              assertThat(messages.getFirst().getRole()).isEqualTo(MsgRole.SYSTEM);
+              assertThat(messages.getFirst().getTextContent()).contains("简体中文", "过程说明");
+              assertThat(messages.stream().map(Msg::getTextContent).toList())
+                  .filteredOn(text -> text.contains(AgentPrompt.RESPONSE_LANGUAGE.text()))
                   .hasSize(1);
+              assertThat(messages.getLast().getRole()).isEqualTo(MsgRole.USER);
               return fixture.text();
             });
     try (HarnessAgent harness =

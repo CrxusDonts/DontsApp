@@ -51,6 +51,9 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
   /** 客户端从系统安全存储取得，只在本轮内存中使用。 */
   private final String apiKey;
 
+  /** 重启后沿用已消耗的原始额度，包括用量未知的请求。 */
+  private final Conversation.Turn prior;
+
   /** 本轮已预留的请求。 */
   private final Set<String> reservations = new HashSet<>();
 
@@ -71,6 +74,7 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
 
   LocalModels(LocalRun run, CapabilitySnapshot snapshot, Conversation.Input input, String apiKey) {
     this.run = run;
+    this.prior = run.turn();
     this.snapshot = snapshot;
     this.apiKey = apiKey;
     boolean gemini = "gemini".equals(input.provider());
@@ -89,7 +93,7 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
 
   @Override
   public Optional<ModelConfiguration> pinned(String owner, String version) {
-    if (!config.ownerId().equals(owner) || !config.id().equals(version) || !run.keepRunning()) {
+    if (!config.ownerId().equals(owner) || !config.id().equals(version) || !run.keepWorking()) {
       return Optional.empty();
     }
     return Optional.of(config);
@@ -97,7 +101,7 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
 
   @Override
   public String key(ModelConfiguration value) {
-    run.assertActive(run.lease());
+    run.requireWorking(run.lease());
     if (config != value) {
       throw new DesktopFailure(DesktopFailure.AUTH);
     }
@@ -111,7 +115,7 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
 
   @Override
   public Optional<ModelProfileView> currentProfile(RunLease lease) {
-    run.assertActive(lease);
+    run.requireWorking(lease);
     ModelProfileView profile =
         ModelProfileView.builder()
             .id(config.id())
@@ -124,7 +128,7 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
 
   @Override
   public Optional<ModelExecutionOptions> currentEffectiveOptions(RunLease lease) {
-    run.assertActive(lease);
+    run.requireWorking(lease);
     return Optional.of(OPTIONS);
   }
 
@@ -176,9 +180,10 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
 
   @Override
   public synchronized ExecutionBudgetRemaining remaining(RunLease lease) {
-    run.assertActive(lease);
+    run.requireWorking(lease);
     long millis = Duration.between(Instant.now(), run.deadline()).toMillis();
-    return new ExecutionBudgetRemaining(millis, MAX_REQUESTS - reservations.size());
+    return new ExecutionBudgetRemaining(
+        millis, MAX_REQUESTS - prior.requests() - reservations.size());
   }
 
   @Override
@@ -193,7 +198,7 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
   @Override
   public synchronized void reserveModel(RunLease lease, String operationId, int maxOutput) {
     if (!canReserveOutputTokens(lease, maxOutput)) {
-      if (reservations.size() >= MAX_REQUESTS) {
+      if (prior.requests() + reservations.size() >= MAX_REQUESTS) {
         throw new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED);
       }
       throw new DesktopFailure(DesktopFailure.TIMEOUT);
@@ -239,7 +244,16 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
   }
 
   private void meter() {
-    run.meter(reservations.size(), receipts.size(), total(receipts.values()));
+    ModelTokenUsage used = total(receipts.values());
+    run.meter(
+        prior.requests() + reservations.size(),
+        prior.settled() + receipts.size(),
+        add(prior.usage(), used),
+        prior.toolCount() + tools.size());
+  }
+
+  static ModelTokenUsage add(ModelTokenUsage before, ModelTokenUsage current) {
+    return before == null ? current : current == null ? before : total(List.of(before, current));
   }
 
   static ModelTokenUsage total(Collection<ModelTokenUsage> receipts) {
@@ -272,7 +286,7 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
       String hash,
       boolean ask,
       boolean trustedRecovery) {
-    run.assertActive(lease);
+    run.requireWorking(lease);
     if (!snapshot.toolNames().contains(name)
         || ask != snapshot.askToolNames().contains(name)
         || trustedRecovery
@@ -281,10 +295,11 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
         || tools.contains(callId)) {
       throw new DesktopFailure(DesktopFailure.INVALID);
     }
-    if (tools.size() >= MAX_TOOLS) {
+    if (prior.toolCount() + tools.size() >= MAX_TOOLS) {
       throw new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED);
     }
     tools.add(callId);
+    meter();
   }
 
   private String fingerprint(String kind, Object value) {
@@ -294,7 +309,7 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
   @Override
   public synchronized boolean allowsPrivateContext(
       RunLease lease, ModelRequestBinding binding, String kind, Object value) {
-    return run.keepRunning()
+    return run.keepWorking()
         && lease.equals(run.lease())
         && config.id().equals(binding.contextSource())
         && value != null
@@ -304,7 +319,7 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
   @Override
   public synchronized void rememberPrivateContext(
       RunLease lease, ModelRequestBinding binding, String kind, Object value) {
-    if (run.keepRunning()
+    if (run.keepWorking()
         && lease.equals(run.lease())
         && config.id().equals(binding.contextSource())
         && value != null) {

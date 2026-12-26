@@ -27,6 +27,12 @@ import org.apache.commons.lang3.StringUtils;
  * @param turns 按首次接纳顺序排列的各轮输入及结果
  */
 record Conversation(int version, String id, Grant root, long updatedAt, List<Turn> turns) {
+  /** 本机协议中的taskId。 */
+  private static final String TASK_ID = "taskId";
+
+  /** 本机协议中的status。 */
+  private static final String STATUS = "status";
+
   /** 当前文件格式。 */
   static final int VERSION = 1;
 
@@ -145,6 +151,30 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
     }
   }
 
+  /** 后台回执成为独立的助手消息。标识来自框架唤醒号，跨进程重投不变。
+   * @param operationId 稳定消息号
+   * @param taskId 原任务
+   * @param childId 完成的子任务
+   * @param text 可见正文
+   */
+  record Report(String operationId, String taskId, String childId, String text) {
+    Map<String, Object> message() {
+      return Map.of(
+          "role",
+          "assistant",
+          STATUS,
+          COMPLETED,
+          "operationId",
+          operationId,
+          TASK_ID,
+          taskId,
+          "childId",
+          childId,
+          "text",
+          text);
+    }
+  }
+
   /**
    * @param input 已确认的不可变输入
    * @param taskId 仅分配一次的任务标识
@@ -154,6 +184,9 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
    * @param steps 已调用的只读工具，不含模型或读取结果
    * @param children 本轮只读分工及用量，既有对话默认无子任务
    * @param effects 逐次决策及执行状态，不含命令和正文
+   * @param deadlineMillis 首次接纳时的绝对截止时间，旧记录为零
+   * @param toolCount 主任务与后台分工累计占用的工具次数
+   * @param reports 在本轮之后交付的独立助手消息
    * @param requests 已派发的模型请求数
    * @param usage 已确认的计量，缺少回执时不推测费用
    * @param settled 已确认用量的请求数
@@ -170,8 +203,12 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       List<Effect> effects,
       int requests,
       ModelTokenUsage usage,
-      int settled) {
+      int settled,
+      long deadlineMillis,
+      int toolCount,
+      List<Report> reports) {
     Turn {
+      reports = reports == null ? List.of() : List.copyOf(reports);
       steps = steps == null ? List.of() : List.copyOf(steps);
       children = children == null ? List.of() : List.copyOf(children);
       effects = List.copyOf(effects);
@@ -181,14 +218,44 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       return RUNNING.equals(status) || AWAITING.equals(status);
     }
 
+    boolean live() {
+      return active() || children.stream().anyMatch(DesktopChildReport::pending);
+    }
+
+    Turn recover(long now) {
+      boolean expired = deadlineMillis <= now;
+      boolean unsafe =
+          active()
+              && (uncertain()
+                  || AWAITING.equals(status)
+                  || input.mcpFingerprint() != null
+                  || !effects.isEmpty());
+      if (active() && (expired || unsafe)) {
+        return finish(INTERRUPTED, INTERRUPTED);
+      }
+      if (expired && live()) {
+        return toBuilder()
+            .children(children.stream().map(DesktopChildReport::close).toList())
+            .build();
+      }
+      return this;
+    }
+
     boolean uncertain() {
       return effects.stream().anyMatch(e -> RUNNING.equals(e.state()) || UNKNOWN.equals(e.state()));
     }
 
     // 流中断前的半句答复不能充当交付证据。仅引用落盘的工具类型和结果，不附命令或预览。
     ConversationExchange exchange() {
-      return new ConversationExchange(
-          taskId, input.text(), COMPLETED.equals(status) ? answer : null, status, reason());
+      String reply = COMPLETED.equals(status) ? answer : null;
+      if (!reports.isEmpty()) {
+        reply =
+            (StringUtils.defaultString(reply)
+                    + "\n"
+                    + reports.stream().map(Report::text).collect(Collectors.joining("\n")))
+                .strip();
+      }
+      return new ConversationExchange(taskId, input.text(), reply, status, reason());
     }
 
     private String reason() {
@@ -235,7 +302,10 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
           .status(result)
           .code(failure)
           .steps(finished)
-          .children(children.stream().map(DesktopChildReport::close).toList())
+          .children(
+              COMPLETED.equals(result)
+                  ? children
+                  : children.stream().map(DesktopChildReport::close).toList())
           .effects(resolved)
           .build();
     }
@@ -245,7 +315,7 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       out.put("role", user ? "user" : "assistant");
       out.put("text", user ? input.text() : answer);
       out.put("operationId", input.operationId());
-      out.put("status", status);
+      out.put(STATUS, status);
       if (!user) {
         if (code != null) {
           out.put("code", code);
@@ -266,7 +336,8 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       out.put("settled", settled);
       out.put("usage", usage);
       out.put("steps", steps);
-      out.put("children", children);
+      out.put(TASK_ID, taskId);
+      out.put("children", children.stream().map(DesktopChildReport::view).toList());
       out.put("effects", effects);
     }
   }
@@ -284,6 +355,8 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
         Turn.builder()
             .input(input)
             .taskId(UUID.randomUUID().toString())
+            .deadlineMillis(
+                System.currentTimeMillis() + java.time.Duration.ofMinutes(15).toMillis())
             .status(RUNNING)
             .answer("")
             .effects(List.of())
@@ -293,9 +366,21 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
     return new Conversation(version, id, root, System.currentTimeMillis(), all);
   }
 
+  Turn turn(String taskId) {
+    return turns.stream()
+        .filter(item -> item.taskId().equals(taskId))
+        .findFirst()
+        .orElseThrow(() -> new DesktopFailure("not_found"));
+  }
+
+  Conversation recover(long now) {
+    List<Turn> recovered = turns.stream().map(t -> t.recover(now)).toList();
+    return turns.equals(recovered) ? this : new Conversation(version, id, root, now, recovered);
+  }
+
   Conversation update(Turn turn) {
     List<Turn> next = new ArrayList<>(turns);
-    next.set(next.size() - 1, turn);
+    next.set(next.indexOf(turn(turn.taskId())), turn);
     return new Conversation(version, id, root, System.currentTimeMillis(), next);
   }
 
@@ -339,17 +424,24 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       if (!turn.active() || !turn.answer().isEmpty()) {
         messages.add(turn.message(false));
       }
+      turn.reports().forEach(report -> messages.add(report.message()));
     }
     result.put("messages", messages);
     result.put(
-        "status",
+        STATUS,
         switch (last().status()) {
           case RUNNING, AWAITING, INTERRUPTED, UNKNOWN -> last().status();
           default -> "idle";
         });
+    result.put(
+        "children",
+        turns.stream()
+            .flatMap(turn -> turn.children().stream())
+            .filter(DesktopChildReport::pending)
+            .map(DesktopChildReport::view)
+            .toList());
     if (last().active()) {
-      result.put("taskId", last().taskId());
-      result.put("children", last().children());
+      result.put(TASK_ID, last().taskId());
       // 首段模型正文可能尚未发出。恢复审批时仍要能独立核对受理时冻结的命令模式。
       if (last().input().commandMode() != null) {
         result.put(COMMAND_MODE, last().input().commandMode());

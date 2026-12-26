@@ -12,6 +12,7 @@ SLOW = '等待核对冷藏记录'
 SINGLE_SLOW = '持续等待单停的慢任务'
 SINGLE_FAST = '继续完成的兄弟任务'
 PARENT_ONLY = '只交给主任务的标记'
+APPEND = '只在这项核对的结果中附加「已复核」'
 EXPECTED_CHILD_TOOLS = {'search', 'read_doc', 'read_ref'}
 
 
@@ -42,17 +43,33 @@ def model(handler, payload):
         (goal for goal in (PARENT, STOP, SINGLE_STOP) if any(goal in content for content in users)),
         None,
     )
+    if not catalog and parent_goal and '后台只读任务已完成' in str(messages):
+        # Each completion is a separate main-agent turn. No tools or another child's result.
+        evidence = str(messages)
+        if parent_goal == PARENT:
+            found = [value for value in fixture.values.values() if value in evidence]
+            assert len(found) == 1
+            handler.emit('核对结果为' + found[0] + '。')
+        elif parent_goal == SINGLE_STOP:
+            assert '兄弟任务正常完成' in evidence
+            handler.emit('兄弟任务正常完成。')
+        else:
+            raise AssertionError('cancelled child must not trigger a report')
+        return True
     if 'delegate_tasks' in catalog and parent_goal:
         if 'batch' in outputs:
-            result = str(outputs['batch'])
-            if parent_goal == PARENT:
-                assert all(value in result for value in fixture.values.values()), result
-                handler.emit('核对结果为' + '、'.join(fixture.values[goal] for goal in GOALS) + '。')
-            elif parent_goal == SINGLE_STOP:
-                assert 'cancelled_by_user' in result and '兄弟任务正常完成' in result, result
-                handler.emit('单停验证完成：兄弟任务正常完成，慢任务已手动停止。')
+            receipt = str(outputs['batch'])
+            assert 'accepted' in receipt and 'running' in receipt
+            assert all(value not in receipt for value in fixture.values.values())
+            if parent_goal == STOP:
+                # Only this scenario holds the parent open, to test an explicit parent stop.
+                assert fixture.release_slow.wait(45)
+                try:
+                    handler.emit('父任务取消后的迟到响应')
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
             else:
-                raise AssertionError(f'Unexpected batch completion for {parent_goal}')
+                handler.emit('已交给后台核对。')
         else:
             if parent_goal == PARENT:
                 assignments = [
@@ -114,7 +131,8 @@ def model(handler, payload):
         # Ensure the answer could only originate in this account's document body.
         body = str(outputs[read_id])
         assert fixture.values[child] in body
-        handler.emit(fixture.values[child])
+        assert str(users).count(APPEND) == (1 if child == GOALS[0] else 0)
+        handler.emit(fixture.values[child] + (' 已复核' if child == GOALS[0] else ''))
     else:
         assert fixture.documents[child] in str(users)
         handler.emit(tool=(read_id, 'read_doc', {'documentId': fixture.documents[child]}))
@@ -150,6 +168,30 @@ def seed_fixture(runtime, token):
     return fixture
 
 
+def reports(snapshot):
+    return [message for message in snapshot['messages']
+            if message['role'] == 'assistant' and message['kind'] == 'status_reply']
+
+
+def await_reports(runtime, token, conversation, task_id, count, timeout=45):
+    def read():
+        snapshot = runtime.snapshot(token, conversation)
+        task = next(t for t in snapshot['tasks'] if t['id'] == task_id)
+        messages = reports(snapshot)
+        if len(messages) > count:
+            raise AssertionError('duplicate or unexpected completion report')
+        if task['status'] in {'cancelled', 'blocked', 'waiting_confirmation'}:
+            raise AssertionError('unexpected parent status ' + task['status'])
+        if any(child['status'] == 'failed' for child in task['delegatedTasks']):
+            raise AssertionError('background reader failed')
+        if len(messages) == count and task['status'] == 'completed':
+            assert len({message['id'] for message in messages}) == count
+            return task, [message['content'] for message in messages]
+        return None
+    from test_agent import until
+    return until(read, timeout)
+
+
 def exercise(runtime, token, other, checks, server):
     fixture = seed_fixture(runtime, token)
     server.delegation_fixture = fixture
@@ -168,11 +210,26 @@ def exercise(runtime, token, other, checks, server):
         task = runtime.submit(token, conversation, PARENT + PARENT_ONLY)
         for goal in GOALS:
             assert fixture.started[goal].wait(20), f'{goal} did not reach model concurrently'
-        running = runtime.task(token, conversation, task['id'], 'running')['delegatedTasks']
+        answered = runtime.task(token, conversation, task['id'], 'completed')
+        assert answered['answer'] == '已交给后台核对。'
+        running = answered['delegatedTasks']
         assert [(r['goal'], r['status']) for r in running] == [(g, 'running') for g in GOALS], running
+        first = running[0]['id']
+        steer = f"/api/v1/agent/tasks/{task['id']}/delegated/{first}/steer"
+        command = {'operationId': str(uuid.uuid4()), 'content': APPEND}
+        runtime.call('POST', steer, other, command, 404)
+        for _ in range(2):
+            response = runtime.call('POST', steer, token, command)
+            assert response['id'] == first and response['status'] == 'running'
+        runtime.call('POST', steer, token, {**command, 'content': '换一条指令'}, 409)
         fixture.release.set()
-        completed = runtime.task(token, conversation, task['id'], 'completed')
+        completed, messages = await_reports(runtime, token, conversation, task['id'], 2)
         children = completed['delegatedTasks']
+        assert runtime.call('POST', steer, token, command)['status'] == 'succeeded'
+        runtime.call('POST', steer, token, {**command, 'operationId': str(uuid.uuid4())}, 409)
+        assert '已复核' in children[0]['summary'] and '已复核' not in children[1]['summary']
+        assert completed['answer'] == answered['answer']
+        checks.append('parent returned before both readers; owner-only steering replayed once before and after completion')
         assert [r['id'] for r in children] == [r['id'] for r in running]
         assert all(
             r['status'] == 'succeeded'
@@ -185,7 +242,7 @@ def exercise(runtime, token, other, checks, server):
             and fixture.values[r['goal']] in r['summary']
             for r in children
         ), children
-        assert all(v in completed['answer'] for v in fixture.values.values())
+        assert all(sum(v in m for m in messages) == 1 for v in fixture.values.values())
         assert completed['executionUsage']['modelAttempts'] >= 6 and completed['executionUsage']['toolAttempts'] >= 3
 
         # 按需拉取子任务详情、增量步骤、实际读到的文档及跨账号 404 校验。
@@ -227,7 +284,7 @@ def exercise(runtime, token, other, checks, server):
         single_task = runtime.submit(token, single_chat, SINGLE_STOP)
         assert fixture.started[SINGLE_SLOW].wait(20), 'single-stop slow child never started'
         assert fixture.started[SINGLE_FAST].wait(20), 'single-stop fast child never started'
-        active_pair = runtime.task(token, single_chat, single_task['id'], 'running')['delegatedTasks']
+        active_pair = runtime.task(token, single_chat, single_task['id'], 'completed')['delegatedTasks']
         slow_child = next(c for c in active_pair if c['goal'] == SINGLE_SLOW)
         cancelled_child = runtime.call(
             'POST',
@@ -237,7 +294,8 @@ def exercise(runtime, token, other, checks, server):
         assert cancelled_child['status'] == 'cancelled' and cancelled_child['errorCode'] == 'cancelled_by_user'
         fixture.release_single_fast.set()
         fixture.release_single_slow.set()
-        single_done = runtime.task(token, single_chat, single_task['id'], 'completed')
+        single_done, messages = await_reports(runtime, token, single_chat, single_task['id'], 1)
+        assert messages == ['兄弟任务正常完成。']
         by_goal = {c['goal']: c for c in single_done['delegatedTasks']}
         assert by_goal[SINGLE_SLOW]['status'] == 'cancelled'
         assert by_goal[SINGLE_SLOW]['errorCode'] == 'cancelled_by_user'

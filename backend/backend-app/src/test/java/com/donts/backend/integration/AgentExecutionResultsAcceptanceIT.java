@@ -23,7 +23,7 @@ import org.springframework.test.context.DynamicPropertySource;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=true"})
-class AgentExecutionResultsAcceptanceIT {
+class AgentExecutionResultsAcceptanceIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
@@ -95,7 +95,7 @@ class AgentExecutionResultsAcceptanceIT {
                 .goal("results")
                 .executionInputs(ExecutionInputs.empty())
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     String small = "甲🙂\n".repeat(2000);
     String large = "结果🙂\n".repeat(14000);
     String inlineRef = results.store(lease, "small-call", small);

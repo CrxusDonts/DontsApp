@@ -64,7 +64,6 @@ import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
 import com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution;
 import com.donts.backend.agent.infrastructure.engine.tavily.TavilyTools;
 import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
-import com.donts.backend.agent.infrastructure.execution.task.TaskQueueSignal;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.agent.infrastructure.persistence.approval.ApprovalMapper;
 import com.donts.backend.agent.infrastructure.persistence.approval.MybatisApprovalStore;
@@ -438,6 +437,7 @@ class UserInputHitlTest {
     ObjectProvider<ApprovalStore> approvalProvider = mock(ObjectProvider.class);
     when(approvalProvider.getIfAvailable()).thenReturn(approvalStore);
 
+    var taskCheckpoint = new InMemoryAgentStateStore();
     AgentScopeEngine engine =
         new AgentScopeEngine(
             memory,
@@ -472,7 +472,7 @@ class UserInputHitlTest {
                 Schedulers.immediate()),
             tavily,
             new ApprovalResumption(approvalStore),
-            new InMemoryAgentStateStore(),
+            ignored -> taskCheckpoint,
             fence,
             budgets,
             streams,
@@ -559,7 +559,7 @@ class UserInputHitlTest {
     ConversationMapper conversations = mock(ConversationMapper.class);
     ConversationEvents events = mock(ConversationEvents.class);
     ExecutionIdentity identity = mock(ExecutionIdentity.class);
-    TaskQueueSignal queueSignal = mock(TaskQueueSignal.class);
+    Runnable queueSignal = mock(Runnable.class);
 
     TaskFence fence =
         new TaskFence() {
@@ -575,7 +575,7 @@ class UserInputHitlTest {
     org.springframework.context.ApplicationEventPublisher eventPublisher =
         event -> {
           if (event instanceof TaskQueueWakeRequestedEvent) {
-            queueSignal.afterCommitWake();
+            queueSignal.run();
           }
         };
     MybatisApprovalStore store =
@@ -687,7 +687,7 @@ class UserInputHitlTest {
     assertThat(skippedSummary.receipt()).isNotNull();
     assertThat(skippedSummary.receipt().action()).isEqualTo("user_input");
     verify(tasks).requeue("task-hitl");
-    verify(queueSignal).afterCommitWake();
+    verify(queueSignal).run();
     verify(events).appendTask(task, ConversationEventKind.APPROVAL);
 
     // 6. Idempotent retry with same operationId & payload returns existing summary

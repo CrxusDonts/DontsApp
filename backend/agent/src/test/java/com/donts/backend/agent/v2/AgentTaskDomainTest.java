@@ -97,14 +97,14 @@ class AgentTaskDomainTest {
   private static final String OUTPUT_SHA = "a".repeat(64);
 
   @Test
-  void claimTransitionsQueuedTaskToRunningAndIncrementsFence() {
+  void bindsQueuedTaskToFrameworkRunAndIncrementsFence() {
     AgentTask queued =
         baseTask(TaskStatus.QUEUED).toBuilder()
             .fence(2L)
             .blocker(TaskBlockerCode.EXECUTION_INTERRUPTED.getCode())
             .build();
 
-    TaskTransition transition = queued.claim("  " + RUN_ID + "  ");
+    TaskTransition transition = queued.bindRun("  " + RUN_ID + "  ");
     AgentTask next = transition.next();
 
     assertThat(next.status()).isEqualTo(TaskStatus.RUNNING);
@@ -119,22 +119,27 @@ class AgentTaskDomainTest {
   }
 
   @Test
-  void claimRejectsNonQueuedStatusesAndBlankRunId() {
+  void rebindingPreservesStopIntentButRejectsFinishedOrWaitingTasks() {
+    for (TaskStatus status : List.of(TaskStatus.RUNNING, TaskStatus.STOPPING)) {
+      AgentTask previous = baseTask(status).toBuilder().fence(3L).currentRunId("old").build();
+      AgentTask next = previous.bindRun(RUN_ID).next();
+      assertThat(next.status()).isEqualTo(status);
+      assertThat(next.fence()).isEqualTo(4L);
+      assertThat(next.currentRunId()).isEqualTo(RUN_ID);
+    }
     for (TaskStatus status :
         List.of(
-            TaskStatus.RUNNING,
-            TaskStatus.STOPPING,
             TaskStatus.WAITING_CONFIRMATION,
             TaskStatus.COMPLETED,
             TaskStatus.BLOCKED,
             TaskStatus.CANCELLED)) {
       AgentTask task = baseTask(status);
-      assertConflict(() -> task.claim(RUN_ID));
+      assertConflict(() -> task.bindRun(RUN_ID));
     }
 
     AgentTask queued = baseTask(TaskStatus.QUEUED);
-    assertInvalidInput(() -> queued.claim(null));
-    assertInvalidInput(() -> queued.claim("   "));
+    assertInvalidInput(() -> queued.bindRun(null));
+    assertInvalidInput(() -> queued.bindRun("   "));
   }
 
   @Test

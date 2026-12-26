@@ -1,5 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.conversation;
 
+import java.util.List;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
@@ -94,9 +95,29 @@ public interface ConversationDeletionMapper {
           + " IN ("
           + CONVERSATION_TASK_IDS
           + ") OR EXISTS (SELECT 1 FROM agent_tasks t WHERE t.owner_id = #{ownerId} AND"
-          + " t.conversation_id = #{conversationId} AND session_id LIKE t.id || ':goal:%')")
+          + " t.conversation_id = #{conversationId} AND (session_id LIKE t.id || ':goal:%'"
+          + " OR session_id = #{ownerId} || ':' || t.id"
+          + " OR session_id LIKE #{ownerId} || ':' || t.id || ':goal:%'))")
   int deleteScopeSessionState(
       @Param("ownerId") String ownerId, @Param("conversationId") String conversationId);
+
+  /** 框架关闭会话只阻止新输入。用户显式删除时连同业务内容在同一事务内移除所有原生检查点。 */
+  @Delete(
+      """
+      <script>
+      WITH owned AS (
+        SELECT record_key FROM durable_records WHERE record_key IN
+        <foreach collection="keys" item="key" open="(" separator="," close=")">#{key}</foreach>
+        ORDER BY record_key FOR UPDATE
+      ), removed_work AS (
+        DELETE FROM durable_work WHERE record_key IN (SELECT record_key FROM owned)
+      ), removed_parts AS (
+        DELETE FROM durable_parts WHERE record_key IN (SELECT record_key FROM owned)
+      )
+      DELETE FROM durable_records WHERE record_key IN (SELECT record_key FROM owned)
+      </script>
+      """)
+  int deleteDurableSession(@Param("keys") List<String> keys);
 
   @Delete(
       "DELETE FROM agent_task_material_reads WHERE owner_id = #{ownerId} AND (task_id IN ("

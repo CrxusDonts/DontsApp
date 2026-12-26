@@ -52,7 +52,7 @@ import org.testcontainers.utility.DockerImageName;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
-class DocumentAuthoringAndSkillPersistenceIT {
+class DocumentAuthoringAndSkillPersistenceIT extends ManualTaskRuns {
   @Container
   static final PostgreSQLContainer POSTGRES =
       new PostgreSQLContainer(
@@ -245,7 +245,7 @@ class DocumentAuthoringAndSkillPersistenceIT {
     assertThat(knowledge.readSnapshot(owner, documentId).title()).isEqualTo("待审批文章");
 
     // 审批恢复后继续 edit_doc 同样单跳挂起，确认后推进至 r2。
-    RunLease resumed = tasks.claim().orElseThrow();
+    RunLease resumed = claimRun().orElseThrow();
     var decisions = approvalStore.resolutions(resumed, List.of("default-write-1"));
     assertThat(decisions).hasSize(1);
     var saved = decisions.getFirst();
@@ -366,7 +366,7 @@ class DocumentAuthoringAndSkillPersistenceIT {
 
     tasks.finish(lease, null, "execution_interrupted");
     tasks.resume(session, lease.taskId(), UUID.randomUUID().toString(), lease.goalRevision());
-    RunLease resumed = tasks.claim().orElseThrow();
+    RunLease resumed = claimRun().orElseThrow();
     assertThat(tasks.loadRunInput(resumed).activatedSkills())
         .containsExactlyInAnyOrder("diagram-design", "technical-writing");
 
@@ -395,7 +395,7 @@ class DocumentAuthoringAndSkillPersistenceIT {
             .goal(goal)
             .executionInputs(ExecutionInputs.empty())
             .build());
-    return tasks.claim().orElseThrow();
+    return claimRun().orElseThrow();
   }
 
   private static ToolCallParam param(String id, String name, Map<String, Object> input) {

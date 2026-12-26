@@ -2,7 +2,6 @@ package com.donts.backend.agent.infrastructure.execution.task;
 
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
@@ -13,22 +12,24 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-/** 与阻塞模型和工具隔离的租约、预算及会话撤销控制通道。 */
+/** 与阻塞模型和工具隔离的预算及会话撤销控制通道。 */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class AgentLeaseKeeper implements AutoCloseable {
-  /** 在 30 秒租约宽限期内允许容忍的连续瞬时依赖异常次数上限。 */
-  public static final int MAX_CONSECUTIVE_TRANSIENT_FAILURES = 2;
+public class AgentRunGuard implements AutoCloseable {
+  /** 关闭时等待在途停止回调退出，避免中断后续事务。 */
+  public interface Handle extends AutoCloseable {
+    @Override
+    void close();
+  }
 
-  /** 租约心跳与任务状态持久化端口。 */
-  private final TaskStore tasks;
+  /** 会话和预算查询可容忍的连续瞬时异常次数。 */
+  public static final int MAX_CONSECUTIVE_TRANSIENT_FAILURES = 2;
 
   /** 围栏内活跃时间与剩余预算查询端口。 */
   private final TaskBudgetStore budgets;
@@ -36,21 +37,21 @@ public class AgentLeaseKeeper implements AutoCloseable {
   /** 设备会话撤销权威入口。 */
   private final ExecutionIdentity identity;
 
-  /** 最多两个活跃任务，控制通道不共享模型或工具阻塞线程。 */
+  /** 控制通道不共享模型或工具的阻塞线程。 */
   private final ScheduledExecutorService control =
       Executors.newScheduledThreadPool(
           2, Thread.ofVirtual().name("dontsapp-agent-control-", 0).factory());
 
   /**
-   * 每秒核对设备会话与预算围栏，每八秒续期租约；仅在首次检测到失活时触发一次停止回调。
+   * 每秒核对框架权限、设备会话与预算，仅在首次检测到失活时触发一次停止回调。
    *
    * @param lease 当前运行持有的可信租约
+   * @param verify 检查当前框架执行权
    * @param stopped 租约失活或会话撤销回调，接收稳定阻塞编码
    * @return 用于关闭本次定时守护的句柄
    */
-  public AutoCloseable start(RunLease lease, Consumer<String> stopped) {
+  public Handle start(RunLease lease, Runnable verify, Consumer<String> stopped) {
     AtomicBoolean active = new AtomicBoolean(true);
-    AtomicLong nextRenewal = new AtomicLong(System.nanoTime() + TimeUnit.SECONDS.toNanos(8));
     AtomicInteger consecutiveTransientFailures = new AtomicInteger(0);
     ScheduledFuture<?> future =
         control.scheduleWithFixedDelay(
@@ -59,17 +60,13 @@ public class AgentLeaseKeeper implements AutoCloseable {
                 return;
               }
               try {
-                // 1. 先检查发起会话是否已撤销，再按周期执行心跳续期或预算围栏检查。
+                // 1. 框架持有执行权。产品只检查撤权与剩余预算。
+                verify.run();
                 ExecutionIdentity.SessionReference session =
                     new ExecutionIdentity.SessionReference(lease.ownerId(), lease.sessionDigest());
                 String reason = null;
                 if (!identity.isActive(session)) {
                   reason = TaskBlockerCode.SESSION_REVOKED.getCode();
-                } else if (System.nanoTime() >= nextRenewal.get()) {
-                  if (!tasks.heartbeat(lease)) {
-                    reason = TaskBlockerCode.EXECUTION_STOPPED.getCode();
-                  }
-                  nextRenewal.set(System.nanoTime() + TimeUnit.SECONDS.toNanos(8));
                 } else {
                   budgets.remainingReadOnly(lease);
                 }
@@ -112,7 +109,7 @@ public class AgentLeaseKeeper implements AutoCloseable {
     int failures = consecutiveTransientFailures.incrementAndGet();
     if (failures <= MAX_CONSECUTIVE_TRANSIENT_FAILURES) {
       log.warn(
-          "Agent 控制通道遇到瞬时异常，租约宽限期内继续重试：taskId={}, runId={}, failures={}, cause={}",
+          "Agent 控制通道遇到瞬时异常，下次核对时重试：taskId={}, runId={}, failures={}, cause={}",
           lease.taskId(),
           lease.runId(),
           failures,

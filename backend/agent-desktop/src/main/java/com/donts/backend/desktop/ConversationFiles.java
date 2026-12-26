@@ -107,12 +107,11 @@ final class ConversationFiles implements DesktopStore {
     for (String id : ids()) {
       try {
         Conversation conversation = require(id);
-        if (conversation.last().active()) {
-          save(
-              conversation.update(
-                  conversation.last().finish(Conversation.INTERRUPTED, Conversation.INTERRUPTED)));
-        } else {
+        Conversation recovered = conversation.recover(System.currentTimeMillis());
+        if (recovered == conversation) {
           index(conversation);
+        } else {
+          save(recovered);
         }
       } catch (DesktopFailure unreadable) {
         // 损坏、未来版本或无法落盘的恢复只影响这一条，保留原件供下次启动重新核对。
@@ -234,6 +233,7 @@ final class ConversationFiles implements DesktopStore {
   public void delete(String id) {
     require(id);
     try {
+      DesktopState.delete(directory, id);
       Files.delete(file(id));
       index.remove(id);
     } catch (IOException error) {

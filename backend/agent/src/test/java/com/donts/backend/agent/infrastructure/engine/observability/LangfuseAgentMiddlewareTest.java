@@ -68,7 +68,7 @@ class LangfuseAgentMiddlewareTest {
                         Flux.deferContextual(
                             ctxView -> {
                               Context delegateParent =
-                                  tracer.resolveDelegatedToolParent(ctxView, "call-delegate");
+                                  AgentTracer.resolveDelegatedToolParent(ctxView, "call-delegate");
                               Span sub =
                                   tracer.startSpan(
                                       TraceRequest.builder()

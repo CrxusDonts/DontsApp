@@ -4,10 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.conversation.dto.VisibleWorkRef;
 import com.donts.backend.agent.application.material.dto.MaterialView;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.skill.dto.FrozenSkill;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.domain.task.model.ConversationDigest;
@@ -15,11 +13,7 @@ import com.donts.backend.agent.domain.task.model.ConversationExchange;
 import com.donts.backend.agent.domain.task.model.DocumentRef;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
 import com.donts.backend.agent.domain.task.model.TaskRef;
-import com.donts.backend.agent.infrastructure.engine.AgentScopeEngine;
-import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalResumption;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
-import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
-import com.donts.backend.agent.infrastructure.sandbox.DemandSandbox;
+import com.donts.backend.agent.infrastructure.engine.InitialInputFixture;
 import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
@@ -31,40 +25,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import reactor.core.scheduler.Schedulers;
 
 class ContextInjectionTest {
-  private static AgentScopeEngine engine(UnifiedHarnessTest fixture, AgentStateStore checkpoint) {
-    return new AgentScopeEngine(
-        mock(PersonalMemoryStore.class),
-        fixture.toolSearch,
-        fixture.mcpCall,
-        fixture.authoringTools,
-        fixture.diagramRenderTool,
-        fixture.tavily,
-        new ApprovalResumption(mock(ApprovalStore.class)),
-        checkpoint,
-        fixture.fence,
-        fixture.budgets,
-        fixture.streams,
-        fixture.history,
-        fixture.materialStore,
-        Schedulers.immediate(),
-        mock(AgentModelFactory.class),
-        mock(com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution.class),
-        mock(com.donts.backend.agent.application.model.TaskModelSelections.class),
-        new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate(),
-        null,
-        null,
-        CurrentEngineFixtures.emptyDispatcher(),
-        CurrentEngineFixtures.emptyBridge(),
-        mock(com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages.class),
-        null,
-        null,
-        null,
-        AgentTracer.noop());
-  }
-
   private static List<VisibleWorkRef> visibleRefs() {
     return List.of(
         VisibleWorkRef.builder()
@@ -76,15 +38,6 @@ class ContextInjectionTest {
             .goalRevision(1)
             .touchedAt(Instant.EPOCH)
             .build());
-  }
-
-  @SuppressWarnings("unchecked")
-  private static List<Msg> initialInput(AgentScopeEngine engine, RunInput input) throws Exception {
-    var method =
-        AgentScopeEngine.class.getDeclaredMethod(
-            "initialInput", RunInput.class, DemandSandbox.class);
-    method.setAccessible(true);
-    return (List<Msg>) method.invoke(engine, input, null);
   }
 
   @ParameterizedTest
@@ -113,7 +66,7 @@ class ContextInjectionTest {
             .build();
     var checkpoint = mock(AgentStateStore.class);
     when(checkpoint.exists(anyString(), anyString())).thenReturn(resumed);
-    var messages = initialInput(engine(fixture, checkpoint), input);
+    var messages = InitialInputFixture.assemble(input, checkpoint, fixture.materialStore);
     assertThat(messages)
         .extracting(Msg::getRole)
         .containsExactly(MsgRole.USER, MsgRole.USER, MsgRole.USER);
@@ -150,8 +103,9 @@ class ContextInjectionTest {
             .policy(fixture.policy)
             .capabilities(fixture.currentSnapshot())
             .build();
-    var engine = engine(fixture, new InMemoryAgentStateStore());
-    List<Msg> input = initialInput(engine, runInput);
+    List<Msg> input =
+        InitialInputFixture.assemble(
+            runInput, new InMemoryAgentStateStore(), fixture.materialStore);
     assertThat(input.getLast().getTextContent()).isEqualTo("精简刚才那篇");
     assertThat(input.getFirst().getTextContent())
         .contains("history_recap", "earlier", "周报归档", "旧图表", "read_ref");
@@ -192,8 +146,7 @@ class ContextInjectionTest {
             .build();
     var checkpoint = mock(AgentStateStore.class);
     when(checkpoint.exists(anyString(), anyString())).thenReturn(true);
-    var engine = engine(fixture, checkpoint);
-    List<Msg> input = initialInput(engine, runInput);
+    List<Msg> input = InitialInputFixture.assemble(runInput, checkpoint, fixture.materialStore);
     assertThat(input).extracting(Msg::getTextContent).containsExactly("精简刚才那篇");
   }
 }

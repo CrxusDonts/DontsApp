@@ -15,11 +15,16 @@ import java.io.IOException;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
-class Sandbox204ContractTest {
+class SandboxLifecycleContractTest {
   @Test
-  void sdkDeleteDoesNotCountAsRemoteTerminationAndFrameworkStateHasNoToken() throws Exception {
+  void sdkDeletionRequiresAnE2bHandleAndBusinessCloseQueuesVerifiedCleanup() throws Exception {
     var underlying = mock(Sandbox.class);
-    new E2bSandboxClient().delete(underlying);
+    var client = new E2bSandboxClient();
+    assertThatThrownBy(() -> client.delete(underlying))
+        .isInstanceOf(IllegalArgumentException.class);
+    var physical = mock(E2bSandbox.class);
+    client.delete(physical);
+    verify(physical).shutdown();
     verifyNoInteractions(underlying);
     var state = new E2bSandboxState();
     state.setEnvdAccessToken("fixture-secret");

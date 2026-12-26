@@ -29,7 +29,7 @@ public class MybatisExecutionResultStore implements ExecutionResultStore {
 
   private void assertFencedSession(RunLease lease) {
     // 1. 先取得会话锁并校验当前运行租约与目标修订仍有效。
-    taskFence.assertActive(lease);
+    taskFence.assertReadable(lease);
     // 2. 复查发起任务的设备会话是否被撤销，避免失权设备继续读写结果。
     ExecutionIdentity.SessionReference session =
         new ExecutionIdentity.SessionReference(lease.ownerId(), lease.sessionDigest());

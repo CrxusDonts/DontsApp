@@ -24,7 +24,7 @@ import org.springframework.test.context.DynamicPropertySource;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
-class AgentExecutionPolicyAcceptanceIT {
+class AgentExecutionPolicyAcceptanceIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
@@ -120,7 +120,7 @@ class AgentExecutionPolicyAcceptanceIT {
                 .goal("计量")
                 .executionInputs(ExecutionInputs.empty())
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     String operation = UUID.randomUUID().toString();
     budgets.reserveModel(lease, operation, 16_384);
     budgets.reserveModel(lease, operation, 16_384);
@@ -184,14 +184,14 @@ class AgentExecutionPolicyAcceptanceIT {
                 .goal("审批")
                 .executionInputs(ExecutionInputs.empty())
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     budgets.reserveTool(lease, "write_doc", "call-1", "a".repeat(64), true, false);
     assertThatThrownBy(
             () -> budgets.reserveTool(lease, "capture", "call-2", "not-sha256", true, false))
         .isInstanceOf(RuntimeException.class);
     jdbc.update("UPDATE agent_runs SET status='blocked' WHERE id=?", lease.runId());
     jdbc.update("UPDATE agent_tasks SET status='queued' WHERE id=?", task.id());
-    var resumed = tasks.claim().orElseThrow();
+    var resumed = claimRun().orElseThrow();
     budgets.reserveTool(resumed, "edit_doc", "call-2", "b".repeat(64), true, false);
     budgets.reserveTool(resumed, "search", "read-1", "c".repeat(64), false, false);
     assertThat(
@@ -237,7 +237,7 @@ class AgentExecutionPolicyAcceptanceIT {
     jdbc.update(
         "UPDATE agent_tasks SET attributes=jsonb_set(attributes,'{executionPolicies,1,limits,outputTokens}','32768') WHERE id=?",
         task.id());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var workers = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
     try {
       var attempts =
@@ -310,7 +310,7 @@ class AgentExecutionPolicyAcceptanceIT {
                 .goal("继续")
                 .executionInputs(ExecutionInputs.empty())
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     assertThat(budgets.remaining(lease).modelRequests()).isEqualTo(128);
     budgets.reserveModel(lease, UUID.randomUUID().toString(), 16_384);
     tasks.finish(lease, null, "test_blocked");
@@ -335,7 +335,7 @@ class AgentExecutionPolicyAcceptanceIT {
                 Integer.class,
                 task.id()))
         .isEqualTo(16_384);
-    var resumed = tasks.claim().orElseThrow();
+    var resumed = claimRun().orElseThrow();
     assertThat(budgets.remaining(resumed).modelRequests()).isEqualTo(2);
     tasks.cancel(owner, task.id());
     tasks.finish(resumed, null, "test");
@@ -364,7 +364,7 @@ class AgentExecutionPolicyAcceptanceIT {
                 .goal("模型上限")
                 .executionInputs(ExecutionInputs.empty())
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     try {
       for (int i = 0; i < 31; i++)
         budgets.reserveModel(lease, UUID.randomUUID().toString(), 16_384);
@@ -401,7 +401,7 @@ class AgentExecutionPolicyAcceptanceIT {
                 .goal("工具上限")
                 .executionInputs(ExecutionInputs.empty())
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     try {
       for (int i = 0; i < 81; i++)
         budgets.reserveTool(lease, "search", "call-" + i, "a".repeat(64), false, false);
@@ -444,7 +444,7 @@ class AgentExecutionPolicyAcceptanceIT {
     assertThat(conversations.snapshot(owner, conversation).tasks())
         .extracting("id")
         .contains(task.id());
-    assertThat(tasks.claim().map(value -> value.taskId()).filter(task.id()::equals)).isEmpty();
+    assertThat(claimRun().map(value -> value.taskId()).filter(task.id()::equals)).isEmpty();
     tasks.cancel(owner, task.id());
   }
 }

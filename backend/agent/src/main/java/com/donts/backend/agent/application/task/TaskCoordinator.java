@@ -5,6 +5,7 @@ import com.donts.backend.agent.application.task.dto.QueueAction;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.TaskAdmissionQuery;
+import com.donts.backend.agent.application.task.dto.TaskRunBinding;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
@@ -83,23 +84,19 @@ public class TaskCoordinator {
     return control.cancel(ownerId, taskId);
   }
 
-  public Optional<RunLease> claim() {
-    return lease.claim();
+  public Optional<RunLease> bindRun(TaskRunBinding binding) {
+    return lease.bindRun(binding);
   }
 
   public RunInput loadRunInput(RunLease runLease) {
     return lease.loadRunInput(runLease);
   }
 
-  public boolean heartbeat(RunLease runLease) {
-    return lease.heartbeat(runLease);
-  }
-
   public void finish(RunLease runLease, DeliveryAssessment assessment, String forcedBlocker) {
     lease.finish(runLease, assessment, forcedBlocker);
   }
 
-  public void recoverExpired() {
-    lease.recoverExpired();
+  public void expireProposals() {
+    lease.expireProposals();
   }
 }

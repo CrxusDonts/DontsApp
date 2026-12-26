@@ -197,26 +197,17 @@ def exercise(runtime,token,other,checks,pg,restart,real_e2b,key):
             JOIN agent_workspace_checkpoints c ON c.id = r.payload->>'checkpointId' AND c.task_id = r.task_id
             WHERE r.task_id = '{restore_task['id']}' AND c.state = 'saved'
         """) == '1'
-        restart(True)
-        # Advance only this test-owned dead execution's lease; keep checkpoint and S3 unchanged.
-        runtime.sql(pg,"UPDATE agent_runs SET lease_until=now()-interval '1 second' WHERE task_id='"+restore_task['id']+"' AND status='running'")
-        restored=runtime.task(token,restore_conv,restore_task['id'],'blocked',timeout=60)
         old_remote=json.loads(runtime.sql(pg,"SELECT payload::text FROM agent_sandbox_runs WHERE task_id='"+restore_task['id']+"' ORDER BY created_at DESC,id DESC LIMIT 1"))
+        restart(True)
+        runtime.sandbox_model.sandbox_restore_resumed=True
+        resumed=runtime.task(token,restore_conv,restore_task['id'],'completed',timeout=180)
+        assert resumed['authorization']==1 and resumed['goalRevision']==restore_task['goalRevision']
         until(lambda:remote_absent(key,old_remote['remoteId']),timeout=60)
         until(lambda:runtime.sql(pg,"SELECT status FROM agent_sandbox_runs WHERE id='"+old_remote['id']+"'")=='closed',timeout=30)
-        runtime.sandbox_model.sandbox_restore_resumed=True
-        resumed_msg = runtime.post_message(token, restore_conv, {
-            'operationId': str(uuid.uuid4()),
-            'action': 'resume',
-            'targetTaskId': restore_task['id'],
-            'expectedGoalRevision': restored['goalRevision'],
-        })
-        assert resumed_msg['resolution'] == 'task_resumed' and resumed_msg['task']['id'] == restore_task['id']
-        resumed=runtime.task(token,restore_conv,restore_task['id'],'completed',timeout=150)
         assert resumed['sandbox']['executionStatus']=='succeeded'
         restored_run=json.loads(runtime.sql(pg,"SELECT payload::text FROM agent_sandbox_runs WHERE task_id='"+restore_task['id']+"' ORDER BY created_at DESC,id DESC LIMIT 1"))
         assert restored_run['status'] in ('idle','closed'), restored_run
-        checks.append('actual JVM kill after successful write checkpoint -> explicit same-revision resume -> new E2B workspace preserves deleted helper and renamed dependency, executes verification')
+        checks.append('actual JVM kill after successful write checkpoint -> automatic Durable recovery in the same budget epoch -> new E2B workspace preserves deleted helper and renamed dependency, executes verification')
         cancel_conv,cancel_task,cancel_remote=waiting_task('用户显式停止')
         until(lambda:remote_absent(key,restored_run['remoteId']),timeout=30)
         runtime.call('POST','/api/v1/agent/tasks/'+cancel_task['id']+'/cancel',token)

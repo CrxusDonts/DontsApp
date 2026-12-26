@@ -206,6 +206,7 @@ public final class HarnessFactory {
             .name("DontsApp")
             .agentId("dontsapp-personal-v1")
             .model(model)
+            .journalEnabled(false)
             .stateStore(state)
             .toolkit(toolkit)
             .middleware(new ModelToolCatalog())

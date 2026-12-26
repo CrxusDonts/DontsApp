@@ -55,7 +55,7 @@ public class MybatisTaskMaterialStore implements TaskMaterialStore {
   @Override
   @Transactional
   public void recordRead(RunLease lease, String materialId, int offset, int end) {
-    fence.assertActive(lease);
+    fence.assertReadable(lease);
     if (offset < 0
         || end < offset
         || materials.recordRead(lease.taskId(), materialId, offset, end) != 1) {
@@ -77,7 +77,7 @@ public class MybatisTaskMaterialStore implements TaskMaterialStore {
   @Transactional
   public void recordCrossTaskRead(RunLease lease, MaterialRef ref, int maxReadOffset) {
     // 1. 校验当前运行租约以及跨任务来源材料的账号归属与可选完整性摘要。
-    fence.assertActive(lease);
+    fence.assertReadable(lease);
     if (ref == null || maxReadOffset < 0) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
@@ -103,7 +103,7 @@ public class MybatisTaskMaterialStore implements TaskMaterialStore {
   @Override
   @Transactional
   public List<MaterialView> materialViews(RunLease lease) {
-    fence.assertActive(lease);
+    fence.assertReadable(lease);
     List<MaterialView> views =
         materials.materialViews(lease.ownerId(), lease.taskId()).stream()
             .map(MaterialRow::view)
@@ -115,7 +115,7 @@ public class MybatisTaskMaterialStore implements TaskMaterialStore {
   @Override
   @Transactional
   public Optional<MaterialContent> material(RunLease lease, String sourceId, long revision) {
-    fence.assertActive(lease);
+    fence.assertReadable(lease);
     MaterialRow row = materials.materialBySource(lease.taskId(), sourceId, revision);
     return Optional.ofNullable(row).map(MaterialRow::content);
   }
@@ -123,7 +123,7 @@ public class MybatisTaskMaterialStore implements TaskMaterialStore {
   @Override
   @Transactional
   public MaterialContent saveMaterial(RunLease lease, MaterialContent material) {
-    fence.assertActive(lease);
+    fence.assertReadable(lease);
     // 1. 同来源同修订优先复用既有冻结材料，避免重复扣减数量和字节预算。
     MaterialRow duplicate =
         materials.materialBySource(
@@ -153,7 +153,7 @@ public class MybatisTaskMaterialStore implements TaskMaterialStore {
   @Override
   @Transactional
   public MaterialContent materialBlob(RunLease lease, String materialId, String assetId) {
-    fence.assertActive(lease);
+    fence.assertReadable(lease);
     MaterialRow material = materials.materialById(lease.ownerId(), lease.taskId(), materialId);
     if (material == null) {
       throw new BusinessException(ErrorCode.NOT_FOUND);

@@ -3,12 +3,14 @@ package com.donts.backend.agent.interfaces.http.task;
 import com.donts.backend.agent.application.task.DelegatedTaskService;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskDetailView;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
+import com.donts.backend.agent.interfaces.http.task.dto.SteerDelegatedTaskRequest;
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,6 +29,17 @@ public class DelegatedTasksController {
    * 当前设备的可信身份入口，不采信客户端或模型声明。
    */
   private final ExecutionIdentity identity;
+
+  /** 向原分工追加用户指令。已停止或已结束的任务不再创建新回合。 */
+  @PostMapping("/{childId}/steer")
+  public ApiResponse<DelegatedTaskView> steer(
+      @PathVariable String id,
+      @PathVariable String childId,
+      @RequestBody SteerDelegatedTaskRequest request) {
+    String ownerId = identity.capture().ownerId();
+    return ApiResponse.success(
+        delegatedTasks.steer(ownerId, id, childId, request.operationId(), request.content()));
+  }
 
   /**
    * 按需读取本人指定子任务的传入背景、增量轨迹步骤、关联冻结材料与完整产出正文。

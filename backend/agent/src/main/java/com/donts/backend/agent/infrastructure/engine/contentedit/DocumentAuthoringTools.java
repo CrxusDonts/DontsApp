@@ -213,14 +213,14 @@ public class DocumentAuthoringTools {
           public Mono<ToolResultBlock> callAsync(ToolCallParam param) {
             return Mono.fromCallable(
                     () -> {
-                      authorize(lease, active);
+                      authorizeRead(lease, active);
                       AssetApi assetApi = assets == null ? null : assets.getIfAvailable();
                       boolean allowVision =
                           visionSupported != null && visionSupported.getAsBoolean();
                       ToolResultBlock result =
                           DocumentReadHandler.execute(
                               knowledge, documentReads, assetApi, lease, allowVision, param);
-                      authorize(lease, active);
+                      authorizeRead(lease, active);
                       return result;
                     })
                 .subscribeOn(agentBlockingScheduler);
@@ -241,7 +241,8 @@ public class DocumentAuthoringTools {
         FIELD_MARKDOWN,
         ToolSchemas.described(
             ToolSchemas.string(),
-            "完整 Markdown 正文（支持 Mermaid、dontsapp-chart/metrics/timeline/tabs/mindmap、outputs/ 图片及 dontsapp-diagram/html 嵌入）"));
+            "完整 Markdown 正文（支持 Mermaid、dontsapp-chart/metrics/timeline/tabs/mindmap、outputs/ 图片及"
+                + " dontsapp-diagram/html 嵌入）"));
     if (sandbox != null) {
       properties.put(
           FIELD_SANDBOX_PATH,
@@ -447,6 +448,13 @@ public class DocumentAuthoringTools {
             callId, toolName, rejected.code(), rejected.message(), body);
       }
     };
+  }
+
+  private void authorizeRead(RunLease lease, BooleanSupplier active) {
+    if (!active.getAsBoolean()) {
+      throw new CancellationException();
+    }
+    fence.assertReadable(lease);
   }
 
   private void authorize(RunLease lease, BooleanSupplier active) {

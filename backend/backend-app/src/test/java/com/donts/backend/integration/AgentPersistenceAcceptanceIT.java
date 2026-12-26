@@ -98,7 +98,7 @@ import org.springframework.test.context.DynamicPropertySource;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
-class AgentPersistenceAcceptanceIT {
+class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
@@ -121,7 +121,7 @@ class AgentPersistenceAcceptanceIT {
   @Autowired TaskDelivery taskDelivery;
   @Autowired WorkspaceOutputStore workspaceOutputs;
   @Autowired com.donts.backend.agent.application.model.ModelProfiles modelProfiles;
-  @Autowired AgentStateStore framework;
+  private final AgentStateStore framework = new io.agentscope.core.state.InMemoryAgentStateStore();
   @Autowired IdentityApi identity;
   @Autowired JdbcTemplate jdbc;
 
@@ -190,7 +190,7 @@ class AgentPersistenceAcceptanceIT {
   void delegationAdmissionIsAtomicAndReplaysSameAssignmentsInCallerOrder() {
     String conversation = conversation();
     var parent = submit(conversation, UUID.randomUUID().toString(), "核对");
-    RunLease lease = tasks.claim().orElseThrow();
+    RunLease lease = claimRun().orElseThrow();
     var first = new DelegatedAssignment("先核对资料", "工作上下文不出现在父任务");
     var second = new DelegatedAssignment("再归纳差异", "独立方式");
     var started = delegation.start(lease, "batch-1", List.of(first, second));
@@ -241,7 +241,7 @@ class AgentPersistenceAcceptanceIT {
   @Test
   void delegationRecoveryRetainsFinishedWorkAndRejectsLateChildCallbacks() {
     var parent = submit(conversation(), UUID.randomUUID().toString(), "阅读报告");
-    RunLease before = tasks.claim().orElseThrow();
+    RunLease before = claimRun().orElseThrow();
     var assignments =
         List.of(new DelegatedAssignment("读第一份", "上下文 A"), new DelegatedAssignment("读第二份", "上下文 B"));
     var initial = delegation.start(before, "batch", assignments);
@@ -251,31 +251,25 @@ class AgentPersistenceAcceptanceIT {
     jdbc.update(
         "UPDATE agent_runs SET lease_until=clock_timestamp()-interval '1 second' WHERE id=?",
         before.runId());
-    tasks.recoverExpired();
+    RunLease after = rebindRun(before);
     assertThat(tasks.findView(owner, parent.id()).orElseThrow().delegatedTasks())
         .extracting("status")
-        .containsExactly("succeeded", "cancelled");
-    assertThat(
-            tasks.findView(owner, parent.id()).orElseThrow().delegatedTasks().getLast().errorCode())
-        .isEqualTo("parent_cancelled");
+        .containsExactly("succeeded", "running");
     assertThatThrownBy(() -> delegation.finish(before, unfinished, "succeeded", "迟到"))
         .isInstanceOf(BusinessException.class);
 
-    tasks.resume(session, parent.id(), UUID.randomUUID().toString(), parent.goalRevision());
-    RunLease after = tasks.claim().orElseThrow();
     var replay = delegation.start(after, "resumed-provider-call", assignments);
-    assertThat(replay.started()).isTrue();
     assertThat(replay.tasks().getFirst().id()).isEqualTo(ready);
     assertThat(replay.tasks().getFirst().summary()).isEqualTo("第一份摘要");
     assertThat(replay.tasks().getLast().status()).isEqualTo("running");
-    assertThat(replay.tasks().getLast().id()).isNotEqualTo(unfinished);
+    assertThat(replay.tasks().getLast().id()).isEqualTo(unfinished);
     finishAssessed(after, "父任务完成");
   }
 
   @Test
   void delegationProjectionAndQuotaResetPerGoalRevisionUpToNine() {
     var parent = submit(conversation(), UUID.randomUUID().toString(), "原任务");
-    RunLease previous = tasks.claim().orElseThrow();
+    RunLease previous = claimRun().orElseThrow();
     delegation.start(
         previous,
         "old-batch",
@@ -290,7 +284,7 @@ class AgentPersistenceAcceptanceIT {
         .isInstanceOf(BusinessException.class);
     finishAssessed(previous, "旧任务收尾");
 
-    RunLease current = tasks.claim().orElseThrow();
+    RunLease current = claimRun().orElseThrow();
     for (int batch = 0; batch < 3; batch++) {
       int base = batch * 3;
       var started =
@@ -315,7 +309,7 @@ class AgentPersistenceAcceptanceIT {
   @Test
   void delegationDetailStepsMaterialsFullOutputAndSingleCancelPersistAtomically() {
     var parent = submit(conversation(), UUID.randomUUID().toString(), "深度调研");
-    RunLease lease = tasks.claim().orElseThrow();
+    RunLease lease = claimRun().orElseThrow();
     var started =
         delegation.start(
             lease,
@@ -394,7 +388,7 @@ class AgentPersistenceAcceptanceIT {
   @Test
   void delegationRejectsStaleLeaseAndCancelsUnfinishedChildrenWithTheParent() {
     var parent = submit(conversation(), UUID.randomUUID().toString(), "生成报告");
-    RunLease lease = tasks.claim().orElseThrow();
+    RunLease lease = claimRun().orElseThrow();
     var started = delegation.start(lease, "plan", List.of(new DelegatedAssignment("读取引用", "")));
     String child = started.tasks().getFirst().id();
     assertThatThrownBy(
@@ -635,7 +629,7 @@ class AgentPersistenceAcceptanceIT {
             .triggerMessageId(message.id())
             .build();
     var task = tasks.enqueue(enqueue);
-    RunLease lease = tasks.claim().orElseThrow();
+    RunLease lease = claimRun().orElseThrow();
     assertThat(lease.taskId()).isEqualTo(task.id());
     return lease;
   }
@@ -686,7 +680,7 @@ class AgentPersistenceAcceptanceIT {
                 .executionInputs(ExecutionInputs.empty())
                 .workflow(admission.source())
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     assertThat(lease.taskId()).isEqualTo(task.id());
     var compiled = authoring.compileCreateProposal(lease, "会议记录", "周五核对记录。", null);
     var content = new DocumentCreateContent(compiled);
@@ -711,7 +705,7 @@ class AgentPersistenceAcceptanceIT {
     assertThat(expired.status()).isEqualTo("expired");
     assertThat(expired.receipt()).isNull();
     tasks.resume(session, task.id(), UUID.randomUUID().toString(), task.goalRevision());
-    var resumed = tasks.claim().orElseThrow();
+    var resumed = claimRun().orElseThrow();
     var renewed = approvals.stageWorkflowBody(resumed, UUID.randomUUID().toString(), content);
     fence.fenced(
         resumed, () -> approvals.freezeWorkflow(resumed, compiled.operationId(), content, renewed));
@@ -760,7 +754,7 @@ class AgentPersistenceAcceptanceIT {
         invalidPolicy.id(),
         owner);
     TaskView current = submit(oldConversation, UUID.randomUUID().toString(), "current task");
-    var claimed = tasks.claim().orElseThrow();
+    var claimed = claimRun().orElseThrow();
     assertThat(claimed.taskId()).isEqualTo(current.id());
     assertThat(
             jdbc.queryForObject(
@@ -801,13 +795,13 @@ class AgentPersistenceAcceptanceIT {
             null,
             null);
     submit(conversationId, UUID.randomUUID().toString(), "读取文章");
-    var first = tasks.claim().orElseThrow();
+    var first = claimRun().orElseThrow();
     documentReads.record(first, doc.id(), doc.title(), doc.revision());
     var material = materials.read(first, doc.id(), 0);
     assertThat(material.text()).isNotBlank();
     finishAssessed(first, "读过原文");
     var secondTask = submit(conversationId, UUID.randomUUID().toString(), "精简刚才那篇");
-    var second = tasks.claim().orElseThrow();
+    var second = claimRun().orElseThrow();
     var secondInput = tasks.loadRunInput(second);
     assertThat(secondInput.visibleRefs())
         .anySatisfy(
@@ -825,7 +819,7 @@ class AgentPersistenceAcceptanceIT {
     var original = secondInput.visibleRefs();
     tasks.finish(second, null, "execution_interrupted");
     tasks.resume(session, secondTask.id(), UUID.randomUUID().toString(), 1);
-    var resumed = tasks.claim().orElseThrow();
+    var resumed = claimRun().orElseThrow();
     var resumedInput = tasks.loadRunInput(resumed);
     assertThat(resumedInput.visibleRefs()).isEqualTo(original);
     assertThat(resumedInput.history()).isEqualTo(secondInput.history());
@@ -837,7 +831,7 @@ class AgentPersistenceAcceptanceIT {
   void batchReplayIsIdempotentAndRejectsDifferentInputAndStaleLease() {
     String conversation = conversation();
     TaskView task = submit(conversation, UUID.randomUUID().toString(), "批次恢复");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     String batchId = UUID.randomUUID().toString();
     var batch =
         new com.donts.backend.agent.application.task.dto.StreamDeltaBatch(
@@ -888,7 +882,7 @@ class AgentPersistenceAcceptanceIT {
   void separateMessagesCanExceedTheOldTaskWideLimitWithoutLosingHistory() {
     String conversation = conversation();
     TaskView task = submit(conversation, UUID.randomUUID().toString(), "两个较长消息");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     long ordinal = 0;
     for (int message = 0; message < 2; message++) {
       budgets.reserveModel(lease, java.util.UUID.randomUUID().toString(), 1);
@@ -921,7 +915,7 @@ class AgentPersistenceAcceptanceIT {
   void finishingSealsTheCommittedTailBeforeResult() {
     String conversation = conversation();
     submit(conversation, UUID.randomUUID().toString(), "消息收尾");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     streams.appendDeltas(
         lease,
         new com.donts.backend.agent.application.task.dto.StreamDeltaBatch(
@@ -945,7 +939,7 @@ class AgentPersistenceAcceptanceIT {
   void snapshotPagesStayAtTheirHighWaterWhileLaterMessagesArrive() {
     String conversation = conversation();
     TaskView task = submit(conversation, UUID.randomUUID().toString(), "分页恢复");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     long ordinal = 0;
     for (int message = 0; message < 10; message++) {
       budgets.reserveModel(lease, java.util.UUID.randomUUID().toString(), 1);
@@ -1000,7 +994,7 @@ class AgentPersistenceAcceptanceIT {
   void expiredRunRecoverySealsPreviouslyCommittedMessage() {
     String conversation = conversation();
     submit(conversation, UUID.randomUUID().toString(), "过期恢复");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     streams.appendDeltas(
         lease,
         new com.donts.backend.agent.application.task.dto.StreamDeltaBatch(
@@ -1011,7 +1005,8 @@ class AgentPersistenceAcceptanceIT {
     jdbc.update(
         "UPDATE agent_runs SET lease_until=clock_timestamp()-interval '1 second' WHERE id=?",
         lease.runId());
-    tasks.recoverExpired();
+    var recovered = rebindRun(lease);
+    assertThat(recovered.fencing()).isGreaterThan(lease.fencing());
     assertThat(
             jdbc.queryForObject(
                 "SELECT closed_sequence FROM agent_stream_messages WHERE task_id=?",
@@ -1021,13 +1016,14 @@ class AgentPersistenceAcceptanceIT {
     assertThat(conversations.events(owner, conversation, 0))
         .extracting(AgentEventView::kind)
         .containsSubsequence("message_delta", "message_closed", "task");
+    finishAssessed(recovered, "续跑完成");
   }
 
   @Test
   void retryKeepsPriorMessageAndStartsANewCurrentDraft() {
     String conversation = conversation();
     TaskView task = submit(conversation, UUID.randomUUID().toString(), "保留旧草稿");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     streams.appendDeltas(
         lease,
         new com.donts.backend.agent.application.task.dto.StreamDeltaBatch(
@@ -1064,7 +1060,7 @@ class AgentPersistenceAcceptanceIT {
   void discardedCandidatesAreExcludedFromResumeSnapshotAndMessagePages() {
     String conversation = conversation();
     submit(conversation, UUID.randomUUID().toString(), "引用核验");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     for (int i = 0; i < 7; i++) {
       streams.delta(lease, "过程 " + i);
       streams.closeOpenStream(lease);
@@ -1108,7 +1104,7 @@ class AgentPersistenceAcceptanceIT {
   void interruptedHistoryUsesTheLatestCommittedMessageRatherThanLegacyPrefix() {
     String conversation = conversation();
     submit(conversation, UUID.randomUUID().toString(), "首轮");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     budgets.reserveModel(lease, java.util.UUID.randomUUID().toString(), 1);
     for (int part = 1; part <= 16; part++) {
       streams.appendDeltas(
@@ -1130,7 +1126,7 @@ class AgentPersistenceAcceptanceIT {
                 new com.donts.backend.agent.application.task.dto.DeltaPart("text", "真实末尾"))));
     tasks.finish(lease, null, "execution_interrupted");
     submit(conversation, UUID.randomUUID().toString(), "继续");
-    var next = tasks.claim().orElseThrow();
+    var next = claimRun().orElseThrow();
     assertThat(tasks.loadRunInput(next).history().exchanges().getLast().answer()).isEqualTo("真实末尾");
   }
 
@@ -1138,7 +1134,7 @@ class AgentPersistenceAcceptanceIT {
   void steeringSealsOldGoalAndCannotCarryItsOpenMessageIntoNewGoal() {
     String conversation = conversation();
     TaskView task = submit(conversation, UUID.randomUUID().toString(), "旧目标");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     streams.appendDeltas(
         lease,
         new com.donts.backend.agent.application.task.dto.StreamDeltaBatch(
@@ -1172,7 +1168,7 @@ class AgentPersistenceAcceptanceIT {
   void batchOrdinalsCannotSkipOrCommitOutOfOrder() {
     String conversation = conversation();
     submit(conversation, UUID.randomUUID().toString(), "有序批次");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var part = new com.donts.backend.agent.application.task.dto.DeltaPart("text", "片段");
     assertThatThrownBy(
             () ->
@@ -1204,7 +1200,7 @@ class AgentPersistenceAcceptanceIT {
   void cancellationRejectsEveryLaterBatchWithoutNewEvents() {
     String conversation = conversation();
     TaskView task = submit(conversation, UUID.randomUUID().toString(), "取消流");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     streams.appendDeltas(
         lease,
         new com.donts.backend.agent.application.task.dto.StreamDeltaBatch(
@@ -1237,7 +1233,7 @@ class AgentPersistenceAcceptanceIT {
   void newGoalWithoutOutputNeverReusesOldGoalAsItsExplanation() {
     String conversation = conversation();
     TaskView task = submit(conversation, UUID.randomUUID().toString(), "旧目标");
-    var old = tasks.claim().orElseThrow();
+    var old = claimRun().orElseThrow();
     streams.appendDeltas(
         old,
         new com.donts.backend.agent.application.task.dto.StreamDeltaBatch(
@@ -1247,10 +1243,10 @@ class AgentPersistenceAcceptanceIT {
                 new com.donts.backend.agent.application.task.dto.DeltaPart("text", "旧目标内容"))));
     tasks.steer(session, task.id(), UUID.randomUUID().toString(), 1, "新目标");
     tasks.finish(old, null, "execution_interrupted");
-    var revised = tasks.claim().orElseThrow();
+    var revised = claimRun().orElseThrow();
     tasks.finish(revised, null, "execution_interrupted");
     submit(conversation, UUID.randomUUID().toString(), "下一轮");
-    var next = tasks.claim().orElseThrow();
+    var next = claimRun().orElseThrow();
     assertThat(tasks.loadRunInput(next).history().exchanges().getLast().answer()).isNull();
   }
 
@@ -1258,7 +1254,7 @@ class AgentPersistenceAcceptanceIT {
   void streamWritesRespectFenceAndRollbackSequenceWithDelta() {
     String c = conversation();
     TaskView task = submit(c, UUID.randomUUID().toString(), "流式事务");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     long before =
         jdbc.queryForObject("SELECT sequence FROM agent_conversations WHERE id=?", Long.class, c);
     var transaction =
@@ -1318,7 +1314,7 @@ class AgentPersistenceAcceptanceIT {
   void cancellationWaitsForStreamTransactionThenRejectsFurtherFragments() throws Exception {
     String c = conversation();
     TaskView task = submit(c, UUID.randomUUID().toString(), "竞争取消");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var written = new java.util.concurrent.CountDownLatch(1);
     var release = new java.util.concurrent.CountDownLatch(1);
     var transaction =
@@ -1370,7 +1366,7 @@ class AgentPersistenceAcceptanceIT {
   void approvalTraceUsesAuthoritativeDecisionAndReceiptAfterLeaseEnds() {
     String c = conversation();
     TaskView task = submit(c, UUID.randomUUID().toString(), "审批执行记录");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     String itemId = UUID.randomUUID().toString();
     var item =
         com.donts.backend.agent.application.execution.dto.ExecutionItem.builder()
@@ -1445,7 +1441,7 @@ class AgentPersistenceAcceptanceIT {
   void executionHistoryIsOwnerScopedPagedFencedAndSurvivesResync() {
     String c = conversation();
     TaskView admitted = submit(c, UUID.randomUUID().toString(), "执行时间线");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     budgets.reserveModel(lease, java.util.UUID.randomUUID().toString(), 1);
     streams.delta(lease, "早前说明。");
     budgets.reserveModel(lease, java.util.UUID.randomUUID().toString(), 1);
@@ -1519,7 +1515,7 @@ class AgentPersistenceAcceptanceIT {
   void largeWriteFileArgumentsFitBudgetTraceAndFrameworkCheckpointStorage() throws Exception {
     String c = conversation();
     var task = submit(c, UUID.randomUUID().toString(), "大工具参数存储");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     String content = "合成正文，用于验证大参数。\n".repeat(2_100);
     var arguments = Map.<String, Object>of("path", "probe.txt", "content", content);
     byte[] encoded = JsonUtils.toCanonicalJson(arguments).getBytes(StandardCharsets.UTF_8);
@@ -1556,7 +1552,7 @@ class AgentPersistenceAcceptanceIT {
         com.donts.backend.common.json.JsonUtils.toJson(conversations.conversations(owner));
     assertThat(queued).contains("\"attention\"").contains("\"taskId\":\"" + first.id() + "\"");
     assertThat(queued).doesNotContain("completedTasks", "pendingApprovals", "activeTasks");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     jdbc.update("UPDATE agent_tasks SET status='waiting_confirmation' WHERE id=?", first.id());
     String valid = UUID.randomUUID().toString();
     for (String status : java.util.List.of("pending", "executing", "unknown")) {
@@ -1608,7 +1604,7 @@ class AgentPersistenceAcceptanceIT {
                 .operationId(op)
                 .goal("统一任务")
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     assertThat(lease.goalRevision()).isEqualTo(1L);
     finishAssessed(lease, "直接回答即可完成");
     var saved = conversations.snapshot(owner, c).tasks().getFirst();
@@ -1653,7 +1649,7 @@ class AgentPersistenceAcceptanceIT {
   void incompleteOutcomeKeepsExplanationWithoutCreatingSuccessResult() {
     String conversationId = conversation();
     var task = submit(conversationId, UUID.randomUUID().toString(), "写文章");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     String deliveryId =
         taskStore
             .deliveryRequirements(owner, task.id(), lease.goalRevision())
@@ -1703,7 +1699,7 @@ class AgentPersistenceAcceptanceIT {
   void durableBudgetAndFencingRejectRequestBeyondFrozenLimitAndStaleFrameworkWrites() {
     String c = conversation();
     submit(c, UUID.randomUUID().toString(), "budget");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     for (int i = 0; i < 128; i++)
       budgets.reserveModel(lease, java.util.UUID.randomUUID().toString(), 1);
     assertThatThrownBy(() -> budgets.reserveModel(lease, java.util.UUID.randomUUID().toString(), 1))
@@ -1722,22 +1718,27 @@ class AgentPersistenceAcceptanceIT {
     assertThatThrownBy(() -> guarded.saveIfVersion(owner, expiredRunId, "contract", staleState, 1))
         .isInstanceOf(BusinessException.class);
     finishAssessed(lease, "不得提交");
-    tasks.recoverExpired();
+    var recovered = rebindRun(lease);
+    assertThatThrownBy(() -> budgets.reserveModel(recovered, UUID.randomUUID().toString(), 1))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            error -> assertThat(error.getCode()).isEqualTo(ErrorCode.AGENT_BUDGET_EXHAUSTED));
+    tasks.finish(recovered, null, ErrorCode.AGENT_BUDGET_EXHAUSTED.getCode());
     var restored = conversations.snapshot(owner, c).tasks().getFirst();
     assertThat(restored.status()).isEqualTo("blocked");
     assertThat(restored.answer()).isNull();
     assertThat(restored.modelRequests()).isEqualTo(128);
-    assertThat(restored.blocker()).isEqualTo("execution_interrupted");
+    assertThat(restored.blocker()).isEqualTo(ErrorCode.AGENT_BUDGET_EXHAUSTED.getCode());
   }
 
   @Test
   void stopWaitsForExecutionAndQueueCannotChangeGoalOrOverwriteResult() {
     String c = conversation();
     var first = submit(c, UUID.randomUUID().toString(), "原始目标");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     streams.delta(lease, "片段");
     var queued = submit(c, UUID.randomUUID().toString(), "后续目标");
-    assertThat(tasks.claim()).isEmpty();
+    assertThat(claimRun()).isEmpty();
     assertThat(conversations.snapshot(owner, c).tasks().getFirst().goal()).isEqualTo("原始目标");
     assertThat(tasks.cancel(owner, first.id()).status()).isEqualTo("stopping");
     finishAssessed(lease, "迟到回答");
@@ -1745,7 +1746,7 @@ class AgentPersistenceAcceptanceIT {
     assertThat(conversations.snapshot(owner, c).tasks().getFirst().messageHistory().items())
         .extracting("text")
         .contains("片段");
-    var next = tasks.claim().orElseThrow();
+    var next = claimRun().orElseThrow();
     assertThat(next.taskId()).isEqualTo(queued.id());
     finishAssessed(next, "正式回答");
     finishAssessed(lease, "旧执行");
@@ -1756,7 +1757,7 @@ class AgentPersistenceAcceptanceIT {
   void resultCheckAndReplayAreAtomicAndCursorExpiryRequestsSnapshot() {
     String c = conversation();
     submit(c, UUID.randomUUID().toString(), "问题");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     streams.delta(lease, "中");
     streams.delta(lease, "文");
     var before = conversations.snapshot(owner, c);
@@ -1795,10 +1796,10 @@ class AgentPersistenceAcceptanceIT {
   void queuedTaskFreezesSuccessfulPreviousAnswerOnlyWhenClaimed() {
     String c = conversation();
     var first = submit(c, UUID.randomUUID().toString(), "我叫小明");
-    var active = tasks.claim().orElseThrow();
+    var active = claimRun().orElseThrow();
     var queued = submit(c, UUID.randomUUID().toString(), "我刚才叫什么");
     finishAssessed(active, "你叫小明");
-    var next = tasks.claim().orElseThrow();
+    var next = claimRun().orElseThrow();
     assertThat(next.taskId()).isEqualTo(queued.id());
     assertThat(tasks.loadRunInput(next).history().exchanges())
         .singleElement()
@@ -1821,12 +1822,12 @@ class AgentPersistenceAcceptanceIT {
   void noAnswerOrPersistenceFailureNeverCompletesTask() {
     String c = conversation();
     submit(c, UUID.randomUUID().toString(), "问题");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     finishAssessed(lease, "");
     assertThat(conversations.snapshot(owner, c).tasks().getFirst().status()).isEqualTo("blocked");
     String c2 = conversation();
     submit(c2, UUID.randomUUID().toString(), "回滚");
-    var next = tasks.claim().orElseThrow();
+    var next = claimRun().orElseThrow();
     jdbc.execute(
         "CREATE FUNCTION agent_test_reject_result() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test only'; END $$");
     jdbc.execute(
@@ -1852,7 +1853,7 @@ class AgentPersistenceAcceptanceIT {
   void steeringIsRevisionedIdempotentAndRetainsAuthorizationBudget() {
     String c = conversation();
     var original = submit(c, UUID.randomUUID().toString(), "研究原始目标");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     budgets.reserveModel(lease, java.util.UUID.randomUUID().toString(), 1);
     String operation = UUID.randomUUID().toString();
     var steered = tasks.steer(session, original.id(), operation, 1, "只分析风险");
@@ -1861,7 +1862,7 @@ class AgentPersistenceAcceptanceIT {
         .isEqualTo(2);
     assertThatThrownBy(() -> streams.delta(lease, "旧目标输出")).isInstanceOf(BusinessException.class);
     finishAssessed(lease, "旧目标结果");
-    var next = tasks.claim().orElseThrow();
+    var next = claimRun().orElseThrow();
     assertThat(next.taskId()).isEqualTo(original.id());
     assertThat(next.goalRevision()).isEqualTo(2);
     assertThat(tasks.loadRunInput(next).goal()).contains("研究原始目标", "只分析风险");
@@ -1929,11 +1930,11 @@ class AgentPersistenceAcceptanceIT {
                 .goal("完成图表")
                 .executionInputs(new ExecutionInputs(List.of(), null, false, List.of(target)))
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var id = publishTestReport(c, lease);
     tasks.steer(session, original.id(), UUID.randomUUID().toString(), 1, "回答用中文");
     finishAssessed(lease, "旧回答");
-    var next = tasks.claim().orElseThrow();
+    var next = claimRun().orElseThrow();
     finishAssessed(next, "图表已发布");
     var saved = tasks.findView(owner, original.id()).orElseThrow();
     assertThat(saved.status()).isEqualTo("completed");
@@ -1972,7 +1973,7 @@ class AgentPersistenceAcceptanceIT {
     assertThat(original.deliveries())
         .extracting(DeliveryItem::label)
         .contains("outputs/reports/weekly.custom");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var steered = tasks.steer(session, original.id(), UUID.randomUUID().toString(), 1, "结论精简成一句话");
     assertThat(steered.deliveries())
         .extracting(DeliveryItem::label)
@@ -1987,7 +1988,7 @@ class AgentPersistenceAcceptanceIT {
                 .map(DeliveryItem::deliveryId)
                 .toList());
     finishAssessed(lease, "旧目标的回答");
-    var next = tasks.claim().orElseThrow();
+    var next = claimRun().orElseThrow();
     assertThat(next.goalRevision()).isEqualTo(2L);
     finishAssessed(next, "已处理");
 
@@ -2003,7 +2004,7 @@ class AgentPersistenceAcceptanceIT {
   void explicitResumePreservesTaskIdentityAndCumulativeUsageButNewAuthorizationIsIdempotent() {
     String c = conversation();
     var original = submit(c, UUID.randomUUID().toString(), "恢复目标");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     budgets.reserveModel(lease, java.util.UUID.randomUUID().toString(), 1);
     streams.delta(lease, "中断内容");
     new FencedAgentStateStore(framework, fence, lease)
@@ -2056,7 +2057,7 @@ class AgentPersistenceAcceptanceIT {
     TaskView replay = tasks.resume(session, original.id(), operation, 1);
     assertThat(replay.id()).isEqualTo(original.id());
     assertThat(replay.canResume()).isFalse();
-    var resumed = tasks.claim().orElseThrow();
+    var resumed = claimRun().orElseThrow();
     assertThat(resumed.taskId()).isEqualTo(original.id());
     assertThat(tasks.loadRunInput(resumed).previousOutput()).contains("中断内容");
     var recovered =
@@ -2079,7 +2080,7 @@ class AgentPersistenceAcceptanceIT {
   void toolBudgetIsDurableAndExpiredWorkerCannotRecordMaterialsOrPlan() {
     String c = conversation();
     submit(c, UUID.randomUUID().toString(), "知识工具");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     for (int n = 0; n < 512; n++)
       budgets.reserveTool(
           lease, "search", java.util.UUID.randomUUID().toString(), "a".repeat(64), false, false);
@@ -2116,7 +2117,7 @@ class AgentPersistenceAcceptanceIT {
                 .goal("研究问题")
                 .contextMaterials(java.util.List.of(materials.freeze(owner, doc.id())))
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var frozen = task.materials().getFirst();
     String taskId = task.id();
     String materialId = frozen.id();
@@ -2147,7 +2148,7 @@ class AgentPersistenceAcceptanceIT {
                 .goal("不得编造阅读")
                 .contextMaterials(java.util.List.of(materials.freeze(owner, doc.id())))
                 .build());
-    var second = tasks.claim().orElseThrow();
+    var second = claimRun().orElseThrow();
     history.plan(second, "计划");
     finishAssessed(
         second, "伪造依据 [来源](dontsapp-material:" + notRead.materials().getFirst().id() + ")");
@@ -2155,14 +2156,14 @@ class AgentPersistenceAcceptanceIT {
 
     String c3 = conversation();
     submit(c3, UUID.randomUUID().toString(), "无引用回答");
-    var plain = tasks.claim().orElseThrow();
+    var plain = claimRun().orElseThrow();
     finishAssessed(plain, "普通回答");
     assertThat(conversations.snapshot(owner, c3).tasks().getFirst().status())
         .isEqualTo("completed");
 
     String c4 = conversation();
     submit(c4, UUID.randomUUID().toString(), "引用外部任务材料");
-    var foreign = tasks.claim().orElseThrow();
+    var foreign = claimRun().orElseThrow();
     finishAssessed(foreign, "[来源](dontsapp-material:" + frozen.id() + ")");
     assertThat(conversations.snapshot(owner, c4).tasks().getFirst().status()).isEqualTo("blocked");
   }
@@ -2171,7 +2172,7 @@ class AgentPersistenceAcceptanceIT {
   void appliesLatestQueuedTextOnceAndWithdrawCannotStopClaimedTask() {
     String c = conversation();
     var active = submit(c, UUID.randomUUID().toString(), "先执行此任务");
-    tasks.claim().orElseThrow();
+    claimRun().orElseThrow();
     var queued = submit(c, UUID.randomUUID().toString(), "初次输入");
     assertThat(queued.canManageQueuedTask()).isTrue();
     assertThat(queued.canApplyQueuedText()).isTrue();
@@ -2214,14 +2215,14 @@ class AgentPersistenceAcceptanceIT {
         .isEqualTo("removed");
     assertThat(tasks.queueAction(session, anotherQueued.id(), remove).queueDisposition())
         .isEqualTo("removed");
-    assertThat(tasks.claim()).isEmpty();
+    assertThat(claimRun()).isEmpty();
   }
 
   @Test
   void failedQueueApplyRollsBackSourceAndCanBeRetried() {
     String c = conversation();
     var running = submit(c, UUID.randomUUID().toString(), "原目标");
-    var activeLease = tasks.claim().orElseThrow();
+    var activeLease = claimRun().orElseThrow();
     var queued = submit(c, UUID.randomUUID().toString(), "排队的补充");
     var revised = tasks.steer(session, running.id(), UUID.randomUUID().toString(), 1, "先补充");
     String operation = UUID.randomUUID().toString();
@@ -2260,9 +2261,9 @@ class AgentPersistenceAcceptanceIT {
     String c = conversation();
     String other = conversation();
     var otherTask = submit(other, UUID.randomUUID().toString(), "另一个会话的执行");
-    assertThat(tasks.claim().orElseThrow().taskId()).isEqualTo(otherTask.id());
+    assertThat(claimRun().orElseThrow().taskId()).isEqualTo(otherTask.id());
     var active = submit(c, UUID.randomUUID().toString(), "当前会话的执行");
-    var activeLease = tasks.claim().orElseThrow();
+    var activeLease = claimRun().orElseThrow();
     assertThat(activeLease.taskId()).isEqualTo(active.id());
     var plain = submit(c, UUID.randomUUID().toString(), "普通排队内容");
     var crossConversation =
@@ -2332,7 +2333,7 @@ class AgentPersistenceAcceptanceIT {
             () ->
                 transaction.executeWithoutResult(
                     status -> {
-                      assertThat(tasks.claim().orElseThrow().taskId()).isEqualTo(queued.id());
+                      assertThat(claimRun().orElseThrow().taskId()).isEqualTo(queued.id());
                       claimed.countDown();
                       try {
                         if (!release.await(10, TimeUnit.SECONDS)) {
@@ -2398,7 +2399,7 @@ class AgentPersistenceAcceptanceIT {
     String staleEditingOperation = UUID.randomUUID().toString();
     assertThatThrownBy(() -> tasks.editQueued(session, taskId, staleEditingOperation, 1, "旧目标"))
         .isInstanceOf(BusinessException.class);
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     assertThat(tasks.loadRunInput(lease).goal()).isEqualTo("编辑后的目标");
   }
 
@@ -2466,7 +2467,7 @@ class AgentPersistenceAcceptanceIT {
                 .operationId(UUID.randomUUID().toString())
                 .goal("改为新标题")
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var command =
         DocumentEditCommand.builder()
             .documentId(doc.id())
@@ -2487,7 +2488,7 @@ class AgentPersistenceAcceptanceIT {
     tasks.finish(lease, null, "approval_required");
     assertThat(conversations.snapshot(owner, c).tasks().getFirst().status())
         .isEqualTo("waiting_confirmation");
-    assertThat(tasks.claim()).isEmpty();
+    assertThat(claimRun()).isEmpty();
     assertThat(conversations.snapshot(owner, c).conversation().attention())
         .anyMatch(a -> proposal.id().equals(a.proposalId()));
     var receipt =
@@ -2498,7 +2499,7 @@ class AgentPersistenceAcceptanceIT {
     assertThat(approvals.inspect(owner, proposal.id()).receipt()).isNotNull();
     assertThat(knowledge.readSnapshot(owner, doc.id()).revision()).isEqualTo(doc.revision() + 1);
     assertThat(conversations.snapshot(owner, c).tasks().getFirst().status()).isEqualTo("queued");
-    var checking = tasks.claim().orElseThrow();
+    var checking = claimRun().orElseThrow();
     assertThat(checking.taskId()).isEqualTo(task.id());
     finishAssessed(checking, "仅执行首个提案不能代表目标已完成");
     assertThat(conversations.snapshot(owner, c).tasks().getFirst().status()).isEqualTo("completed");
@@ -2529,7 +2530,7 @@ class AgentPersistenceAcceptanceIT {
     String lastId = blocks.getLast().blockId();
     String conversationId = conversation();
     submit(conversationId, UUID.randomUUID().toString(), "依次改写两个段落");
-    var reading = tasks.claim().orElseThrow();
+    var reading = claimRun().orElseThrow();
     var snapshot = knowledge.readSnapshot(owner, doc.id());
     documentReads.record(reading, snapshot.id(), snapshot.title(), snapshot.revision());
     tasks.finish(reading, null, "model_request_timeout");
@@ -2538,7 +2539,7 @@ class AgentPersistenceAcceptanceIT {
     assertThat(readProgress.savedSegments()).isZero();
     assertThat(readProgress.lastSavedRevision()).isNull();
     tasks.resume(session, reading.taskId(), UUID.randomUUID().toString(), reading.goalRevision());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var firstSegment = new EditSegment(1, "第一节", "第二节");
     var proposal =
         freezeSegmentEdit(
@@ -2561,7 +2562,7 @@ class AgentPersistenceAcceptanceIT {
     assertThat(receipt.segment()).isEqualTo(firstSegment);
     assertThat(receipt.revision()).isEqualTo(doc.revision() + 1);
 
-    var running = tasks.claim().orElseThrow();
+    var running = claimRun().orElseThrow();
     tasks.finish(running, null, "model_request_timeout");
     var progress = tasks.findView(owner, running.taskId()).orElseThrow().editProgress();
     assertThat(progress.savedSegments()).isOne();
@@ -2573,7 +2574,7 @@ class AgentPersistenceAcceptanceIT {
     assertThat(conversations.snapshot(owner, conversationId).tasks().getFirst().editProgress())
         .isEqualTo(progress);
     tasks.resume(session, lease.taskId(), UUID.randomUUID().toString(), lease.goalRevision());
-    var resumed = tasks.claim().orElseThrow();
+    var resumed = claimRun().orElseThrow();
     var staleCheck =
         authoring.edit(
             resumed,
@@ -2594,7 +2595,7 @@ class AgentPersistenceAcceptanceIT {
             });
     tasks.finish(resumed, null, "model_request_timeout");
     tasks.resume(session, lease.taskId(), UUID.randomUUID().toString(), lease.goalRevision());
-    var last = tasks.claim().orElseThrow();
+    var last = claimRun().orElseThrow();
     var next =
         freezeSegmentEdit(
             last,
@@ -2662,11 +2663,11 @@ class AgentPersistenceAcceptanceIT {
     submit(conversation(), UUID.randomUUID().toString(), "按节改写十一段");
     long revision = doc.revision();
     for (int i = 1; i <= 11; i++) {
-      var lease = tasks.claim().orElseThrow();
+      var lease = claimRun().orElseThrow();
       if (i == 11) {
         tasks.finish(lease, null, "model_request_timeout");
         tasks.resume(session, lease.taskId(), UUID.randomUUID().toString(), lease.goalRevision());
-        lease = tasks.claim().orElseThrow();
+        lease = claimRun().orElseThrow();
       }
       String label = "第" + i + "节";
       String next = i < 11 ? "第" + (i + 1) + "节" : null;
@@ -2686,7 +2687,7 @@ class AgentPersistenceAcceptanceIT {
               session, proposal.id(), UUID.randomUUID().toString(), proposal.digest());
       assertThat(applied.receipt().revision()).isEqualTo(++revision);
     }
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     assertThat(EditSegments.saved(approvals.editProposals(lease), lease.goalRevision()))
         .hasSize(11);
     assertThat(knowledge.readSnapshot(owner, doc.id()).revision()).isEqualTo(doc.revision() + 11);
@@ -2694,7 +2695,7 @@ class AgentPersistenceAcceptanceIT {
     var proposal = approvals.freezeCreate(lease, "ordinary-create", ordinary);
     tasks.finish(lease, null, "approval_required");
     approvals.confirm(session, proposal.id(), UUID.randomUUID().toString(), proposal.digest());
-    var remaining = tasks.claim().orElseThrow();
+    var remaining = claimRun().orElseThrow();
     for (int i = 0; i < 9; i++) {
       var draft = new CreateProposalContent(UUID.randomUUID().toString(), "暂存待批", "正文");
       approvals.freezeCreate(remaining, "pending-" + i, draft);
@@ -2725,7 +2726,7 @@ class AgentPersistenceAcceptanceIT {
             .operationId(UUID.randomUUID().toString())
             .goal("改标题")
             .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var command =
         DocumentEditCommand.builder()
             .documentId(doc.id())
@@ -2753,7 +2754,7 @@ class AgentPersistenceAcceptanceIT {
             .operationId(UUID.randomUUID().toString())
             .goal("另一个修改")
             .build());
-    var another = tasks.claim().orElseThrow();
+    var another = claimRun().orElseThrow();
     var cancelCommand =
         DocumentEditCommand.builder()
             .documentId(doc.id())
@@ -2790,13 +2791,13 @@ class AgentPersistenceAcceptanceIT {
                 .operationId(UUID.randomUUID().toString())
                 .goal("旧编辑目标")
                 .build());
-    var old = tasks.claim().orElseThrow();
+    var old = claimRun().orElseThrow();
     budgets.reserveModel(old, java.util.UUID.randomUUID().toString(), 1);
     var oldStore = new FencedAgentStateStore(framework, fence, old);
     oldStore.save(owner, old.runId(), "intent", new TextState("过时的编辑工具调用"));
     tasks.steer(session, task.id(), UUID.randomUUID().toString(), 1, "新的明确修改要求");
     tasks.finish(old, null, "execution_stopped");
-    var next = tasks.claim().orElseThrow();
+    var next = claimRun().orElseThrow();
     assertThat(next.goalRevision()).isEqualTo(2);
     var currentStore = new FencedAgentStateStore(framework, fence, next);
     assertThat(currentStore.get(owner, next.runId(), "intent", TextState.class)).isEmpty();
@@ -2825,7 +2826,7 @@ class AgentPersistenceAcceptanceIT {
             .operationId(UUID.randomUUID().toString())
             .goal("收集想法")
             .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var note = captures.validateNote("想法", "未发布条目原文");
     var proposal = approvals.prepareCapture(lease, "capture-one", note);
     assertThat(approvals.tryAutoCapture(lease, proposal.id(), false)).isTrue();
@@ -2865,7 +2866,7 @@ class AgentPersistenceAcceptanceIT {
             .goal("新建条目")
             .build());
     captureGrants.grant(session, c, UUID.randomUUID().toString(), 600);
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var proposal = approvals.prepareCapture(lease, "late-grant", captures.validateNote(null, "内容"));
     assertThat(approvals.tryAutoCapture(lease, proposal.id(), false)).isFalse();
     jdbc.update(
@@ -2951,7 +2952,7 @@ class AgentPersistenceAcceptanceIT {
   void concurrentFencingRejectsStaleLeaseWritesAndFinishWithoutOverwritingNewerTaskState() {
     String c = conversation();
     var task = submit(c, UUID.randomUUID().toString(), "并发围栏初始目标");
-    var staleLease = tasks.claim().orElseThrow();
+    var staleLease = claimRun().orElseThrow();
     tasks.steer(session, task.id(), UUID.randomUUID().toString(), 1, "并发围栏新版目标");
     // 1. steer 推进 goalRevision 后旧租约写入即被围栏拒绝；旧运行收尾应丢弃旧答复并重新入队。
     assertThatThrownBy(() -> fence.fenced(staleLease, () -> true))
@@ -2962,7 +2963,7 @@ class AgentPersistenceAcceptanceIT {
         staleLease,
         new DeliveryAssessment(DeliveryVerdict.COMPLETE, List.of(), "旧租约伪造回答", null, null),
         null);
-    var activeLease = tasks.claim().orElseThrow();
+    var activeLease = claimRun().orElseThrow();
     assertThat(activeLease.goalRevision()).isEqualTo(2L);
     assertThat(activeLease.fencing()).isGreaterThan(staleLease.fencing());
 
@@ -3009,7 +3010,7 @@ class AgentPersistenceAcceptanceIT {
     // 1. 同一 operationId 重放确认只写入一份正式文档并返回相同回执。
     String c1 = conversation();
     submit(c1, UUID.randomUUID().toString(), "幂等重放新建文档");
-    var lease1 = tasks.claim().orElseThrow();
+    var lease1 = claimRun().orElseThrow();
     var write1 =
         (DocumentWriteResult.PendingProposal)
             authoring.write(
@@ -3036,7 +3037,7 @@ class AgentPersistenceAcceptanceIT {
     // 2. 并发不同 operationId 确认同一待审批提案也只写入一份正式文档。
     String c2 = conversation();
     submit(c2, UUID.randomUUID().toString(), "并发确认新建文档");
-    var lease2 = tasks.claim().orElseThrow();
+    var lease2 = claimRun().orElseThrow();
     var write2 =
         (DocumentWriteResult.PendingProposal)
             authoring.write(
@@ -3126,7 +3127,7 @@ class AgentPersistenceAcceptanceIT {
                 .goal("产出图表并更新文章")
                 .initialDeliveries(List.of(editRequirement))
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
 
     String outputId = publishTestReport(c, lease);
 
@@ -3255,7 +3256,7 @@ class AgentPersistenceAcceptanceIT {
                 .build());
 
     var task = submit(c, UUID.randomUUID().toString(), "执行具体任务");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     streams.delta(lease, "执行中片段");
     finishAssessed(lease, "任务已完成");
 
@@ -3348,7 +3349,7 @@ class AgentPersistenceAcceptanceIT {
     // 2. 验证任务内 L2 压缩记录（kind='compaction'）可落库并按详情接口回读。
     String c = conversation();
     var firstTask = submit(c, UUID.randomUUID().toString(), "整理后端设计");
-    var firstLease = tasks.claim().orElseThrow();
+    var firstLease = claimRun().orElseThrow();
     String compactionItemId = UUID.randomUUID().toString();
     ExecutionItem compactionItem =
         ExecutionItem.builder()
@@ -3426,7 +3427,7 @@ class AgentPersistenceAcceptanceIT {
 
     // 4. 锚点之后追加新任务，验证历史窗口仅保留新任务且携带 compactionSummary。
     var secondTask = submit(c, UUID.randomUUID().toString(), "继续补齐测试");
-    var secondLease = tasks.claim().orElseThrow();
+    var secondLease = claimRun().orElseThrow();
     var secondInput = tasks.loadRunInput(secondLease);
     assertThat(secondInput.history().compactionSummary()).contains("确认采用 V29 方案");
     assertThat(secondInput.history().exchanges()).isEmpty();

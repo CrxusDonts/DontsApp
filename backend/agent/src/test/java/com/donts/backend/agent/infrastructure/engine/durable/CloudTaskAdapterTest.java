@@ -1,0 +1,288 @@
+package com.donts.backend.agent.infrastructure.engine.durable;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.donts.backend.agent.application.task.TaskCoordinator;
+import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.application.task.dto.TaskRunBinding;
+import com.donts.backend.agent.application.task.port.TaskStore;
+import com.donts.backend.agent.domain.task.model.AgentTask;
+import com.donts.backend.agent.domain.task.model.TaskStatus;
+import com.donts.backend.agent.infrastructure.execution.task.AgentWorker;
+import com.donts.backend.agent.infrastructure.persistence.task.TaskHandoffRow;
+import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
+import io.agentscope.core.observation.ActionObservation;
+import io.agentscope.core.state.AgentState;
+import io.agentscope.core.state.AgentStateStore;
+import io.agentscope.durable.DurableException;
+import io.agentscope.durable.DurableRuntime;
+import io.agentscope.durable.DurableTypes.Lease;
+import io.agentscope.durable.DurableTypes.SessionKey;
+import io.agentscope.durable.DurableTypes.ThreadKey;
+import io.agentscope.durable.DurableTypes.TurnStatus;
+import io.agentscope.durable.HarnessContext;
+import io.agentscope.durable.SessionBackend;
+import io.agentscope.extensions.durable.jdbc.LocalBackend;
+import io.agentscope.harness.agent.observation.StoredActionObservation;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class CloudTaskAdapterTest {
+  private static final ThreadKey MAIN = new ThreadKey(new SessionKey("account", "chat"), "main");
+  private static final String KEY = "agent_state";
+  private final TaskStore tasks = mock(TaskStore.class);
+  private final TaskCoordinator coordinator = mock(TaskCoordinator.class);
+  private final AgentWorker worker = mock(AgentWorker.class);
+  private final TaskMapper mapper = mock(TaskMapper.class);
+  private final List<TaskRunBinding> bindings = new ArrayList<>();
+  private final CloudTaskAdapter adapter =
+      new CloudTaskAdapter(
+          coordinator, tasks, mapper, mock(BackgroundCompletionDelivery.class), worker);
+  private AgentTask task;
+  @TempDir Path directory;
+
+  @BeforeEach
+  void setup() {
+    task =
+        AgentTask.builder()
+            .ownerId("account")
+            .conversationId("chat")
+            .id("task")
+            .sessionDigest("session")
+            .status(TaskStatus.QUEUED)
+            .goal("问题")
+            .goalRevision(1)
+            .budgetEpoch(1)
+            .build();
+    when(tasks.loadAggregate("account", "task")).thenAnswer(invocation -> task);
+    when(mapper.pendingHandoffs(""))
+        .thenAnswer(
+            invocation ->
+                List.of(
+                    TaskHandoffRow.builder()
+                        .ownerId(task.ownerId())
+                        .conversationId(task.conversationId())
+                        .id(task.id())
+                        .status(task.status().getCode())
+                        .budgetEpoch(task.budgetEpoch())
+                        .fence(task.fence())
+                        .goalRevision(task.goalRevision())
+                        .build()));
+    when(coordinator.bindRun(any()))
+        .thenAnswer(
+            invocation -> {
+              TaskRunBinding binding = invocation.getArgument(0);
+              bindings.add(binding);
+              task = task.bindRun(binding.runId()).next();
+              return Optional.of(
+                  RunLease.builder()
+                      .taskId(task.id())
+                      .ownerId(task.ownerId())
+                      .conversationId(task.conversationId())
+                      .runId(binding.runId())
+                      .fencing(task.fence())
+                      .sessionDigest(task.sessionDigest())
+                      .goalRevision(task.goalRevision())
+                      .build());
+            });
+  }
+
+  @Test
+  void reinstatesAnApprovalInTheSameTurnAfterReopeningTheDatabase() {
+    when(mapper.legacyCheckpoint("account:task")).thenReturn(state("旧版").toJson());
+    doAnswer(
+            invocation -> {
+              RunLease lease = invocation.getArgument(0);
+              AgentStateStore checkpoints = CloudCheckpoint.factory(mapper).open(lease);
+              if (bindings.size() == 1) {
+                assertThat(loaded(checkpoints)).isEqualTo("旧版");
+                checkpoints.save("account", "task", KEY, state("等待回执"));
+                task =
+                    task.toBuilder()
+                        .status(TaskStatus.WAITING_CONFIRMATION)
+                        .currentRunId(null)
+                        .build();
+              } else {
+                assertThat(loaded(checkpoints)).isEqualTo("等待回执");
+                task = task.toBuilder().status(TaskStatus.COMPLETED).currentRunId(null).build();
+              }
+              return null;
+            })
+        .when(worker)
+        .execute(any(), any(), any());
+    String turn;
+    try (SessionBackend backend = LocalBackend.open(directory);
+        DurableRuntime runtime = runtime(backend)) {
+      turn = submit(backend);
+      assertThat(submit(backend)).isEqualTo(turn);
+      runtime.tick(MAIN);
+      assertThat(backend.turn(MAIN, turn).status()).isEqualTo(TurnStatus.WAITING);
+      runtime.tick(MAIN);
+      assertThat(bindings).hasSize(1);
+    }
+    task = task.toBuilder().status(TaskStatus.QUEUED).build();
+    try (SessionBackend backend = LocalBackend.open(directory);
+        DurableRuntime runtime = runtime(backend)) {
+      assertThat(submit(backend)).isEqualTo(turn);
+      assertThat(submit(backend)).isEqualTo(turn);
+      runtime.tick(MAIN);
+      assertThat(backend.turn(MAIN, turn).status()).isEqualTo(TurnStatus.SUCCEEDED);
+      assertResumed();
+      verify(mapper).legacyCheckpoint("account:task");
+    }
+  }
+
+  @Test
+  void reclaimsAnUnreleasedExecutionAndRejectsAStaleCheckpoint() throws Exception {
+    AtomicReference<AgentStateStore> stale = new AtomicReference<>();
+    doAnswer(
+            invocation -> {
+              RunLease lease = invocation.getArgument(0);
+              AgentStateStore checkpoints = CloudCheckpoint.factory(mapper).open(lease);
+              if (bindings.size() == 1) {
+                stale.set(checkpoints);
+                checkpoints.save("account", "task", KEY, state("读取已完成"));
+                throw new AssertionError("模拟进程硬退出");
+              }
+              assertThat(loaded(checkpoints)).isEqualTo("读取已完成");
+              task = task.toBuilder().status(TaskStatus.COMPLETED).currentRunId(null).build();
+              return null;
+            })
+        .when(worker)
+        .execute(any(), any(), any());
+    try (SessionBackend backend = LocalBackend.open(directory)) {
+      String turn = interrupt(backend);
+      try (SessionBackend next = LocalBackend.open(directory);
+          DurableRuntime runtime = runtime(next)) {
+        runtime.tick(MAIN);
+        assertThat(next.turn(MAIN, turn).status()).isEqualTo(TurnStatus.SUCCEEDED);
+        assertResumed();
+        assertThatThrownBy(() -> stale.get().save("account", "task", KEY, state("迟到")))
+            .isInstanceOfSatisfying(
+                DurableException.class,
+                failure -> assertThat(failure.code()).isEqualTo(DurableException.Code.FENCED));
+      }
+    }
+  }
+
+  @Test
+  void refusesToRepeatAnUnconfirmedCommand() throws Exception {
+    doAnswer(
+            invocation -> {
+              RunLease lease = invocation.getArgument(0);
+              AgentStateStore checkpoints = CloudCheckpoint.factory(mapper).open(lease);
+              ActionObservation action =
+                  new ActionObservation(
+                      "action",
+                      "command",
+                      "execute",
+                      "agent",
+                      "account",
+                      lease.runId(),
+                      1L,
+                      null,
+                      ActionObservation.Status.STARTED,
+                      null,
+                      null,
+                      null);
+              checkpoints.save(
+                  "account", "task", "action_started", new StoredActionObservation(action, null));
+              throw new AssertionError("模拟进程硬退出");
+            })
+        .when(worker)
+        .execute(any(), any(), any());
+    doAnswer(
+            invocation -> {
+              task =
+                  task.toBuilder()
+                      .status(TaskStatus.BLOCKED)
+                      .blocker(invocation.getArgument(2))
+                      .currentRunId(null)
+                      .build();
+              return null;
+            })
+        .when(coordinator)
+        .finish(any(), isNull(), anyString());
+    String turn;
+    try (SessionBackend backend = LocalBackend.open(directory)) {
+      turn = interrupt(backend);
+    }
+    try (SessionBackend backend = LocalBackend.open(directory);
+        DurableRuntime runtime = runtime(backend)) {
+      runtime.tick(MAIN);
+      assertThat(backend.turn(MAIN, turn).status()).isEqualTo(TurnStatus.FAILED);
+      assertThat(task.blocker()).isEqualTo("external_outcome_unknown");
+      verify(worker, times(1)).execute(any(), any(), any());
+    }
+  }
+
+  @Test
+  void closesAnAlreadyCommittedBusinessResultWithoutRunningTheModelAgain() {
+    try (SessionBackend backend = LocalBackend.open(directory);
+        DurableRuntime runtime = runtime(backend)) {
+      String turn = submit(backend);
+      task = task.toBuilder().status(TaskStatus.COMPLETED).build();
+      org.mockito.Mockito.doReturn(Optional.empty()).when(coordinator).bindRun(any());
+      runtime.tick(MAIN);
+      assertThat(backend.turn(MAIN, turn).status()).isEqualTo(TurnStatus.SUCCEEDED);
+      verify(worker, never()).execute(any(), any(), any());
+    }
+  }
+
+  private String interrupt(SessionBackend backend) throws InterruptedException {
+    String turn = submit(backend);
+    Lease claim = backend.claim(MAIN, "lost-host", Duration.ofMillis(450)).orElseThrow();
+    HarnessContext context = new HarnessContext(backend, claim, new AtomicBoolean());
+    assertThatThrownBy(() -> adapter.execute(context))
+        .isInstanceOf(AssertionError.class)
+        .hasMessage("模拟进程硬退出");
+    Thread.sleep(Math.max(0L, claim.expiresAt() - System.currentTimeMillis()) + 25L);
+    return turn;
+  }
+
+  private void assertResumed() {
+    assertThat(bindings).hasSize(2);
+    assertThat(bindings.getLast().runId()).isNotEqualTo(bindings.getFirst().runId());
+    assertThat(bindings.getLast().epoch()).isGreaterThan(bindings.getFirst().epoch());
+    assertThat(bindings.getLast().budgetEpoch()).isEqualTo(bindings.getFirst().budgetEpoch());
+  }
+
+  private String submit(SessionBackend backend) {
+    new CloudTaskHandoff(mapper, backend).flush();
+    return backend.admission(MAIN, "task:1").orElseThrow().turnId();
+  }
+
+  private DurableRuntime runtime(SessionBackend backend) {
+    return new CloudRuntimeConfiguration().agentDurableRuntime(backend, adapter, List.of());
+  }
+
+  private static AgentState state(String summary) {
+    return AgentState.builder()
+        .userId("account")
+        .sessionId("previous-run")
+        .summary(summary)
+        .build();
+  }
+
+  private static String loaded(AgentStateStore checkpoints) {
+    return checkpoints.get("account", "task", KEY, AgentState.class).orElseThrow().getSummary();
+  }
+}

@@ -109,7 +109,6 @@ public class MybatisTaskReplaceStore implements TaskReplacePort {
       if (updated != 1) {
         throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
       }
-      tasks.cancelRunningDelegations(ownerId, replaceTaskId);
       if (transition.invalidatePendingProposals()) {
         approvals.invalidate(replaceTaskId, TaskStatus.CANCELLED.getCode());
       }
@@ -120,6 +119,7 @@ public class MybatisTaskReplaceStore implements TaskReplacePort {
     }
 
     // 4. 条件软标记 superseded_by_task_id，清理未完成记忆回顾与旧情景向量，并推送旧任务 TASK 事件。
+    tasks.cancelRunningDelegations(ownerId, replaceTaskId);
     int marked = tasks.markSuperseded(ownerId, replaceTaskId, replacementTaskId);
     if (marked != 1) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);

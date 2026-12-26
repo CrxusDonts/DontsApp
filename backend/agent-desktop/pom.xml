@@ -10,14 +10,17 @@
   <artifactId>agent-desktop</artifactId>
   <dependencies>
     <dependency>
+      <groupId>commons-logging</groupId>
+      <artifactId>commons-logging</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.agentscope</groupId>
+      <artifactId>agentscope-extensions-durable-jdbc</artifactId>
+    </dependency>
+    <dependency>
       <groupId>com.donts</groupId>
       <artifactId>agent-core</artifactId>
-      <exclusions>
-        <exclusion>
-          <groupId>org.xerial</groupId>
-          <artifactId>sqlite-jdbc</artifactId>
-        </exclusion>
-      </exclusions>
     </dependency>
     <dependency>
       <groupId>commons-io</groupId>

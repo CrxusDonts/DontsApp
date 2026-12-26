@@ -81,7 +81,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
       "backend.asset.enabled=false",
       "backend.capture.workers.enabled=false"
     })
-class AgentReferenceAcceptanceIT {
+class AgentReferenceAcceptanceIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
@@ -140,7 +140,7 @@ class AgentReferenceAcceptanceIT {
             .content("核对分层")
             .build();
     messages.postMessage(command);
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     try {
       var input = search.inputSchema(false).decode(Map.of("query", "检索分层"));
       var call =
@@ -225,7 +225,7 @@ class AgentReferenceAcceptanceIT {
         .isEqualTo("document");
     var task = accepted.task();
     assertThat(task.usedSources()).isEmpty();
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     assertThat(lease.taskId()).isEqualTo(task.id());
     try {
       assertThat(task.sourceRef().ref()).isEqualTo(targetRef);
@@ -265,12 +265,12 @@ class AgentReferenceAcceptanceIT {
             .contextRefs(List.of(new DocumentRef(article.id(), 1)))
             .build();
     var source = messages.postMessage(command).task();
-    var oldLease = tasks.claim().orElseThrow();
+    var oldLease = claimRun().orElseThrow();
     var prior = materials.read(oldLease, article.id(), 0).material();
     tasks.finish(oldLease, null, "acceptance_finished");
 
     var next = messages.postMessage(command.toBuilder().operationId(id()).build()).task();
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var own = materials.read(lease, article.id(), 0).material();
     var cross = new MaterialRef(source.id(), prior.id(), prior.sha256());
     String answer =
@@ -364,7 +364,7 @@ class AgentReferenceAcceptanceIT {
             .goal("查找历史对象")
             .build();
     var task = tasks.enqueue(command);
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     assertThat(lease.taskId()).isEqualTo(task.id());
     try {
       var articleMatch =
@@ -425,7 +425,7 @@ class AgentReferenceAcceptanceIT {
                 .operationId(id())
                 .goal("生成两个文件")
                 .build());
-    var oldLease = tasks.claim().orElseThrow();
+    var oldLease = claimRun().orElseThrow();
     ByteArrayOutputStream imageData = new ByteArrayOutputStream();
     assertThat(
             ImageIO.write(new BufferedImage(10, 15, BufferedImage.TYPE_INT_RGB), "png", imageData))
@@ -466,7 +466,7 @@ class AgentReferenceAcceptanceIT {
         .containsExactlyInAnyOrder(picture.assetId(), html.assetId());
     assertThat(messages.postMessage(command).task().id()).isEqualTo(acceptance.task().id());
 
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     try {
       var input = tasks.loadRunInput(lease);
       assertThat(input.capabilities().inputOutputs()).containsExactly(imageRef, htmlRef);
@@ -526,7 +526,7 @@ class AgentReferenceAcceptanceIT {
                 "r" + current.revision()));
     assertThat(posted.userMessage().references())
         .containsExactly(new DocumentRef(current.id(), current.revision()));
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     try {
       assertThat(tasks.loadRunInput(lease).deliveryRequirements())
           .singleElement()
@@ -563,7 +563,7 @@ class AgentReferenceAcceptanceIT {
             .content("阅读外部网页")
             .build();
     var firstTask = messages.postMessage(firstCommand).task();
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     String materialId = id();
     String sourceUrl = "https://openai.com/index/inside-the-codex-sandbox/";
     var card =
@@ -636,7 +636,7 @@ class AgentReferenceAcceptanceIT {
             .content("继续总结")
             .build();
     messages.postMessage(secondCommand);
-    var nextLease = tasks.claim().orElseThrow();
+    var nextLease = claimRun().orElseThrow();
     try {
       var nextInput = tasks.loadRunInput(nextLease);
       assertThat(nextInput.visibleRefs())

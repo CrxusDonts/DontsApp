@@ -5,7 +5,6 @@ import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.execution.port.RunControl;
 import com.donts.backend.agent.application.execution.port.ToolDispatchRegistry;
 import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
-import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
@@ -76,16 +75,7 @@ final class CloudRunTools implements RunBindings {
       registry.addDispatched(dispatched);
     }
     if (snapshot.toolNames().contains(AgentToolNames.DELEGATE_TASKS)) {
-      SelectedTaskModel childModel = model.forDelegation();
-      ModelExecutionOptions childOptions =
-          input.policy() == null
-              ? ModelExecutionOptions.defaults()
-              : input.policy().initialOptions();
-      BooleanSupplier delegateVision = resolvedVisionSupported();
-      registry.add(
-          tools
-              .delegateTasks()
-              .tool(lease, snapshot, control, childModel, childOptions, delegateVision));
+      registry.add(tools.delegateTasks().tool(lease));
     }
   }
 

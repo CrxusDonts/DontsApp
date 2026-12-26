@@ -33,7 +33,7 @@ import org.testcontainers.utility.DockerImageName;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
-class AgentStreamingStoreIT {
+class AgentStreamingStoreIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
@@ -91,7 +91,7 @@ class AgentStreamingStoreIT {
             .operationId(UUID.randomUUID().toString())
             .goal("思考事务")
             .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     long baseline = conversations.snapshot(owner, conversation).sequence();
     var transaction = new TransactionTemplate(transactionManager);
     try (var observer = signal.register(conversation)) {

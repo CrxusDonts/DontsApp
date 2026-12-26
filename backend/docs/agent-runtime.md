@@ -10,14 +10,15 @@
 
 例如用户想比较项目中两个方案的实测耗时。本机可用 `search_files` 定位数据，加载 `interactive-visual`，通过 `tool_search` 找到 `show_interactive`。模型拿到成功的工具发现回执后才会看到展示工具的参数。文件里出现同名字符串不会增加权限。云端同样能生成交互演示，但读取材料限于那次云端会话获准使用的资源。
 
-## 模块结构与 AgentScope 2.0.5 接入
+## 模块结构与 AgentScope 2.1.0-beta2 接入
 
 [agent 模块](../agent/src/main/java/com/donts/backend/agent/)和知识库、收集、博客一起运行在 Java 25 与 Spring Boot 应用里。API 和 SSE 在 `interfaces`，用例与端口在 `application`，任务状态与业务规则在 `domain`，框架、模型适配、持久化与调度在 `infrastructure`。
 
 | 阶段 | 代码入口 | 关键职责 |
 | --- | --- | --- |
-| 受理 | [ConversationMessageService](../agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationMessageService.java) · [CapabilityAdmission](../agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java) | 幂等校验，确定任务可用能力，在同一事务保存用户消息与排队任务。提交后唤醒调度器。 |
-| 领取 | [AgentWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java) · [TaskRunner](../agent/src/main/java/com/donts/backend/agent/application/execution/TaskRunner.java) | 领取租约，准备历史与输入。普通任务进入主引擎，收集整理和文章改图等固定工作流有专门执行路径。 |
+| 受理 | [ConversationMessageService](../agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationMessageService.java) · [CapabilityAdmission](../agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java) | 幂等校验，确定任务可用能力，在同一事务保存用户消息与排队任务。提交后把已受理的任务交给 Durable。 |
+| 调度 | [CloudTaskHandoff](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/CloudTaskHandoff.java) · [CloudTaskAdapter](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/CloudTaskAdapter.java) | 同一会话的输入进入同一条主线程。Durable 排队并授予执行权，业务事务核对原账号、目标修订和预算周期。 |
+| 执行 | [AgentWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java) · [TaskRunner](../agent/src/main/java/com/donts/backend/agent/application/execution/TaskRunner.java) | 准备冻结的历史与输入。普通任务进入主引擎，收集整理和文章改图等固定工作流有专门执行路径。 |
 | 模型循环 | [AgentScopeEngine](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java) · [HarnessFactory](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/HarnessFactory.java) · [LeaseStream](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java) | 装配 `HarnessAgent`、模型、工具和状态存储，消费 `streamEvents`，处理暂停与恢复。 |
 | 写入与恢复 | [DocumentAuthoringService](../agent/src/main/java/com/donts/backend/agent/application/content/DocumentAuthoringService.java) · [ProposalDecisions](../agent/src/main/java/com/donts/backend/agent/application/approval/ProposalDecisions.java) · [ApprovalResumption](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/checkpoint/ApprovalResumption.java) | 编译并预览改稿，固定提案，按确认结果提交或拒绝。恢复时按原工具调用 ID 回填回执。 |
 | 收尾 | [TaskDelivery](../agent/src/main/java/com/donts/backend/agent/application/execution/TaskDelivery.java) | 核对引用、写入与实际交付，更新任务结果和进度。 |
@@ -33,7 +34,7 @@
 
 ### 依赖与运行资源
 
-- **依赖**由 [Maven 配置](../pom.xml)固定版本。模型适配支持无状态 OpenAI Responses 与原生 Gemini，框架使用 AgentScope Java 2.0.5 的 Harness、JDBC、模型和 E2B 扩展。
+- **依赖**由 [Maven 配置](../pom.xml)固定版本。模型适配支持无状态 OpenAI Responses 与原生 Gemini，框架使用 AgentScope Java `2.1.0-beta2` 的 Harness、Durable、模型和 E2B 扩展。当前为测试版，升级时需用旧数据核对中断恢复、审批、后台任务和幂等键。
 
 - **序列化与日志隔离**：框架、OpenAI 与 MCP SDK 使用的 Jackson 2 留在 `agent` 基础设施层；产品 HTTP 与 JSONB 保持统一 Jackson 3（`common.json.JsonUtils`）。`application.yaml` 将 `io.agentscope`、`io.modelcontextprotocol` 与 `org.apache.hc.client5.http.{wire,headers}` 日志级别固定为 `OFF`，避免原始上游错误正文或凭据进入日志。
 - **提示词**在[资源目录](../agent-core/src/main/resources/agent-prompts/)。先读[主提示词](../agent-core/src/main/resources/agent-prompts/core.md)，再按场景读能力片段、交付检查与固定工作流。资源在启动时加载，见[维护与验证](features/agent-prompts.md)。
@@ -43,33 +44,32 @@
 
 ### 后台 Worker 与并发槽位
 
-五个 Worker 实现 Spring `SmartLifecycle`。另有一个定时轮询器通过 `@Scheduled` 调用计划投递用例。它们都受 `backend.agent.worker-enabled` 控制，默认启用。
+[CloudRuntimeConfiguration](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/CloudRuntimeConfiguration.java) 把主任务与后台分工注册到同一个 `DurableRuntime`，共用 `PostgresBackend`。会话键由账号和对话 ID 组成。同一个对话的 `main` 线程按顺序处理用户任务和后台汇报，分工则由各自的 Job 独立执行。以下组件默认启用，测试可用 `backend.agent.worker-enabled=false` 关闭后台运行。
 
 | Worker 组件 | 并发与轮询策略 | 职责 |
 | --- | --- | --- |
-| `AgentWorker` | 每进程最多 `2` 个虚拟线程槽位；同会话最多 `1` 个活动任务；`TaskQueueSignal` 唤醒 + `1s` 兜底轮询 | 恢复过期租约/提案、领取待执行任务并委托 `TaskRunner` 执行 |
+| [CloudRuntimeLifecycle](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/CloudRuntimeLifecycle.java) | 每进程共享 8 个框架执行槽，同一主线程串行 | 启停 Durable，提交后交接新输入，每秒补送未确认的输入并检查提案是否到期 |
 | `ExternalActionWorker` | 每进程最多 `2` 个虚拟线程槽位；`500ms` 轮询 | 领取已批准或 Bypass 自动入队的 `agent_external_operations` 并执行远程 MCP 写入 |
 | [AgentSchedulePoller](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/schedule/AgentSchedulePoller.java) | 每轮结束后间隔 1 秒再轮询 | 锁定到期计划，投递触发消息与普通任务，推进计划状态 |
 | [MemoryEmbeddingWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/embedding/MemoryEmbeddingWorker.java) | 空闲时每 5 秒轮询，支持唤醒 | 为启用语义检索的账号建立记忆与情景索引，清理已撤销记忆的向量 |
 | `MemoryReviewWorker` | 默认每 `5s` 领取，同账号连续输入静默合并 `30s`（最多等 4 个窗口），`1m` 维护补扫，单轮执行上限 `60s` | 后台审阅对话原话与偏好观察，归并、修正或物理清理个人记忆 |
 | `SandboxRecoveryWorker` | 持久 `expiring` 领取（30 秒后可重领） | 在任务行锁复核后于事务外清理已过期临时工作区检查点与孤立远端沙箱 |
 
-### 无锁租约取消与围栏提交
+### 交接、重启与写入安全
 
-任务领取后持有 30 秒数据库租约与单调 `fence` 隔离令牌。`AgentLeaseKeeper` 运行在与阻塞模型/工具 I/O 隔离的独立虚拟定时池（2 线程）上：
+以“核对第三章并改写标题”为例。HTTP 受理时，用户消息、任务和 `durable_pending` 标记在同一业务事务提交。若进程在提交后立即退出，下次启动会按会话补送。任务 ID 和预算周期组成受理键，框架已收到的输入会返回原回执。某个会话交接失败时，它后面的消息保留原顺序，其他会话可以继续。框架在 [V13](../backend-app/src/main/resources/db/migration/V13__agent_durable_runtime.sql) 创建的表中保存队列、执行权和检查点。
 
-1. 每 `1s` 通过 `ExecutionIdentity` 检查发起设备会话是否仍有效，并调用 `TaskBudgetStore.remainingReadOnly(lease)`（**纯只读 `SELECT`，零 `SELECT ... FOR UPDATE` 行锁**）核对剩余预算。
-2. 每 `8s` 调用 `TaskStore.heartbeat` 续期 30 秒租约。
-3. `AgentWorker.execute` 为本次运行维护纯内存 `AtomicBoolean` 与 Reactor `Sinks.One<Void>` 取消信号（`RunControl.cancelSignal()`）；`RunControl.keepRunning()` 零 DB 查询纯内存判断，`LeaseStream.runPhase` 直接 `.takeUntilOther(control.cancelSignal())`（已彻底移除每秒 `Flux.interval` 查库与 `Thread.interrupt()` 导致的 JDBC 连接中断）。遇到明确终止码（`unauthenticated`、`agent_lease_lost`、`agent_budget_exhausted`）或停止信号时发出 `cancelSignal` 并按需中断；在 30 秒租约宽限期内最多容忍 `2` 次连续瞬时依赖异常，超限则以 `execution_interrupted` 终止本次运行。
-4. 进入最终持久化收尾（`beginFinish`）前先关闭控制通道并清除中断位，避免虚拟线程上的 PostgreSQL 收尾连接被误中断。
+- **核对材料时进程退出。** Durable 负责 30 秒租约的续期和失效接管。每次接管只接受更高的 `durable_epoch`，并递增业务 `fence`，旧运行不能再提交。框架保留工作进度，[DurableCheckpoint](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/checkpoint/DurableCheckpoint.java) 仅恢复匹配任务和目标修订的原生状态。首次接管旧版本任务时可导入原 `agent_scope_session_state`。
+- **标题修改等待确认。** 主回合保留在队首并释放执行权。用户确认后，业务事务写入标题和回执，原回合收到恢复信号，按工具调用 ID 使用已确认的结果。重复交接不会再次改标题。若写操作已开始却没有可确认的结果，任务会报告 `external_outcome_unknown`，禁止自动重放。可安全重读的查询和带幂等凭据的委派可以重试。
+- **设备退出或预算耗尽。** [AgentRunGuard](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentRunGuard.java) 每秒检查当前执行权、设备会话和剩余预算，触发取消后停止模型流。业务侧只在框架给出的有效期延长时同步运行记录。提交结果前再次核对执行权。
 
-产品权威数据与框架状态严格分表：`JdbcAgentStateStore` 经 `FencedAgentStateStore` 在模型/工具节点独立提交框架检查点，不构成业务事务；所有任务状态推进、提案解析、回执落库与会话事件追加都在应用层 `@Transactional` 内经 `(owner_id, task_id, goal_revision, fence)` 围栏原子提交。模型请求、S3 上传与 MCP 网络调用一律放在事务之外。跨记录账号串行化（个人记忆 `"agent.memory"`、MCP 连接 `"agent.mcp"`）委托 `OwnerLockApi` 事务级咨询锁。
+任务状态、提案、回执和会话事件在业务事务中通过账号、任务、目标修订与 `fence` 校验。模型调用、S3 上传和 MCP 网络访问在事务外执行。框架检查点独立提交。若业务结果已落库而框架尚未确认完成，接管时读取已有终态并完成框架提交，跳过模型和工具。
 
 ### 消息入口、队列与实时 SSE
 
 `POST /api/v1/agent/conversations/{id}/messages` 为唯一对话与任务受理入口：
 
-- `auto` / `new_task`：在同一数据库事务内写入用户消息并原子入队（返回 HTTP 200，`resolution = task_created`），事务提交后经 `TaskQueueSignal` 立即唤醒 `AgentWorker`。成对传入 `replaceTaskId` 与 `replaceTaskRevision` 时由 `MybatisTaskReplaceStore` 在同一会话锁事务内完成最近一轮准入校验、`waiting_confirmation` 提案作废与 `fence` 递增、软标记 `superseded_by_task_id`、待回顾记忆与旧情景向量清理、首轮占位标题与 `auto_titled_task_id` 重置，并返回 `resolution = task_replaced` 与 `supersededTaskId`（单会话未替换上限 100、总任务行硬上限 300）。
+- `auto` / `new_task`：在同一数据库事务内写入用户消息并原子入队（返回 HTTP 200，`resolution = task_created`），事务提交后由 `CloudTaskHandoff` 交接给 Durable。成对传入 `replaceTaskId` 与 `replaceTaskRevision` 时由 `MybatisTaskReplaceStore` 在同一会话锁事务内完成最近一轮准入校验、`waiting_confirmation` 提案作废与 `fence` 递增、软标记 `superseded_by_task_id`、待回顾记忆与旧情景向量清理、首轮占位标题与 `auto_titled_task_id` 重置，并返回 `resolution = task_replaced` 与 `supersededTaskId`（单会话未替换上限 100、总任务行硬上限 300）。
 - `status_query`：零副作用直接返回 `status_reply`。
 - `steer` / `resume`：核验目标任务与 `goalRevision` 后推进修订或创建新预算轮次；同 `operationId` 指纹冲突返回 `409 operation_conflict`。
 - 队列操作通过 `POST /api/v1/agent/tasks/{id}/queue-action`（`withdraw` 移除等待项、`apply` 将文字补入指定运行中任务）管理；运行中任务停止通过 `POST /api/v1/agent/tasks/{id}/cancel` 先置 `stopping`，框架确认停止后置 `cancelled`。
@@ -106,7 +106,7 @@ SSE 端点 `GET /api/v1/agent/conversations/{id}/events` 输出 `Cache-Control: 
 | 单次模型调用 | `min(配置 requestTimeoutSeconds, 剩余 activeMillis)` | 默认 `180s`，官方客户端部署上界 `600s`；剩余主动时间不足 `30s` 不再派发；事件空闲默认 `90s`；Gemini 连接 `15s` / 写超时 `30s`（`AgentModelFactory`），`GeminiVisualFormatter` 在 `reasoningSummary=true` 时注入 `ThinkingConfig.includeThoughts(true)` 实时思考流保活；SDK `maxRetries=0`，`SelectedTaskModel` 仅在 `!emittedAnyChunk` 且遇 524/502/503/429/连接超时时以全新 `requestId` 最多指数退避重试 `2` 次（`2s`、`5s`） |
 | 任务内 L2 自动压缩 | `90s` | `ContextCompactionMiddleware.COMPACTION_CALL_TIMEOUT`，单次摘要输出上限 `8,192` tokens |
 | 手动会话压缩 | 闸门 `15s` + 调用 `min(72s, requestTimeoutSeconds)` | `AgentConversationCompactionSummarizer` |
-| 派生子 Agent | `min(父剩余时间, clamp(requestTimeoutSeconds * 2, 300s, 600s))` | `DelegateTasksTool`，单子任务最多 `12` 轮迭代 |
+| 派生子 Agent | `min(父剩余时间, clamp(requestTimeoutSeconds * 2, 300s, 600s))` | 从分工首次开始计时，[CloudSuperAgentHost](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/delegation/CloudSuperAgentHost.java) 每次接管复核剩余额度，单项最多 12 次模型请求 |
 | 受控 MCP 写入 | 单次后台派发预留 `60s` | `ExternalActionWorker`，明确未派发才释放时间预留 |
 | MCP 目录发现 | 整体 `15s` | 最多 `20` 页、`256` 工具、累计 `1 MiB`、单响应 `512 KiB` |
 | 后台记忆归并 | 单轮 `60s` | `MemoryReviewWorker` |
@@ -178,12 +178,13 @@ Harness v3 彻底废除 `document_candidates` / `document_artifacts` 多步草�
 
 ### 派生子 Agent
 
-主任务通过 `delegate_tasks` 派发有序 `assignments`（单批最多 `3` 项，单 `goalRevision` 累计最多 `9` 项，修订内 `ordinal` 上限 `24`；唯一索引 `uq_agent_delegated_tasks_active_fp` 仅约束 `running`/`succeeded`，允许失败或取消后重派）。`DelegateTasksTool` 直接通过 AgentScope `2.0.5` 的 `ReActAgent.streamEvents(...)` 驱动内存态子 Agent：
+例如用户要求核对第三章的两处引用。主任务通过 [DelegateTasksTool](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/delegation/DelegateTasksTool.java) 派发两项只读核对，立即收到按输入顺序排列的受理回执。此时可以先回复用户，分工会在后台继续。每批允许 1 到 3 项，同一目标修订累计最多 9 项。
 
-- 子工具目录严格取父任务冻结权限与只读原语集合（`search`、`read_doc`、`read_ref`）的交集，不授予任何写、外网、MCP、沙箱或记忆修改能力。
-- 兄弟子任务彼此隔离消息历史，共用父会话模型、并发闸门与执行预算，各工具在返回时限制大小。超过 4,000 字的子任务正文尝试另存全文，父任务收到截断标记和可用的全文引用。
-- 实时步骤写入 `agent_delegated_tasks.steps` 并递增单调 `trace_version`；主会话快照/SSE 仅推轻量摘要，客户端按需调 `GET /api/v1/agent/tasks/{id}/delegated/{childId}?afterStep=` 拉取增量轨迹。
-- `POST /api/v1/agent/tasks/{id}/delegated/{childId}/cancel` 通过进程内 `ActiveDelegatedRunRegistry` 精准停止指定子任务，不影响父任务与兄弟项；父任务取消或失租时运行中子项转为 `parent_cancelled`。详见 [派生子 Agent 设计](../../docs/designs/agent-subagents.md)。
+[SuperAgentJobs](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentJobs.java) 使用 AgentScope 的 Router 和异步子 Agent 启动独立 Job。[V14](../backend-app/src/main/resources/db/migration/V14__agent_background_jobs.sql) 在业务记录上保存派发和 Job 标识，重启后可以按原操作继续交接。每项只读取自己的说明和上下文。云端工具仅限 `search`、`read_doc`、`read_ref`，还要与父任务冻结权限求交，并排除要求额外确认的工具。执行绑定原设备会话、目标修订和预算周期，给主回答预留额度。
+
+- **跟进进度。** 主会话快照和 SSE 展示摘要。通过 `GET /api/v1/agent/tasks/{id}/delegated/{childId}?afterStep=` 读取增量步骤。超过 4,000 字的内容按详情中的截断标记和全文引用核对。
+- **追加或停止。** 在同一子任务路径上调用 `POST …/steer`，传入 UUID 格式的 `operationId` 和 1 到 4,096 个字符的非空 `content`。相同操作和原文重试只追加一次，已完成的分工拒绝新指令。`POST …/cancel` 只停止指定分工，已发请求仍可结算原预留。
+- **收取回报。** 成功结果通过 [BackgroundCompletionDelivery](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/BackgroundCompletionDelivery.java) 交回原会话。若用户已发来下一个问题，它会先进入主线程。主任务完成且原授权仍有效时，主模型关闭全部工具，依据原问题和分工结果生成简短汇报。每个完成回合按稳定消息 ID 追加一次独立助手消息，刷新或重启不会重复显示。失败或取消的分工保留在详情里，不触发模型汇报。
 
 ### 分层记忆、定时任务与分支对话
 
@@ -224,7 +225,7 @@ OAuth 使用一次性 `state`（`agent_mcp_connections.oauth_state` 与 `oauth_s
 | `BACKEND_AGENT_CREDENTIAL_MASTER_KEY` | 无（配置个人密钥必填） | Base64 32 字节 AES-256-GCM 主密钥，加密账号模型与工具服务 Key（按 AAD 命名空间隔离），须跨部署保留 |
 | `BACKEND_AGENT_SANDBOX_STATE_MASTER_KEY` | 空（启用 E2B 必填） | 独立 32 字节主密钥，加密 E2B 沙箱运行状态，不得复用模型密钥 |
 | `BACKEND_AGENT_ALLOW_LOOPBACK_HTTP` | `false` | 仅受控测试允许字面量 `127.0.0.1` / `[::1]` 的 HTTP 模型地址 |
-| `backend.agent.worker-enabled` | `true` | 控制五个后台 Agent Worker 启停，生产保持开启，仅特定测试显式关闭 |
+| `backend.agent.worker-enabled` | `true` | 控制 Durable 与 Agent 后台服务启停，生产保持开启，仅特定测试显式关闭 |
 | `backend.agent.execution-bounds.*` | 见上表 | 部署者可下调的 `active-millis` / `model-requests` / `tool-calls` / `output-tokens` 硬上限 |
 | `backend.agent.memory-review.*` | `poll-delay=5s`, `quiet-period=30s`, `maintenance-interval=1m` | 后台分层记忆审阅轮询与静默窗口参数（`quiet-period` 上限 `5m`） |
 | `backend.agent.skills.allow-loopback-http` | `false` | 仅集成测试允许从回环 HTTP 导入技能 URL |
@@ -245,7 +246,8 @@ OAuth 使用一次性 `state`（`agent_mcp_connections.oauth_state` 与 `oauth_s
 | 问题 | 主要记录 |
 | --- | --- |
 | 发送后看不到这轮对话 | `agent_conversations`、`agent_conversation_messages`、`agent_tasks`、`agent_idempotency_operations` |
-| 收不到进度，或恢复后出现重复内容 | `agent_events`、`agent_stream_messages`、`agent_execution_items`、`agent_execution_results`、`agent_scope_session_state` |
+| 收不到进度，或恢复后出现重复内容 | `agent_events`、`agent_stream_messages`、`agent_execution_items`、`agent_execution_results` |
+| 任务是否已交接，重启后从哪里继续 | `agent_tasks.durable_pending`、`agent_tasks.durable_epoch`、`agent_runs`、`durable_records`、`durable_parts`、`durable_work` |
 | 工具、模型调用和子任务用了多少预算 | `agent_model_calls`、`agent_tool_calls`、`agent_delegated_tasks`，结合任务的 `budget_epoch` 查看 |
 | 正在等谁审批，写入有没有完成 | `agent_proposals`、`agent_external_operations`、`agent_task_deliveries` |
 | 回答用了哪些材料 | `agent_task_materials`、`agent_task_material_reads`、`agent_conversation_document_reads`、`agent_conversation_references` |
@@ -261,6 +263,7 @@ OAuth 使用一次性 `state`（`agent_mcp_connections.oauth_state` 与 `oauth_s
 
 ```bash
 ./mvnw -pl agent -am test
+python3 scripts/test_agent.py --client-root "$(cd .. && pwd)" --scenario conversation
 python3 scripts/test_agent.py --client-root "$(cd .. && pwd)" --scenario delivery
 ```
 

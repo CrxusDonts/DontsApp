@@ -68,7 +68,7 @@ import org.testcontainers.utility.DockerImageName;
       "backend.asset.enabled=false",
       "backend.agent.model-settings.master-keys.v1=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
     })
-class AgentReplaceLastMessageAcceptanceIT {
+class AgentReplaceLastMessageAcceptanceIT extends ManualTaskRuns {
   private static final ObjectMapper JSON = new ObjectMapper();
 
   @Container
@@ -465,7 +465,7 @@ class AgentReplaceLastMessageAcceptanceIT {
 
   private RunLease claimTask(String expectedTaskId) {
     for (int i = 0; i < 10; i++) {
-      RunLease lease = tasks.claim().orElseThrow();
+      RunLease lease = claimRun().orElseThrow();
       if (expectedTaskId.equals(lease.taskId())) {
         return lease;
       }

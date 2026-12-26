@@ -57,7 +57,8 @@ class MybatisDelegatedTaskStoreTest {
             mock(ConversationEvents.class),
             readerProvider,
             null,
-            Clock.fixed(NOW, ZoneOffset.UTC));
+            Clock.fixed(NOW, ZoneOffset.UTC),
+            null);
 
     var row =
         DelegatedTaskRow.builder()
@@ -142,7 +143,8 @@ class MybatisDelegatedTaskStoreTest {
             events,
             null,
             cancelProvider,
-            Clock.fixed(NOW, ZoneOffset.UTC));
+            Clock.fixed(NOW, ZoneOffset.UTC),
+            null);
 
     TaskRow parent = new TaskRow();
     parent.setId(TASK);
@@ -223,7 +225,8 @@ class MybatisDelegatedTaskStoreTest {
             events,
             null,
             null,
-            Clock.fixed(NOW, ZoneOffset.UTC));
+            Clock.fixed(NOW, ZoneOffset.UTC),
+            null);
     RunLease lease =
         RunLease.builder()
             .ownerId(OWNER)
@@ -259,7 +262,7 @@ class MybatisDelegatedTaskStoreTest {
     assertThat(retried.tasks()).hasSize(1);
     assertThat(retried.tasks().getFirst().status()).isEqualTo("running");
     assertThat(retried.tasks().getFirst().id()).isNotEqualTo(CHILD);
-    verify(mapper).insert(eq(lease), eq(9), any());
+    verify(mapper).insert(eq(lease), eq(9), any(), any(), any());
 
     // 第 10 项超出单目标修订 9 项配额，必须拒绝。
     when(mapper.countInGoalRevision(lease)).thenReturn(9);
@@ -267,7 +270,7 @@ class MybatisDelegatedTaskStoreTest {
         .isInstanceOf(BusinessException.class)
         .extracting("code")
         .isEqualTo(ErrorCode.PAYLOAD_TOO_LARGE);
-    verify(mapper, never()).insert(eq(lease), eq(10), any());
-    verify(mapper, never()).insert(eq(lease), anyInt(), eq(null));
+    verify(mapper, never()).insert(eq(lease), eq(10), any(), any(), any());
+    verify(mapper, never()).insert(eq(lease), anyInt(), eq(null), any(), any());
   }
 }

@@ -26,7 +26,7 @@ import org.springframework.test.context.DynamicPropertySource;
       "backend.agent.enabled=true",
       "backend.agent.model-settings.master-keys.v1=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
     })
-class AgentModelSwitchingAcceptanceIT {
+class AgentModelSwitchingAcceptanceIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
@@ -98,7 +98,7 @@ class AgentModelSwitchingAcceptanceIT {
                 .build());
     assertThat(task.executionPolicy().modelVersion()).isEqualTo(a.configurationVersionId());
     assertThat(task.executionPolicy().initialOptions().reasoningEffort()).isNull();
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     String requestA = UUID.randomUUID().toString();
     var first = selections.beginRequest(lease, requestA);
     assertThat(first.model().version()).isEqualTo(a.configurationVersionId());
@@ -169,7 +169,7 @@ class AgentModelSwitchingAcceptanceIT {
                 .goal("race")
                 .executionInputs(ExecutionInputs.empty())
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var start = new java.util.concurrent.CountDownLatch(1);
     var ready = new java.util.concurrent.CountDownLatch(2);
     var executor = java.util.concurrent.Executors.newFixedThreadPool(2);
@@ -266,7 +266,7 @@ class AgentModelSwitchingAcceptanceIT {
                 .goal("revoke")
                 .executionInputs(ExecutionInputs.empty())
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     String changeToken = cn.dev33.satoken.stp.StpUtil.getStpLogic().createLoginSession(owner);
     SessionReference changeSession = session(owner, changeToken);
     var executor = java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -688,7 +688,7 @@ class AgentModelSwitchingAcceptanceIT {
                   .goal("provenance")
                   .executionInputs(ExecutionInputs.empty())
                   .build());
-      var lease = tasks.claim().orElseThrow();
+      var lease = claimRun().orElseThrow();
       var model =
           new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
               selections, modelFactory, lease);

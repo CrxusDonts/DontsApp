@@ -30,7 +30,7 @@ import org.springframework.test.context.DynamicPropertySource;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
-class AgentMcpBusinessAccessAcceptanceIT {
+class AgentMcpBusinessAccessAcceptanceIT extends ManualTaskRuns {
   @Autowired ModelProviders providers;
   @Autowired ModelProfiles profiles;
   @Autowired TaskCoordinator tasks;
@@ -103,7 +103,7 @@ class AgentMcpBusinessAccessAcceptanceIT {
                     session, pending.id(), decision, pending.digest(), connection, "other"))
         .isInstanceOf(BusinessException.class);
 
-    RunLease resumed = tasks.claim().orElseThrow();
+    RunLease resumed = claimRun().orElseThrow();
     assertThat(resumed.taskId()).isEqualTo(lease.taskId());
     assertThat(resumed.goalRevision()).isEqualTo(lease.goalRevision());
     assertThat(resumed.fencing()).isGreaterThan(lease.fencing());
@@ -150,7 +150,7 @@ class AgentMcpBusinessAccessAcceptanceIT {
     tasks.finish(lease, null, TaskBlockerCode.APPROVAL_REQUIRED.getCode());
     assertThat(approvals.reject(session, pending.id(), operation(), pending.digest()).status())
         .isEqualTo("rejected");
-    RunLease resumed = tasks.claim().orElseThrow();
+    RunLease resumed = claimRun().orElseThrow();
     assertThat(resumed.taskId()).isEqualTo(lease.taskId());
     assertThat(connections.scopes(resumed)).isEmpty();
     tasks.finish(resumed, null, null);
@@ -166,7 +166,7 @@ class AgentMcpBusinessAccessAcceptanceIT {
             .goal("MCP 连接访问验收")
             .build();
     tasks.enqueue(command);
-    return tasks.claim().orElseThrow();
+    return claimRun().orElseThrow();
   }
 
   private String createOwner() {

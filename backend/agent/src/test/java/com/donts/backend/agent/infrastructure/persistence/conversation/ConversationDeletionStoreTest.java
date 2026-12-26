@@ -10,8 +10,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.donts.backend.agent.infrastructure.events.EventSignal;
+import com.donts.backend.agent.infrastructure.persistence.checkpoint.DurableSessionRecords;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.springframework.beans.factory.ObjectProvider;
@@ -24,8 +26,10 @@ class ConversationDeletionStoreTest {
 
   private final EventSignal signal = mock(EventSignal.class);
 
+  private final DurableSessionRecords durable = mock(DurableSessionRecords.class);
+
   private final MybatisConversationDeletionStore store =
-      new MybatisConversationDeletionStore(mapper, signals);
+      new MybatisConversationDeletionStore(mapper, durable, signals);
 
   @Test
   void throwsNotFoundWhenConversationMissingOrForeign() {
@@ -62,6 +66,7 @@ class ConversationDeletionStoreTest {
   @Test
   void clearsNullableMemorySourcesDeletesDependentsInOrderAndSignals() {
     when(signals.getIfAvailable()).thenReturn(signal);
+    when(durable.keys("alice", "conv-1")).thenReturn(List.of("session", "thread"));
     when(mapper.lockConversation("alice", "conv-1")).thenReturn("conv-1");
     when(mapper.hasActiveWork("alice", "conv-1")).thenReturn(false);
     when(mapper.deleteConversation("alice", "conv-1")).thenReturn(1);
@@ -76,6 +81,7 @@ class ConversationDeletionStoreTest {
     order.verify(mapper).deleteConversationModelIdempotency("alice", "conv-1");
     order.verify(mapper).deleteStreamBatchIdempotency("alice", "conv-1");
     order.verify(mapper).deleteScopeSessionState("alice", "conv-1");
+    order.verify(mapper).deleteDurableSession(List.of("session", "thread"));
     order.verify(mapper).deleteTaskMaterialReads("alice", "conv-1");
     order.verify(mapper).deleteTaskMaterials("alice", "conv-1");
     order.verify(mapper).deleteTaskMcpAccess("alice", "conv-1");

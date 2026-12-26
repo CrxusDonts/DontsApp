@@ -30,7 +30,7 @@ import org.springframework.test.context.*;
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=true"})
 @EnabledIfEnvironmentVariable(named = "TEST_REAL_E2B", matches = "true")
-class SandboxRecoveryE2bTest {
+class SandboxRecoveryE2bTest extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
@@ -90,7 +90,7 @@ class SandboxRecoveryE2bTest {
                 .operationId(UUID.randomUUID().toString())
                 .goal("恢复沙箱")
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     SandboxControl control = mock(SandboxControl.class, delegatesTo(realControl));
     doThrow(new SandboxFailure(SandboxFailureCode.SANDBOX_VERIFICATION_UNAVAILABLE))
         .when(control)

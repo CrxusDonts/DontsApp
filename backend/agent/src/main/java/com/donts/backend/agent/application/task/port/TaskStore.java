@@ -13,6 +13,7 @@ import com.donts.backend.agent.application.task.dto.RunInputBase;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.TaskAdmissionRecord;
 import com.donts.backend.agent.application.task.dto.TaskFinishCommit;
+import com.donts.backend.agent.application.task.dto.TaskRunBinding;
 import com.donts.backend.agent.application.task.dto.TaskTransitionCommit;
 import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.domain.task.model.AgentTask;
@@ -115,8 +116,8 @@ public interface TaskStore {
       String targetTaskId,
       Long targetGoalRevision);
 
-  /** 跳过已被占用的会话锁，通过 CAS 认领下一个待运行任务并读取前序候选历史视图。 */
-  Optional<ClaimedRunCandidate> claimTaskForRun();
+  /** 绑定由框架持有的任务执行权，并读取前序候选历史视图。 */
+  Optional<ClaimedRunCandidate> bindTaskForRun(TaskRunBinding binding);
 
   /** 写入本次运行记录并追加 TASK 事件，签发轻量化运行租约。 */
   RunLease recordClaimedRun(ClaimedRunCandidate candidate, HistoryWindow frozenHistory);
@@ -124,15 +125,12 @@ public interface TaskStore {
   /** 读取单次运行所需的任务、流恢复文本与交付要求基础快照。 */
   RunInputBase loadRunInputBase(RunLease lease);
 
-  /** 续期当前运行租约并刷新累计活跃耗时。 */
-  boolean heartbeat(RunLease lease);
-
   /** 在最终事务内复查租约围栏、保存逐项交付并推进任务与运行终态。 */
   TaskFinishCommit commitRunCompletion(
       RunLease lease, DeliveryAssessment assessment, String forcedBlocker);
 
-  /** 批量过期超时待批提案与失活运行租约，返回待补发事件的终态任务条目。 */
-  List<ExpiredTaskRecoveryItem> claimAndExpirePendingAndRuns();
+  /** 批量过期超时待批提案，返回待补发事件的终态任务条目。 */
+  List<ExpiredTaskRecoveryItem> expireProposals();
 
   /** 为过期恢复的终态任务追加带上下文占用的会话事件。 */
   void appendRecoveryEvent(

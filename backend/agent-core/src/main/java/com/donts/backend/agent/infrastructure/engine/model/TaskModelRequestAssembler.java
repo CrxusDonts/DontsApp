@@ -145,20 +145,26 @@ final class TaskModelRequestAssembler {
       body.remove(PREVIOUS_RESPONSE_ID);
     }
     body.remove("encrypted_content");
+    return generation(options, original)
+        .thinkingBudget(original.getThinkingBudget())
+        .additionalBodyParams(body)
+        .build();
+  }
+
+  /** 两种模型协议都允许的生成参数，不复制调用方的地址、认证头或密钥。 */
+  static GenerateOptions.Builder generation(
+      GenerateOptions.Builder options, GenerateOptions original) {
     return options
         .temperature(original.getTemperature())
         .topP(original.getTopP())
         .frequencyPenalty(original.getFrequencyPenalty())
         .presencePenalty(original.getPresencePenalty())
-        .thinkingBudget(original.getThinkingBudget())
         .toolChoice(original.getToolChoice())
         .topK(original.getTopK())
         .seed(original.getSeed())
         .cacheControl(original.getCacheControl())
         .parallelToolCalls(original.getParallelToolCalls())
-        .responseFormat(original.getResponseFormat())
-        .additionalBodyParams(body)
-        .build();
+        .responseFormat(original.getResponseFormat());
   }
 
   /**

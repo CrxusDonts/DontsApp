@@ -8,7 +8,6 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages;
-import com.donts.backend.agent.infrastructure.engine.delegation.ActiveDelegatedRunRegistry.ActiveRunHandle;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
 import com.donts.backend.common.digest.DigestUtils;
@@ -22,6 +21,7 @@ import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.ToolBase;
 import io.agentscope.core.tool.ToolCallParam;
 import io.agentscope.core.tool.Toolkit;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,12 +29,14 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Scheduler;
 
 /** 将当前云端账号下的知识检索及引用读取适配为原生子任务工具。 */
 @RequiredArgsConstructor
-final class CloudDelegatedReadTools implements DelegatedTaskEngine.ReadTools {
+@Component
+final class CloudDelegatedReadTools {
   /**
    * 统一只读检索工具（search）。
    */
@@ -53,42 +55,26 @@ final class CloudDelegatedReadTools implements DelegatedTaskEngine.ReadTools {
   /** 隔离云端检索与引用存储的阻塞操作。 */
   private final Scheduler agentBlockingScheduler;
 
-  @Override
-  public Map<String, AgentTool> buildReadOnlyCandidates(
-      DelegatedInvocation invocation, String childId, ActiveRunHandle handle) {
-    Map<String, AgentTool> candidates = new LinkedHashMap<>();
-    RunLease lease = invocation.lease();
-    if (unifiedSearch != null) {
-      AgentTool searchTool = wrapReadOnlyHandler(invocation, childId, handle, unifiedSearch);
-      candidates.put(unifiedSearch.name(), searchTool);
-    }
-    if (documentAuthoring != null) {
-      BooleanSupplier childActive =
-          () -> !handle.isCancelled() && invocation.control().keepRunning();
-      BooleanSupplier vision =
-          invocation.visionSupported() == null ? () -> false : invocation.visionSupported();
-      Toolkit docToolkit = documentAuthoring.readOnlyToolkit(lease, childActive, vision);
-      putIfPresent(candidates, docToolkit, AgentToolNames.READ_DOC);
-    }
-    if (unifiedReadRef != null) {
-      AgentTool readRefTool = wrapReadOnlyHandler(invocation, childId, handle, unifiedReadRef);
-      candidates.put(unifiedReadRef.name(), readRefTool);
-    }
-    return candidates;
-  }
+  /** 只读工具预算和逐步轨迹。 */
+  private final CloudReadEvidence evidence;
 
-  private static void putIfPresent(Map<String, AgentTool> target, Toolkit source, String toolName) {
-    AgentTool tool = source.getTool(toolName);
-    if (tool != null) {
-      target.put(toolName, tool);
-    }
+  List<AgentTool> build(
+      RunLease lease, Instant deadline, BooleanSupplier active, BooleanSupplier vision) {
+    Toolkit docs = documentAuthoring.readOnlyToolkit(lease, active, vision);
+    AgentTool readDoc = docs.getTool(AgentToolNames.READ_DOC);
+    List<AgentTool> candidates =
+        List.of(
+            wrapReadOnlyHandler(lease, deadline, active, unifiedSearch),
+            readDoc,
+            wrapReadOnlyHandler(lease, deadline, active, unifiedReadRef));
+    return candidates.stream()
+        .filter(AgentTool::isReadOnly)
+        .map(tool -> evidence.meter(lease, tool))
+        .toList();
   }
 
   private <I, O> AgentTool wrapReadOnlyHandler(
-      DelegatedInvocation invocation,
-      String childId,
-      ActiveRunHandle handle,
-      ToolHandler<I, O> handler) {
+      RunLease lease, Instant deadline, BooleanSupplier active, ToolHandler<I, O> handler) {
     Map<String, Object> jsonSchema = handler.inputSchema(true).jsonSchema();
     ToolBase.Builder definition =
         ToolBase.builder()
@@ -101,16 +87,16 @@ final class CloudDelegatedReadTools implements DelegatedTaskEngine.ReadTools {
       @Override
       public Mono<ToolResultBlock> callAsync(ToolCallParam param) {
         return Mono.fromCallable(
-                () -> invokeReadOnlyHandler(invocation, childId, handle, handler, param))
+                () -> invokeReadOnlyHandler(lease, deadline, active, handler, param))
             .subscribeOn(agentBlockingScheduler);
       }
     };
   }
 
   private <I, O> ToolResultBlock invokeReadOnlyHandler(
-      DelegatedInvocation invocation,
-      String childId,
-      ActiveRunHandle handle,
+      RunLease lease,
+      Instant deadline,
+      BooleanSupplier active,
       ToolHandler<I, O> handler,
       ToolCallParam param) {
     ToolUseBlock useBlock = param.getToolUseBlock();
@@ -126,13 +112,13 @@ final class CloudDelegatedReadTools implements DelegatedTaskEngine.ReadTools {
     String inputHash = DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(safeArgs));
     ToolCall call =
         ToolCall.builder()
-            .lease(invocation.lease())
-            .callId(childId + ":" + rawCallId)
+            .lease(lease)
+            .callId(lease.childId() + ":" + rawCallId)
             .toolName(handler.name())
             .inputHash(inputHash)
             .sandboxFiles(null)
-            .deadline(invocation.control().deadline())
-            .active(() -> !handle.isCancelled() && invocation.control().keepRunning())
+            .deadline(deadline)
+            .active(active)
             .build();
     ToolOutcome<O> outcome = handler.invoke(decoded, call);
     return toToolResult(rawCallId, handler.name(), outcome);

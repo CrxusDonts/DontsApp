@@ -47,7 +47,7 @@ import reactor.core.publisher.Mono;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
-class AgentMcpAcceptanceIT {
+class AgentMcpAcceptanceIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
@@ -366,6 +366,6 @@ class AgentMcpAcceptanceIT {
             .operationId(op())
             .goal("MCP test")
             .build());
-    return tasks.claim().orElseThrow();
+    return claimRun().orElseThrow();
   }
 }

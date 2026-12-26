@@ -25,7 +25,7 @@ import org.springframework.test.context.DynamicPropertySource;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=true"})
-class AgentMaterialStorageAcceptanceIT {
+class AgentMaterialStorageAcceptanceIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
@@ -75,7 +75,7 @@ class AgentMaterialStorageAcceptanceIT {
             .operationId(UUID.randomUUID().toString())
             .goal("网页全文持久化")
             .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     String body = "网页开头\n" + "中文😀与引号\"\n".repeat(8000) + "\n网页最后一段-END";
     var saved =
         materials.webpage(
@@ -142,7 +142,7 @@ class AgentMaterialStorageAcceptanceIT {
                 .goal("恢复材料")
                 .contextMaterials(List.of(frozen))
                 .build());
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var uploaded =
         uploads.uploadOnce(
             owner,
@@ -156,9 +156,7 @@ class AgentMaterialStorageAcceptanceIT {
     String uploadedAssetId = uploaded.id();
     assertThatThrownBy(() -> taskMaterials.materialBlob(lease, materialId, uploadedAssetId))
         .isInstanceOf(BusinessException.class);
-    tasks.recoverExpired();
-    tasks.resume(session, task.id(), UUID.randomUUID().toString(), 1);
-    var next = tasks.claim().orElseThrow();
+    var next = rebindRun(lease);
     var recovered = materials.freeze(next, doc.id());
     assertThat(recovered.assetId()).isEqualTo(uploaded.id());
     assertThat(recovered.body()).isNull();

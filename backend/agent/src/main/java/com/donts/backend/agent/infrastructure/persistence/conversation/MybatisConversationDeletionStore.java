@@ -2,8 +2,10 @@ package com.donts.backend.agent.infrastructure.persistence.conversation;
 
 import com.donts.backend.agent.application.conversation.port.ConversationDeletionStore;
 import com.donts.backend.agent.infrastructure.events.EventSignal;
+import com.donts.backend.agent.infrastructure.persistence.checkpoint.DurableSessionRecords;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Repository;
@@ -17,6 +19,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class MybatisConversationDeletionStore implements ConversationDeletionStore {
   /** 会话级联删除专属 Mapper。 */
   private final ConversationDeletionMapper mapper;
+
+  /** 当前会话的原生执行目录。 */
+  private final DurableSessionRecords durable;
 
   /** 可选注入的会话 SSE 唤醒信号，提交后立即唤醒订阅者感知删除。 */
   private final ObjectProvider<EventSignal> signals;
@@ -36,6 +41,10 @@ public class MybatisConversationDeletionStore implements ConversationDeletionSto
     mapper.deleteConversationModelIdempotency(ownerId, conversationId);
     mapper.deleteStreamBatchIdempotency(ownerId, conversationId);
     mapper.deleteScopeSessionState(ownerId, conversationId);
+    List<String> keys = durable.keys(ownerId, conversationId);
+    if (!keys.isEmpty()) {
+      mapper.deleteDurableSession(keys);
+    }
 
     deleteTaskArtifacts(ownerId, conversationId);
     deleteConversationArtifacts(ownerId, conversationId);

@@ -34,7 +34,7 @@ import org.springframework.test.context.*;
 @EnabledIfEnvironmentVariable(
     named = "TEST_DATABASE_URL",
     matches = "jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/agent_sandbox_test_[a-f0-9]+")
-class SandboxSafetyPersistenceTest {
+class SandboxSafetyPersistenceTest extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
   com.donts.backend.agent.application.model.ModelProviders modelProviders;
 
@@ -88,7 +88,7 @@ class SandboxSafetyPersistenceTest {
                 .goal("检查点安全")
                 .build());
     sandboxes.activate(owner, task.id(), "fixed-template");
-    var lease = tasks.claim().orElseThrow();
+    var lease = claimRun().orElseThrow();
     var run =
         SandboxRun.builder()
             .id(UUID.randomUUID().toString())
@@ -211,7 +211,7 @@ class SandboxSafetyPersistenceTest {
               var selected = checkpointStore.expired();
               assertThat(selected).anyMatch(c -> c.id().equals(saved.id()));
               tasks.resume(value.session(), value.task().id(), UUID.randomUUID().toString(), 1);
-              var resumed = tasks.claim().orElseThrow();
+              var resumed = claimRun().orElseThrow();
               assertThat(resumed.taskId()).isEqualTo(value.task().id());
               return selected;
             })
