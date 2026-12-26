@@ -181,7 +181,7 @@ class DeliveryCitationRepairAndExpansionTest {
             .touchedAt(Instant.EPOCH)
             .build();
     when(conversationStore.findReferenceByHandle(OWNER, CONV, "d3"))
-        .thenReturn(Optional.of(new IndexedWorkRef("row-d3", "d3", docSummary)));
+        .thenReturn(Optional.of(new IndexedWorkRef("d3", docSummary)));
     when(workingSetStore.documentReads(OWNER, CONV)).thenReturn(List.of(docSummary));
 
     DocumentContent content =
@@ -256,7 +256,7 @@ class DeliveryCitationRepairAndExpansionTest {
             .touchedAt(Instant.EPOCH)
             .build();
     when(conversationStore.findReferenceByHandle(OWNER, CONV, "d3"))
-        .thenReturn(Optional.of(new IndexedWorkRef("row-d3", "d3", docSummary)));
+        .thenReturn(Optional.of(new IndexedWorkRef("d3", docSummary)));
     when(workingSetStore.documentReads(OWNER, CONV)).thenReturn(List.of(docSummary));
 
     DocumentContent content =
@@ -391,7 +391,7 @@ class DeliveryCitationRepairAndExpansionTest {
     AgentEngine engine =
         (runInput, sink, control, progressCheck) -> {
           // 模拟本轮执行中途调用 publish_output 登记 o3，随后立刻流式引用 o3。
-          dynamicOutput.set(Optional.of(new IndexedWorkRef("row-o3", "o3", outSummary)));
+          dynamicOutput.set(Optional.of(new IndexedWorkRef("o3", outSummary)));
           sink.accept("完整报告已生成：[report.html](dontsapp-r");
           sink.accept("ef:o");
           sink.accept("3)，未知句柄 [缺失](dontsapp-ref:o99) 原样保留。");

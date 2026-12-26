@@ -44,6 +44,8 @@
 
 如果用户问“刚才引用过哪些资料”，无需编造关键词。先调用 `tool_search({"query":"workspace"})`，再调用 `workspace({"action":"references_list","refType":"material"})`。省略 `refType` 可列出所有类型的近期引用，默认 10 条，最多 20 条。知道关键词时可以直接调用 `search({"query":"PiAgent","scope":"references"})`。所有搜索范围都要求提供非空 `query`。
 
+假设上一步给出了材料句柄 `m1`，用 `read_ref({"handle":"m1"})` 读取。带协议前缀的 `dontsapp-material:m1` 也可用。任务附件沿用本轮输入提供的句柄，例如 `input:1`。有明确卡片或文章 ID 时，分别传 `captureId` 或 `documentId`，与 `handle` 三选一。回答中的材料链接会由服务端展开成 `dontsapp-material:<uuid>` 供客户端打开。如果手里只有这个链接，可用 `search` 按标题或关键词搜索本会话（`scope="references"`），再把返回的短句柄交给 `read_ref`。材料 UUID 和索引行 ID 都不能用作句柄。
+
 `read_ref` 的 `limit` 按 UTF-8 字节计，范围为 4 到 32,768。续读直接传回 `nextOffset`，它按 UTF-16 代码单元计。例如“版本😀”前 6 个字节是“版本”，下一页从偏移 2 开始，4 个字节可以完整读到 😀。只登记本页实际返回的内容。
 
 短句柄绑定账号、会话和对象版本。假设搜索返回的 `d1` 指向第 3 版，阅读前文章更新到了第 4 版。

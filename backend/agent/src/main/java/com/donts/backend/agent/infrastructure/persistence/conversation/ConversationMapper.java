@@ -422,13 +422,6 @@ public interface ConversationMapper extends ConversationForkStatements {
       @Param("limit") int limit);
 
   @Select(
-      REFERENCE_SELECT + "WHERE owner_id=#{owner} AND conversation_id=#{conversation} AND id=#{id}")
-  ConversationReferenceRow findIndexedReference(
-      @Param("owner") String owner,
-      @Param("conversation") String conversation,
-      @Param("id") String id);
-
-  @Select(
       REFERENCE_SELECT
           + "WHERE owner_id=#{owner} AND conversation_id=#{conversation} AND short_handle=#{handle}")
   ConversationReferenceRow findReferenceByHandle(
@@ -446,15 +439,6 @@ public interface ConversationMapper extends ConversationForkStatements {
       @Param("conversation") String conversation,
       @Param("refType") String refType,
       @Param("objectKey") String objectKey);
-
-  @Select(
-      REFERENCE_SELECT
-          + "WHERE owner_id=#{owner} AND conversation_id=#{conversation} AND ref_type='material' "
-          + "AND ref_json->>'materialId'=#{materialId} ORDER BY touched_at DESC, id ASC LIMIT 1")
-  ConversationReferenceRow findReferenceByMaterialId(
-      @Param("owner") String owner,
-      @Param("conversation") String conversation,
-      @Param("materialId") String materialId);
 
   @Select(
       "SELECT short_handle AS handle, ref_json->>'materialId' AS material_id "

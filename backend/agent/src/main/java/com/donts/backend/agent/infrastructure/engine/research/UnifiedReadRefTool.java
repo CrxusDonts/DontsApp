@@ -59,7 +59,8 @@ public class UnifiedReadRefTool
       ToolInputSchema.object(
           Map.of(
               FIELD_HANDLE,
-              ToolSchemas.string(),
+              ToolSchemas.described(
+                  ToolSchemas.string(), "原样使用会话短句柄（如 m1、c2）或任务附件的 input: 句柄，不传材料 UUID"),
               FIELD_CAPTURE_ID,
               ToolSchemas.string(),
               FIELD_DOCUMENT_ID,
@@ -93,7 +94,7 @@ public class UnifiedReadRefTool
 
   @Override
   public String description() {
-    return "分页读材料、任务附件、卡片、文档、产物或提案。句柄 handle、captureId、documentId 三选一。需块大纲用 read_doc。";
+    return "分页读材料、任务附件、卡片、文档、产物或提案。handle、captureId、documentId 三选一。需块大纲用 read_doc。";
   }
 
   @Override

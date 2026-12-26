@@ -595,6 +595,25 @@ class AgentReferenceAcceptanceIT extends ManualTaskRuns {
     assertThat(references.open(lease, "dontsapp-material:" + handle, 0, 100).content())
         .contains("Codex 沙箱机制详解正文");
 
+    // 实际存在于本账号本会话的材料 UUID 和索引行 ID 也不能当作模型读取句柄。
+    String rowId =
+        jdbc.queryForObject(
+            "SELECT id FROM agent_conversation_references WHERE owner_id=? AND conversation_id=?"
+                + " AND short_handle=?",
+            String.class,
+            owner,
+            conversation,
+            handle);
+    assertThat(rowId).isNotBlank();
+    for (String invalid :
+        List.of(
+            saved.metadata().id(), "dontsapp-material:" + saved.metadata().id(), "h-" + rowId)) {
+      assertThatThrownBy(() -> references.open(lease, invalid, 0, 100))
+          .isInstanceOfSatisfying(
+              BusinessException.class,
+              error -> assertThat(error.getCode()).isEqualTo(ErrorCode.NOT_FOUND));
+    }
+
     // 2. 文档编译可直接将 [标题](dontsapp-material:m1) 解析为原始 sourceUrl。
     var writeCommand =
         DocumentWriteCommand.builder()

@@ -590,6 +590,32 @@ class OpenReferenceTest {
   }
 
   @Test
+  void rejectsStorageIdsAndOldRowHandlesBeforeConsultingTheConversation() {
+    for (String invalid :
+        List.of(
+            MATERIAL_UUID,
+            "dontsapp-material:" + MATERIAL_UUID,
+            "h-" + DOC_UUID,
+            "dontsapp-material:h-" + DOC_UUID)) {
+      assertThatThrownBy(() -> openReference.open(lease, invalid, 0, 100))
+          .isInstanceOfSatisfying(
+              BusinessException.class,
+              error -> assertThat(error.getCode()).isEqualTo(ErrorCode.NOT_FOUND));
+    }
+    verifyNoInteractions(workingSets, conversations, taskMaterials, knowledge, workspaceOutputs);
+  }
+
+  @Test
+  void taskAttachmentsContinueThroughTheScopedInputReader() {
+    String input = "input:1";
+    OpenReferenceResult result =
+        OpenReferenceResult.builder().handle(input).content("本轮附件").build();
+    when(workspaceOutputs.readInput(lease, input, 0, 100)).thenReturn(result);
+    assertThat(openReference.open(lease, input, 0, 100)).isEqualTo(result);
+    verifyNoInteractions(workingSets, conversations, taskMaterials);
+  }
+
+  @Test
   void openRejectsRawUuidBypassAndEnforcesOwnerIsolation() {
     DocumentRef docRef = new DocumentRef(DOC_UUID, 1L);
     stubFrozenRefs(List.of(visible(HANDLE_D1, docRef, "机密文档", REV_ONE)));
@@ -628,24 +654,23 @@ class OpenReferenceTest {
   }
 
   @Test
-  void searchFiltersByQueryTypeAndLimitAndMintsOpenableHistoricalHandles() {
+  void searchReturnsRegisteredHandlesAndOmitsUnaddressableRows() {
     OutputRef frozenOutput = new OutputRef(SOURCE_TASK_ID, OUTPUT_ID, 1, "sha-1", "report-a.md");
     OutputRef olderOutput = new OutputRef(SOURCE_TASK_ID, "out-old", 1, "sha-old", OLD_REPORT_FILE);
     stubFrozenRefs(List.of(visible(HANDLE_O1, frozenOutput, "季度报告A", VER_ONE)));
 
     WorkRefSummary frozenSummary = summary(frozenOutput, "季度报告A", VER_ONE);
     WorkRefSummary olderSummary = summary(olderOutput, "年度旧报告", VER_ONE);
-    String olderIndexId = "30000000-0000-0000-0000-000000000004";
     when(conversations.listIndexedReferences(
             OWNER_ID, CONVERSATION_ID, "报告", WorkRefType.OUTPUT, 5))
         .thenReturn(
             List.of(
-                new IndexedWorkRef("unused-frozen-id", HANDLE_O1, frozenSummary),
-                new IndexedWorkRef(olderIndexId, "o2", olderSummary)));
+                new IndexedWorkRef(HANDLE_O1, frozenSummary),
+                new IndexedWorkRef("o2", olderSummary),
+                new IndexedWorkRef(null, olderSummary),
+                new IndexedWorkRef("h-" + DOC_UUID, olderSummary)));
     when(conversations.findReferenceByHandle(OWNER_ID, CONVERSATION_ID, "o2"))
-        .thenReturn(Optional.of(new IndexedWorkRef(olderIndexId, "o2", olderSummary)));
-    when(conversations.findIndexedReference(OWNER_ID, CONVERSATION_ID, olderIndexId))
-        .thenReturn(Optional.of(olderSummary));
+        .thenReturn(Optional.of(new IndexedWorkRef("o2", olderSummary)));
 
     List<VisibleWorkRef> results = openReference.search(lease, "报告", WorkRefType.OUTPUT, 5);
     assertThat(results).hasSize(2);

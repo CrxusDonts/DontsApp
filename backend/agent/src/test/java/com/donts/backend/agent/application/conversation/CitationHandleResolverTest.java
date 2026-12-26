@@ -108,7 +108,7 @@ class CitationHandleResolverTest {
   void aSearchHitCannotBorrowEvidenceFromAnOlderRevision() {
     DocumentRef hit = new DocumentRef(DOC_ID, 3L);
     when(conversations.findReferenceByHandle(OWNER, CONV, "d3"))
-        .thenReturn(Optional.of(new IndexedWorkRef("row-d3", "d3", summary(hit, "未读版本", "r3"))));
+        .thenReturn(Optional.of(new IndexedWorkRef("d3", summary(hit, "未读版本", "r3"))));
     when(workingSets.documentReads(OWNER, CONV))
         .thenReturn(List.of(summary(new DocumentRef(DOC_ID, 2), "旧版", "r2")));
     when(materialStore.findConversationReadMaterial(OWNER, CONV, DOC_ID, 3L))
@@ -123,7 +123,7 @@ class CitationHandleResolverTest {
   void expandsReadDocumentHandleByLazilyFreezingOnceAndCaching() {
     DocumentRef docRef = new DocumentRef(DOC_ID, 3L);
     when(conversations.findReferenceByHandle(OWNER, CONV, "d3"))
-        .thenReturn(Optional.of(new IndexedWorkRef("row-d3", "d3", summary(docRef, "架构方案", "r3"))));
+        .thenReturn(Optional.of(new IndexedWorkRef("d3", summary(docRef, "架构方案", "r3"))));
     when(workingSets.documentReads(OWNER, CONV)).thenReturn(List.of(summary(docRef, "架构方案", "r3")));
     stubDocumentSnapshot(DOC_ID, "架构方案", 3L, "# 架构方案\n\n核心结论");
     when(materialStore.saveMaterial(eq(lease), any()))
@@ -144,7 +144,7 @@ class CitationHandleResolverTest {
   void expandsAuthoredDocumentHandleAfterAppliedEdit() {
     DocumentRef docRef = new DocumentRef(DOC_ID, 4L);
     when(conversations.findReferenceByHandle(OWNER, CONV, "d3"))
-        .thenReturn(Optional.of(new IndexedWorkRef("row-d3", "d3", summary(docRef, "架构方案", "r4"))));
+        .thenReturn(Optional.of(new IndexedWorkRef("d3", summary(docRef, "架构方案", "r4"))));
     OperationReceipt receipt =
         OperationReceipt.builder()
             .action(ProposalKind.DOCUMENT_EDIT.getCode())
@@ -179,7 +179,7 @@ class CitationHandleResolverTest {
   void rejectsUnreadAttachedDocumentWithoutFabricatingReadEvidence() {
     DocumentRef docRef = new DocumentRef(DOC_ID, 1L);
     when(conversations.findReferenceByHandle(OWNER, CONV, "d1"))
-        .thenReturn(Optional.of(new IndexedWorkRef("row-d1", "d1", summary(docRef, "未读附件", "r1"))));
+        .thenReturn(Optional.of(new IndexedWorkRef("d1", summary(docRef, "未读附件", "r1"))));
     MaterialContent preFrozenUnread =
         new MaterialContent(
             MaterialView.builder()
@@ -207,7 +207,7 @@ class CitationHandleResolverTest {
   void reusesAlreadyReadTaskMaterialWithoutDuplicatingRows() {
     DocumentRef docRef = new DocumentRef(DOC_ID, 2L);
     when(conversations.findReferenceByHandle(OWNER, CONV, "d3"))
-        .thenReturn(Optional.of(new IndexedWorkRef("row-d3", "d3", summary(docRef, "已冻文档", "r2"))));
+        .thenReturn(Optional.of(new IndexedWorkRef("d3", summary(docRef, "已冻文档", "r2"))));
     MaterialContent existing =
         new MaterialContent(
             MaterialView.builder()
@@ -235,7 +235,7 @@ class CitationHandleResolverTest {
   void reusesCrossTaskConversationReadMaterialForCaptureHandle() {
     CaptureRef capRef = new CaptureRef(CAP_ID, 2L);
     when(conversations.findReferenceByHandle(OWNER, CONV, "c2"))
-        .thenReturn(Optional.of(new IndexedWorkRef("row-c2", "c2", summary(capRef, "收集卡片", "r2"))));
+        .thenReturn(Optional.of(new IndexedWorkRef("c2", summary(capRef, "收集卡片", "r2"))));
     MaterialRef prevRef = new MaterialRef(PREV_TASK, MAT_ID, "sha-cap");
     when(materialStore.findConversationReadMaterial(
             OWNER, CONV, MaterialView.CAPTURE_PREFIX + CAP_ID, 2L))
@@ -252,7 +252,7 @@ class CitationHandleResolverTest {
   void rejectsUnreadCaptureAndAllNonCitableWorkRefHandles() {
     CaptureRef capRef = new CaptureRef(CAP_ID, 1L);
     when(conversations.findReferenceByHandle(OWNER, CONV, "c1"))
-        .thenReturn(Optional.of(new IndexedWorkRef("row-c1", "c1", summary(capRef, "未读卡片", "r1"))));
+        .thenReturn(Optional.of(new IndexedWorkRef("c1", summary(capRef, "未读卡片", "r1"))));
 
     Function<String, String> live = resolver.liveResolver(lease);
     assertThat(live.apply("c1")).isNull();
@@ -266,7 +266,7 @@ class CitationHandleResolverTest {
   void truncatesOversizedReadDocumentToMaterialBudgetWhenLazilyFreezing() {
     DocumentRef docRef = new DocumentRef(DOC_ID, 5L);
     when(conversations.findReferenceByHandle(OWNER, CONV, "d5"))
-        .thenReturn(Optional.of(new IndexedWorkRef("row-d5", "d5", summary(docRef, "超大文档", "r5"))));
+        .thenReturn(Optional.of(new IndexedWorkRef("d5", summary(docRef, "超大文档", "r5"))));
     when(workingSets.documentReads(OWNER, CONV)).thenReturn(List.of(summary(docRef, "超大文档", "r5")));
     String hugeBody = "汉".repeat(30_000); // 90 KiB > 64 KiB
     stubDocumentSnapshot(DOC_ID, "超大文档", 5L, hugeBody);
@@ -289,14 +289,13 @@ class CitationHandleResolverTest {
     DocumentRef docRef = new DocumentRef(DOC_ID, 2L);
     CaptureRef capRef = new CaptureRef(CAP_ID, 1L);
     when(conversations.findReferenceByHandle(OWNER, CONV, "d2"))
-        .thenReturn(Optional.of(new IndexedWorkRef("row-d2", "d2", summary(docRef, "方案", "r2"))));
+        .thenReturn(Optional.of(new IndexedWorkRef("d2", summary(docRef, "方案", "r2"))));
     when(conversations.findReferenceByHandle(OWNER, CONV, "c1"))
-        .thenReturn(Optional.of(new IndexedWorkRef("row-c1", "c1", summary(capRef, "卡片", "r1"))));
+        .thenReturn(Optional.of(new IndexedWorkRef("c1", summary(capRef, "卡片", "r1"))));
     // 模拟本轮刚开始时 o3 尚未发布，随后调用 publish_output 才登记 o3。
     when(conversations.findReferenceByHandle(OWNER, CONV, "o3"))
         .thenReturn(Optional.empty())
-        .thenReturn(
-            Optional.of(new IndexedWorkRef("row-o3", "o3", summary(outRef, "report.html", "v1"))));
+        .thenReturn(Optional.of(new IndexedWorkRef("o3", summary(outRef, "report.html", "v1"))));
 
     Function<String, String> liveRef = resolver.liveInlineRefResolver(lease);
 

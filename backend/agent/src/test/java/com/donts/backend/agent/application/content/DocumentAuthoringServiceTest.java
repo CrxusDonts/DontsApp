@@ -766,7 +766,7 @@ class DocumentAuthoringServiceTest {
             .build();
     when(convStore.listIndexedReferences(
             LEASE.ownerId(), LEASE.conversationId(), null, WorkRefType.CAPTURE, 100))
-        .thenReturn(List.of(new IndexedWorkRef("row-c2", "c2", capSummary)));
+        .thenReturn(List.of(new IndexedWorkRef("c2", capSummary)));
 
     DocumentMediaResolver mediaResolver =
         new DocumentMediaResolver(

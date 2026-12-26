@@ -455,15 +455,8 @@ public class MybatisConversationStore implements ConversationStore {
     return conversations
         .listReferences(ownerId, conversationId, normalizedQuery, typeCode, bounded)
         .stream()
-        .map(row -> new IndexedWorkRef(row.id(), row.shortHandle(), row.summary()))
+        .map(row -> new IndexedWorkRef(row.shortHandle(), row.summary()))
         .toList();
-  }
-
-  @Override
-  public Optional<WorkRefSummary> findIndexedReference(
-      String ownerId, String conversationId, String id) {
-    ConversationReferenceRow row = conversations.findIndexedReference(ownerId, conversationId, id);
-    return Optional.ofNullable(row).map(ConversationReferenceRow::summary);
   }
 
   @Override
@@ -475,7 +468,7 @@ public class MybatisConversationStore implements ConversationStore {
     ConversationReferenceRow row =
         conversations.findReferenceByHandle(ownerId, conversationId, handle.strip());
     return Optional.ofNullable(row)
-        .map(found -> new IndexedWorkRef(found.id(), found.shortHandle(), found.summary()));
+        .map(found -> new IndexedWorkRef(found.shortHandle(), found.summary()));
   }
 
   @Override
@@ -486,18 +479,6 @@ public class MybatisConversationStore implements ConversationStore {
     }
     String handle = conversations.findReferenceHandle(ownerId, conversationId, refType, objectKey);
     return handle == null || handle.isBlank() ? Optional.empty() : Optional.of(handle);
-  }
-
-  @Override
-  public Optional<IndexedWorkRef> findReferenceByMaterialId(
-      String ownerId, String conversationId, String materialId) {
-    if (materialId == null || materialId.isBlank()) {
-      return Optional.empty();
-    }
-    ConversationReferenceRow row =
-        conversations.findReferenceByMaterialId(ownerId, conversationId, materialId.strip());
-    return Optional.ofNullable(row)
-        .map(found -> new IndexedWorkRef(found.id(), found.shortHandle(), found.summary()));
   }
 
   @Override

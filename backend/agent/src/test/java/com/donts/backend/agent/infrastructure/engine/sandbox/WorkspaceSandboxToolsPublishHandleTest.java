@@ -137,7 +137,7 @@ class WorkspaceSandboxToolsPublishHandleTest {
         .thenAnswer(
             inv ->
                 "o3".equals(allocatedHandle.get())
-                    ? Optional.of(new IndexedWorkRef("row-o3", "o3", outSummary))
+                    ? Optional.of(new IndexedWorkRef("o3", outSummary))
                     : Optional.empty());
     // 模拟兜底 upsertReference 登记并签发 o3（当持久化层未先写入时）。
     org.mockito.Mockito.doAnswer(

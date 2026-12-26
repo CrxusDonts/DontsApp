@@ -184,12 +184,9 @@ public interface ConversationStore {
   List<WorkRefSummary> listReferences(
       String ownerId, String conversationId, String query, WorkRefType type, int limit);
 
-  /** 检索会话内已登记的引用，同时返回签发历史句柄所需的持久化行标识。 */
+  /** 按触达顺序检索本会话已登记的短句柄与引用摘要。 */
   List<IndexedWorkRef> listIndexedReferences(
       String ownerId, String conversationId, String query, WorkRefType type, int limit);
-
-  /** 按账号、会话及索引行标识精确查找引用。 */
-  Optional<WorkRefSummary> findIndexedReference(String ownerId, String conversationId, String id);
 
   /** 按会话级永久短句柄（如 {@code m1}/{@code d2}）查找已登记引用。 */
   default Optional<IndexedWorkRef> findReferenceByHandle(
@@ -200,12 +197,6 @@ public interface ConversationStore {
   /** 按对象类型与稳定对象键查询已分配的会话级短句柄。 */
   default Optional<String> findReferenceHandle(
       String ownerId, String conversationId, String refType, String objectKey) {
-    return Optional.empty();
-  }
-
-  /** 按冻结材料 UUID 反查本会话内对应的已登记材料引用（兼容历史 UUID）。 */
-  default Optional<IndexedWorkRef> findReferenceByMaterialId(
-      String ownerId, String conversationId, String materialId) {
     return Optional.empty();
   }
 

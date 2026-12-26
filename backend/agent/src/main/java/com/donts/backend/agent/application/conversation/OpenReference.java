@@ -36,14 +36,12 @@ import com.donts.backend.agent.domain.task.model.WorkRefType;
 import com.donts.backend.agent.domain.task.service.TextPage;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
-import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.knowledge.api.KnowledgeApi;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -69,13 +67,6 @@ public class OpenReference {
 
   /** 对象已删除或不可访问时的状态编码。 */
   private static final String STATUS_UNAVAILABLE = "unavailable";
-
-  /** 历史句柄带有与冻结窗口短句柄区分的前缀。 */
-  private static final String HISTORICAL_HANDLE_PREFIX = "h-";
-
-  /** 历史句柄携带持久化会话引用行的 UUID。 */
-  private static final Pattern HISTORICAL_HANDLE =
-      Pattern.compile(HISTORICAL_HANDLE_PREFIX + "[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}");
 
   /** 冻结工作集上下文读取端口。 */
   private final ConversationWorkingSetStore workingSets;
@@ -108,7 +99,7 @@ public class OpenReference {
    * 按服务端签发的可见短句柄只读打开会话中的工作对象并分页返回内容。
    *
    * @param lease 当前运行持有的可信租约
-   * @param handle 服务端签发的短句柄（冻结句柄如 m1/d2，或 search 返回的历史句柄）
+   * @param handle 服务端签发的短句柄（如 m1/d2 或 search 返回的会话句柄）
    * @param offset 起始 UTF-16 字符偏移，为空时默认 0
    * @param limit 单页 UTF-8 字节上限，默认为 32 KiB
    * @return 含版本号、分页游标、过期标志与诊断说明的打开结果
@@ -159,7 +150,9 @@ public class OpenReference {
     // 1. 先加载本轮已冻结的可见短引用映射，保证命中热窗口对象时沿用原有短句柄。
     Map<String, VisibleWorkRef> frozenByKey = new LinkedHashMap<>();
     for (VisibleWorkRef visible : loadFrozenRefs(lease)) {
-      frozenByKey.put(refIdentityKey(visible.ref()), visible);
+      if (WorkRefType.fromHandle(visible.handle()).orElse(null) == visible.ref().type()) {
+        frozenByKey.put(refIdentityKey(visible.ref()), visible);
+      }
     }
     List<IndexedWorkRef> matches =
         conversations.listIndexedReferences(
@@ -171,13 +164,8 @@ public class OpenReference {
       VisibleWorkRef existing = frozenByKey.get(key);
       if (existing != null) {
         results.add(existing);
-      } else {
-        String handle =
-            StringUtils.isNotBlank(match.handle())
-                ? match.handle()
-                : HISTORICAL_HANDLE_PREFIX + match.id();
-        VisibleWorkRef historical = toHistoricalVisible(handle, summary);
-        results.add(historical);
+      } else if (WorkRefType.fromHandle(match.handle()).orElse(null) == summary.ref().type()) {
+        results.add(toVisible(match.handle(), summary));
       }
     }
     return List.copyOf(results);
@@ -367,39 +355,20 @@ public class OpenReference {
 
   private Optional<VisibleWorkRef> resolveHandle(RunLease lease, String rawHandle) {
     String handle = stripMaterialScheme(rawHandle);
-    // 1. 优先匹配当前任务目标修订冻结的短句柄集合。
+    WorkRefType type = WorkRefType.fromHandle(handle).orElse(null);
+    if (type == null) {
+      return Optional.empty();
+    }
+    // 优先按原目标的冻结版本打开，再查询当前会话已登记的短句柄，覆盖本轮新增材料。
     for (VisibleWorkRef ref : loadFrozenRefs(lease)) {
-      if (handle.equals(ref.handle())) {
+      if (handle.equals(ref.handle()) && type == ref.ref().type()) {
         return Optional.of(ref);
       }
     }
-    // 2. 再按本会话永久短句柄实时查找（覆盖本轮刚通过 web_search / web_fetch 冻结的新材料）。
-    Optional<IndexedWorkRef> byHandle =
-        conversations.findReferenceByHandle(lease.ownerId(), lease.conversationId(), handle);
-    if (byHandle.isPresent()) {
-      IndexedWorkRef found = byHandle.get();
-      String resolvedHandle = StringUtils.defaultIfBlank(found.handle(), handle);
-      return Optional.of(toHistoricalVisible(resolvedHandle, found.summary()));
-    }
-    // 3. 兼容历史消息或旧工具返回的材料 UUID（仅允许打开当前会话已登记材料，裸未知 UUID 仍拒绝）。
-    if (UuidValidator.isCanonical(handle)) {
-      Optional<IndexedWorkRef> byMaterial =
-          conversations.findReferenceByMaterialId(lease.ownerId(), lease.conversationId(), handle);
-      if (byMaterial.isPresent()) {
-        IndexedWorkRef found = byMaterial.get();
-        String resolvedHandle = StringUtils.defaultIfBlank(found.handle(), handle);
-        return Optional.of(toHistoricalVisible(resolvedHandle, found.summary()));
-      }
-      return Optional.empty();
-    }
-    // 4. 兼容早期会话产生的 h-<rowId> 历史句柄。
-    if (!HISTORICAL_HANDLE.matcher(handle).matches()) {
-      return Optional.empty();
-    }
-    String id = handle.substring(HISTORICAL_HANDLE_PREFIX.length());
     return conversations
-        .findIndexedReference(lease.ownerId(), lease.conversationId(), id)
-        .map(summary -> toHistoricalVisible(handle, summary));
+        .findReferenceByHandle(lease.ownerId(), lease.conversationId(), handle)
+        .filter(found -> type == found.summary().ref().type())
+        .map(found -> toVisible(handle, found.summary()));
   }
 
   private static String stripMaterialScheme(String rawHandle) {
@@ -418,7 +387,7 @@ public class OpenReference {
         .orElse(List.of());
   }
 
-  private static VisibleWorkRef toHistoricalVisible(String handle, WorkRefSummary summary) {
+  private static VisibleWorkRef toVisible(String handle, WorkRefSummary summary) {
     return VisibleWorkRef.builder()
         .handle(handle)
         .ref(summary.ref())
