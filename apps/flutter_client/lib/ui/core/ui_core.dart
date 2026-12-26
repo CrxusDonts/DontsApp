@@ -11,6 +11,7 @@ export 'da_list_panel.dart';
 export 'da_loading.dart';
 export 'da_markdown_table.dart';
 export 'da_motion.dart';
+export 'da_radio_choice.dart';
 export 'da_segmented_control.dart';
 export 'da_select.dart';
 export 'da_skeleton.dart';

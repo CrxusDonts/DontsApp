@@ -29,6 +29,7 @@
     "test": "vitest run tests/unit"
   },
   "dependencies": {
+    "@floating-ui/dom": "1.8.0",
     "@tiptap/core": "3.31.3",
     "@tiptap/extension-character-count": "3.31.3",
     "@tiptap/extension-details": "3.31.3",

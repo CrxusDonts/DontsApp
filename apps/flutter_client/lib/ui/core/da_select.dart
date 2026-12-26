@@ -1,6 +1,7 @@
 // Shares Flutter Material primitives with workspace screens.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'da_motion.dart';
@@ -53,6 +54,7 @@ class DaSelect<T> extends StatefulWidget {
     this.maxHeight,
     this.variant = DaSelectVariant.field,
     this.semanticLabel,
+    this.searchPlaceholder,
   });
 
   final T? value;
@@ -68,6 +70,7 @@ class DaSelect<T> extends StatefulWidget {
   final double? maxHeight;
   final DaSelectVariant variant;
   final String? semanticLabel;
+  final String? searchPlaceholder;
 
   @override
   State<DaSelect<T>> createState() => _DaSelectState<T>();
@@ -76,6 +79,58 @@ class DaSelect<T> extends StatefulWidget {
 class _DaSelectState<T> extends State<DaSelect<T>> {
   late final ShadSelectController<T> _controller;
   late final ShadPopoverController _popoverController;
+
+  final _search = TextEditingController();
+  final _activeRow = GlobalKey();
+  final _selectKey = GlobalKey<ShadSelectState<T>>();
+  late final _searchFocus = FocusNode(onKeyEvent: _key);
+  int _index = 0;
+  List<DaSelectOption<T>> get _matches {
+    final query = _search.text.trim().toLowerCase();
+    if (query.isEmpty) return widget.options;
+    return widget.options
+        .where((item) => item.label.toLowerCase().contains(query))
+        .toList();
+  }
+
+  void _choose() {
+    final matches = _matches;
+    if (_index < matches.length) {
+      _selectKey.currentState?.select(matches[_index].value);
+    }
+  }
+
+  KeyEventResult _key(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent || !_search.value.composing.isCollapsed) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.escape) {
+      _popoverController.hide();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      _choose();
+      return KeyEventResult.handled;
+    }
+    final options = _matches;
+    if (options.isEmpty) return KeyEventResult.ignored;
+    final next = switch (key) {
+      LogicalKeyboardKey.arrowDown => (_index + 1) % options.length,
+      LogicalKeyboardKey.arrowUp => (_index - 1) % options.length,
+      LogicalKeyboardKey.home => 0,
+      LogicalKeyboardKey.end => options.length - 1,
+      _ => null,
+    };
+    if (next == null) return KeyEventResult.ignored;
+    setState(() => _index = next);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _activeRow.currentContext;
+      if (row != null) Scrollable.ensureVisible(row, alignment: .5);
+    });
+    return KeyEventResult.handled;
+  }
 
   bool get _hasSelectedOption =>
       widget.value != null &&
@@ -112,6 +167,8 @@ class _DaSelectState<T> extends State<DaSelect<T>> {
 
   @override
   void dispose() {
+    _searchFocus.dispose();
+    _search.dispose();
     _controller.dispose();
     _popoverController.dispose();
     super.dispose();
@@ -205,7 +262,35 @@ class _DaSelectState<T> extends State<DaSelect<T>> {
               ? constraints.maxWidth
               : (widget.maxWidth ?? double.infinity);
 
-          final widgetSelect = ShadSelect<T>(
+          final searchable = widget.searchPlaceholder != null;
+          final matches = searchable ? _matches : widget.options;
+          final widgetSelect = ShadSelect<T>.raw(
+            key: searchable ? _selectKey : null,
+            variant: searchable
+                ? ShadSelectVariant.search
+                : ShadSelectVariant.primary,
+            searchFocusNode: searchable ? _searchFocus : null,
+            onSearchChanged: searchable
+                ? (value) {
+                    if (value.isEmpty && mounted) {
+                      _search.clear();
+                      setState(() => _index = 0);
+                    }
+                  }
+                : null,
+            search: searchable
+                ? TextField(
+                    controller: _search,
+                    focusNode: _searchFocus,
+                    decoration: InputDecoration(
+                      hintText: widget.searchPlaceholder,
+                      prefixIcon: const Icon(LucideIcons.search, size: 16),
+                    ),
+                    onChanged: (_) => setState(() => _index = 0),
+                    onSubmitted: (_) => _choose(),
+                  )
+                : null,
+
             controller: _controller,
             popoverController: _popoverController,
             enabled: interactive,
@@ -271,8 +356,15 @@ class _DaSelectState<T> extends State<DaSelect<T>> {
               );
             },
             options: <Widget>[
-              for (final option in widget.options)
+              if (matches.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Text('没有匹配的选项'),
+                ),
+              for (final (index, option) in matches.indexed)
                 ShadOption<T>(
+                  key: searchable && index == _index ? _activeRow : null,
+
                   value: option.value,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -284,6 +376,9 @@ class _DaSelectState<T> extends State<DaSelect<T>> {
                       Flexible(
                         child: Text(
                           option.label,
+                          style: searchable && index == _index
+                              ? da.uiTextStyle(color: da.amber)
+                              : null,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),

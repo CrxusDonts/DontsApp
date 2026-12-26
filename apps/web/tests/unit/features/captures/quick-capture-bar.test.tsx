@@ -9,7 +9,7 @@ const stores: CaptureStore[] = [];
 afterEach(() => {
   for (const store of stores.splice(0)) store.close();
 });
-function setup() {
+function setup(assetApi?: import('../../../../src/features/assets/asset-api').AssetApi) {
   const store = new CaptureStore(`quick-${crypto.randomUUID()}`, { userId: 'quick-test' });
   stores.push(store);
   const detail = captureDetailFixture();
@@ -22,7 +22,7 @@ function setup() {
     get: vi.fn<CaptureWriterApi['get']>(async () => detail),
   };
   const onExpand = vi.fn();
-  const view = render(<QuickCaptureBar store={store} api={api} onExpand={onExpand} />);
+  const view = render(<QuickCaptureBar store={store} api={api} assetApi={assetApi} onExpand={onExpand} />);
   return { ...view, store, api, onExpand, detail };
 }
 it('submits on Enter, clears acknowledged content and announces success', async () => {
@@ -202,4 +202,29 @@ it('keeps serial typing checkpoints in one draft and one operation', async () =>
   await waitFor(async () => expect((await view.store.latest())?.rawText).toBe('第一段，第二段'));
   expect((await view.store.latest())?.id).toBe(first.id);
   expect((await view.store.latest())?.clientOperationId).toBe(first.clientOperationId);
+});
+
+it('reports each invalid item even when valid images start uploading in the same drop', async () => {
+  const upload = vi.fn(async (file: File) => ({
+    id: 'ok',
+    filename: file.name,
+    size: file.size,
+    mimeType: file.type,
+    sha256: 'a'.repeat(64),
+    createdAt: '',
+  }));
+  const view = setup({ upload });
+  const input = await screen.findByRole('textbox', { name: '快速收集' });
+  await waitFor(() => expect(input).not.toBeDisabled());
+  const files = [
+    new File(['image'], 'keep.png', { type: 'image/png' }),
+    new File(['note'], 'skip.txt', { type: 'text/plain' }),
+    new File([], 'empty.png', { type: 'image/png' }),
+  ];
+  fireEvent.drop(view.container.querySelector('[data-quick-capture]')!, { dataTransfer: { types: ['Files'], files } });
+  expect(await screen.findByRole('button', { name: '移除图片' })).toBeVisible();
+  const message = screen.getByRole('alert');
+  expect(message).toHaveTextContent('skip.txt');
+  expect(message).toHaveTextContent('empty.png');
+  expect(upload).toHaveBeenCalledTimes(1);
 });

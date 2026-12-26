@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { Segmented } from '@dontsapp/ui/kit/segmented';
 
 function Choice() {
   const [value, setValue] = useState('standard');
@@ -20,7 +20,7 @@ function Choice() {
 }
 
 describe('SegmentedControl keyboard choice', () => {
-  it('moves focus and choice past disabled options without submitting the surrounding form', () => {
+  it('moves focus and choice past disabled options without submitting the surrounding form', async () => {
     render(
       <form>
         <Choice />
@@ -30,12 +30,12 @@ describe('SegmentedControl keyboard choice', () => {
     standard.focus();
     fireEvent.keyDown(standard, { key: 'ArrowRight' });
     const wide = screen.getByRole('radio', { name: '宽版' });
-    expect(wide).toHaveFocus();
+    await waitFor(() => expect(wide).toHaveFocus());
     expect(wide).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('radio', { name: '不可用' })).toBeDisabled();
     expect(wide).toHaveAttribute('type', 'button');
     fireEvent.keyDown(wide, { key: 'Home' });
-    expect(standard).toHaveFocus();
+    await waitFor(() => expect(standard).toHaveFocus());
     expect(standard).toHaveAttribute('aria-checked', 'true');
   });
 });

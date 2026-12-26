@@ -23,9 +23,66 @@ class _ExcerptState extends State<_Excerpt> {
   int? _rangeStart;
   int? _rangeEnd;
   String? _error;
+  String _raw = '';
+  final _scroll = ScrollController();
+  final _focus = FocusNode();
+  int _cursor = 0;
+  static const _extent = 78.0;
+
+  void _changeMode(bool paragraphs) {
+    setState(() {
+      _error = null;
+      if (!_paragraphMode) _raw = _editor.text;
+      _paragraphMode = paragraphs;
+      if (paragraphs) {
+        _syncParagraphText();
+      } else {
+        _editor.text = _raw;
+      }
+    });
+  }
+
+  KeyEventResult _navigate(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.space ||
+        key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      if (event is KeyDownEvent) _toggleParagraph(_cursor);
+      return KeyEventResult.handled;
+    }
+    final next = switch (key) {
+      LogicalKeyboardKey.arrowDown => _cursor + 1,
+      LogicalKeyboardKey.arrowUp => _cursor - 1,
+      LogicalKeyboardKey.home => 0,
+      LogicalKeyboardKey.end => _paragraphs.length - 1,
+      _ => null,
+    };
+    if (next == null) return KeyEventResult.ignored;
+    setState(() => _cursor = next.clamp(0, _paragraphs.length - 1));
+    _reveal();
+    return KeyEventResult.handled;
+  }
+
+  void _reveal() {
+    if (!_scroll.hasClients) return;
+    final pos = _scroll.position;
+    final top = _cursor * _extent;
+    if (top < pos.pixels ||
+        top + _extent > pos.pixels + pos.viewportDimension) {
+      _scroll.jumpTo(
+        (top - (pos.viewportDimension - _extent) / 2).clamp(
+          0.0,
+          pos.maxScrollExtent,
+        ),
+      );
+    }
+  }
 
   @override
   void dispose() {
+    _scroll.dispose();
+    _focus.dispose();
     _editor.dispose();
     super.dispose();
   }
@@ -107,11 +164,15 @@ class _ExcerptState extends State<_Excerpt> {
           runSpacing: 8,
           children: [
             if (_paragraphs.length > 1)
-              ShadButton.outline(
-                size: ShadButtonSize.sm,
-                onPressed: () =>
-                    setState(() => _paragraphMode = !_paragraphMode),
-                child: Text(_paragraphMode ? '切换文本选择' : '按段落快速选择'),
+              DaSegmentedControl<bool>(
+                semanticLabel: '摘录方式',
+                compact: true,
+                value: _paragraphMode,
+                onChanged: _changeMode,
+                options: const [
+                  DaSegmentedOption(value: true, label: '按段落选择'),
+                  DaSegmentedOption(value: false, label: '精细文本选择'),
+                ],
               ),
             ShadButton.secondary(
               size: ShadButtonSize.sm,
@@ -130,46 +191,78 @@ class _ExcerptState extends State<_Excerpt> {
               borderRadius: da.borderRadiusRibbon,
             ),
             constraints: const BoxConstraints(maxHeight: 260),
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: _paragraphs.length,
-              itemBuilder: (context, index) {
-                final slice = _paragraphs[index];
-                final selected =
-                    startIdx >= 0 && index >= startIdx && index <= endIdx;
-                return InkWell(
-                  borderRadius: da.borderRadiusRibbon,
-                  onTap: () => _toggleParagraph(index),
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(vertical: 2),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? da.amber.withValues(alpha: 0.14)
-                          : Colors.transparent,
-                      borderRadius: da.borderRadiusRibbon,
-                      border: Border.all(
-                        color: selected
-                            ? da.amber.withValues(alpha: 0.55)
-                            : Colors.transparent,
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Text(
-                      slice.preview,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: da.uiTextStyle(
-                        fontSize: 12.5,
-                        color: selected ? da.ink : da.ink2,
-                      ),
-                    ),
-                  ),
-                );
+            child: Focus(
+              focusNode: _focus,
+              onKeyEvent: _navigate,
+              onFocusChange: (focused) {
+                if (mounted) setState(() {});
+                if (focused) _reveal();
               },
+              child: ExcludeFocus(
+                child: ListView.builder(
+                  controller: _scroll,
+                  itemExtent: _extent,
+
+                  shrinkWrap: true,
+                  itemCount: _paragraphs.length,
+                  itemBuilder: (context, index) {
+                    final slice = _paragraphs[index];
+                    final selected =
+                        startIdx >= 0 && index >= startIdx && index <= endIdx;
+                    final highlighted = _focus.hasFocus && _cursor == index;
+                    final prefix = startIdx == endIdx
+                        ? ''
+                        : index == startIdx
+                        ? '【起】'
+                        : index == endIdx
+                        ? '【止】'
+                        : '';
+                    return Semantics(
+                      selected: selected,
+                      liveRegion: highlighted,
+                      focused: highlighted,
+                      child: InkWell(
+                        borderRadius: da.borderRadiusRibbon,
+                        onTap: () {
+                          _cursor = index;
+                          _focus.requestFocus();
+                          _toggleParagraph(index);
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? da.amber.withValues(alpha: 0.14)
+                                : Colors.transparent,
+                            borderRadius: da.borderRadiusRibbon,
+                            border: Border.all(
+                              color: highlighted
+                                  ? da.amber
+                                  : selected
+                                  ? da.amber.withValues(alpha: 0.55)
+                                  : Colors.transparent,
+                              width: highlighted ? 2 : 0.8,
+                            ),
+                          ),
+                          child: Text(
+                            '$prefix${slice.preview}',
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: da.uiTextStyle(
+                              fontSize: 12.5,
+                              color: selected ? da.ink : da.ink2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
             ),
           )
         else
@@ -219,6 +312,8 @@ class _ExcerptState extends State<_Excerpt> {
         const SizedBox(height: 6),
         ShadInput(
           controller: _editor,
+          readOnly: _paragraphMode,
+          onChanged: (_) => setState(() => _error = null),
           minLines: 2,
           maxLines: 4,
           placeholder: const Text('从上方正文选择连续的一段原文'),

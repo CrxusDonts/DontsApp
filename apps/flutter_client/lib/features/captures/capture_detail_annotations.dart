@@ -35,7 +35,6 @@ class CaptureDetailTagsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final da = context.da;
     final tags = (card['tags'] as List? ?? []).whereType<Map>().toList();
     final assignedLower = {
       for (final item in tags) (item['name'] as String).toLowerCase(),
@@ -66,41 +65,10 @@ class CaptureDetailTagsSection extends StatelessWidget {
           ),
           const SizedBox(height: 10),
         ],
-        if (!trashed) ...[
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: tagController,
-                  focusNode: tagFocus,
-                  readOnly: busy,
-                  style: da.uiTextStyle(fontSize: 13),
-                  decoration: InputDecoration(
-                    labelText: '添加标签',
-                    isDense: true,
-                    filled: true,
-                    fillColor: da.well,
-                  ),
-                  onEditingComplete: () => onAddTag(tagController.text),
-                ),
-              ),
-              const SizedBox(width: 6),
-              IconButton(
-                onPressed: busy ? null : () => onAddTag(tagController.text),
-                icon: Icon(LucideIcons.plus, size: 16, color: da.fgMuted),
-                tooltip: '添加标签',
-                visualDensity: VisualDensity.compact,
-              ),
-            ],
-          ),
+        if (!trashed)
           ListenableBuilder(
             listenable: Listenable.merge([tagFocus, tagController]),
             builder: (context, _) {
-              if (!tagFocus.hasFocus ||
-                  busy ||
-                  captureIsComposing(tagController)) {
-                return const SizedBox.shrink();
-              }
               final query = tagController.text
                   .trim()
                   .replaceFirst(RegExp(r'^#+'), '')
@@ -113,27 +81,161 @@ class CaptureDetailTagsSection extends StatelessWidget {
                   })
                   .take(8)
                   .toList();
-              if (matches.isEmpty) return const SizedBox.shrink();
-              return Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: TextFieldTapRegion(
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final name in matches)
-                        CaptureTagChip(
-                          key: ValueKey('capture-tag-suggestion-$name'),
-                          label: name,
-                          onTap: () => onAddTag(name),
-                        ),
-                    ],
-                  ),
-                ),
+              return _TagField(
+                controller: tagController,
+                focus: tagFocus,
+                query: tagController.text,
+                matches: matches,
+                show:
+                    tagFocus.hasFocus &&
+                    !busy &&
+                    !captureIsComposing(tagController),
+                busy: busy,
+                onCommit: onAddTag,
               );
             },
           ),
-        ],
+      ],
+    );
+  }
+}
+
+// Suggestions are optional. Enter must preserve the typed name until the user
+// explicitly navigates to a match, even if the workspace tags arrive late.
+class _TagField extends StatefulWidget {
+  const _TagField({
+    required this.controller,
+    required this.focus,
+    required this.query,
+    required this.matches,
+    required this.show,
+    required this.busy,
+    required this.onCommit,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focus;
+  final String query;
+  final List<String> matches;
+  final bool show;
+  final bool busy;
+  final ValueChanged<String> onCommit;
+
+  @override
+  State<_TagField> createState() => _TagFieldState();
+}
+
+class _TagFieldState extends State<_TagField> {
+  String? _active;
+  bool _dismissed = false;
+
+  @override
+  void didUpdateWidget(_TagField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.query != oldWidget.query || !widget.show || !oldWidget.show) {
+      _active = null;
+      _dismissed = false;
+    }
+    if (!widget.matches.contains(_active)) _active = null;
+  }
+
+  void _move(int delta) {
+    final names = widget.matches;
+    final current = _active == null
+        ? (delta > 0 ? -1 : 0)
+        : names.indexOf(_active!);
+    setState(() {
+      _dismissed = false;
+      _active = names[(current + delta) % names.length];
+    });
+  }
+
+  void _close() => setState(() {
+    _dismissed = true;
+    _active = null;
+  });
+
+  void _commit(String name) {
+    if (widget.busy || captureIsComposing(widget.controller)) return;
+    _close();
+    widget.onCommit(name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final da = context.da;
+    final canChoose = widget.show && widget.matches.isNotEmpty;
+    final open = canChoose && !_dismissed;
+    void submit() => _commit(_active ?? widget.controller.text);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: CallbackShortcuts(
+                bindings: {
+                  if (canChoose) ...{
+                    const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                        _move(1),
+                    const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                        _move(-1),
+                  },
+                  if (open)
+                    const SingleActivator(LogicalKeyboardKey.escape): _close,
+                  if (widget.show) ...{
+                    const SingleActivator(LogicalKeyboardKey.enter): submit,
+                    const SingleActivator(LogicalKeyboardKey.numpadEnter):
+                        submit,
+                  },
+                },
+                child: TextField(
+                  controller: widget.controller,
+                  focusNode: widget.focus,
+                  readOnly: widget.busy,
+                  style: da.uiTextStyle(fontSize: 13),
+                  decoration: InputDecoration(
+                    labelText: '添加标签',
+                    isDense: true,
+                    filled: true,
+                    fillColor: da.well,
+                  ),
+                  onTap: () => setState(() => _dismissed = false),
+                  onEditingComplete: submit,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            IconButton(
+              onPressed: widget.busy ? null : submit,
+              icon: Icon(LucideIcons.plus, size: 16, color: da.fgMuted),
+              tooltip: '添加标签',
+            ),
+          ],
+        ),
+        if (open)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: TextFieldTapRegion(
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final name in widget.matches)
+                    Semantics(
+                      selected: _active == name,
+                      liveRegion: _active == name,
+                      child: CaptureTagChip(
+                        key: ValueKey('capture-tag-suggestion-$name'),
+                        label: name,
+                        active: _active == name,
+                        onTap: () => _commit(name),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }

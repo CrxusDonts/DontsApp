@@ -3,12 +3,34 @@ import 'agent_protocol.dart';
 
 /// Context selection and reconstruction from an unacknowledged submission.
 extension AgentDraftContext on AgentConversationDraft {
+  bool canAddContext(
+    String type,
+    String id,
+    ({String? documentId, String? captureId}) ids,
+  ) {
+    if (type == 'skill') return skills.containsKey(id) || skills.length < 5;
+    if (type == 'document' &&
+        (id == ids.documentId || documents.containsKey(id))) {
+      return true;
+    }
+    if (type == 'capture' &&
+        (id == ids.captureId || captures.containsKey(id))) {
+      return true;
+    }
+    return documents.length +
+            captures.length +
+            (ids.documentId == null ? 0 : 1) +
+            (ids.captureId == null ? 0 : 1) <
+        5;
+  }
+
   bool addContext(
     String type,
     Map<String, dynamic> chosen,
     ({String? documentId, String? captureId}) ids,
   ) {
     final id = chosen['id'] as String;
+    if (!canAddContext(type, id, ids)) return false;
     if ((type == 'document' && id == ids.documentId) ||
         (type == 'capture' && id == ids.captureId)) {
       return true;
@@ -18,15 +40,6 @@ extension AgentDraftContext on AgentConversationDraft {
         : type == 'capture'
         ? captures
         : skills;
-    final count =
-        documents.length +
-        captures.length +
-        (ids.documentId == null ? 0 : 1) +
-        (ids.captureId == null ? 0 : 1);
-    if (!selected.containsKey(id) &&
-        (type == 'skill' ? selected.length >= 5 : count >= 5)) {
-      return false;
-    }
     selected[id] =
         '${chosen['title'] ?? chosen['displayTitle'] ?? chosen['name'] ?? '未命名'}';
     schedulePersist();

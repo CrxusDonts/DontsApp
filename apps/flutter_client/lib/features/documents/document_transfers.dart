@@ -126,6 +126,7 @@ class DocumentTransfers {
             builder: (context, setDialogState) => DaSelect<String>(
               key: const ValueKey('html-import-destination'),
               label: '保存位置',
+              searchPlaceholder: '搜索页面或路径',
               value: selectedDestination,
               options: destinationOptions,
               onChanged: (value) {

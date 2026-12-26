@@ -1,25 +1,11 @@
 import { normalizeSafeLink } from '@dontsapp/editor';
+import { trackEditorPanel } from '@dontsapp/editor/browser/anchored-panel';
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { type ActiveLink, findLink } from '@dontsapp/editor/browser/link-range';
 import { type Editor, getMarkRange } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
-import type { Mark } from '@tiptap/pm/model';
 import type { Transaction } from '@tiptap/pm/state';
-import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { copyEditorText } from './copy-text';
-
-type ActiveLink = { anchor: HTMLAnchorElement; from: number; to: number; mark: Mark; href: string };
-
-function findLink(editor: Editor, anchor: HTMLAnchorElement): ActiveLink | undefined {
-  const href = anchor.getAttribute('href');
-  if (!href) return;
-  try {
-    const pos = editor.state.doc.resolve(editor.view.posAtDOM(anchor, 0));
-    const mark = pos.nodeAfter?.marks.find(mark => mark.type.name === 'link' && mark.attrs.href === href);
-    const range = mark && getMarkRange(pos, mark.type, mark.attrs);
-    if (mark && range) return { anchor, href, mark, ...range };
-  } catch {
-    // The link may have disappeared between the click and the DOM lookup.
-  }
-}
 
 export function externalEditorLink(href: string): string | null {
   if (href.trim().startsWith('/')) return null;
@@ -67,18 +53,12 @@ export function bindLinkCard(
     }
   }
 
-  function position() {
-    if (!active) return;
-    const rect = active.anchor.getBoundingClientRect();
-    const width = card.offsetWidth;
-    const height = card.offsetHeight;
-    card.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
-    const top = rect.bottom + height + 14 <= window.innerHeight ? rect.bottom + 6 : rect.top - height - 6;
-    card.style.top = `${Math.max(8, top)}px`;
-  }
+  let stopPositioning: (() => void) | undefined;
 
   function close(refocus = false) {
     if (!active) return;
+    stopPositioning?.();
+    stopPositioning = undefined;
     active = undefined;
     inputComposing = false;
     copying = false;
@@ -93,7 +73,6 @@ export function bindLinkCard(
     form.hidden = !editing;
     status.textContent = '';
     address.removeAttribute('aria-invalid');
-    position();
     if (editing) {
       address.value = active.href;
       address.focus({ preventScroll: true });
@@ -109,7 +88,6 @@ export function bindLinkCard(
     if (!remove && !href) {
       status.textContent = '请输入有效的 HTTP、HTTPS 或邮件链接';
       address.setAttribute('aria-invalid', 'true');
-      position();
       address.focus({ preventScroll: true });
       return;
     }
@@ -156,10 +134,8 @@ export function bindLinkCard(
     copying = false;
     if (!form.hidden) return;
     status.textContent = message;
-    position();
     copyTimer = setTimeout(() => {
       status.textContent = '';
-      position();
     }, 1800);
   }
   const edit = button('编辑', () => {
@@ -194,7 +170,6 @@ export function bindLinkCard(
   address.addEventListener('input', () => {
     address.removeAttribute('aria-invalid');
     status.textContent = '';
-    position();
   });
   address.addEventListener('keydown', event => {
     if (event.key === 'Enter' && (isImeComposing(event) || inputComposing)) event.preventDefault();
@@ -226,11 +201,10 @@ export function bindLinkCard(
     },
     true,
   );
-  window.addEventListener('resize', () => close());
   window.addEventListener(
     'scroll',
     event => {
-      if (!(event.target instanceof Node && card.contains(event.target))) close();
+      if (form.hidden && !(event.target instanceof Node && card.contains(event.target))) close();
     },
     true,
   );
@@ -239,7 +213,7 @@ export function bindLinkCard(
     close,
     show(anchor: HTMLAnchorElement, event: MouseEvent) {
       const editor = available();
-      if (!editor?.state.selection.empty || event.button !== 0 || event.altKey || event.shiftKey) return;
+      if (!editor || event.button !== 0 || event.altKey || event.shiftKey) return;
       close();
       active = findLink(editor, anchor);
       if (!active) return;
@@ -247,6 +221,7 @@ export function bindLinkCard(
       url.textContent = active.href;
       open.hidden = !isDocumentLink(active.href) && !externalEditorLink(active.href);
       setEditing(false);
+      stopPositioning = trackEditorPanel(anchor, card);
       if (event.detail === 0) (open.hidden ? copy : open).focus({ preventScroll: true });
     },
     refresh(transaction: Transaction) {
@@ -262,7 +237,6 @@ export function bindLinkCard(
         else {
           active.from = from;
           active.to = to;
-          position();
         }
       }
     },

@@ -15,8 +15,8 @@ import {
   Sparkles,
   Workflow,
 } from 'lucide-react';
-import { MAX_SELECTED_SKILLS } from '../skills/skill-frontmatter';
 import { motion } from 'motion/react';
+import { MAX_SELECTED_SKILLS } from '../skills/skill-frontmatter';
 import type { QuickMenuItem } from './quick-menu-model';
 import type { AgentSlashCommandId } from './slash-commands';
 
@@ -65,6 +65,7 @@ export function ComposerQuickMenu({
   activeIndex,
   contextLimitReached,
   skillLimitReached,
+  navigation,
   onHoverIndex,
   onSelect,
 }: {
@@ -78,6 +79,7 @@ export function ComposerQuickMenu({
   activeIndex: number;
   contextLimitReached: boolean;
   skillLimitReached: boolean;
+  navigation: ReturnType<typeof import('./quick-menu-model').useComposerQuickMenu>['navigation'];
   onHoverIndex: (index: number) => void;
   onSelect: (item: QuickMenuItem) => void;
 }) {
@@ -118,7 +120,10 @@ export function ComposerQuickMenu({
       <button
         key={`${item.kind}:${item.id}`}
         type="button"
+        ref={navigation.optionRef(index)}
+        id={id + '-option-' + index}
         role="option"
+        tabIndex={-1}
         aria-selected={active}
         data-active={active ? 'true' : undefined}
         disabled={disabled}
@@ -154,6 +159,8 @@ export function ComposerQuickMenu({
       <button
         key={`command:${item.id}`}
         type="button"
+        ref={navigation.optionRef(index)}
+        id={id + '-option-' + index}
         role="option"
         tabIndex={-1}
         aria-selected={active}
@@ -200,6 +207,8 @@ export function ComposerQuickMenu({
       <button
         key={`skill:${item.id}`}
         type="button"
+        ref={navigation.optionRef(index)}
+        id={id + '-option-' + index}
         role="option"
         tabIndex={-1}
         aria-selected={active}
@@ -241,6 +250,7 @@ export function ComposerQuickMenu({
   return (
     <motion.div
       id={id}
+      ref={navigation.setList}
       role="listbox"
       aria-label={ariaLabel}
       data-composer-quick-menu={mode}

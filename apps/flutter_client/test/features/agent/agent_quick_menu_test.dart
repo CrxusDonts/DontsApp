@@ -42,6 +42,28 @@ class SkillApi extends ApiClient {
 }
 
 void main() {
+  test('quick navigation skips disabled contexts and keeps existing ones reachable', () {
+    final text = TextEditingController();
+    final menu = AgentQuickMenu(
+      SearchApi(),
+      text,
+      canAttach: (item) => item.id != 'blocked',
+    );
+    menu.items = const [
+      QuickItem('document', 'first', 'A', ''),
+      QuickItem('capture', 'blocked', 'B', ''),
+      QuickItem('capture', 'last', 'C', ''),
+    ];
+    menu.move(1);
+    expect(menu.active, 2);
+    menu.move(1);
+    expect(menu.active, 0);
+    menu.move(-1);
+    expect(menu.active, 2);
+    menu.dispose();
+    text.dispose();
+  });
+
   testWidgets('out-of-order searches cannot replace current candidates', (
     tester,
   ) async {

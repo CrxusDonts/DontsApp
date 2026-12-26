@@ -1101,9 +1101,11 @@ void main() {
           path: 'picture.png',
           mimeType: 'image/png',
         ),
+        XFile.fromData(Uint8List(0), name: 'empty.png', path: 'empty.png'),
       ]),
     );
     await tester.pumpAndSettle();
+    expect(key.currentState!.quickError, contains('empty.png'));
     expect(
       find.text('picture.png'),
       findsOneWidget,
@@ -1831,6 +1833,40 @@ void main() {
       await tester.tap(find.text('重试保存标题'));
       await tester.pumpAndSettle();
       expect(api.patches.last, {'title': '新标题', 'baseRevision': 4});
+    },
+  );
+
+  testWidgets(
+    'tag keyboard selection stays explicit and Escape preserves input',
+    (tester) async {
+      final api = FakeApi()
+        ..created = true
+        ..availableTags.addAll(['灵感记录', '灵感收集']);
+      await mount(tester, api);
+      await tester.tap(find.text('hello').first);
+      await tester.pumpAndSettle();
+      final field = find.widgetWithText(TextField, '添加标签');
+      await tester.scrollUntilVisible(field, 100, scrollable: detailScroll());
+      await tester.enterText(field, '灵感');
+      await tester.pumpAndSettle();
+      const key = ValueKey('capture-tag-suggestion-灵感收集');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pump();
+      expect(tester.widget<CaptureTagChip>(find.byKey(key)).active, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(find.byKey(key), findsNothing);
+      expect(tester.widget<TextField>(field).controller!.text, '灵感');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(api.assignedTags, ['灵感']);
+      await tester.enterText(field, '灵感');
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(api.assignedTags, ['灵感', '灵感记录']);
     },
   );
 

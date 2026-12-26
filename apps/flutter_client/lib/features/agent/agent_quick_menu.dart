@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 
 import '../../data/api_client.dart';
 import 'agent_protocol.dart';
@@ -171,6 +172,7 @@ class AgentQuickMenu extends ChangeNotifier {
     this.input, {
     this.canTrigger,
     this.compactState,
+    this.canAttach,
     AgentSkillCache? skillCache,
   }) : skillCache = skillCache ?? AgentSkillCache(api) {
     input.addListener(_changed);
@@ -180,6 +182,59 @@ class AgentQuickMenu extends ChangeNotifier {
   final TextEditingController input;
   final bool Function()? canTrigger;
   final AgentCompactCommandState Function()? compactState;
+  final bool Function(QuickItem)? canAttach;
+  bool disabled(QuickItem item) =>
+      item.disabled ||
+      (item.kind != 'command' && canAttach?.call(item) == false);
+
+  KeyEventResult handleKey(
+    KeyEvent event,
+    ValueChanged<QuickItem> select,
+    ValueChanged<String> notice,
+  ) {
+    final keys = HardwareKeyboard.instance;
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.escape) {
+      dismiss();
+      return KeyEventResult.handled;
+    }
+    if (keys.isShiftPressed ||
+        keys.isAltPressed ||
+        keys.isControlPressed ||
+        keys.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    if (key == LogicalKeyboardKey.arrowDown ||
+        key == LogicalKeyboardKey.arrowUp) {
+      move(key == LogicalKeyboardKey.arrowDown ? 1 : -1);
+      return KeyEventResult.handled;
+    }
+    if (key != LogicalKeyboardKey.enter &&
+        key != LogicalKeyboardKey.numpadEnter &&
+        key != LogicalKeyboardKey.tab) {
+      return KeyEventResult.ignored;
+    }
+    if (items.isEmpty) {
+      return key == LogicalKeyboardKey.tab
+          ? KeyEventResult.ignored
+          : KeyEventResult.handled;
+    }
+    final chosen = items[active];
+    if (!disabled(chosen)) {
+      select(chosen);
+    } else if (key != LogicalKeyboardKey.tab) {
+      notice(
+        chosen.kind == 'command'
+            ? chosen.description
+            : chosen.kind == 'skill'
+            ? '最多挂载 5 个技能。'
+            : '最多挂载 5 个页面或收集卡片。',
+      );
+      if (chosen.kind != 'command') dismiss();
+    }
+    return KeyEventResult.handled;
+  }
+
   final AgentSkillCache skillCache;
   QuickTrigger? trigger;
   List<QuickItem> items = [];
@@ -221,7 +276,7 @@ class AgentQuickMenu extends ChangeNotifier {
   }
 
   int _firstSelectableIndex(List<QuickItem> list) {
-    final idx = list.indexWhere((item) => !item.disabled);
+    final idx = list.indexWhere((item) => !disabled(item));
     return idx >= 0 ? idx : 0;
   }
 
@@ -248,7 +303,7 @@ class AgentQuickMenu extends ChangeNotifier {
     if (!changed) return;
     items = next;
     if (active >= items.length ||
-        (items.isNotEmpty && items[active].disabled)) {
+        (items.isNotEmpty && disabled(items[active]))) {
       active = _firstSelectableIndex(items);
     }
     _notify();
@@ -419,15 +474,11 @@ class AgentQuickMenu extends ChangeNotifier {
 
   void move(int delta) {
     if (items.isEmpty) return;
-    if (items.every((item) => item.disabled)) {
-      active = (active + delta) % items.length;
-      _notify();
-      return;
-    }
+    if (items.every(disabled)) return;
     var next = active;
     for (var step = 0; step < items.length; step++) {
       next = (next + delta) % items.length;
-      if (!items[next].disabled) break;
+      if (!disabled(items[next])) break;
     }
     active = next;
     _notify();

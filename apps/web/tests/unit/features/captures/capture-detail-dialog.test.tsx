@@ -2,11 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
-import { AssetContentProvider, createAssetContent } from '../../../../src/features/assets/asset-content';
 import { queryKeys } from '../../../../src/app/query-keys';
+import { AssetContentProvider, createAssetContent } from '../../../../src/features/assets/asset-content';
 import { CaptureDetailDialog } from '../../../../src/features/captures/detail/capture-detail-dialog';
-import { buildCaptureExportMarkdown } from '../../../../src/features/captures/detail/capture-markdown-reader';
 import { CaptureInlineTitleField } from '../../../../src/features/captures/detail/capture-detail-sections';
+import { buildCaptureExportMarkdown } from '../../../../src/features/captures/detail/capture-markdown-reader';
 import { deferred } from '../../../support/deferred';
 import { captureApiMock, captureDetailFixture, captureFixture } from './capture-fixture';
 
@@ -108,7 +108,7 @@ it('renders link readable markdown reader, inline auto-save title, tags, AI card
   fireEvent.click(screen.getByRole('button', { name: '删除标签 AI归类' }));
   await waitFor(() => expect(api.removeTag).toHaveBeenCalledWith('cap-1', 'AI归类'));
 
-  const tagInput = screen.getByRole('textbox', { name: '添加标签' });
+  const tagInput = screen.getByRole('combobox', { name: '添加标签' });
   fireEvent.change(tagInput, { target: { value: '#系统设计' } });
   fireEvent.keyDown(tagInput, { key: 'Enter' });
   await waitFor(() => expect(api.addTag).toHaveBeenCalledWith('cap-1', '系统设计'));
@@ -177,6 +177,11 @@ it('supports J/K keyboard card navigation and promote-to-document redirect via m
   await screen.findByText('这是提取后的站内纯净正文内容。');
 
   const user = userEvent.setup();
+  const reader = screen.getByRole('radio', { name: '站内阅读' });
+  reader.focus();
+  await user.keyboard('{ArrowRight}');
+  await waitFor(() => expect(screen.getByRole('radio', { name: '原始输入 / 快照' })).toBeChecked());
+  expect(onSelectId).not.toHaveBeenCalled();
   // 打开菜单时 J/K 导航应被屏蔽
   await user.click(screen.getByRole('button', { name: '更多操作' }));
   await screen.findByRole('menuitem', { name: '一键转为知识库文章' });
@@ -213,7 +218,7 @@ it('keeps unsent annotations and a failed title in the card before promotion', a
     await user.click(await screen.findByRole('button', { name: '更多操作' }));
     await user.click(await screen.findByRole('menuitem', { name: '一键转为知识库文章' }));
   };
-  const tag = await screen.findByRole('textbox', { name: '添加标签' });
+  const tag = await screen.findByRole('combobox', { name: '添加标签' });
   await user.type(tag, '新标签');
   await promote();
   expect(await screen.findByRole('alert')).toHaveTextContent('请先添加或清空标签');
@@ -474,7 +479,7 @@ it('handles trashed permanent delete safely without invalidating random lists, c
   );
 
   const titleInput = await screen.findByRole('textbox', { name: '卡片标题' });
-  const tagInput = screen.getByRole('textbox', { name: '添加标签' });
+  const tagInput = screen.getByRole('combobox', { name: '添加标签' });
   fireEvent.focus(tagInput);
   const suggestionsBox = await screen.findByRole('listbox', { name: '已有标签建议' });
   const options = Array.from(suggestionsBox.querySelectorAll('[role="option"]')).map(el => el.textContent?.trim());

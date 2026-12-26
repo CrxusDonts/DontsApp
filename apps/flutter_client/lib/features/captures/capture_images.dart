@@ -10,6 +10,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:dontsapp_client/data/platform_image_decoder.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 
+import '../../ui/core/da_image_gestures.dart';
 import 'capture_memory_image.dart';
 
 typedef CaptureImageAsset = ({String id, int? width, int? height});
@@ -520,17 +521,21 @@ class _CaptureImageViewerState extends State<CaptureImageViewer> {
             Expanded(
               child: ColoredBox(
                 color: da.floatBg,
-                child: InteractiveViewer(
-                  transformationController: _transform,
-                  boundaryMargin: const EdgeInsets.all(double.infinity),
-                  minScale: math.min(1, .1 / fit),
-                  maxScale: 5 / fit,
-                  trackpadScrollCausesScale: true,
-                  child: SizedBox.expand(
-                    child: Center(
-                      child: widget.heroTag == null
-                          ? image
-                          : _imageHero(tag: widget.heroTag!, child: image),
+                child: DaImageGestures(
+                  controller: _transform,
+                  fit: fit,
+                  child: InteractiveViewer(
+                    transformationController: _transform,
+                    boundaryMargin: const EdgeInsets.all(double.infinity),
+                    minScale: math.min(1, .1 / fit),
+                    maxScale: 5 / fit,
+                    trackpadScrollCausesScale: false,
+                    child: SizedBox.expand(
+                      child: Center(
+                        child: widget.heroTag == null
+                            ? image
+                            : _imageHero(tag: widget.heroTag!, child: image),
+                      ),
                     ),
                   ),
                 ),

@@ -162,7 +162,9 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       const anchor = paragraph.getByRole('link');
       await expect(anchor).toHaveText('writing');
 
+      await expect(editor).toBeFocused();
       await page.keyboard.press('ArrowRight');
+      await expect(toolbar).toBeHidden();
       await watchInnerSurface(page, '.link-hover-card > div');
       await anchor.click();
       const card = page.getByRole('dialog', { name: '链接操作' });

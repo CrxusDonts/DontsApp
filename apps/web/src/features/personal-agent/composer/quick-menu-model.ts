@@ -1,5 +1,7 @@
+import { useVirtualOptions } from '@dontsapp/ui/kit/virtual-options';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AgentSkillSummary } from '../skills/agent-skills-api';
+import { MAX_SELECTED_SKILLS } from '../skills/skill-frontmatter';
 import type { SearchAttachments } from './attachment-picker';
 import {
   AGENT_SLASH_COMMANDS,
@@ -212,7 +214,7 @@ export function useComposerQuickMenu({
 
   const items: QuickMenuItem[] = useMemo(() => {
     if (mode === 'mention') {
-      if (!mentionResult) return [];
+      if (!mentionResult || mentionResult.query !== query) return [];
       return [
         ...mentionResult.pages.map(page => ({
           kind: 'page' as const,
@@ -280,16 +282,17 @@ export function useComposerQuickMenu({
     attachedSkillIds,
   ]);
 
+  const full = attachedPageIds.size + attachedCaptureIds.size >= 5;
+  const skillsFull = attachedSkillIds.size >= MAX_SELECTED_SKILLS;
+  const enabled = (item: QuickMenuItem) =>
+    item.kind === 'command' ? !item.disabled : item.attached || !(item.kind === 'skill' ? skillsFull : full);
+  const firstEnabled = items.findIndex(enabled);
   useEffect(() => {
-    const firstEnabled = items.findIndex(item => item.kind !== 'command' || !item.disabled);
-    setActiveIndex(firstEnabled >= 0 ? firstEnabled : 0);
-  }, [mode, query, items.length, commandAvailability?.compactDisabled]);
-
-  const clampedIndex = items.length > 0 ? Math.min(activeIndex, items.length - 1) : 0;
-  const moveActive = (delta: number) => {
-    if (!items.length) return;
-    setActiveIndex(current => (((current + delta) % items.length) + items.length) % items.length);
-  };
+    setActiveIndex(firstEnabled);
+  }, [mode, query, items.length, firstEnabled]);
+  const current = items[activeIndex];
+  const clampedIndex = current && enabled(current) ? activeIndex : firstEnabled;
+  const navigation = useVirtualOptions(!!mode, items.length, clampedIndex, setActiveIndex);
 
   return {
     items,
@@ -297,7 +300,7 @@ export function useComposerQuickMenu({
     error: mode === 'mention' ? mentionError : mode === 'skill' ? skillsError : false,
     activeIndex: clampedIndex,
     setActiveIndex,
-    moveActive,
-    activeItem: items[clampedIndex] ?? null,
+    navigation,
+    activeItem: items[clampedIndex] ?? items[0] ?? null,
   };
 }

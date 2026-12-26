@@ -4,7 +4,6 @@ import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { Plus } from 'lucide-react';
 import {
   type ClipboardEvent,
-  type DragEvent,
   type Ref,
   useEffect,
   useImperativeHandle,
@@ -13,6 +12,7 @@ import {
   useState,
 } from 'react';
 import { useAuthSession } from '../../../app/auth-providers';
+import { useAttachmentDrop } from '../../../ui/use-attachment-drop';
 import type { AssetApi } from '../../assets/asset-api';
 import type { AuthSession } from '../../auth/auth-session';
 import type { CaptureWriterApi } from '../capture-api';
@@ -64,12 +64,9 @@ export function QuickCaptureBar({
   const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState('');
   const [created, setCreated] = useState(false);
-  const [dragging, setDragging] = useState(false);
   const [tagPopoverOpen, setTagPopoverOpen] = useState(false);
   const [tagInput, setTagInput] = useState('');
-  const dragDepth = useRef(0);
   const input = useRef<HTMLTextAreaElement>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
   const composing = useRef(false);
 
   const sessionState = useCaptureDraftSession({
@@ -160,6 +157,28 @@ export function QuickCaptureBar({
         draft.submission ||
         draft.assetRecoveryRequired),
   );
+  const locked =
+    disabled ||
+    suspended ||
+    !draft ||
+    submission.status === 'submitting' ||
+    submission.status === 'unknown' ||
+    Boolean(draft?.submission);
+  const {
+    root,
+    input: uploadProps,
+    dragging,
+    fileInput,
+  } = useAttachmentDrop({
+    disabled: !assetApi || locked,
+    images: true,
+    maxBytes: 6 * 1024 * 1024,
+    receive: (files, errors) => {
+      if (!sessionGuard.current() || !active.current || active.current.submission) return;
+      setExpanded(true);
+      addImageFiles(files, { errors });
+    },
+  });
   const isExpanded = expanded || dragging || created || Boolean(error) || hasDraftAttachmentsOrStatus;
 
   useLayoutEffect(() => {
@@ -201,13 +220,6 @@ export function QuickCaptureBar({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [disabled, suspended]);
 
-  const locked =
-    disabled ||
-    suspended ||
-    !draft ||
-    submission.status === 'submitting' ||
-    submission.status === 'unknown' ||
-    Boolean(draft?.submission);
   const tooLong = codepointLength(draft?.rawText ?? '') > MAX_CAPTURE_RAW_TEXT;
   const retryPending =
     submission.status === 'unknown' || Boolean(draft?.submission && submission.status !== 'submitting');
@@ -250,36 +262,6 @@ export function QuickCaptureBar({
     if (!hasPlainText) event.preventDefault();
     setExpanded(true);
     addImageFiles(files);
-  }
-
-  function handleDragEnter(event: DragEvent<HTMLDivElement>) {
-    if (!assetApi || locked || !event.dataTransfer?.types?.includes('Files')) return;
-    event.preventDefault();
-    dragDepth.current++;
-    setDragging(true);
-    setExpanded(true);
-  }
-
-  function handleDragOver(event: DragEvent<HTMLDivElement>) {
-    if (!assetApi || locked || !event.dataTransfer?.types?.includes('Files')) return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'copy';
-  }
-
-  function handleDragLeave(event: DragEvent<HTMLDivElement>) {
-    if (!dragDepth.current) return;
-    event.preventDefault();
-    dragDepth.current = Math.max(0, dragDepth.current - 1);
-    if (dragDepth.current === 0) setDragging(false);
-  }
-
-  function handleDrop(event: DragEvent<HTMLDivElement>) {
-    dragDepth.current = 0;
-    setDragging(false);
-    if (!assetApi || locked || !event.dataTransfer?.files?.length) return;
-    event.preventDefault();
-    setExpanded(true);
-    addImageFiles(Array.from(event.dataTransfer.files));
   }
 
   async function submit(retry = false) {
@@ -329,30 +311,9 @@ export function QuickCaptureBar({
       onClick={() => {
         if (!isExpanded && !locked) openInline();
       }}
-      onDragEnter={handleDragEnter}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
+      {...root}
     >
-      {assetApi && (
-        <input
-          ref={fileInput}
-          type="file"
-          accept="image/*"
-          multiple
-          className="hidden"
-          aria-label="选择图片附件"
-          disabled={locked}
-          onChange={event => {
-            const files = Array.from(event.target.files ?? []);
-            event.target.value = '';
-            if (files.length) {
-              setExpanded(true);
-              addImageFiles(files);
-            }
-          }}
-        />
-      )}
+      {assetApi && <input {...uploadProps} aria-label="选择图片附件" />}
 
       <div className={isExpanded ? 'block' : 'flex h-[54px] items-center gap-2.5'}>
         {!isExpanded && <Plus size={16} className="shrink-0 text-da-ink-2" aria-hidden />}

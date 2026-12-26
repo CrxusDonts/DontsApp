@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useAttachmentDrop } from '../../../ui/use-attachment-drop';
 import type { AssetApi } from '../../assets/asset-api';
 import { AssetUploadController, type AssetUploadSnapshot } from '../../assets/asset-upload-controller';
 import type { AgentDraft } from './agent-draft-storage';
@@ -94,9 +95,9 @@ export function useComposerAttachments({
   maxFileBytes: number;
 }) {
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
-  const [dragMode, setDragMode] = useState<'file' | 'document' | null>(null);
+  const [documentDrag, setDocumentDrag] = useState(false);
   const dragDepth = useRef(0);
-  const fileInput = useRef<HTMLInputElement>(null);
+
   const uploadController = useMemo(() => (assetApi ? new AssetUploadController(assetApi) : null), [assetApi]);
   const [pendingUploads, setPendingUploads] = useState<readonly AssetUploadSnapshot[]>([]);
   useEffect(() => {
@@ -114,7 +115,7 @@ export function useComposerAttachments({
   const resetAttachments = useCallback(() => {
     setAttachmentError(null);
     dragDepth.current = 0;
-    setDragMode(null);
+    setDocumentDrag(false);
     for (const pendingUpload of uploadController?.all() ?? []) {
       uploadController?.remove(pendingUpload.id);
     }
@@ -136,27 +137,25 @@ export function useComposerAttachments({
       };
     });
   }
-  function startFileUploads(fileList: FileList | File[]) {
-    if (!uploadController || blocked) return;
-    const incoming = Array.from(fileList);
-    if (!incoming.length) return;
+  function startFileUploads(fileList: File[], errors: string[] = []) {
+    if (!uploadController || blocked || draftRef.current.operationId || draftRef.current.options?.workflow) return;
+
     setAttachmentError(null);
     const existingCount = (draftRef.current.inputAssets ?? []).length + uploadController.all().length;
     let remaining = maxInputAssets - existingCount;
-    const errors: string[] = [];
 
-    for (const file of incoming) {
+    for (const file of fileList) {
       if (remaining <= 0) {
-        errors.push(`单次任务最多附加 ${maxInputAssets} 个本地文件。`);
-        break;
+        errors.push(`「${file.name}」单次任务最多附加 ${maxInputAssets} 个本地文件。`);
+        continue;
       }
       if (file.size <= 0) {
         errors.push(`「${file.name}」为空文件，无法上传。`);
         continue;
       }
       if (file.size > maxFileBytes) {
-        const limitMb = Math.round((maxFileBytes / (1024 * 1024)) * 10) / 10;
-        errors.push(`「${file.name}」超过 ${limitMb} MB 上限。`);
+        const limitMb = (maxFileBytes / 1048576).toLocaleString('zh-CN', { maximumSignificantDigits: 3 });
+        errors.push(`「${file.name}」超过 ${limitMb} MiB 上限。`);
         continue;
       }
       remaining--;
@@ -189,33 +188,33 @@ export function useComposerAttachments({
         });
       });
     }
-    if (errors.length) setAttachmentError(errors[0]!);
+    if (errors.length) setAttachmentError(errors.join(' '));
+  }
+  const zone = useAttachmentDrop({
+    disabled: blocked || !uploadController,
+    maxBytes: maxFileBytes,
+    receive: startFileUploads,
+  });
+  const dragMode: 'file' | 'document' | null = documentDrag ? 'document' : zone.dragging ? 'file' : null;
+  function isPage(event: DragEvent<HTMLFormElement>) {
+    return dataTransferTypes(event.dataTransfer).includes(DONTSAPP_DOCUMENT_DRAG_MIME);
   }
   function handleDragEnter(event: DragEvent<HTMLFormElement>) {
+    if (!isPage(event)) return zone.root.onDragEnter?.(event);
     if (blocked) return;
-    const types = dataTransferTypes(event.dataTransfer);
-    const isDocument = types.includes(DONTSAPP_DOCUMENT_DRAG_MIME);
-    const isFiles = Boolean(uploadController) && types.includes('Files');
-    if (!isDocument && !isFiles) return;
     event.preventDefault();
     dragDepth.current++;
-    setDragMode(isDocument ? 'document' : 'file');
+    setDocumentDrag(true);
   }
   function handleDragOver(event: DragEvent<HTMLFormElement>) {
+    if (!isPage(event)) return zone.root.onDragOver?.(event);
     if (blocked) return;
-    const types = dataTransferTypes(event.dataTransfer);
-    const isDocument = types.includes(DONTSAPP_DOCUMENT_DRAG_MIME);
-    const isFiles = Boolean(uploadController) && types.includes('Files');
-    if (!isDocument && !isFiles) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = 'copy';
-    setDragMode(isDocument ? 'document' : 'file');
   }
   function handleDragLeave(event: DragEvent<HTMLFormElement>) {
-    if (!dragDepth.current) return;
-    event.preventDefault();
-    dragDepth.current = Math.max(0, dragDepth.current - 1);
-    if (dragDepth.current === 0) setDragMode(null);
+    if (!dragDepth.current) return zone.root.onDragLeave?.(event);
+    if (--dragDepth.current === 0) setDocumentDrag(false);
   }
   function handlePaste(event: ClipboardEvent<HTMLTextAreaElement>) {
     const files = extractClipboardFiles(event.clipboardData);
@@ -226,7 +225,7 @@ export function useComposerAttachments({
   }
   function handleDrop(event: DragEvent<HTMLFormElement>) {
     dragDepth.current = 0;
-    setDragMode(null);
+    setDocumentDrag(false);
     if (blocked) return;
     const draggedDoc = parseDraggedDocument(event.dataTransfer);
     if (draggedDoc) {
@@ -257,21 +256,17 @@ export function useComposerAttachments({
       focusInput();
       return;
     }
-    if (!uploadController) return;
-    if (!event.dataTransfer?.files?.length) return;
-    event.preventDefault();
-    startFileUploads(event.dataTransfer.files);
+    if (!isPage(event)) zone.root.onDrop?.(event);
   }
   return {
     attachmentError,
     setAttachmentError,
     dragMode,
-    fileInput,
+    zone,
     pendingUploads,
     canUpload: uploadController !== null,
     resetAttachments,
     removeUploadedFile,
-    startFileUploads,
     retryPendingUpload: (id: string) => uploadController?.retry(id),
     removePendingUpload: (id: string) => uploadController?.remove(id),
     handleDragEnter,

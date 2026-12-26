@@ -1,14 +1,11 @@
-import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Badge } from '@dontsapp/ui/kit/badge';
 import { Button } from '@dontsapp/ui/kit/button';
-import { Input } from '@dontsapp/ui/kit/input';
-import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { X as XIcon } from 'lucide-react';
-import { AnimatePresence, motion, useIsPresent } from 'motion/react';
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { getErrorMessage } from '../../../ui/error-message';
 import { LoadingPlaceholder } from '../../../ui/loading-placeholder';
+import { TagSuggestionInput } from '../../../ui/tag-suggestion-input';
 import { type DocumentTag, type DocumentTagsApi, maxTagNameCodePoints, useDocumentTags } from './use-document-tags';
 
 interface TagEditorProps {
@@ -32,48 +29,12 @@ function tagFromInput(rawName: string): DocumentTag | null {
   };
 }
 
-function TagSuggestionsListbox({ id, children }: { id: string; children: ReactNode }) {
-  const isPresent = useIsPresent();
-  const reduced = usePrefersReducedMotion();
-  return (
-    <motion.div
-      id={id}
-      role="listbox"
-      aria-label="标签建议"
-      aria-hidden={!isPresent || undefined}
-      inert={!isPresent}
-      initial={reduced ? false : { opacity: 0, y: 4, scale: 0.985 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={
-        reduced
-          ? { opacity: 0, transition: { duration: 0 } }
-          : { opacity: 0, transition: { duration: DA_DURATIONS.fast } }
-      }
-      transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-      className="tag-suggestions da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] absolute top-full right-0 left-0 z-20 mt-1.5 grid max-h-60 min-w-0 gap-0.5 overflow-y-auto rounded-da-panel p-1.5 font-da-ui text-da-ink"
-    >
-      {children}
-    </motion.div>
-  );
-}
-
 export function TagEditor({ documentId, api }: TagEditorProps) {
   const [input, setInput] = useState('');
-  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const [isComposing, setIsComposing] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
-  const listboxId = `${useId().replaceAll(':', '')}-tag-suggestions`;
   const tags = useDocumentTags(documentId, input, api);
   const selectedNames = useMemo(() => new Set(tags.items.map(tag => tag.normalizedName)), [tags.items]);
   const suggestions = tags.suggestions.filter(tag => !selectedNames.has(tag.normalizedName));
-  const suggestionKey = suggestions.map(tag => tag.normalizedName).join('\u0000');
-  const listboxOpen = suggestionsOpen && suggestions.length > 0;
-
-  useEffect(() => {
-    setActiveIndex(-1);
-  }, [input, suggestionKey, suggestions.length]);
-
   const submitNames = (names: readonly string[]) => {
     setLocalError(null);
     void tags.replaceTags(names).catch(() => {
@@ -92,7 +53,6 @@ export function TagEditor({ documentId, api }: TagEditorProps) {
       }
       if (selectedNames.has(candidate.normalizedName)) {
         setInput('');
-        setSuggestionsOpen(false);
         setLocalError(null);
         return;
       }
@@ -102,7 +62,6 @@ export function TagEditor({ documentId, api }: TagEditorProps) {
       }
       submitNames([...tags.items.map(tag => tag.name), candidate.name]);
       setInput('');
-      setSuggestionsOpen(false);
     } catch (error) {
       setLocalError(getErrorMessage(error, '标签无效。'));
     }
@@ -113,52 +72,6 @@ export function TagEditor({ documentId, api }: TagEditorProps) {
       return;
     }
     submitNames(tags.items.filter(tag => tag.normalizedName !== normalizedName).map(tag => tag.name));
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (isComposing || isImeComposing(event)) {
-      return;
-    }
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      if (suggestions.length === 0) {
-        return;
-      }
-      event.preventDefault();
-      setSuggestionsOpen(true);
-      setActiveIndex(current => {
-        if (current < 0) {
-          return event.key === 'ArrowDown' ? 0 : suggestions.length - 1;
-        }
-        return event.key === 'ArrowDown'
-          ? (current + 1) % suggestions.length
-          : (current - 1 + suggestions.length) % suggestions.length;
-      });
-      return;
-    }
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      setSuggestionsOpen(false);
-      setActiveIndex(-1);
-      return;
-    }
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      const selected = listboxOpen && activeIndex >= 0 ? suggestions[activeIndex] : undefined;
-      commit(selected?.name ?? input);
-      return;
-    }
-    if (event.key === ',') {
-      event.preventDefault();
-      commit(input);
-      return;
-    }
-    if (event.key === 'Backspace' && input.length === 0 && tags.items.length > 0) {
-      event.preventDefault();
-      const lastTag = tags.items.at(-1);
-      if (lastTag !== undefined) {
-        remove(lastTag.normalizedName);
-      }
-    }
   };
 
   if (tags.isPending) {
@@ -177,8 +90,6 @@ export function TagEditor({ documentId, api }: TagEditorProps) {
       </div>
     );
   }
-
-  const activeOptionId = listboxOpen && activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined;
 
   return (
     <section className="tag-editor min-w-0 py-3" aria-label="文档标签">
@@ -209,61 +120,20 @@ export function TagEditor({ documentId, api }: TagEditorProps) {
         </div>
       )}
 
-      <div className="tag-combobox relative grid min-w-0 gap-2 [&>label]:text-xs [&>label]:font-medium [&>label]:text-da-fg-muted">
-        <label htmlFor={`${listboxId}-input`}>添加标签</label>
-        <Input
-          id={`${listboxId}-input`}
-          type="text"
-          role="combobox"
-          aria-label="添加标签"
-          placeholder="输入标签名，按回车添加…"
-          aria-autocomplete="list"
-          aria-expanded={listboxOpen}
-          aria-controls={listboxOpen ? listboxId : undefined}
-          aria-activedescendant={activeOptionId}
-          aria-busy={tags.isSaving}
-          value={input}
-          onChange={event => {
-            setInput(event.currentTarget.value);
-            setSuggestionsOpen(true);
-            setActiveIndex(-1);
-            setLocalError(null);
-          }}
-          onFocus={() => setSuggestionsOpen(true)}
-          onClick={() => setSuggestionsOpen(true)}
-          onBlur={() => {
-            setSuggestionsOpen(false);
-            setActiveIndex(-1);
-          }}
-          onKeyDown={onKeyDown}
-          onCompositionStart={() => setIsComposing(true)}
-          onCompositionEnd={() => setIsComposing(false)}
-          autoComplete="off"
-        />
-        <AnimatePresence>
-          {!listboxOpen ? null : (
-            <TagSuggestionsListbox id={listboxId}>
-              {suggestions.map((suggestion, index) => (
-                <Button
-                  variant="ghost"
-                  className="min-h-9 min-w-0 justify-start rounded-da-ribbon px-2.5 py-2 text-left text-xs font-normal break-words aria-selected:bg-da-well aria-selected:font-medium aria-selected:text-da-amber"
-                  key={suggestion.normalizedName}
-                  id={`${listboxId}-option-${index}`}
-                  type="button"
-                  role="option"
-                  tabIndex={-1}
-                  aria-selected={index === activeIndex}
-                  onPointerDown={event => event.preventDefault()}
-                  onPointerMove={() => setActiveIndex(index)}
-                  onClick={() => commit(suggestion.name)}
-                >
-                  {suggestion.name}
-                </Button>
-              ))}
-            </TagSuggestionsListbox>
-          )}
-        </AnimatePresence>
-      </div>
+      <TagSuggestionInput
+        value={input}
+        busy={tags.isSaving}
+        suggestions={suggestions.map(tag => tag.name)}
+        onChange={value => {
+          setInput(value);
+          setLocalError(null);
+        }}
+        onCommit={commit}
+        onRemoveLast={() => {
+          const last = tags.items.at(-1);
+          if (last) remove(last.normalizedName);
+        }}
+      />
 
       {tags.suggestionsPending ? (
         <span className="tag-suggestion-status mt-3 block text-xs leading-6 text-da-fg-muted" role="status">

@@ -68,8 +68,56 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
   });
 }
 
+test('radio navigation skips disabled choices and tag suggestions only commit explicit choices', async ({ page }) => {
+  await page.goto('/tests/e2e/fixtures/component-system.html');
+  const first = page.getByRole('radio', { name: '列表' });
+  const last = page.getByRole('radio', { name: '网格' });
+  await first.press('ArrowRight');
+  await expect(last).toBeFocused();
+  await expect(last).toBeChecked();
+  await last.press('Home');
+  await expect(first).toBeChecked();
+  await first.dispatchEvent('keydown', { key: 'ArrowRight', isComposing: true });
+  await expect(first).toBeFocused();
+  const field = page.getByRole('combobox', { name: '添加标签' });
+  const result = page.getByLabel('已添加');
+  await field.fill('灵感');
+  await field.dispatchEvent('compositionstart');
+  await field.press('Enter');
+  await expect(result).toBeEmpty();
+  await field.dispatchEvent('compositionend');
+  await field.press('ArrowUp');
+  await expect(page.getByRole('option', { name: '灵感收集' })).toHaveAttribute('aria-selected', 'true');
+  await field.press('Escape');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('灵感');
+  await field.press('Enter');
+  await expect(result).toHaveText('灵感');
+  await field.fill('灵感');
+  await field.press('ArrowDown');
+  await field.press('Enter');
+  await expect(result).toHaveText('灵感记录');
+});
+
 test.describe('touch hit areas', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
+  test('keeps tags inside a narrow viewport and separate segment touch targets', async ({ page }) => {
+    await page.goto('/tests/e2e/fixtures/component-system.html');
+    const picker = page.getByRole('combobox', { name: '目标页面', exact: true });
+    await picker.tap();
+    await page.getByRole('option', { name: '工作 / 资料' }).tap();
+    await expect(picker).toHaveValue('工作 / 资料');
+    const last = page.getByRole('radio', { name: '网格' });
+    await last.tap();
+    await expect(last).toBeChecked();
+    expect((await last.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const field = page.getByRole('combobox', { name: '添加标签' });
+    await field.tap();
+    const choice = page.getByRole('option', { name: '灵感记录' });
+    await expect(choice).toBeInViewport({ ratio: 1 });
+    await choice.tap();
+    await expect(page.getByLabel('已添加')).toHaveText('灵感记录');
+  });
   test('keeps native checkbox and switch targets at least 44px', async ({ page }) => {
     await page.goto('/tests/e2e/fixtures/component-system.html');
     for (const control of [

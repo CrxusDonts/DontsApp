@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { useBackendClient } from '../../app/providers';
 import { queryKeys } from '../../app/query-keys';
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
+import { useAnchoredPanel } from '../../ui/use-anchored-panel';
 import { authSession } from '../auth/auth-client';
 import type { DocumentSnapshot } from '../documents/document-contract';
 import { PeekDocumentContext } from '../documents/peek-document-context';
@@ -62,7 +63,8 @@ export function PagePreview({ editor, onOpenDocument, onPeekDocument, loadDocume
   const [result, setResult] = useState<PreviewDocument | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const card = useRef<HTMLDivElement>(null);
+  const { refs, floatingStyles } = useAnchoredPanel(!!anchor, anchor);
+  const card = refs.floating;
   const suppressed = useRef<HTMLElement | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const reduced = usePrefersReducedMotion();
@@ -163,7 +165,7 @@ export function PagePreview({ editor, onOpenDocument, onPeekDocument, loadDocume
       root.removeEventListener('compositionstart', dismiss);
       document.removeEventListener('keydown', escape);
     };
-  }, [editor]);
+  }, [editor, card]);
 
   useEffect(() => {
     if (!anchor) return;
@@ -192,25 +194,19 @@ export function PagePreview({ editor, onOpenDocument, onPeekDocument, loadDocume
     const hide = (event: Event) => {
       if (!(event.target instanceof Node) || !card.current?.contains(event.target)) dismiss();
     };
-    window.addEventListener('resize', hide);
     window.addEventListener('scroll', hide, true);
     return () => {
-      window.removeEventListener('resize', hide);
       window.removeEventListener('scroll', hide, true);
     };
-  }, [anchor]);
+  }, [anchor, card]);
   if (!anchor || editor.view.composing) return null;
-  const rect = anchor.getBoundingClientRect();
   return createPortal(
     <div
-      ref={card}
-      className="page-preview fixed z-[90] box-border max-h-[min(260px,calc(100dvh-16px))] w-[min(320px,calc(100vw-16px))] overflow-auto rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-4 font-da-ui text-[13px] text-da-ink transition-none wrap-anywhere [&_p]:my-2.5 [&_p]:whitespace-pre-wrap [&_p]:leading-relaxed [&_p]:text-da-ink-2"
+      ref={refs.setFloating}
+      className="page-preview fixed z-[90] box-border max-h-[min(260px,var(--available-height))] w-[min(320px,calc(100vw-16px))] overflow-auto rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-4 font-da-ui text-[13px] text-da-ink transition-none wrap-anywhere [&_p]:my-2.5 [&_p]:whitespace-pre-wrap [&_p]:leading-relaxed [&_p]:text-da-ink-2"
       role="dialog"
       aria-label="页面预览"
-      style={{
-        left: Math.max(8, Math.min(rect.left, window.innerWidth - 336)),
-        top: Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - 270)),
-      }}
+      style={floatingStyles}
       onMouseEnter={cancelTimer}
       onMouseLeave={() => {
         timer.current = setTimeout(dismiss, 180);

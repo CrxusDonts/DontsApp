@@ -1,10 +1,10 @@
 import { Badge } from '@dontsapp/ui/kit/badge';
 import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import { RadioGroup, RadioItem } from '@dontsapp/ui/kit/radio-group';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Check, Monitor, Moon, Sun, Type } from 'lucide-react';
-import { type KeyboardEvent, useRef } from 'react';
 import { useAccountPreferences } from '../../app/preference-context';
 import { useReadingFontPreference, useReadingWidthPreference } from '../../app/reading-preference';
 import { type ThemePreference, useThemePreference } from '../../app/theme';
@@ -103,28 +103,7 @@ export function SettingsPreferences() {
   const [font, setFont] = useReadingFontPreference();
   const account = useAccountPreferences();
   const disabled = account !== null && !account.ready;
-  const radioRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const ThemeIcon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor;
-
-  const handleThemeKeyDown = (index: number, event: KeyboardEvent<HTMLButtonElement>) => {
-    if (disabled) return;
-    let nextIndex: number | null = null;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      nextIndex = (index + 1) % THEME_OPTIONS.length;
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      nextIndex = (index - 1 + THEME_OPTIONS.length) % THEME_OPTIONS.length;
-    } else if (event.key === 'Home') {
-      nextIndex = 0;
-    } else if (event.key === 'End') {
-      nextIndex = THEME_OPTIONS.length - 1;
-    }
-    if (nextIndex !== null) {
-      event.preventDefault();
-      const target = THEME_OPTIONS[nextIndex]!;
-      setTheme(target.value);
-      radioRefs.current[nextIndex]?.focus();
-    }
-  };
 
   return (
     <div>
@@ -134,24 +113,24 @@ export function SettingsPreferences() {
           icon={<ThemeIcon size={15} />}
           description="跟随系统时将按当前设备的深浅色外观自动切换。"
         >
-          <div role="radiogroup" aria-label="主题" className="grid grid-cols-3 gap-2 p-3 sm:gap-3 sm:p-4.5">
-            {THEME_OPTIONS.map((option, index) => {
+          <RadioGroup
+            value={theme}
+            disabled={disabled}
+            onValueChange={next => {
+              const option = THEME_OPTIONS.find(item => item.value === next);
+              if (option) setTheme(option.value);
+            }}
+            aria-label="主题"
+            className="grid grid-cols-3 gap-2 p-3 sm:gap-3 sm:p-4.5"
+          >
+            {THEME_OPTIONS.map(option => {
               const selected = theme === option.value;
               const Icon = option.icon;
               return (
-                <button
+                <RadioItem
                   key={option.value}
-                  ref={element => {
-                    radioRefs.current[index] = element;
-                  }}
-                  type="button"
-                  role="radio"
+                  value={option.value}
                   aria-label={option.label}
-                  aria-checked={selected}
-                  tabIndex={selected ? 0 : -1}
-                  disabled={disabled}
-                  onClick={() => setTheme(option.value)}
-                  onKeyDown={event => handleThemeKeyDown(index, event)}
                   className={cn(
                     'group flex min-h-11 min-w-0 cursor-pointer flex-col gap-1.5 rounded-da-tile border-0 p-2 text-left transition-[background-color,box-shadow] duration-(--da-dur-fast) outline-none sm:gap-2.5 sm:p-2.5',
                     'focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:cursor-not-allowed',
@@ -188,10 +167,10 @@ export function SettingsPreferences() {
                       {selected && <Check size={10} strokeWidth={2.75} />}
                     </span>
                   </div>
-                </button>
+                </RadioItem>
               );
             })}
-          </div>
+          </RadioGroup>
         </SettingsGroup>
 
         <SettingsGroup

@@ -394,6 +394,7 @@ it('clears stale selection when starter selection text is empty and preserves te
   const textbox = screen.getByRole('textbox', { name: '给 Agent 发送消息' });
   fireEvent.change(textbox, { target: { value: '同步输入的正文' } });
 
+  await waitFor(() => expect(assetApi.upload).toHaveBeenCalledTimes(1));
   resolveUpload({ id: 'asset-1', filename: 'notes.txt', mimeType: 'text/plain', size: 5, sha256: 'a'.repeat(64) });
   await waitFor(() => expect(screen.getByRole('button', { name: '移除文件 notes.txt' })).toBeVisible());
   expect(textbox).toHaveValue('同步输入的正文');

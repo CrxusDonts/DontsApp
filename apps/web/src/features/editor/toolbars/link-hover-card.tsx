@@ -1,15 +1,16 @@
 import { documentLinkTarget, normalizeSafeLink } from '@dontsapp/editor';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { type ActiveLink, findLink } from '@dontsapp/editor/browser/link-range';
 import { Button } from '@dontsapp/ui/kit/button';
 import { Input } from '@dontsapp/ui/kit/input';
 import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
-import type { Mark } from '@tiptap/pm/model';
 import type { Editor } from '@tiptap/react';
 import { Check, Copy, ExternalLink, Link2, Pencil, Unlink } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { copyText } from '../../../ui/copy-text';
+import { useAnchoredPanel } from '../../../ui/use-anchored-panel';
 
 interface LinkHoverCardProps {
   editor: Editor;
@@ -18,95 +19,20 @@ interface LinkHoverCardProps {
   onOpenDocument?: ((id: string, block?: string) => void) | undefined;
 }
 
-interface ActiveLinkState {
-  anchor: HTMLAnchorElement;
-  from: number;
-  to: number;
-  href: string;
-}
-
-function resolveLinkRange(
-  editor: Editor,
-  anchor: HTMLAnchorElement,
-): { from: number; to: number; href: string } | null {
-  const linkType = editor.state.schema.marks.link;
-  if (!linkType) return null;
-
-  let startPos: number;
-  try {
-    startPos = editor.view.posAtDOM(anchor, 0);
-  } catch {
-    return null;
-  }
-
-  const { doc } = editor.state;
-  const clampedPos = Math.min(Math.max(startPos, 0), doc.content.size);
-  const $pos = doc.resolve(clampedPos);
-  const parent = $pos.parent;
-  if (!parent.isTextblock) return null;
-
-  const blockStart = $pos.start();
-  const targetOffset = $pos.parentOffset;
-  let matchIndex = -1;
-  let matchMark: Mark | null = null;
-  let offset = 0;
-
-  for (let index = 0; index < parent.childCount; index += 1) {
-    const child = parent.child(index);
-    const childEnd = offset + child.nodeSize;
-    const mark = child.marks.find(candidate => candidate.type === linkType) ?? null;
-    if (mark && targetOffset >= offset && targetOffset < childEnd) {
-      matchIndex = index;
-      matchMark = mark;
-      break;
-    }
-    if (mark && targetOffset === childEnd && matchIndex === -1) {
-      matchIndex = index;
-      matchMark = mark;
-    }
-    offset = childEnd;
-  }
-
-  if (matchIndex === -1 || matchMark === null) return null;
-
-  let startIndex = matchIndex;
-  while (startIndex > 0 && parent.child(startIndex - 1).marks.some(candidate => matchMark.eq(candidate))) {
-    startIndex -= 1;
-  }
-  let endIndex = matchIndex;
-  while (
-    endIndex + 1 < parent.childCount &&
-    parent.child(endIndex + 1).marks.some(candidate => matchMark.eq(candidate))
-  ) {
-    endIndex += 1;
-  }
-
-  let fromOffset = 0;
-  for (let index = 0; index < startIndex; index += 1) {
-    fromOffset += parent.child(index).nodeSize;
-  }
-  let toOffset = fromOffset;
-  for (let index = startIndex; index <= endIndex; index += 1) {
-    toOffset += parent.child(index).nodeSize;
-  }
-
-  const href = typeof matchMark.attrs.href === 'string' ? matchMark.attrs.href : (anchor.getAttribute('href') ?? '');
-  return { from: blockStart + fromOffset, to: blockStart + toOffset, href };
-}
-
 export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }: LinkHoverCardProps) {
-  const [activeLink, setActiveLink] = useState<ActiveLinkState | null>(null);
+  const [activeLink, setActiveLink] = useState<ActiveLink | null>(null);
   const [editing, setEditing] = useState(false);
   const [draftUrl, setDraftUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const { refs, floatingStyles } = useAnchoredPanel(!!activeLink, activeLink?.anchor ?? null);
+  const cardRef = refs.floating;
   const inputRef = useRef<HTMLInputElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const returnToEditButton = useRef(false);
   const inputComposing = useRef(false);
-  const activeLinkRef = useRef<ActiveLinkState | null>(null);
+  const activeLinkRef = useRef<ActiveLink | null>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const reduced = usePrefersReducedMotion();
   activeLinkRef.current = activeLink;
@@ -157,24 +83,20 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
         return;
       }
 
-      if (!editor.state.selection.empty) {
+      const resolved = findLink(editor, target);
+      if (!resolved) {
         close();
         return;
       }
 
-      const resolved = resolveLinkRange(editor, target);
-      if (resolved === null) {
-        close();
-        return;
-      }
-
+      event.preventDefault();
       clearTimeout(copyTimer.current);
       setCopied(false);
       setCopyFailed(false);
       setEditing(false);
       setError(null);
       setDraftUrl(resolved.href);
-      setActiveLink({ anchor: target, ...resolved });
+      setActiveLink(resolved);
     };
 
     const handleCompositionStart = () => {
@@ -231,16 +153,15 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
     editor.on('transaction', handleTransaction);
     document.addEventListener('pointerdown', handlePointerDown, true);
     document.addEventListener('keydown', handleKeyDown, true);
-    window.addEventListener('resize', handleViewportChange);
-    window.addEventListener('scroll', handleViewportChange, true);
+    // Resizing for a mobile keyboard may scroll the document while the address is being edited.
+    if (!editing) window.addEventListener('scroll', handleViewportChange, true);
     return () => {
       editor.off('transaction', handleTransaction);
       document.removeEventListener('pointerdown', handlePointerDown, true);
       document.removeEventListener('keydown', handleKeyDown, true);
-      window.removeEventListener('resize', handleViewportChange);
       window.removeEventListener('scroll', handleViewportChange, true);
     };
-  }, [activeLink, editor, isComposing, close]);
+  }, [activeLink, editing, editor, isComposing, close, cardRef]);
 
   useLayoutEffect(() => {
     if (editing) {
@@ -256,16 +177,6 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
 
   const safeHref = normalizeSafeLink(activeLink.href);
   const target = onOpenDocument && documentLinkTarget(activeLink.href, appOrigin);
-  const rect = activeLink.anchor.getBoundingClientRect();
-  const cardWidth = Math.min(360, window.innerWidth - 16);
-  const left = Math.max(8, Math.min(rect.left, window.innerWidth - cardWidth - 8));
-  const belowTop = rect.bottom + 6;
-  const estimatedHeight = editing ? 132 : 84;
-  const top =
-    belowTop + estimatedHeight <= window.innerHeight - 8
-      ? Math.max(8, belowTop)
-      : Math.max(8, rect.top - estimatedHeight - 6);
-
   const handleCopy = async () => {
     if (isComposing()) return;
     clearTimeout(copyTimer.current);
@@ -305,7 +216,9 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
     const { from, to } = activeLink;
     if (from < to && to <= editor.state.doc.content.size) {
       editor.view.dispatch(
-        editor.state.tr.removeMark(from, to, linkType).addMark(from, to, linkType.create({ href: normalized })),
+        editor.state.tr
+          .removeMark(from, to, linkType)
+          .addMark(from, to, linkType.create({ ...activeLink.mark.attrs, href: normalized })),
       );
     }
     close(true);
@@ -313,11 +226,11 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
 
   return createPortal(
     <div
-      ref={cardRef}
+      ref={refs.setFloating}
       role="dialog"
       aria-label="链接操作"
-      className="link-hover-card fixed z-[85] box-border w-[min(360px,calc(100vw-16px))] rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-3 font-da-ui text-[12.5px] text-da-ink transition-none"
-      style={{ left, top }}
+      className="link-hover-card max-h-(--available-height) overflow-auto fixed z-[85] box-border w-[min(360px,calc(100vw-16px))] rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-3 font-da-ui text-[12.5px] text-da-ink transition-none"
+      style={floatingStyles}
     >
       {editing ? (
         <motion.form
@@ -422,7 +335,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
               variant="ghost"
               className="h-7 gap-1 rounded-full px-2.5 text-[12px] text-da-ink-2 hover:bg-da-well hover:text-da-ink"
               aria-label="复制链接"
-              onPointerDown={event => event.preventDefault()}
+              onMouseDown={event => event.preventDefault()}
               onClick={() => void handleCopy()}
             >
               {copied ? (
@@ -439,7 +352,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
               variant="ghost"
               className="h-7 gap-1 rounded-full px-2.5 text-[12px] text-da-ink-2 hover:bg-da-well hover:text-da-ink"
               aria-label="编辑"
-              onPointerDown={event => event.preventDefault()}
+              onMouseDown={event => event.preventDefault()}
               onClick={() => {
                 setDraftUrl(activeLink.href);
                 setError(null);
@@ -455,7 +368,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
               variant="ghost"
               className="ml-auto h-7 gap-1 rounded-full px-2.5 text-[12px] text-da-ink-2 hover:bg-da-danger-tint hover:text-da-danger"
               aria-label="取消链接"
-              onPointerDown={event => event.preventDefault()}
+              onMouseDown={event => event.preventDefault()}
               onClick={handleUnlink}
             >
               <Unlink aria-hidden className="size-3.5" />

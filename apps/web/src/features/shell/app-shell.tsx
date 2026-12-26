@@ -7,20 +7,11 @@ import { Sheet, SheetContent, SheetTitle } from '@dontsapp/ui/kit/sheet';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Menu, PanelLeft } from 'lucide-react';
 import { motion } from 'motion/react';
-import {
-  createContext,
-  type KeyboardEvent,
-  type ReactNode,
-  type PointerEvent as ReactPointerEvent,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { createContext, type KeyboardEvent, type ReactNode, useContext, useRef, useState } from 'react';
 import { InlineSidePanel } from '../../ui/inline-side-panel';
+import { useRightPanelResize } from '../../ui/use-right-panel-resize';
 import { ReadingFrame } from './reading-frame';
 import {
-  clampRightPanelWidth,
   DEFAULT_RIGHT_PANEL_WIDTH,
   MAX_RIGHT_PANEL_WIDTH,
   MIN_RIGHT_PANEL_WIDTH,
@@ -120,48 +111,23 @@ export function AppShell({
   const panelOpen = !focusMode && (rightPanelOpen ?? layout.rightPanel !== null) && rightPanel != null;
   const drawerOpen = !dockSidebar && !hideWorkspaceNavigation && !focusMode && layout.mobileDrawerOpen;
   const panelModal = !inlinePanel && panelOpen && !drawerOpen;
-  const [rightPanelWidth, setRightPanelWidth] = useState(() => readInitialRightPanelWidth());
+  const {
+    width: rightPanelWidth,
+    handle,
+    resizing: resizingPanel,
+  } = useRightPanelResize({
+    enabled: inlinePanel && panelOpen && !readingPanel,
+    label: '调整右侧面板宽度',
+    storageKey: rightPanelWidthKey,
+    min: MIN_RIGHT_PANEL_WIDTH,
+    max: MAX_RIGHT_PANEL_WIDTH,
+    initial: readInitialRightPanelWidth,
+    defaultWidth: () => DEFAULT_RIGHT_PANEL_WIDTH,
+    className: 'absolute inset-y-0 left-0',
+  });
   const panelWidth = readingPanel ? 'clamp(420px, 40vw, 640px)' : rightPanelWidth;
-  const [resizingPanel, setResizingPanel] = useState(false);
-  const resizeCleanupRef = useRef<(() => void) | null>(null);
   const drawerTrigger = useRef<HTMLElement | null>(null);
   const panelTrigger = useRef<HTMLElement | null>(null);
-  const persistRightPanelWidth = (width: number) => {
-    try {
-      if (width === DEFAULT_RIGHT_PANEL_WIDTH) window.localStorage.removeItem(rightPanelWidthKey);
-      else window.localStorage.setItem(rightPanelWidthKey, String(width));
-    } catch {
-      // 存储受限时仍允许本次会话调整宽度。
-    }
-  };
-  const updateRightPanelWidth = (width: number) => {
-    const clamped = clampRightPanelWidth(width);
-    setRightPanelWidth(clamped);
-    persistRightPanelWidth(clamped);
-  };
-  const startRightPanelResize = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || readingPanel || !inlinePanel || !panelOpen) return;
-    event.preventDefault();
-    resizeCleanupRef.current?.();
-    const startX = event.clientX;
-    const startWidth = rightPanelWidth;
-    setResizingPanel(true);
-    const onMove = (moveEvent: PointerEvent) => {
-      updateRightPanelWidth(startWidth + (startX - moveEvent.clientX));
-    };
-    const cleanup = () => {
-      setResizingPanel(false);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', cleanup);
-      window.removeEventListener('pointercancel', cleanup);
-      resizeCleanupRef.current = null;
-    };
-    resizeCleanupRef.current = cleanup;
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', cleanup);
-    window.addEventListener('pointercancel', cleanup);
-  };
-  useEffect(() => () => resizeCleanupRef.current?.(), []);
   const rememberFocus = (target: typeof panelTrigger) => {
     const active = document.activeElement;
     const visible = (selector: string) =>
@@ -337,43 +303,7 @@ export function AppShell({
             label={rightPanelLabel}
             className={cn('my-3 mr-3 rounded-da-panel', panelOpen ? 'ml-1' : '-ml-3')}
           >
-            {panelOpen && !readingPanel && (
-              <div
-                role="separator"
-                aria-orientation="vertical"
-                aria-label="调整右侧面板宽度"
-                aria-valuemin={MIN_RIGHT_PANEL_WIDTH}
-                aria-valuemax={MAX_RIGHT_PANEL_WIDTH}
-                aria-valuenow={rightPanelWidth}
-                tabIndex={0}
-                title="拖拽调整宽度，双击重置默认宽度"
-                onPointerDown={startRightPanelResize}
-                onDoubleClick={() => updateRightPanelWidth(DEFAULT_RIGHT_PANEL_WIDTH)}
-                onKeyDown={event => {
-                  if (event.key === 'ArrowLeft') {
-                    event.preventDefault();
-                    updateRightPanelWidth(rightPanelWidth + 16);
-                  } else if (event.key === 'ArrowRight') {
-                    event.preventDefault();
-                    updateRightPanelWidth(rightPanelWidth - 16);
-                  } else if (event.key === 'Home') {
-                    event.preventDefault();
-                    updateRightPanelWidth(DEFAULT_RIGHT_PANEL_WIDTH);
-                  }
-                }}
-                className="group absolute inset-y-0 left-0 z-10 flex w-2 cursor-col-resize items-center justify-start focus-visible:outline-hidden"
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'h-full w-[2px] transition-colors duration-(--da-dur-fast)',
-                    resizingPanel
-                      ? 'bg-da-amber'
-                      : 'bg-transparent group-hover:bg-da-amber/45 group-focus-visible:bg-da-amber',
-                  )}
-                />
-              </div>
-            )}
+            {handle}
             <div className="flex h-full w-full min-w-0 min-h-0 flex-col">{rightPanel}</div>
           </InlineSidePanel>
         )}

@@ -1,8 +1,11 @@
 import 'package:dontsapp_client/app/workspace_navigation.dart';
 import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/ui/core/da_responsive.dart'
+    show WorkspaceDeviceScope;
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -49,6 +52,58 @@ class _StatefulCounterState extends State<_StatefulCounter> {
 }
 
 void main() {
+  testWidgets(
+    'segmented keyboard selection skips disabled options and preserves nullable choices',
+    (tester) async {
+      String? selected;
+      final changes = <String?>[];
+      await tester.pumpWidget(
+        _motionTestApp(
+          WorkspaceDeviceScope(
+            isMobile: true,
+            child: StatefulBuilder(
+              builder: (context, update) => DaSegmentedControl<String?>(
+                value: selected,
+                options: const [
+                  DaSegmentedOption(value: null, label: '自动'),
+                  DaSegmentedOption(
+                    value: 'missing',
+                    label: '不可用',
+                    enabled: false,
+                  ),
+                  DaSegmentedOption(value: 'high', label: '高'),
+                ],
+                onChanged: (next) => update(() {
+                  selected = next;
+                  changes.add(next);
+                }),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final radios = find.byType(RawRadio<int>);
+      expect(tester.getSize(radios.first).height, greaterThanOrEqualTo(44));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<RawRadio<int>>(radios.first).focusNode.hasFocus,
+        isTrue,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<RawRadio<int>>(radios.last).focusNode.hasFocus,
+        isTrue,
+      );
+      expect(changes, ['high']);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(changes, ['high', null]);
+    },
+  );
+
   testWidgets(
     'DaSegmentedControl sliding capsule thumb glides across variable-width labels and settles',
     (tester) async {
@@ -774,7 +829,10 @@ void main() {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   DaDisclosureChevron(expanded: expanded),
-                  const DaBreathingDot(color: Color(0xFFD69A2D), breathing: true),
+                  const DaBreathingDot(
+                    color: Color(0xFFD69A2D),
+                    breathing: true,
+                  ),
                 ],
               );
             },

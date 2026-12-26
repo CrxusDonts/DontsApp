@@ -101,8 +101,11 @@ class AgentWorkspacePane extends ChangeNotifier {
         _docked && !docked && _open && _selection?.proposalId == null;
     _syncLayout(docked, collapsing: collapsing);
     final maxWidth = available.clamp(minWidth, _maxWidth).toDouble();
+    final defaultWidth = viewport >= 1280
+        ? ((viewport - 256) * .44).clamp(480.0, 560.0)
+        : ((viewport - 256) * .44).clamp(380.0, 480.0);
     final width = docked
-        ? (_dragWidth ?? _width ?? (viewport * 0.40).clamp(400.0, 480.0))
+        ? (_dragWidth ?? _width ?? defaultWidth.roundToDouble())
               .clamp(minWidth, maxWidth)
               .toDouble()
         : (viewport - sidebar).clamp(0.0, 640.0).toDouble();
@@ -115,6 +118,7 @@ class AgentWorkspacePane extends ChangeNotifier {
   }
 
   void _syncLayout(bool docked, {required bool collapsing}) {
+    if (!docked) _clearResize();
     _docked = docked;
     if (!collapsing) return;
     final version = _scopeVersion;
@@ -435,6 +439,9 @@ class _AgentWorkspaceDividerState extends State<AgentWorkspaceDivider> {
           : null,
       child: Focus(
         focusNode: _focus,
+        onFocusChange: (focused) {
+          if (!focused && pane.dragging) pane.cancelResize();
+        },
         onKeyEvent: (_, event) {
           if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
             return KeyEventResult.ignored;

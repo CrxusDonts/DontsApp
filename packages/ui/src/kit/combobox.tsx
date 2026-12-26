@@ -7,6 +7,7 @@ import { cn } from './cn';
 import { Input } from './input';
 import { DA_SPRINGS } from './motion';
 import { Popover, PopoverContent } from './popover';
+import { useVirtualOptions } from './virtual-options';
 
 export type ComboboxProps = {
   value: string;
@@ -60,6 +61,15 @@ export function Combobox({
   const activeValue = enabled.some(option => option.value === active)
     ? active
     : (enabled.find(option => option.value === value)?.value ?? enabled[0]?.value ?? null);
+  const navigation = useVirtualOptions(
+    open && !disabled,
+    visible.length,
+    visible.findIndex(option => option.value === activeValue),
+    index => {
+      const next = visible[index];
+      if (next && !next.disabled) setActive(next.value);
+    },
+  );
   const optionId = (id: string) => `${uid}-option-${encodeURIComponent(id)}`;
   const changeOpen = (next: boolean) => {
     setOpen(next && !disabled);
@@ -108,7 +118,7 @@ export function Combobox({
               setActive(null);
             }}
             onKeyDown={event => {
-              if (event.nativeEvent.isComposing) {
+              if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) {
                 event.stopPropagation();
                 return;
               }
@@ -136,18 +146,7 @@ export function Combobox({
                   }
                   return;
                 }
-                event.preventDefault();
-                const index = enabled.findIndex(option => option.value === activeValue);
-                const next =
-                  event.key === 'Home'
-                    ? enabled[0]
-                    : event.key === 'End'
-                      ? enabled.at(-1)
-                      : enabled[(index + (event.key === 'ArrowUp' ? -1 : 1) + enabled.length) % enabled.length];
-                if (next) {
-                  setActive(next.value);
-                  document.getElementById(optionId(next.value))?.scrollIntoView({ block: 'nearest' });
-                }
+                if (!event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) navigation.onKeyDown?.(event);
               }
             }}
           />
@@ -157,7 +156,7 @@ export function Combobox({
             disabled={disabled}
             className="absolute right-1 size-7 rounded-full p-0 text-da-ink-2 hover:text-da-ink"
             tabIndex={-1}
-            onPointerDown={event => event.preventDefault()}
+            onMouseDown={event => event.preventDefault()}
             onClick={() => {
               changeOpen(!open);
               focusInput();
@@ -182,14 +181,16 @@ export function Combobox({
         <LayoutGroup id={uid}>
           <div
             id={`${uid}-list`}
+            ref={navigation.setList}
             role="listbox"
             aria-label={`${a11y['aria-label']}候选项`}
             className="max-h-64 overflow-y-auto"
           >
-            {visible.map(option => {
+            {visible.map((option, index) => {
               const isActive = activeValue === option.value;
               return (
                 <Button
+                  ref={navigation.optionRef(index)}
                   key={option.value}
                   id={optionId(option.value)}
                   role="option"
@@ -205,7 +206,7 @@ export function Combobox({
                   onPointerMove={() => {
                     if (!option.disabled) setActive(option.value);
                   }}
-                  onPointerDown={event => event.preventDefault()}
+                  onMouseDown={event => event.preventDefault()}
                   onClick={() => choose(option.value)}
                 >
                   {isActive ? (

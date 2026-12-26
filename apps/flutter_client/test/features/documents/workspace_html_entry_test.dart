@@ -5,6 +5,7 @@ import 'package:dontsapp_client/features/documents/workspace_home.dart';
 import 'package:dontsapp_client/ui/core/da_motion.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/device_clock.dart';
@@ -118,7 +119,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('html-import-destination')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('父页面 / 子页面').last);
+    final search = find.widgetWithText(TextField, '搜索页面或路径');
+    await tester.enterText(search, '父页面');
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     await tester.tap(find.text('继续'));
     await tester.pumpAndSettle();

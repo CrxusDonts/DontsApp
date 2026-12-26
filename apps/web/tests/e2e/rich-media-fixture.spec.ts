@@ -175,3 +175,24 @@ test('failed attachment upload keeps its danger border and retry action', async 
   });
   await expect(upload).toHaveCSS('border-top-color', dangerColor);
 });
+
+test.describe('touch link actions', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 680 } });
+  test('repositions a long address and keeps the edit open on viewport resize', async ({ page }) => {
+    await page.goto(path);
+    const link = page.getByRole('link', { name: '外链测试' });
+    await link.tap();
+    const card = page.getByRole('dialog', { name: '链接操作' });
+    await expect(card).toBeInViewport({ ratio: 1 });
+    await expect.poll(async () => (await card.boundingBox())?.width).toBeGreaterThanOrEqual(350);
+    await card.getByRole('button', { name: '编辑', exact: true }).tap();
+    const address = card.getByRole('textbox', { name: '链接地址' });
+    await expect(address).toBeFocused();
+    await address.fill('javascript:invalid');
+    await page.setViewportSize({ width: 375, height: 460 });
+    await card.getByRole('button', { name: '保存', exact: true }).tap();
+    await expect(card.getByRole('alert')).toBeVisible();
+    await expect(card).toBeInViewport({ ratio: 1 });
+    await expect(link).toHaveAttribute('href', /^https:/);
+  });
+});

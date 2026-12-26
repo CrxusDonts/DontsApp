@@ -12,6 +12,7 @@ import {
 import { createDiagramNodeViewExtension } from '../../../src/features/diagrams/diagram-node-view';
 import { createColumnsNodeViewExtension } from '../../../src/features/editor/node-views/columns-node-view';
 import { PagePreview } from '../../../src/features/editor/page-preview';
+import { LinkHoverCard } from '../../../src/features/editor/toolbars/link-hover-card';
 import '../../../src/styles/tailwind.css';
 import '../../../src/features/editor/editor-content.css';
 import '../../../src/styles/base.css';
@@ -61,6 +62,18 @@ const content: EditorDocument = {
       content: [
         { type: 'column', attrs: { blockId: 'column-one' }, content: [paragraph('left-text', '左列内容')] },
         { type: 'column', attrs: { blockId: 'column-two' }, content: [paragraph('right-text', '右列内容')] },
+      ],
+    },
+    {
+      type: 'paragraph',
+      attrs: { blockId: 'external-link' },
+      content: [
+        { type: 'text', text: '下文附有相关的' },
+        {
+          type: 'text',
+          text: '外链测试',
+          marks: [{ type: 'link', attrs: { href: 'https://example.test/' + 'x'.repeat(250) } }],
+        },
       ],
     },
     {
@@ -126,7 +139,9 @@ function Fixture() {
   });
   return (
     <main style={{ maxWidth: 800, margin: '16px auto', padding: 16 }}>
-      <button onClick={() => editor?.chain().focus().undo().run()}>撤销测试操作</button>
+      <button style={{ marginBottom: 56 }} onClick={() => editor?.chain().focus().undo().run()}>
+        撤销测试操作
+      </button>
       <output aria-label="打开记录">{opened}</output>
       <AssetContentProvider value={assets}>
         <div className="document-editor">
@@ -134,6 +149,7 @@ function Fixture() {
             <EditorContent editor={editor} />
           </ImageReplacementServicesProvider>
         </div>
+        {editor && <LinkHoverCard editor={editor} isComposing={() => editor.view.composing} />}
         {editor && <PagePreview editor={editor} loadDocument={loadDocument} onOpenDocument={setOpened} />}
       </AssetContentProvider>
       <output aria-label="文档数据" style={{ display: 'none' }}>

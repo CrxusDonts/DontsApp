@@ -12,6 +12,7 @@ import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/data/asset_service.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 
+import '../../platform/local_attachment.dart';
 import 'capture_create_form.dart';
 import 'capture_models.dart';
 import 'capture_repository.dart';
@@ -67,8 +68,9 @@ class CaptureComposerController extends ChangeNotifier {
   void removeFile(CaptureDraftFile file) => _update(() => _files.remove(file));
 
   Future<void> pickFiles() async {
+    final scope = _currentScope();
     final selected = await openFiles();
-    if (!_disposed) await addFiles(selected);
+    if (!_disposed && scope == _currentScope()) await addFiles(selected);
   }
 
   void _update(VoidCallback update) {
@@ -98,40 +100,36 @@ class CaptureComposerController extends ChangeNotifier {
   }
 
   Future<void> _stageFiles(List<XFile> files) async {
-    if (_files.length + files.length > 20) {
-      if (!_disposed) _update(() => _error = '最多添加 20 个附件');
-      return;
-    }
-    try {
-      final next = <CaptureDraftFile>[];
-      for (final file in files) {
-        final size = await file.length();
-        if (!AssetService.isValidUploadSize(size)) {
-          throw StateError('请选择不超过 6 MiB 的非空附件');
-        }
-        final bytes = await file.readAsBytes();
-        if (!AssetService.isValidUploadSize(bytes.length)) {
-          throw StateError('请选择不超过 6 MiB 的非空附件');
-        }
+    final scope = _currentScope();
+    final next = <CaptureDraftFile>[];
+    final errors = <String>[];
+    for (final file in files) {
+      if (_disposed || scope != _currentScope()) return;
+      if (_files.length + next.length >= 20) {
+        errors.add('「${file.name}」最多添加 20 个附件');
+        continue;
+      }
+      try {
+        final bytes = await readLocalAttachment(file);
         next.add(CaptureDraftFile(file)..bytes = bytes);
+      } catch (e) {
+        errors.add(attachmentReadError(file, e));
       }
-      if (!_disposed) {
-        _update(() {
-          _files.addAll(next);
-          _error = null;
-        });
-      }
-    } catch (e) {
-      if (!_disposed) _update(() => _error = '无法读取附件：$e');
     }
+    if (_disposed || scope != _currentScope()) return;
+    _update(() {
+      _files.addAll(next);
+      _error = errors.isEmpty ? null : errors.join('\n');
+    });
   }
 
   Future<void> paste(Future<Uint8List?> Function() clipboardImage) async {
     if (_saving || _reading) return;
     _update(() => _reading = true);
+    final scope = _currentScope();
     try {
       final bytes = await clipboardImage();
-      if (_disposed) return;
+      if (_disposed || scope != _currentScope()) return;
       if (bytes != null) {
         await _stageFiles([
           XFile.fromData(
@@ -143,7 +141,12 @@ class CaptureComposerController extends ChangeNotifier {
         ]);
       } else {
         final data = await Clipboard.getData(Clipboard.kTextPlain);
-        if (_disposed || data?.text == null || !focus.hasFocus) return;
+        if (_disposed ||
+            scope != _currentScope() ||
+            data?.text == null ||
+            !focus.hasFocus) {
+          return;
+        }
         final value = text.value;
         final selection = value.selection.isValid
             ? value.selection
@@ -169,47 +172,8 @@ class CaptureComposerController extends ChangeNotifier {
 
   Future<void> drop(DropDoneDetails details) async {
     if (_disposed || _saving || _reading) return;
-    _update(() {
-      _dragging = false;
-      _reading = true;
-    });
-    if (details.files.any((file) => file is DropItemDirectory)) {
-      if (!_disposed) {
-        _update(() {
-          _error = '请拖入文件，暂不支持文件夹';
-          _reading = false;
-        });
-      }
-      return;
-    }
-    final bookmarks = <Uint8List>[];
-    try {
-      for (final file in details.files) {
-        final bookmark = file.extraAppleBookmark;
-        if (bookmark != null && bookmark.isNotEmpty) {
-          if (!await DesktopDrop.instance.startAccessingSecurityScopedResource(
-            bookmark: bookmark,
-          )) {
-            throw StateError('无法访问拖入的文件');
-          }
-          bookmarks.add(bookmark);
-        }
-      }
-      await _stageFiles(details.files);
-    } catch (e) {
-      if (!_disposed) _update(() => _error = '无法读取拖入的文件：$e');
-    } finally {
-      for (final bookmark in bookmarks) {
-        try {
-          await DesktopDrop.instance.stopAccessingSecurityScopedResource(
-            bookmark: bookmark,
-          );
-        } catch (_) {
-          // Each scope must be released independently, even if another fails.
-        }
-      }
-      if (!_disposed) _update(() => _reading = false);
-    }
+    _update(() => _dragging = false);
+    await addFiles(details.files);
   }
 
   List<String> get tags => mergeCaptureTags(

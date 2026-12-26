@@ -1,3 +1,4 @@
+import { trackEditorPanel } from '@dontsapp/editor/browser/anchored-panel';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 
 type Target = { documentId: string; blockId: string | null };
@@ -34,19 +35,14 @@ export function bindInternalReferencePreview(
     return targetDocumentId ? { documentId: targetDocumentId, blockId: targetBlockId || null } : null;
   }
 
-  function position() {
-    if (!active) return;
-    const rect = active.anchor.getBoundingClientRect();
-    const { offsetWidth: width, offsetHeight: height } = card;
-    card.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
-    const top = rect.bottom + height + 14 <= window.innerHeight ? rect.bottom + 6 : rect.top - height - 6;
-    card.style.top = `${Math.max(8, top)}px`;
-  }
+  let stopPositioning: (() => void) | undefined;
 
   function close(refocus = false) {
     clearTimeout(showTimer);
     clearTimeout(hideTimer);
     const previous = active;
+    stopPositioning?.();
+    stopPositioning = undefined;
     active = undefined;
     card.hidden = true;
     title.textContent = '';
@@ -64,7 +60,6 @@ export function bindInternalReferencePreview(
     title.textContent = '';
     excerpt.textContent = '正在加载页面…';
     retry.hidden = true;
-    position();
     emit('requestDocumentPreview', { requestId: active.requestId, documentId: active.target.documentId });
   }
 
@@ -76,6 +71,7 @@ export function bindInternalReferencePreview(
     close();
     active = { anchor, target, requestId: null };
     card.hidden = false;
+    stopPositioning = trackEditorPanel(anchor, card);
     request();
   }
 
@@ -156,7 +152,6 @@ export function bindInternalReferencePreview(
     },
     true,
   );
-  window.addEventListener('resize', () => close());
   window.addEventListener(
     'scroll',
     event => {
@@ -187,7 +182,6 @@ export function bindInternalReferencePreview(
       retry.hidden = !failed;
       title.textContent = failed ? '' : heading;
       excerpt.textContent = failed ? '无法预览此页面，可能已删除、无访问权限或网络不可用。' : summary;
-      position();
     },
   };
 }

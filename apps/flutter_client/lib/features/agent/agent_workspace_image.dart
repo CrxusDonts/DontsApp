@@ -9,6 +9,8 @@ import '../../platform/platform_view_helper.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_workspace_text.dart';
 
+import '../../ui/core/da_image_gestures.dart';
+
 enum _Backdrop { theme, light, dark }
 
 enum _Zoom { smaller, fit, larger }
@@ -297,15 +299,18 @@ class _AgentWorkspaceImageState extends State<AgentWorkspaceImage> {
     );
   }
 
-  Widget _raster() => InteractiveViewer(
-    transformationController: _transformation,
-    minScale: 0.5,
-    maxScale: 6,
-    child: Center(
-      child: Image.memory(
-        widget.bytes,
-        semanticLabel: widget.fileName,
-        errorBuilder: (_, error, stack) => const Text('图片无法预览'),
+  Widget _raster() => DaImageGestures(
+    controller: _transformation,
+    child: InteractiveViewer(
+      transformationController: _transformation,
+      minScale: 0.5,
+      maxScale: 6,
+      child: Center(
+        child: Image.memory(
+          widget.bytes,
+          semanticLabel: widget.fileName,
+          errorBuilder: (_, error, stack) => const Text('图片无法预览'),
+        ),
       ),
     ),
   );

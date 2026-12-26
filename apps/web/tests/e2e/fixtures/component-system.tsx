@@ -9,6 +9,7 @@ import {
   DropdownMenuItem as MenuItem,
 } from '@dontsapp/ui/kit/dropdown-menu';
 import { Input } from '@dontsapp/ui/kit/input';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Switch } from '@dontsapp/ui/kit/switch';
 import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { ToastStack } from '@dontsapp/ui/kit/toast-stack';
@@ -17,10 +18,14 @@ import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Field } from '../../../src/ui/field';
 import { PagePicker } from '../../../src/ui/page-picker';
+import { TagSuggestionInput } from '../../../src/ui/tag-suggestion-input';
 import { ChoiceSelect as Select } from '../../support/choice-select';
 import '../../../src/styles/tailwind.css';
 
 function Fixture() {
+  const [view, setView] = useState('list');
+  const [tag, setTag] = useState('');
+  const [added, setAdded] = useState('');
   const [kind, setKind] = useState('');
   const [model, setModel] = useState('legacy');
   const [page, setPage] = useState('');
@@ -104,6 +109,30 @@ function Fixture() {
       <Tooltip content="完整操作说明" delay={120}>
         <Button>操作说明</Button>
       </Tooltip>
+      <Segmented
+        aria-label="视图"
+        value={view}
+        onValueChange={setView}
+        options={[
+          { value: 'list', label: '列表' },
+          { value: 'disabled', label: '不可用', disabled: true },
+          { value: 'grid', label: '网格' },
+        ]}
+      />
+      <div className="flex justify-end overflow-hidden">
+        <TagSuggestionInput
+          compact
+          value={tag}
+          busy={false}
+          suggestions={['灵感记录', '灵感收集'].filter(name => name.includes(tag))}
+          onChange={setTag}
+          onCommit={name => {
+            setAdded(name);
+            setTag('');
+          }}
+        />
+      </div>
+      <output aria-label="已添加">{added}</output>
       <ToastStack items={[{ id: 'persistent', tone: 'error', content: '持久错误，不自动消失' }]} onDismiss={() => {}} />
     </main>
   );

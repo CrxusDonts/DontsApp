@@ -188,6 +188,7 @@ export function AgentComposer({
   return (
     <div className="designme-agent @container shrink-0 px-3 pb-3 pt-1 @min-[420px]:px-4">
       <Composer
+        ref={attachments.zone.root.ref}
         onDragEnter={attachments.handleDragEnter}
         onDragOver={attachments.handleDragOver}
         onDragLeave={attachments.handleDragLeave}
@@ -205,6 +206,10 @@ export function AgentComposer({
           'ref': input,
           'aria-label': '给 Agent 发送消息',
           'aria-expanded': quickMenuState.quickTrigger ? true : undefined,
+          'aria-activedescendant':
+            quickMenuState.quickTrigger && quickMenuState.quickMenu.activeIndex >= 0
+              ? quickMenuState.quickMenuId + '-option-' + quickMenuState.quickMenu.activeIndex
+              : undefined,
           'aria-controls': quickMenuState.quickTrigger ? quickMenuState.quickMenuId : undefined,
           'rows': 1,
           'maxLength': 18000,
@@ -246,7 +251,7 @@ export function AgentComposer({
               composing: composing.current,
               quickTrigger: quickMenuState.quickTrigger,
               activeQuickItem: quickMenuState.quickMenu.activeItem,
-              moveQuickActive: quickMenuState.quickMenu.moveActive,
+              navigate: quickMenuState.quickMenu.navigation.onKeyDown,
               dismissTrigger: quickMenuState.setDismissedTrigger,
               selectQuickItem: quickMenuState.selectQuickMenuItem,
             }),
@@ -288,23 +293,13 @@ export function AgentComposer({
             compactionControl={compactionControl}
             compactingLocal={compactingLocal}
             onPrefillCompact={handlePrefillCompact}
-            onSelectLocalFiles={() => attachments.fileInput.current?.click()}
+            onSelectLocalFiles={() => attachments.zone.fileInput.current?.click()}
             onOpenPicker={kind => setPicker(kind)}
             onSupplement={() => void send(true)}
           />
         }
       >
-        <input
-          ref={attachments.fileInput}
-          type="file"
-          multiple
-          aria-label="选择本地文件"
-          className="hidden"
-          onChange={event => {
-            if (event.target.files?.length) attachments.startFileUploads(event.target.files);
-            event.target.value = '';
-          }}
-        />
+        <input {...attachments.zone.input} aria-label="选择本地文件" />
         <ComposerDropOverlay visible={attachments.dragMode !== null} mode={attachments.dragMode ?? 'file'} />
         {quickMenuState.quickTrigger && (
           <ComposerQuickMenu
@@ -315,6 +310,7 @@ export function AgentComposer({
             loading={quickMenuState.quickMenu.loading}
             error={quickMenuState.quickMenu.error}
             hasSkillsCapability={Boolean(skillsApi)}
+            navigation={quickMenuState.quickMenu.navigation}
             activeIndex={quickMenuState.quickMenu.activeIndex}
             contextLimitReached={full}
             skillLimitReached={selectedSkills.length >= MAX_SELECTED_SKILLS}

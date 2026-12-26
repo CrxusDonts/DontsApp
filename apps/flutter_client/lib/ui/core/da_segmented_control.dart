@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 
 import 'da_motion.dart';
+import 'da_radio_choice.dart';
+import 'da_responsive.dart';
 import 'da_tokens.dart';
 
 /// Option item displayed inside [DaSegmentedControl].
@@ -71,22 +73,22 @@ class DaSegmentedControl<T> extends StatelessWidget {
     final selectedIndex = options.indexWhere((option) => option.value == value);
 
     final children = <Widget>[
-      for (final option in options)
-        _DaSegmentItem(
+      for (final (index, option) in options.indexed)
+        DaRadioChoice<int>(
           key: option.key,
-          label: option.label,
-          icon: option.icon,
-          selected: option.value == value,
+          value: index,
           enabled: interactive && option.enabled,
-          expand: expand,
-          padding: effectiveItemPadding,
-          fontSize: fontSize ?? (compact ? 12 : 13),
-          selectedFontWeight: selectedFontWeight ?? FontWeight.w600,
-          onTap: interactive && option.enabled
-              ? () {
-                  if (option.value != value) onChanged!(option.value);
-                }
-              : null,
+          builder: (context, hovered) => _DaSegmentItem(
+            hovered: hovered,
+            label: option.label,
+            icon: option.icon,
+            selected: option.value == value,
+            enabled: interactive && option.enabled,
+            expand: expand,
+            padding: effectiveItemPadding,
+            fontSize: fontSize ?? (compact ? 12 : 13),
+            selectedFontWeight: selectedFontWeight ?? FontWeight.w600,
+          ),
         ),
     ];
 
@@ -98,21 +100,29 @@ class DaSegmentedControl<T> extends StatelessWidget {
         borderRadius: trackRadius ?? da.borderRadiusFull,
         border: trackBorder,
       ),
-      child: DaSlidingTrack(
-        selectedIndex: selectedIndex,
-        expand: expand,
-        spring: DaMotion.springSnappy,
-        duration: DaMotion.snappyDuration,
-        curve: DaMotion.snappyCurve,
-        thumb: DecoratedBox(
-          key: const ValueKey('da-segmented-thumb'),
-          decoration: BoxDecoration(
-            color: da.segmentThumb,
-            borderRadius: da.borderRadiusFull,
-            boxShadow: da.shadowSegment,
+      child: RadioGroup<int>(
+        groupValue: selectedIndex,
+        onChanged: (index) {
+          if (index == null || !interactive || index == selectedIndex) return;
+          final choice = options[index];
+          if (choice.enabled) onChanged!(choice.value);
+        },
+        child: DaSlidingTrack(
+          selectedIndex: selectedIndex,
+          expand: expand,
+          spring: DaMotion.springSnappy,
+          duration: DaMotion.snappyDuration,
+          curve: DaMotion.snappyCurve,
+          thumb: DecoratedBox(
+            key: const ValueKey('da-segmented-thumb'),
+            decoration: BoxDecoration(
+              color: da.segmentThumb,
+              borderRadius: da.borderRadiusFull,
+              boxShadow: da.shadowSegment,
+            ),
           ),
+          children: children,
         ),
-        children: children,
       ),
     );
     if (semanticLabel == null) return control;
@@ -120,9 +130,8 @@ class DaSegmentedControl<T> extends StatelessWidget {
   }
 }
 
-class _DaSegmentItem extends StatefulWidget {
+class _DaSegmentItem extends StatelessWidget {
   const _DaSegmentItem({
-    super.key,
     required this.label,
     required this.selected,
     required this.enabled,
@@ -130,7 +139,7 @@ class _DaSegmentItem extends StatefulWidget {
     required this.padding,
     required this.fontSize,
     required this.selectedFontWeight,
-    required this.onTap,
+    required this.hovered,
     this.icon,
   });
 
@@ -142,88 +151,65 @@ class _DaSegmentItem extends StatefulWidget {
   final EdgeInsetsGeometry padding;
   final double fontSize;
   final FontWeight selectedFontWeight;
-  final VoidCallback? onTap;
-
-  @override
-  State<_DaSegmentItem> createState() => _DaSegmentItemState();
-}
-
-class _DaSegmentItemState extends State<_DaSegmentItem> {
-  bool _hovered = false;
+  final bool hovered;
 
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final bg = !widget.selected && _hovered && widget.enabled
-        ? da.hover
-        : Colors.transparent;
-    final fg = !widget.enabled
+    final bg = !selected && hovered && enabled ? da.hover : Colors.transparent;
+    final fg = !enabled
         ? da.ink3
-        : widget.selected
+        : selected
         ? da.ink
-        : _hovered
+        : hovered
         ? da.ink
         : da.ink2;
 
-    return Semantics(
-      button: true,
-      selected: widget.selected,
-      enabled: widget.enabled,
-      child: MouseRegion(
-        cursor: widget.enabled
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          child: DaAnimatedSurface(
-            duration: DaMotion.fadeOverlayOf(context),
-            curve: DaMotion.snappyCurve,
-            padding: widget.padding,
-            alignment: widget.expand ? Alignment.center : null,
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: da.borderRadiusFull,
-            ),
-            child: TweenAnimationBuilder<Color?>(
-              tween: ColorTween(end: fg),
-              duration: DaMotion.resolve(context, DaMotion.snappyDuration),
-              curve: DaMotion.snappyCurve,
-              builder: (context, animatedColor, _) {
-                final resolvedFg = animatedColor ?? fg;
-                return Center(
-                  widthFactor: widget.expand ? null : 1.0,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      if (widget.icon != null) ...<Widget>[
-                        Icon(widget.icon, size: 13, color: resolvedFg),
-                        const SizedBox(width: 5),
-                      ],
-                      Flexible(
-                        child: Text(
-                          widget.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: da.uiTextStyle(
-                            fontSize: widget.fontSize,
-                            fontWeight: widget.selected
-                                ? widget.selectedFontWeight
-                                : FontWeight.w500,
-                            height: 1.25,
-                            color: resolvedFg,
-                          ),
-                        ),
+    return ConstrainedBox(
+      constraints: isTouchMobileDevice(context)
+          ? const BoxConstraints(minHeight: 44, minWidth: 44)
+          : const BoxConstraints(),
+      child: DaAnimatedSurface(
+        duration: DaMotion.fadeOverlayOf(context),
+        curve: DaMotion.snappyCurve,
+        padding: padding,
+        alignment: expand ? Alignment.center : null,
+        decoration: BoxDecoration(color: bg, borderRadius: da.borderRadiusFull),
+        child: TweenAnimationBuilder<Color?>(
+          tween: ColorTween(end: fg),
+          duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+          curve: DaMotion.snappyCurve,
+          builder: (context, animatedColor, _) {
+            final resolvedFg = animatedColor ?? fg;
+            return Center(
+              widthFactor: expand ? null : 1.0,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  if (icon != null) ...<Widget>[
+                    Icon(icon, size: 13, color: resolvedFg),
+                    const SizedBox(width: 5),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: da.uiTextStyle(
+                        fontSize: fontSize,
+                        fontWeight: selected
+                            ? selectedFontWeight
+                            : FontWeight.w500,
+                        height: 1.25,
+                        color: resolvedFg,
                       ),
-                    ],
+                    ),
                   ),
-                );
-              },
-            ),
-          ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );

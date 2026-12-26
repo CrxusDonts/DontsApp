@@ -184,6 +184,8 @@ Web 使用 `@dontsapp/ui/kit/spinner`，Flutter 使用 `DaSpinner`：轨道为�
 
 ## 公共组件清单
 
+[组件选型与客户端对照](component-reuse.md)记录分段控件、标签建议和链接卡片的复用入口，以及仍需验证的替换候选。分段控件与主题卡片支持方向键循环切换，跳过禁用项。Web 还支持 Home 和 End。粗指针下每个分段独立占用触控空间。
+
 ### Web `@dontsapp/ui/kit/*`
 
 `@dontsapp/ui/kit/*` 是 Web、桌面/移动共用 Web 视图与浏览器扩展的唯一公共组件来源；业务控制器留在各 feature，`apps/web/src/ui` 仅保留字段关联、页面选择、通知视口（`notifications.tsx` / `toast-notice.tsx`）、内联侧栏与离开确认等业务组合。图标统一从 `lucide-react` 导入。

@@ -2,6 +2,7 @@ import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button } from '@dontsapp/ui/kit/button';
 import { Dialog, DialogContent, measureDialogOrigin } from '@dontsapp/ui/kit/dialog';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
+import { useGesture } from '@use-gesture/react';
 import { Maximize2, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { clamp } from '../../ui/format-utils';
@@ -19,10 +20,6 @@ const MAX_ZOOM = 5;
 
 function clampZoom(value: number) {
   return clamp(Math.round(value * 100) / 100, MIN_ZOOM, MAX_ZOOM);
-}
-
-function touchDistance(a: Touch, b: Touch) {
-  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 }
 
 /** URL 的授权和生命周期由调用方负责；查看器不保存授权信息，也不申请授权。 */
@@ -126,8 +123,6 @@ function ImageViewer({
   const [available, setAvailable] = useState({ width: 0, height: 0, offset: 0 });
   const [zoom, setZoom] = useState<number | null>(null);
   const [panning, setPanning] = useState(false);
-  const panState = useRef<{ pointerId: number; x: number; y: number; left: number; top: number } | null>(null);
-
   const fit =
     natural.width && available.width
       ? Math.min(1, (available.width - 32) / natural.width, (available.height - 32) / natural.height)
@@ -191,9 +186,6 @@ function ImageViewer({
   useEffect(() => {
     const area = viewport;
     if (!area) return;
-    let gestureStart = scaleRef.current;
-    let pinch: { startDistance: number; startScale: number } | null = null;
-
     const wheel = (event: WheelEvent) => {
       if (!event.cancelable) return;
       const canScrollX = area.scrollWidth > area.clientWidth + 1;
@@ -214,59 +206,44 @@ function ImageViewer({
       zoomAtRef.current(scaleRef.current * Math.exp(-clampedDelta * sensitivity), event.clientX, event.clientY);
     };
 
-    const gestureStartHandler = (event: Event) => {
-      if (!event.cancelable) return;
-      event.preventDefault();
-      gestureStart = scaleRef.current;
-    };
-    const gestureChangeHandler = (event: Event) => {
-      if (!event.cancelable) return;
-      const gesture = event as Event & { clientX?: number; clientY?: number; scale?: number };
-      if (typeof gesture.scale !== 'number') return;
-      event.preventDefault();
-      zoomAtRef.current(gestureStart * gesture.scale, gesture.clientX, gesture.clientY);
-    };
-
-    const touchStartHandler = (event: TouchEvent) => {
-      if (event.touches.length === 2) {
-        const distance = touchDistance(event.touches[0]!, event.touches[1]!);
-        if (distance > 0) pinch = { startDistance: distance, startScale: scaleRef.current };
-      } else {
-        pinch = null;
-      }
-    };
-    const touchMoveHandler = (event: TouchEvent) => {
-      if (event.touches.length !== 2 || !pinch || !event.cancelable) return;
-      const first = event.touches[0]!;
-      const second = event.touches[1]!;
-      const distance = touchDistance(first, second);
-      if (distance <= 0) return;
-      event.preventDefault();
-      const midX = (first.clientX + second.clientX) / 2;
-      const midY = (first.clientY + second.clientY) / 2;
-      zoomAtRef.current(pinch.startScale * (distance / pinch.startDistance), midX, midY);
-    };
-    const touchEndHandler = (event: TouchEvent) => {
-      if (event.touches.length < 2) pinch = null;
-    };
-
     area.addEventListener('wheel', wheel, { passive: false });
-    area.addEventListener('gesturestart', gestureStartHandler, { passive: false });
-    area.addEventListener('gesturechange', gestureChangeHandler, { passive: false });
-    area.addEventListener('touchstart', touchStartHandler, { passive: true });
-    area.addEventListener('touchmove', touchMoveHandler, { passive: false });
-    area.addEventListener('touchend', touchEndHandler, { passive: true });
-    area.addEventListener('touchcancel', touchEndHandler, { passive: true });
-    return () => {
-      area.removeEventListener('wheel', wheel);
-      area.removeEventListener('gesturestart', gestureStartHandler);
-      area.removeEventListener('gesturechange', gestureChangeHandler);
-      area.removeEventListener('touchstart', touchStartHandler);
-      area.removeEventListener('touchmove', touchMoveHandler);
-      area.removeEventListener('touchend', touchEndHandler);
-      area.removeEventListener('touchcancel', touchEndHandler);
-    };
+    return () => area.removeEventListener('wheel', wheel);
   }, [viewport]);
+
+  useGesture(
+    {
+      onPinch: ({ first, last, offset: [next], origin: [x, y] }) => {
+        if (!first && !last) zoomAt(next, x, y);
+      },
+      onDrag: ({ event, active, delta: [dx, dy], pinching }) => {
+        if (
+          !viewport ||
+          !(event instanceof MouseEvent) ||
+          ('pointerType' in event && event.pointerType !== 'mouse') ||
+          pinching ||
+          !canPan
+        )
+          return;
+        setPanning(active);
+        if (!active) return;
+        setOrigin(undefined);
+        viewport.scrollLeft -= dx;
+        viewport.scrollTop -= dy;
+      },
+    },
+    {
+      ...(viewport && { target: viewport }),
+      eventOptions: { passive: false },
+      pinch: {
+        pinchOnWheel: false,
+        preventDefault: true,
+        pointer: { touch: true },
+        from: () => [scaleRef.current, 0],
+        scaleBounds: { min: MIN_ZOOM, max: MAX_ZOOM },
+      },
+      drag: { pointer: { keys: false }, threshold: 2 },
+    },
+  );
 
   const changeZoom = (delta: number) => zoomAt(scale + delta);
   const toggleDoubleClickZoom = (clientX: number, clientY: number) => {
@@ -434,39 +411,6 @@ function ImageViewer({
             ref={setViewport}
             tabIndex={0}
             aria-label="图片画布，可滚动、缩放或拖动查看"
-            onPointerDown={event => {
-              if (event.button !== 0 || event.pointerType !== 'mouse' || !canPan || !viewport) return;
-              event.preventDefault();
-              event.currentTarget.setPointerCapture?.(event.pointerId);
-              panState.current = {
-                pointerId: event.pointerId,
-                x: event.clientX,
-                y: event.clientY,
-                left: viewport.scrollLeft,
-                top: viewport.scrollTop,
-              };
-              setPanning(true);
-            }}
-            onPointerMove={event => {
-              const current = panState.current;
-              if (!current || current.pointerId !== event.pointerId || !viewport) return;
-              if (origin) setOrigin(undefined);
-              viewport.scrollLeft = current.left - (event.clientX - current.x);
-              viewport.scrollTop = current.top - (event.clientY - current.y);
-            }}
-            onPointerUp={event => {
-              if (panState.current?.pointerId !== event.pointerId) return;
-              panState.current = null;
-              setPanning(false);
-            }}
-            onPointerCancel={() => {
-              panState.current = null;
-              setPanning(false);
-            }}
-            onLostPointerCapture={() => {
-              panState.current = null;
-              setPanning(false);
-            }}
             onDoubleClick={event => {
               event.preventDefault();
               toggleDoubleClickZoom(event.clientX, event.clientY);

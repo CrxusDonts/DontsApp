@@ -1,7 +1,9 @@
 import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { Check, Scissors } from 'lucide-react';
+import { Toolbar } from 'radix-ui';
 import { useCallback, useMemo, useState } from 'react';
 import { InlineNotice } from '../../ui/inline-notice';
 import { SubscriptionDialog } from './subscription-dialog';
@@ -98,20 +100,17 @@ export function SubscriptionExcerptDialog({
       onClose={onClose}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          {paragraphs.length > 1 && (
-            <Button
-              size="sm"
-              variant={mode === 'paragraphs' ? 'secondary' : 'ghost'}
-              onClick={() => setMode('paragraphs')}
-            >
-              按段落选择
-            </Button>
-          )}
-          <Button size="sm" variant={mode === 'raw' ? 'secondary' : 'ghost'} onClick={() => setMode('raw')}>
-            精细文本选择
-          </Button>
-        </div>
+        {paragraphs.length > 1 && (
+          <Segmented<'paragraphs' | 'raw'>
+            aria-label="摘录方式"
+            value={mode}
+            onValueChange={setMode}
+            options={[
+              { value: 'paragraphs', label: '按段落选择', disabled: busy },
+              { value: 'raw', label: '精细文本选择', disabled: busy },
+            ]}
+          />
+        )}
         <Button size="sm" variant="secondary" busy={busy} onClick={selectLeading}>
           <Scissors size={14} aria-hidden="true" />
           直接存入开头摘录
@@ -119,7 +118,9 @@ export function SubscriptionExcerptDialog({
       </div>
 
       {mode === 'paragraphs' ? (
-        <div
+        <Toolbar.Root
+          orientation="vertical"
+          loop={false}
           className="grid max-h-[42dvh] gap-1.5 overflow-auto rounded-da-tile border-[0.5px] border-da-hairline/70 bg-da-well/40 p-2"
           role="listbox"
           aria-label="文章段落"
@@ -129,14 +130,14 @@ export function SubscriptionExcerptDialog({
             const selected = startIdx >= 0 && slice.index >= startIdx && slice.index <= endIdx;
             const isBoundary = slice.index === startIdx || slice.index === endIdx;
             return (
-              <button
+              <Toolbar.Button
                 key={slice.index}
                 type="button"
                 role="option"
                 aria-selected={selected}
                 onClick={() => toggleParagraph(slice.index)}
                 className={cn(
-                  'flex w-full cursor-pointer items-start gap-2 rounded-da-ribbon border-[0.5px] px-2.5 py-2 text-start text-xs leading-relaxed transition-colors',
+                  'flex w-full focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-11 cursor-pointer items-start gap-2 rounded-da-ribbon border-[0.5px] px-2.5 py-2 text-start text-xs leading-relaxed transition-colors',
                   selected
                     ? 'border-da-amber/60 bg-da-amber/12 text-da-ink'
                     : 'border-transparent bg-transparent text-da-ink-2 hover:bg-da-well/70 hover:text-da-ink',
@@ -156,10 +157,10 @@ export function SubscriptionExcerptDialog({
                     ? `${slice.index === startIdx ? '【起】' : '【止】'}${slice.preview}`
                     : slice.preview}
                 </span>
-              </button>
+              </Toolbar.Button>
             );
           })}
-        </div>
+        </Toolbar.Root>
       ) : (
         <Textarea
           ref={field}

@@ -280,20 +280,24 @@ export function useCaptureDraftSession(options: CaptureDraftSessionOptions) {
     }
   }
 
-  function addImageFiles(files: File[], { filterImages = true, immediate = true } = {}) {
+  function addImageFiles(files: File[], { filterImages = true, immediate = true, errors = [] as string[] } = {}) {
     const activeAssetApi = callbacks.current.assetApi ?? assetApi;
     if (!activeAssetApi || !active.current || !sessionGuard.current()) return;
-    const images = filterImages ? files.filter(file => file.type.startsWith('image/')) : files;
-    if (!images.length) {
-      if (files.length) callbacks.current.onError('暂仅支持图片附件。');
-      return;
-    }
     const existingCount = active.current.uploads.length + active.current.assetIds.length;
-    if (existingCount + images.length > MAX_CAPTURE_ASSETS) {
-      callbacks.current.onError(`每张卡片最多添加 ${MAX_CAPTURE_ASSETS} 张图片。`);
+    const images: File[] = [];
+    const issues = [...errors];
+    for (const file of files) {
+      if (filterImages && !file.type.startsWith('image/')) issues.push('「' + file.name + '」暂仅支持图片附件。');
+      else if (!file.size || file.size > 6 * 1024 * 1024)
+        issues.push('「' + file.name + '」请选择不超过 6 MiB 的非空附件。');
+      else if (existingCount + images.length >= MAX_CAPTURE_ASSETS)
+        issues.push('「' + file.name + '」每张卡片最多添加 ' + MAX_CAPTURE_ASSETS + ' 个附件。');
+      else images.push(file);
+    }
+    if (!images.length) {
+      if (issues.length) callbacks.current.onError(issues.join(' '));
       return;
     }
-    callbacks.current.onError('');
     const added = images.map(file => ({
       id: crypto.randomUUID(),
       file,
@@ -301,6 +305,8 @@ export function useCaptureDraftSession(options: CaptureDraftSessionOptions) {
     }));
     edit({ uploads: [...active.current.uploads, ...added] }, immediate);
     for (const item of added) void uploadItem(item.id, immediate);
+    // Starting an upload clears earlier errors. Report this batch's skipped files afterwards.
+    if (issues.length) callbacks.current.onError(issues.join(' '));
   }
 
   function removeUploadedAsset(assetId: string, immediate = true) {

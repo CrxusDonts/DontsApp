@@ -3,7 +3,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mime/mime.dart';
 
-import '../../data/asset_service.dart';
+import '../../platform/local_attachment.dart';
 import '../../platform/pasteboard.dart';
 import 'agent_controller.dart';
 import 'agent_input_uploads.dart';
@@ -66,6 +66,7 @@ class AgentInputFiles extends ChangeNotifier {
   }
 
   Future<void> _readFiles(List<XFile> files, _AttachmentScope scope) async {
+    final errors = <String>[];
     for (final file in files) {
       if (!_isCurrent(scope) ||
           ((controller.busy || controller.hasUnresolvedSubmission) &&
@@ -73,26 +74,11 @@ class AgentInputFiles extends ChangeNotifier {
         return;
       }
       if (uploads.entries.length >= 5) {
-        onNotice('单次任务最多附加 5 个本地文件。');
-        break;
-      }
-      if (file is DropItemDirectory) {
-        onNotice('请选择文件，暂不支持文件夹。');
+        errors.add('「${file.name}」单次任务最多附加 5 个本地文件。');
         continue;
       }
-      final bookmark = file is DropItem ? file.extraAppleBookmark : null;
-      var accessed = false;
       try {
-        if (bookmark != null && bookmark.isNotEmpty) {
-          accessed = await DesktopDrop.instance
-              .startAccessingSecurityScopedResource(bookmark: bookmark);
-          if (!accessed) throw StateError('无法获得文件访问权限');
-        }
-        final length = await file.length();
-        if (!AssetService.isValidUploadSize(length)) {
-          throw ArgumentError('文件为空或超过 6 MiB');
-        }
-        final bytes = await file.readAsBytes();
+        final bytes = await readLocalAttachment(file);
         if (!_isCurrent(scope) ||
             ((controller.busy || controller.hasUnresolvedSubmission) &&
                 !controller.canQueueSubmission)) {
@@ -106,15 +92,10 @@ class AgentInputFiles extends ChangeNotifier {
         );
         uploads.start(id);
       } catch (e) {
-        if (_isCurrent(scope)) onNotice('无法读取「${file.name}」：$e');
-      } finally {
-        if (accessed && bookmark != null) {
-          await DesktopDrop.instance.stopAccessingSecurityScopedResource(
-            bookmark: bookmark,
-          );
-        }
+        errors.add(attachmentReadError(file, e));
       }
     }
+    if (errors.isNotEmpty && _isCurrent(scope)) onNotice(errors.join('\n'));
   }
 
   Future<void> pasteImage() async {

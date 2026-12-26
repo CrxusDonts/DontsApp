@@ -244,47 +244,50 @@ class _ThemeThumbnailPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        for (final (id, label) in const [
-          ('system', '跟随系统'),
-          ('light', '浅色'),
-          ('dark', '深色'),
-        ]) ...<Widget>[
-          if (id != 'system') const SizedBox(width: 10),
-          Expanded(
-            child: _ThemeThumbnailCard(
-              mode: id,
-              label: label,
-              selected: value == id,
-              onTap: () => onChanged(id),
+    return RadioGroup<String>(
+      groupValue: value,
+      onChanged: (next) {
+        if (next != null && next != value) onChanged(next);
+      },
+      child: Row(
+        children: [
+          for (final (id, label) in const [
+            ('light', '浅色'),
+            ('dark', '深色'),
+            ('system', '跟随系统'),
+          ]) ...[
+            if (id != 'light') const SizedBox(width: 10),
+            Expanded(
+              child: DaRadioChoice<String>(
+                value: id,
+                radius: context.da.borderRadiusRibbon,
+                builder: (context, hovered) => _ThemeThumbnailCard(
+                  mode: id,
+                  label: label,
+                  selected: value == id,
+                  hovered: hovered,
+                ),
+              ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
 
-class _ThemeThumbnailCard extends StatefulWidget {
+class _ThemeThumbnailCard extends StatelessWidget {
   const _ThemeThumbnailCard({
     required this.mode,
     required this.label,
     required this.selected,
-    required this.onTap,
+    required this.hovered,
   });
 
   final String mode;
   final String label;
   final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  State<_ThemeThumbnailCard> createState() => _ThemeThumbnailCardState();
-}
-
-class _ThemeThumbnailCardState extends State<_ThemeThumbnailCard> {
-  bool _hovered = false;
+  final bool hovered;
 
   Widget _miniScene(DaTokens palette) {
     return Container(
@@ -366,7 +369,7 @@ class _ThemeThumbnailCardState extends State<_ThemeThumbnailCard> {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final preview = switch (widget.mode) {
+    final preview = switch (mode) {
       'light' => _miniScene(DaTokens.light),
       'dark' => _miniScene(DaTokens.dark),
       _ => Row(
@@ -377,56 +380,41 @@ class _ThemeThumbnailCardState extends State<_ThemeThumbnailCard> {
       ),
     };
 
-    return Semantics(
-      button: true,
-      selected: widget.selected,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          child: DaAnimatedSurface(
-            duration: DaMotion.fadeFastOf(context),
-            curve: DaMotion.tactileCurve,
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: widget.selected
-                  ? da.well
-                  : _hovered
-                  ? da.hover
-                  : Colors.transparent,
-              borderRadius: da.borderRadiusRibbon,
-              border: Border.all(
-                color: widget.selected ? da.amber : da.hairline,
-                width: widget.selected ? 1.5 : 0.5,
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(5),
-                  child: SizedBox(height: 30, child: preview),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  widget.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: da.uiTextStyle(
-                    fontSize: 11.5,
-                    fontWeight: widget.selected
-                        ? FontWeight.w600
-                        : FontWeight.w500,
-                    color: widget.selected ? da.fg : da.fgMuted,
-                  ),
-                ),
-              ],
+    return DaAnimatedSurface(
+      duration: DaMotion.fadeFastOf(context),
+      curve: DaMotion.tactileCurve,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: selected
+            ? da.well
+            : hovered
+            ? da.hover
+            : Colors.transparent,
+        borderRadius: da.borderRadiusRibbon,
+        border: Border.all(
+          color: selected ? da.amber : da.hairline,
+          width: selected ? 1.5 : 0.5,
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: SizedBox(height: 30, child: preview),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: da.uiTextStyle(
+              fontSize: 11.5,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              color: selected ? da.fg : da.fgMuted,
             ),
           ),
-        ),
+        ],
       ),
     );
   }

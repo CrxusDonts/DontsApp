@@ -148,7 +148,15 @@ export function useCaptureDetailController({
   useEffect(() => {
     if (paused || !open || !onSelectId || agentOpen || mutations.confirmPermanentDelete) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (isImeComposing(event) || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      if (
+        event.defaultPrevented ||
+        isImeComposing(event) ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return;
       if (isTypingElement(event.target)) return;
       if (document.querySelector('[role="menu"]:not([inert]), [role="listbox"]:not([inert])')) return;
       if ((event.key === 'j' || event.key === 'J' || event.key === 'ArrowRight') && nextItem) {

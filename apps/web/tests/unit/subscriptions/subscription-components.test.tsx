@@ -3,9 +3,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RouteShellSkeleton } from '../../../src/app/route-shell-skeleton';
 import { AppShell } from '../../../src/features/shell/app-shell';
 import { useShellLayout } from '../../../src/features/shell/shell-layout-state';
-import { RouteShellSkeleton } from '../../../src/app/route-shell-skeleton';
 import type {
   SubscriptionApi,
   SubscriptionDetail,
@@ -546,7 +546,7 @@ describe('subscription UI & design system alignment', () => {
         onConfirm={onConfirm}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: '按段落选择' }));
+    fireEvent.click(screen.getByRole('radio', { name: '按段落选择' }));
     fireEvent.click(screen.getByRole('option', { name: '第一段内容。' }));
     fireEvent.click(screen.getByRole('button', { name: '存入摘录' }));
     expect(onConfirm).toHaveBeenCalledWith('第一段内容。');
@@ -571,4 +571,22 @@ describe('subscription UI & design system alignment', () => {
     await waitFor(() => expect(screen.getByText(/新增 1 个/)).toBeInTheDocument());
     expect(onImported).toHaveBeenCalledTimes(1);
   });
+});
+
+it('moves paragraph focus without changing the excerpt until explicit activation', async () => {
+  const onConfirm = vi.fn();
+  render(
+    <SubscriptionExcerptDialog markdown={'甲\n\n乙\n\n丙'} busy={false} onClose={vi.fn()} onConfirm={onConfirm} />,
+  );
+  fireEvent.click(screen.getByRole('radio', { name: '按段落选择' }));
+  const last = screen.getByRole('option', { name: '丙' });
+  last.focus();
+  fireEvent.click(last);
+  fireEvent.keyDown(last, { key: 'ArrowUp' });
+  const middle = screen.getByRole('option', { name: '乙' });
+  await waitFor(() => expect(middle).toHaveFocus());
+  expect(middle).toHaveAttribute('aria-selected', 'false');
+  fireEvent.click(middle);
+  fireEvent.click(screen.getByRole('button', { name: '存入摘录' }));
+  expect(onConfirm).toHaveBeenCalledWith('乙\n\n丙');
 });

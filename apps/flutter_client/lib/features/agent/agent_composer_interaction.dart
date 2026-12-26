@@ -52,6 +52,8 @@ class AgentComposerInteraction {
           (!_controller.hasUnresolvedSubmission ||
           _controller.canQueueSubmission),
       compactState: _resolveCompactCommandState,
+      canAttach: (item) =>
+          _draft.canAddContext(item.kind, item.id, _contextIds()),
       skillCache: _skillCache,
     );
   }
@@ -422,31 +424,7 @@ class AgentComposerInteraction {
       return KeyEventResult.ignored;
     }
     if (_draft.workflow == null && _quick.trigger != null) {
-      if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-        _quick.move(1);
-        return KeyEventResult.handled;
-      }
-      if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-        _quick.move(-1);
-        return KeyEventResult.handled;
-      }
-      if (event.logicalKey == LogicalKeyboardKey.escape) {
-        _quick.dismiss();
-        return KeyEventResult.handled;
-      }
-      if ((event.logicalKey == LogicalKeyboardKey.enter &&
-                  !HardwareKeyboard.instance.isShiftPressed ||
-              event.logicalKey == LogicalKeyboardKey.tab) &&
-          _quick.items.isNotEmpty) {
-        final chosen = _quick.items[_quick.active];
-        if (!chosen.disabled) {
-          _selectQuick(chosen);
-          return KeyEventResult.handled;
-        }
-        if (event.logicalKey == LogicalKeyboardKey.tab) {
-          return KeyEventResult.handled;
-        }
-      }
+      return _quick.handleKey(event, _selectQuick, _onNotice);
     }
     if (event.logicalKey == LogicalKeyboardKey.escape &&
         _draft.replaceTask != null) {

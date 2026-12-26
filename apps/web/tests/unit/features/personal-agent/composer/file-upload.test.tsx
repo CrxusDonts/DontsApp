@@ -214,3 +214,30 @@ describe('AgentComposer local file upload', () => {
     await waitFor(() => expect(assetApi.upload).toHaveBeenCalledTimes(2));
   });
 });
+
+it('keeps valid files in order while reporting every rejected file from a mixed drop', async () => {
+  const assetApi = makeAssetApi();
+  const { container } = render(
+    <AgentComposer
+      scope="mixed"
+      available
+      running={false}
+      busy={false}
+      assetApi={assetApi}
+      maxFileBytes={5}
+      maxInputAssets={1}
+      onSend={vi.fn()}
+    />,
+  );
+  const files = [
+    new File([], 'empty.bin'),
+    new File(['ok'], 'good.txt'),
+    new File(['too big'], 'large.txt'),
+    new File(['x'], 'extra.csv'),
+  ];
+  fireEvent.drop(container.querySelector('form')!, { dataTransfer: { types: ['Files'], files } });
+  const error = await screen.findByRole('alert');
+  for (const name of ['empty.bin', 'large.txt', 'extra.csv']) expect(error).toHaveTextContent(name);
+  expect(await screen.findByText('good.txt')).toBeVisible();
+  expect(assetApi.upload).toHaveBeenCalledTimes(1);
+});

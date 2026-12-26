@@ -1,8 +1,8 @@
 import { LayoutGroup, motion } from 'motion/react';
-import { ToggleGroup } from 'radix-ui';
 import { useId } from 'react';
 import { cn } from './cn';
 import { DA_SPRINGS } from './motion';
+import { RadioGroup, RadioItem } from './radio-group';
 
 export type SegmentedProps<T extends string> = {
   value: T;
@@ -28,8 +28,7 @@ export function Segmented<T extends string>({
 
   return (
     <LayoutGroup id={id}>
-      <ToggleGroup.Root
-        type="single"
+      <RadioGroup
         data-slot="segmented"
         aria-label={label}
         value={value}
@@ -46,41 +45,17 @@ export function Segmented<T extends string>({
         {options.map(option => {
           const selected = option.value === value;
           return (
-            <ToggleGroup.Item
+            <RadioItem
               key={option.value}
               value={option.value}
               disabled={option.disabled}
-              onKeyDown={event => {
-                if (event.nativeEvent.isComposing) {
-                  event.stopPropagation();
-                  return;
-                }
-                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-                event.preventDefault();
-                const enabled = options.filter(item => !item.disabled);
-                const current = enabled.findIndex(item => item.value === option.value);
-                const next =
-                  event.key === 'Home'
-                    ? enabled[0]
-                    : event.key === 'End'
-                      ? enabled.at(-1)
-                      : enabled[(current + (event.key === 'ArrowRight' ? 1 : -1) + enabled.length) % enabled.length];
-                if (next) {
-                  const buttons =
-                    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
-                      '[data-slot="segmented-item"]',
-                    );
-                  buttons?.[options.indexOf(next)]?.focus();
-                  onValueChange(next.value);
-                }
-              }}
               data-slot="segmented-item"
               className={cn(
                 'relative inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border-0 bg-transparent px-3 font-medium text-da-ink-2 outline-none focus-visible:outline-hidden',
-                "transition-colors duration-(--da-dur-fast) hover:text-da-ink focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
+                'transition-colors duration-(--da-dur-fast) hover:text-da-ink focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
                 'data-[state=on]:font-semibold data-[state=on]:text-da-ink forced-colors:data-[state=on]:border forced-colors:data-[state=on]:border-current',
                 fullWidth && 'flex-1',
-                size === 'sm' ? 'h-6 text-[12px] pointer-coarse:h-8' : 'h-7 text-[13px] pointer-coarse:h-8',
+                size === 'sm' ? 'h-6 text-[12px]' : 'h-7 text-[13px]',
               )}
             >
               {selected ? (
@@ -93,10 +68,10 @@ export function Segmented<T extends string>({
                 />
               ) : null}
               <span className="relative z-1">{option.label}</span>
-            </ToggleGroup.Item>
+            </RadioItem>
           );
         })}
-      </ToggleGroup.Root>
+      </RadioGroup>
     </LayoutGroup>
   );
 }

@@ -39,10 +39,6 @@ extension _CapturesScreenSidebar on CapturesScreenState {
         _detailEditor.commitTitle();
         return KeyEventResult.handled;
       }
-      if (_detailEditor.tagFocus.hasPrimaryFocus) {
-        unawaited(_addDetailTag(tag.text));
-        return KeyEventResult.handled;
-      }
     }
     final focus = FocusManager.instance.primaryFocus?.context;
     if (focus?.widget is EditableText ||

@@ -83,7 +83,7 @@ export function handleComposerTextareaKeyDown({
   composing,
   quickTrigger,
   activeQuickItem,
-  moveQuickActive,
+  navigate,
   dismissTrigger,
   selectQuickItem,
 }: {
@@ -91,7 +91,7 @@ export function handleComposerTextareaKeyDown({
   composing: boolean;
   quickTrigger: QuickMenuTrigger | null;
   activeQuickItem: QuickMenuItem | null;
-  moveQuickActive: (delta: number) => void;
+  navigate: ((event: KeyboardEvent<HTMLTextAreaElement>) => void) | undefined;
   dismissTrigger: (key: string) => void;
   selectQuickItem: (item: QuickMenuItem) => void;
 }) {
@@ -104,14 +104,10 @@ export function handleComposerTextareaKeyDown({
     return;
   }
   if (!quickTrigger) return;
-  if (event.key === 'ArrowDown') {
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    if (event.altKey || event.shiftKey || event.metaKey || event.ctrlKey) return;
     event.preventDefault();
-    moveQuickActive(1);
-    return;
-  }
-  if (event.key === 'ArrowUp') {
-    event.preventDefault();
-    moveQuickActive(-1);
+    navigate?.(event);
     return;
   }
   if (event.key === 'Escape') {
@@ -120,7 +116,11 @@ export function handleComposerTextareaKeyDown({
     dismissTrigger(`${quickTrigger.mode}:${quickTrigger.start}`);
     return;
   }
-  if (((event.key === 'Enter' && !event.shiftKey) || event.key === 'Tab') && activeQuickItem) {
+  if (!activeQuickItem && event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    return;
+  }
+  if (!event.shiftKey && (event.key === 'Enter' || event.key === 'Tab') && activeQuickItem) {
     event.preventDefault();
     selectQuickItem(activeQuickItem);
   }

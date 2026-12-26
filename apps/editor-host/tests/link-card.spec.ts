@@ -129,3 +129,24 @@ test('link actions respect Escape, composition, freeze and read-only mode', asyn
   await expect(card).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-opened-link', neighbour);
 });
+
+test('address editing survives keyboard-sized viewport changes and document scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 680 });
+  await openEditor(page);
+  await page.locator('.tiptap').evaluate(element => {
+    element.style.minHeight = '1200px';
+  });
+  await page.locator(`.tiptap a[href="${source}"]`).first().click();
+  const card = page.getByRole('dialog', { name: '链接操作' });
+  await card.getByRole('button', { name: '编辑', exact: true }).click();
+  const address = card.getByRole('textbox', { name: '链接地址' });
+  await address.fill('javascript:invalid');
+  await page.setViewportSize({ width: 375, height: 360 });
+  await page.evaluate(() => window.scrollBy(0, 80));
+  await address.press('Enter');
+  await expect(card.getByRole('status')).toHaveText('请输入有效的 HTTP、HTTPS 或邮件链接');
+  await expect(address).toHaveValue('javascript:invalid');
+  await expect(card).toBeInViewport({ ratio: 1 });
+  await address.press('Escape');
+  await expect(card).toBeHidden();
+});

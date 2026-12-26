@@ -334,17 +334,24 @@ it('resizes the desktop right panel within 320px–560px, persists width, and re
   const handle = screen.getByRole('separator', { name: '调整右侧面板宽度' });
   expect(handle).toHaveAttribute('aria-valuenow', '340');
 
-  fireEvent.pointerDown(handle, { button: 0, clientX: 1000 });
+  fireEvent.pointerDown(handle, { button: 0, buttons: 1, clientX: 1000 });
   fireEvent.pointerMove(window, { clientX: 880 });
   fireEvent.pointerUp(window);
   expect(handle).toHaveAttribute('aria-valuenow', '460');
   expect(localStorage.getItem('dontsapp:shell-right-panel-width')).toBe('460');
 
-  fireEvent.pointerDown(handle, { button: 0, clientX: 880 });
+  fireEvent.pointerDown(handle, { button: 0, buttons: 1, clientX: 880 });
   fireEvent.pointerMove(window, { clientX: 400 });
   fireEvent.pointerUp(window);
   expect(handle).toHaveAttribute('aria-valuenow', '560');
 
+  fireEvent.pointerDown(handle, { buttons: 1, clientX: 400 });
+  fireEvent.pointerMove(window, { buttons: 1, clientX: 480 });
+  expect(handle).toHaveAttribute('aria-valuenow', '480');
+  fireEvent.keyDown(window, { key: 'Escape' });
+  fireEvent.pointerUp(window);
+  expect(handle).toHaveAttribute('aria-valuenow', '560');
+  expect(localStorage.getItem('dontsapp:shell-right-panel-width')).toBe('560');
   fireEvent.doubleClick(handle);
   expect(handle).toHaveAttribute('aria-valuenow', '340');
   expect(localStorage.getItem('dontsapp:shell-right-panel-width')).toBeNull();

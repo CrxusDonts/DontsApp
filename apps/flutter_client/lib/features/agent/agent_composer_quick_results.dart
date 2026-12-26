@@ -53,7 +53,8 @@ class AgentComposerQuickResults extends StatelessWidget {
     required bool compact,
   }) {
     final da = context.da;
-    final active = index == quick.active && !item.disabled;
+    final unavailable = quick.disabled(item);
+    final active = index == quick.active && !unavailable;
     final isCommand = item.kind == 'command';
     final attached = item.kind == 'document'
         ? selectedDocuments.containsKey(item.id) || documentId == item.id
@@ -69,7 +70,7 @@ class AgentComposerQuickResults extends StatelessWidget {
       'capture' => LucideIcons.inbox,
       _ => LucideIcons.fileText,
     };
-    final iconColor = item.disabled
+    final iconColor = unavailable
         ? da.ink3
         : active
         ? da.accentFg
@@ -85,7 +86,7 @@ class AgentComposerQuickResults extends StatelessWidget {
           child: InkWell(
             key: isCommand ? ValueKey('agent-quick-command-${item.id}') : null,
             borderRadius: da.borderRadiusRibbon,
-            onTap: item.disabled ? null : () => onSelect(item),
+            onTap: unavailable ? null : () => onSelect(item),
             child: Container(
               constraints: BoxConstraints(minHeight: compact ? 44 : 0),
               padding: EdgeInsets.symmetric(
@@ -114,23 +115,19 @@ class AgentComposerQuickResults extends StatelessWidget {
                                         fontWeight: active
                                             ? FontWeight.w500
                                             : FontWeight.w400,
-                                        color: item.disabled
-                                            ? da.ink3
-                                            : da.ink,
+                                        color: unavailable ? da.ink3 : da.ink,
                                       )
                                     : da.uiTextStyle(
                                         fontSize: 13,
                                         fontWeight: active
                                             ? FontWeight.w500
                                             : FontWeight.w400,
-                                        color: item.disabled
-                                            ? da.ink3
-                                            : da.ink,
+                                        color: unavailable ? da.ink3 : da.ink,
                                       ),
                               ),
                             ),
                             if (isCommand &&
-                                !item.disabled &&
+                                !unavailable &&
                                 item.badge != null &&
                                 item.badge!.isNotEmpty) ...<Widget>[
                               const SizedBox(width: 6),
@@ -158,11 +155,11 @@ class AgentComposerQuickResults extends StatelessWidget {
                         if (item.description.isNotEmpty)
                           Text(
                             item.description,
-                            maxLines: isCommand && item.disabled ? 2 : 1,
+                            maxLines: isCommand && unavailable ? 2 : 1,
                             overflow: TextOverflow.ellipsis,
                             style: da.uiTextStyle(
                               fontSize: 11.5,
-                              color: item.disabled ? da.ink3 : da.ink2,
+                              color: unavailable ? da.ink3 : da.ink2,
                             ),
                           ),
                       ],

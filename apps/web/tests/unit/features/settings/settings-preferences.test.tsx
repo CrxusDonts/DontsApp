@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { PreferencesSnapshot } from '../../../../src/app/account-preferences';
 import { AccountPreferencesContext } from '../../../../src/app/preference-context';
@@ -56,14 +56,14 @@ it.each([
   expect(screen.getByRole('status', { name: '账号偏好保存状态' })).toHaveTextContent(message);
 });
 
-it('supports arrow-key navigation across visual theme radios and reflects font/width in the live preview', () => {
+it('supports arrow-key navigation across visual theme radios and reflects font/width in the live preview', async () => {
   const account = show({
     preferences: { theme: 'light', readingFont: 'serif', readingWidth: 'wide' },
   });
   const lightRadio = screen.getByRole('radio', { name: '浅色' });
   lightRadio.focus();
   fireEvent.keyDown(lightRadio, { key: 'ArrowRight' });
-  expect(account.update).toHaveBeenCalledWith({ theme: 'dark' });
+  await waitFor(() => expect(account.update).toHaveBeenCalledWith({ theme: 'dark' }));
   expect(screen.getByRole('radio', { name: '暗色' })).toHaveFocus();
 
   const preview = screen.getByLabelText('排版效果预览');

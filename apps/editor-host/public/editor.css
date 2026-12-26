@@ -1808,7 +1808,7 @@ textarea {
   display: grid;
   gap: 10px;
   width: min(360px, calc(100vw - 16px));
-  max-height: calc(100vh - 16px);
+  max-height: var(--available-height, calc(100dvh - 16px));
   overflow: auto;
   box-sizing: border-box;
   padding: 14px;

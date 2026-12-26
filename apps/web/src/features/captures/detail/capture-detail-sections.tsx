@@ -11,13 +11,14 @@ import {
   DialogTitle,
 } from '@dontsapp/ui/kit/dialog';
 import { DisclosureBody } from '@dontsapp/ui/kit/disclosure-body';
-import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
+import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
-import { Check, ChevronDown, Hash, RefreshCw, Sparkles, X } from 'lucide-react';
-import { AnimatePresence, motion, useIsPresent } from 'motion/react';
-import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, RefreshCw, Sparkles, X } from 'lucide-react';
+import { motion } from 'motion/react';
+import { type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react';
 import { InlineNotice } from '../../../ui/inline-notice';
+import { TagSuggestionInput } from '../../../ui/tag-suggestion-input';
 import type { CaptureDetail, CaptureEnrichment } from '../capture-api';
 import { formatCaptureShortTime } from '../listing/capture-copy';
 import type { TitleSaveStatus } from './use-capture-detail-mutations';
@@ -152,30 +153,6 @@ export function CaptureInlineTitleField({
   );
 }
 
-function TagSuggestionsOverlay({ children }: { children: ReactNode }) {
-  const isPresent = useIsPresent();
-  const reduced = usePrefersReducedMotion();
-  return (
-    <motion.div
-      role="listbox"
-      aria-label="已有标签建议"
-      aria-hidden={!isPresent || undefined}
-      inert={!isPresent}
-      initial={reduced ? false : { opacity: 0, y: 4, scale: 0.985 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={
-        reduced
-          ? { opacity: 0, transition: { duration: 0 } }
-          : { opacity: 0, transition: { duration: DA_DURATIONS.fast } }
-      }
-      transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-      className="da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] absolute top-full left-0 z-30 mt-1.5 max-h-48 w-44 overflow-y-auto rounded-da-panel p-1.5 font-da-ui text-da-ink"
-    >
-      {children}
-    </motion.div>
-  );
-}
-
 export function CaptureTagEditor({
   detail,
   trashed,
@@ -195,9 +172,6 @@ export function CaptureTagEditor({
   onAddTag: (raw: string) => void;
   onRemoveTag: (name: string) => void;
 }) {
-  const tagComposing = useRef(false);
-  const [suggestOpen, setSuggestOpen] = useState(false);
-
   const existingTagSet = new Set(detail.tags.map(tag => tag.name.toLocaleLowerCase()));
   const query = newTagInput.trim().replace(/^#+/u, '').toLocaleLowerCase();
   const suggestions = existingTags
@@ -234,65 +208,14 @@ export function CaptureTagEditor({
           </span>
         ))}
         {!trashed && (
-          <div className="relative inline-flex items-center">
-            <Hash
-              size={11}
-              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-da-ink-3"
-              aria-hidden
-            />
-            <input
-              type="text"
-              aria-label="添加标签"
-              value={newTagInput}
-              disabled={tagBusy}
-              placeholder="添加标签"
-              onFocus={() => setSuggestOpen(true)}
-              onBlur={() => setSuggestOpen(false)}
-              onCompositionStart={() => {
-                tagComposing.current = true;
-              }}
-              onCompositionEnd={() => {
-                tagComposing.current = false;
-              }}
-              onChange={event => {
-                onNewTagInputChange(event.target.value);
-                setSuggestOpen(true);
-              }}
-              onKeyDown={event => {
-                if (event.key === 'Enter' && !tagComposing.current && !isImeComposing(event)) {
-                  event.preventDefault();
-                  onAddTag(newTagInput);
-                  setSuggestOpen(false);
-                } else if (event.key === 'Escape' && !isImeComposing(event)) {
-                  setSuggestOpen(false);
-                }
-              }}
-              className="h-7 w-28 rounded-full border-0 bg-da-well pr-2.5 pl-6 text-[12px] max-md:text-base text-da-ink placeholder:text-da-ink-3 focus:bg-da-reading-surface-solid focus:ring-2 focus:ring-da-ring focus:outline-none"
-            />
-            <AnimatePresence>
-              {suggestOpen && suggestions.length > 0 && (
-                <TagSuggestionsOverlay>
-                  {suggestions.map(tag => (
-                    <button
-                      key={tag}
-                      type="button"
-                      role="option"
-                      aria-selected={false}
-                      onMouseDown={event => {
-                        event.preventDefault();
-                        onAddTag(tag);
-                        setSuggestOpen(false);
-                      }}
-                      className="flex w-full cursor-pointer items-center gap-1.5 rounded-da-ribbon border-0 bg-transparent px-2.5 py-1.5 text-left text-[12px] text-da-ink hover:bg-da-well"
-                    >
-                      <Hash size={11} className="shrink-0 text-da-ink-3" aria-hidden />
-                      <span className="truncate">{tag}</span>
-                    </button>
-                  ))}
-                </TagSuggestionsOverlay>
-              )}
-            </AnimatePresence>
-          </div>
+          <TagSuggestionInput
+            compact
+            value={newTagInput}
+            busy={tagBusy}
+            suggestions={suggestions}
+            onChange={onNewTagInputChange}
+            onCommit={onAddTag}
+          />
         )}
       </div>
     </div>
