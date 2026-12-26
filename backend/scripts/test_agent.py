@@ -507,7 +507,14 @@ class AgentRuntime(ClientRuntime):
             other = self.login('agent-outsider@example.test')
             if self.scenario == 'real-core':
                 from scripts.acceptance.agent.real_core import exercise
-                exercise(self, token, other, pg, model, mcp, frozen)
+                def restart():
+                    # Only the isolated child process launched just above, reusing its own stores.
+                    os.killpg(app.pid, signal.SIGKILL)
+                    app.wait(timeout=10)
+                    self.launch_backend(env, command)
+
+                exercise(self, token, other, pg, model, mcp, frozen,
+                         restart=restart if self.real_delegation_restart else None)
                 return
             from scripts.acceptance.agent.service_settings import exercise as exercise_service_settings
             exercise_service_settings(self, token, other, pg, checks)
@@ -834,6 +841,8 @@ def main():
     delegation = parser.add_mutually_exclusive_group()
     delegation.add_argument('--real-delegation-only', action='store_true',
                             help='Only run the three-reader article and approval scenario')
+    delegation.add_argument('--real-delegation-restart', action='store_true',
+                            help='Kill the isolated cloud JVM while its readers run, then verify one approved article')
     delegation.add_argument('--real-delegation-controls', action='store_true',
                             help='Only run the live steering and single-cancel scenario')
     parser.add_argument('--api-style', choices=['responses'], default='responses')
@@ -852,7 +861,7 @@ def main():
     args = parser.parse_args()
     if (args.scenario == 'real-core') != bool(args.real_provider):
         parser.error('--scenario real-core and --real-provider must be used together')
-    if (args.real_delegation_only or args.real_delegation_controls) and args.scenario != 'real-core':
+    if (args.real_delegation_only or args.real_delegation_controls or args.real_delegation_restart) and args.scenario != 'real-core':
         parser.error('real delegation checks require --scenario real-core and --real-provider')
     if args.scenario == 'github-mcp' and not all(os.environ.get(k) for k in ['TEST_GITHUB_MCP_REPOSITORY','TEST_GITHUB_MCP_TOKEN']):
         parser.error('github-mcp requires an explicitly approved repository and test credential')
@@ -876,6 +885,7 @@ def main():
     runtime.scenario = args.scenario
     runtime.real_provider = args.real_provider
     runtime.real_delegation_only = args.real_delegation_only
+    runtime.real_delegation_restart = args.real_delegation_restart
     runtime.real_delegation_controls = args.real_delegation_controls
     try:
         from scripts.acceptance.agent.behavior.options import configure

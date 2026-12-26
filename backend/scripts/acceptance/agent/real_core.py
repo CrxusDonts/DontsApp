@@ -32,7 +32,7 @@ def configure(runtime, token, model):
         runtime.sandbox_environment.clear()
 
 
-def exercise(runtime, token, other, pg, model, mcp, frozen):
+def exercise(runtime, token, other, pg, model, mcp, frozen, *, restart=None):
     # JDBC acceptance may have exercised this same loopback service before the app launched.
     prior_reads, prior_writes = mcp.query_count, mcp.write_count
     configure(runtime, token, model)
@@ -87,9 +87,11 @@ def exercise(runtime, token, other, pg, model, mcp, frozen):
         return task, stats['tools']
 
     controls = getattr(runtime, 'real_delegation_controls', False)
-    if getattr(runtime, 'real_delegation_only', False) or controls:
-        scenario = exercise_controls if controls else exercise_delegation
-        scenario(runtime, token, other, pg, report, record)
+    if getattr(runtime, 'real_delegation_only', False) or controls or restart:
+        if controls:
+            exercise_controls(runtime, token, other, pg, report, record)
+        else:
+            exercise_delegation(runtime, token, other, pg, report, record, restart=restart)
         report['passed'] = True
         record()
         return
@@ -239,7 +241,7 @@ def exercise_controls(runtime, token, other, pg, report, record):
     record()
 
 
-def exercise_delegation(runtime, token, other, pg, report, record):
+def exercise_delegation(runtime, token, other, pg, report, record, *, restart=None):
     """One user instruction, three detached readers, one reviewed article, no steering."""
     facts = {GOALS[0]: '清晨采收青梅 240 公斤', GOALS[1]: '分装成 30 箱，每箱 8 公斤',
              '核对冷藏记录': '青梅入库后保持 4 摄氏度'}
@@ -260,6 +262,13 @@ def exercise_delegation(runtime, token, other, pg, report, record):
     before = {doc['id'] for doc in runtime.call('GET', listing, token)}
     task_id = runtime.submit(token, conversation, prompt)['id']
     record()
+    def unresolved_readers():
+        task = uuid.UUID(task_id)
+        return set(runtime.sql(pg, f"SELECT request_id FROM agent_model_calls WHERE task_id='{task}' "
+                               "AND delegated_child_id IS NOT NULL AND NOT settled").split())
+
+    interrupted = set()
+    original_children = []
     deadline = time.monotonic() + 240
     while time.monotonic() < deadline:
         snapshot = runtime.snapshot(token, conversation)
@@ -272,6 +281,15 @@ def exercise_delegation(runtime, token, other, pg, report, record):
         if any(case.get(k) != v for k, v in state.items()):
             case.update(state)
             record()
+        if (restart and not original_children and parent['status'] == 'completed'
+                and len(children) == 3 and any(c['status'] == 'running' for c in children)):
+            interrupted = unresolved_readers()
+            if interrupted:
+                original_children = [child['id'] for child in children]
+                restart()
+                case.update(restarted=True, readersInFlight=len(interrupted))
+                record()
+                continue
         if parent['status'] == 'waiting_confirmation':
             break
         if parent['status'] not in {'running', 'queued', 'completed'} or (receipt and parent['status'] == 'completed'):
@@ -285,6 +303,9 @@ def exercise_delegation(runtime, token, other, pg, report, record):
         raise TimeoutError('automatic primary continuation never reached approval')
 
     assert receipt and len(children) == 3 and all(c['status'] == 'succeeded' for c in children)
+    if restart:
+        assert original_children and original_children == [child['id'] for child in children], 'changed worker identity'
+        assert parent['authorization'] == 1, 'restart reset the original budget'
     assert len([m for m in snapshot['messages'] if m['role'] == 'user']) == 1
     for goal, child in zip(facts, children):
         value = fixture.values[goal]
@@ -332,6 +353,13 @@ def exercise_delegation(runtime, token, other, pg, report, record):
     assert stats['tools'].count('delegate_tasks') == 1, 'duplicate delegation'
     assert stats['tools'].count('write_doc') == 1, 'expected one article creation'
     assert case['verifiedReads'] == 3 and stats['tools'].count('read_doc') >= 3
-    assert stats['usage']['calls'] == stats['usage']['settled'] > 0, 'missing model receipts'
+    if restart:
+        missing = unresolved_readers()
+        # A call killed in flight has no usage receipt. No later reservation may go unsettled.
+        assert missing <= interrupted and stats['usage']['settled'] > 0
+        assert stats['usage']['calls'] - stats['usage']['settled'] == len(missing)
+        case.update(missingOnInterrupt=len(missing), sameReaders=True)
+    else:
+        assert stats['usage']['calls'] == stats['usage']['settled'] > 0, 'missing model receipts'
     case['passed'] = True
     record()
