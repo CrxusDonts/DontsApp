@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [开发环境](docs/development.md) · [API 契约](backend-app/src/main/resources/static/openapi.yaml) · [服务端文档](docs/README.md)
 
-Web、macOS、Android、浏览器扩展和 CLI 访问同一个 Java 服务。应用同时承接私有写作、只读分享、公开博客和后台 Agent 任务。八个 Maven 模块最终打包成一个 `donts-backend.jar`。
+Web、macOS、Android、浏览器扩展和 CLI 访问同一个 Java 服务。应用同时承接私有写作、只读分享、公开博客和后台 Agent 任务。后端及共享 Agent 库最终打包成一个 `donts-backend.jar`。
 
 ![客户端经 Spring Boot 应用访问 PostgreSQL、Redis 与私有对象存储](../docs/assets/system-map.svg)
 

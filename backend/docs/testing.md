@@ -28,7 +28,7 @@
 核心快速回归与守卫分布如下：
 
 - **架构与代码质量守卫（`backend-app/src/test/java/com/donts/backend/bootstrap/`）**：
-  - `ArchitectureTest`、`ModuleTopologyTest`、`ModuleComponentTest`：零豁免约束八模块无环、跨模块只走 `*.api.*`、领域纯度、`interfaces` 不依赖 `infrastructure`、逐表验证 MyBatis SQL 仅访问本模块表。
+  - `ArchitectureTest`、`ModuleTopologyTest`、`ModuleComponentTest`：零豁免约束多模块无环、跨模块只走 `*.api.*`、领域纯度、`interfaces` 不依赖 `infrastructure`、逐表验证 MyBatis SQL 仅访问本模块表。
   - `SandboxRuntimeArchitectureTest`：约束 E2B 统一入口并禁止业务进程启动宿主浏览器或子进程渲染器。
   - `DtoBuilderContractTest`、`DtoConstructionArchitectureTest`、`ProductionExpressionStyleTest`、`AgentStoreNamingTest`、`TaskCapabilityArchitectureTest`、`MigrationBaselineContractTest`：校验长参数 DTO Builder、表达式风格、命名规范与迁移基线约定。
 - **公共与运行基建**：`JsonUtilsTest`、`JsonConfigurationTest`、`ProtocolErrorsTest`、`VirtualThreadsConfigurationTest`、`TestProcessEnvironmentTest`、`OutboundProxyConfigTest`、`PostgresOwnerLocksTest`。

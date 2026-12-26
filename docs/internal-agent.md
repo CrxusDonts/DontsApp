@@ -25,7 +25,7 @@
 
 [AgentWorker](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java) 领取任务，[TaskRunner](../backend/agent/src/main/java/com/donts/backend/agent/application/execution/TaskRunner.java) 加载本次输入。通用任务交给 [AgentScopeEngine](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java)。从收集卡片整理成文、替换文章图表等带有固定工作流的请求另有专门执行器。
 
-[HarnessFactory](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/HarnessFactory.java) 把[通用原则](../backend/agent/src/main/resources/agent-prompts/core.md)、[交互规则](../backend/agent/src/main/resources/agent-prompts/interaction.md)和可用工具贡献的指引组装为系统提示词，连同模型、工具和状态存储交给 AgentScope 的 `HarnessAgent`。模型收到本轮目标、可见历史、引用材料与可用工具的参数说明。每次调用工具，后端把结果加入上下文，模型据此决定继续操作还是回答。[LeaseStream](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java) 负责消费框架事件，外层引擎还要处理暂停、输出截断和交付检查。
+[HarnessFactory](../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/HarnessFactory.java) 把[通用原则](../backend/agent-core/src/main/resources/agent-prompts/core.md)、[交互规则](../backend/agent-core/src/main/resources/agent-prompts/interaction.md)和可用工具贡献的指引组装为系统提示词，连同模型、工具和状态存储交给 AgentScope 的 `HarnessAgent`。模型收到本轮目标、可见历史、引用材料与可用工具的参数说明。每次调用工具，后端把结果加入上下文，模型据此决定继续操作还是回答。[LeaseStream](../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java) 负责消费框架事件，外层引擎还要处理暂停、输出截断和交付检查。
 
 ### 模型怎样准确找到一段文字
 

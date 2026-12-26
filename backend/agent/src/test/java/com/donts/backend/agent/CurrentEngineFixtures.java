@@ -134,6 +134,7 @@ final class CurrentEngineFixtures {
     Toolkit toolkit = new Toolkit();
     Set<String> names = new HashSet<>(snapshot.toolNames());
     names.removeAll(AgentToolNames.WEB_NAMES);
+    names.remove(AgentToolNames.TOOL_SEARCH); // 使用真实的 ToolSearch，夹具不重复注册。
     for (String name : names) {
       ToolBase.Builder def =
           ToolBase.builder()

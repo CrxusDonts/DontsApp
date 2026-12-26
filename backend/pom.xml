@@ -40,6 +40,11 @@
     <dependencies>
       <dependency>
         <groupId>com.donts</groupId>
+        <artifactId>agent-core</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.donts</groupId>
         <artifactId>agent</artifactId>
         <version>${project.version}</version>
       </dependency>
@@ -314,6 +319,7 @@
     <module>knowledge</module>
     <module>capture</module>
     <module>blog</module>
+    <module>agent-core</module>
     <module>agent</module>
     <module>backend-app</module>
   </modules>

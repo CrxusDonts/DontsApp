@@ -3,7 +3,7 @@
 [首页](../../../README.md) / [后端文档](../README.md) / 设计记录
 
 > [!WARNING]
-> **历史设计草案（已归档）**：本文为早期 `DontsApp-server` 独立后端阶段的模块草案，已被 [ADR 0013](../decisions/0013-consolidate-business-modules.md)、[ADR 0015](../decisions/0015-architecture-hardening-and-single-track-agent.md) 及现行 Maven 八模块架构取代，仅保留作历史参考。现行架构与模块边界以 [架构现状](../architecture.md) 为准。
+> **历史设计草案（已归档）**：本文为早期 `DontsApp-server` 独立后端阶段的模块草案，已被 [ADR 0013](../decisions/0013-consolidate-business-modules.md)、[ADR 0015](../decisions/0015-architecture-hardening-and-single-track-agent.md) 及现行 Maven 多模块架构取代，仅保留作历史参考。现行架构与模块边界以 [架构现状](../architecture.md) 为准。
 
 [架构入口](../architecture.md) · [组织原则](../decisions/0004-business-modules-pragmatic-ddd.md) · [知识模块草案](knowledge-module.md)
 

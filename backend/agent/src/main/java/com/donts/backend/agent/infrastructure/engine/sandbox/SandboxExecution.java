@@ -23,7 +23,7 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.infrastructure.engine.AgentTool;
-import com.donts.backend.agent.infrastructure.engine.HarnessFactory;
+import com.donts.backend.agent.infrastructure.engine.SandboxHarnessFactory;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.observability.LangfuseAgentMiddleware;
@@ -369,7 +369,7 @@ public class SandboxExecution {
             .checkFatal(session::throwIfFailed)
             .visionSupported(() -> supportsVision(lease))
             .build();
-    return HarnessFactory.sandboxAgent(
+    return SandboxHarnessFactory.sandboxAgent(
         model, state, toolkit, execution, compaction, tracing, session, bindingConfig, snapshot);
   }
 

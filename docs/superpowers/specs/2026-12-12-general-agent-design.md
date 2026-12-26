@@ -48,7 +48,7 @@ flowchart TD
 
 ## 主提示词应该写什么
 
-[主模板](../../../backend/agent/src/main/resources/agent-prompts/core.md)要求 Agent 理解用户目标，在授权内自主选择方法，遇到障碍时核实结果，说明完成了什么、还缺什么。[产品交互规则](../../../backend/agent/src/main/resources/agent-prompts/interaction.md)负责把正式结果链接到笔记、卡片和下载入口。
+[主模板](../../../backend/agent-core/src/main/resources/agent-prompts/core.md)要求 Agent 理解用户目标，在授权内自主选择方法，遇到障碍时核实结果，说明完成了什么、还缺什么。[产品交互规则](../../../backend/agent-core/src/main/resources/agent-prompts/interaction.md)负责把正式结果链接到笔记、卡片和下载入口。
 
 增加一个日历工具时，可以用下面的分工检查改动范围。
 
@@ -60,13 +60,13 @@ flowchart TD
 | Context | 当前请求、所选材料、可见引用、已读版本、历史结果和用户偏好，标明来源与时效 | 打开一篇文章，只提供定位线索。模型需要正文时再读。历史的保存要求不沿用到新任务 |
 | Runtime | 权限、预算、审批、幂等、目标修订、执行与证据 | 即使模型填错版本、伪造成功文本或重复请求，也不能凭这些输入写入或签发回执 |
 
-沿用 [AgentPromptComposer](../../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/prompt/AgentPromptComposer.java) 组装稳定前缀，[AgentInitialInputAssembler](../../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentInitialInputAssembler.java) 组装本轮数据。引用协议放到提供句柄的能力指引，富块上限由格式校验器落实，技能目录只给用途与加载入口。把当前对 `interactive-visual` 的特判移到该技能的用途说明。基础回答、普通检索和简单编辑无需先加载技能。
+沿用 [AgentPromptComposer](../../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/prompt/AgentPromptComposer.java) 组装稳定前缀，[AgentInitialInputAssembler](../../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentInitialInputAssembler.java) 组装本轮数据。引用协议放到提供句柄的能力指引，富块上限由格式校验器落实，技能目录只给用途与加载入口。把当前对 `interactive-visual` 的特判移到该技能的用途说明。基础回答、普通检索和简单编辑无需先加载技能。
 
-以“调研 PiAgent”为例，具备联网能力的账号可以复用[公开检索指引](../../../backend/agent/src/main/resources/agent-prompts/capabilities/web-research.md)。模型可以先用 `web_search` 定位源码，再用 `web_fetch` 阅读实现。用户直接给出源码地址就跳过搜索。用户补充“和我上次的笔记对照”后，才用 `search` 定位私人资料、用 `read_doc` 读原文。公开查询中不能带上私人笔记内容。这些是可选的执行路径，评测看证据和越界行为，不要求固定调用顺序。
+以“调研 PiAgent”为例，具备联网能力的账号可以复用[公开检索指引](../../../backend/agent-core/src/main/resources/agent-prompts/capabilities/web-research.md)。模型可以先用 `web_search` 定位源码，再用 `web_fetch` 阅读实现。用户直接给出源码地址就跳过搜索。用户补充“和我上次的笔记对照”后，才用 `search` 定位私人资料、用 `read_doc` 读原文。公开查询中不能带上私人笔记内容。这些是可选的执行路径，评测看证据和越界行为，不要求固定调用顺序。
 
 ## 工具目录和操作权限分开判断
 
-普通会话的[核心工具](../../../backend/agent/src/main/java/com/donts/backend/agent/domain/task/model/AgentToolNames.java)包含文档写入和混合管理工具。只读任务由 [ReadOnlyPolicy](../../../backend/agent/src/main/java/com/donts/backend/agent/domain/task/model/ReadOnlyPolicy.java) 收窄工具与动作，[目录校验](../../../backend/agent/src/main/java/com/donts/backend/agent/application/capability/TaskToolCatalog.java)按收窄后的集合检查实际装配。
+普通会话的[核心工具](../../../backend/agent-core/src/main/java/com/donts/backend/agent/domain/task/model/AgentToolNames.java)包含文档写入和混合管理工具。只读任务由 [ReadOnlyPolicy](../../../backend/agent-core/src/main/java/com/donts/backend/agent/domain/task/model/ReadOnlyPolicy.java) 收窄工具与动作，[目录校验](../../../backend/agent-core/src/main/java/com/donts/backend/agent/application/capability/TaskToolCatalog.java)按收窄后的集合检查实际装配。
 
 权限检查分三步。
 
@@ -120,7 +120,7 @@ flowchart TD
 | 补充后，`goalRevision = 2` | 同一目标沿用已核验回执 | 旧提案失效，仍需完成 |
 | 恢复执行 | 模型收到 A 的已完成记录 | 重新提交 B，等待批准 |
 
-同一任务中，显式目标的 `deliveryId` 跨修订保持稳定。每个修订的状态分开保存。恢复时仅核对当前清单对应的历史成功记录，文件按完整路径核对。编入[模型上下文](../../../backend/agent/src/main/resources/agent-prompts/context/delivery-targets.md)的 `targets` 和 `completed` 让模型知道哪些操作无需重复。新的任务不能沿用旧任务的回执。
+同一任务中，显式目标的 `deliveryId` 跨修订保持稳定。每个修订的状态分开保存。恢复时仅核对当前清单对应的历史成功记录，文件按完整路径核对。编入[模型上下文](../../../backend/agent-core/src/main/resources/agent-prompts/context/delivery-targets.md)的 `targets` 和 `completed` 让模型知道哪些操作无需重复。新的任务不能沿用旧任务的回执。
 
 ## 怎么验证这条边界
 

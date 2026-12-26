@@ -2,7 +2,7 @@
 
 [后端文档](../README.md) / [当前执行链路](../agent-runtime.md) / [客户端协议](../../../docs/agent-runtime.md)
 
-提案基于 `9adc047a`，尚未实施。下文的模块名和新增接口说明目标设计，源码链接指向现有实现。
+提案基于 `9adc047a`，工具装配和核心库已提取，执行端接入按下文分步进行。下文的模块名和新增接口说明目标设计，源码链接指向现有实现。
 
 **一份 Java 执行核心，两个宿主。** 用户新建对话时选择“本机”或“云端”。本机对话由桌面 Java 进程持有，云端对话由现有后端持有。每个宿主独立保存会话、消息、任务、审批、事件和断点。模型可以按现有规则更换，执行端在整个对话生命周期内固定。
 
@@ -44,7 +44,7 @@ agent-desktop（macOS 原生进程） ─────┘       └→ AgentScope
 
 ## 保留现有执行入口
 
-[TaskRunner](../../agent/src/main/java/com/donts/backend/agent/application/execution/TaskRunner.java) 已经把受理、领取与模型循环隔开。[AgentEngine](../../agent/src/main/java/com/donts/backend/agent/application/task/port/AgentEngine.java) 的方法签名可以保留。
+[TaskRunner](../../agent/src/main/java/com/donts/backend/agent/application/execution/TaskRunner.java) 已经把受理、领取与模型循环隔开。[AgentEngine](../../agent-core/src/main/java/com/donts/backend/agent/application/task/port/AgentEngine.java) 的方法签名可以保留。
 
 ```java
 EngineRunResult execute(
@@ -54,7 +54,7 @@ EngineRunResult execute(
     Function<String, DeliveryProgress> deliveryCheck);
 ```
 
-[RunInput](../../agent/src/main/java/com/donts/backend/agent/application/task/dto/RunInput.java) 是宿主内部构造的可信输入。Flutter 只提交用户意图和所选资源标识，不能指定 owner、运行令牌、预算余额或最终工具权限。两个宿主共用下列顺序。
+[RunInput](../../agent-core/src/main/java/com/donts/backend/agent/application/task/dto/RunInput.java) 是宿主内部构造的可信输入。Flutter 只提交用户意图和所选资源标识，不能指定 owner、运行令牌、预算余额或最终工具权限。两个宿主共用下列顺序。
 
 | 阶段 | 共享 Java 逻辑 | 宿主提供的事实或操作 |
 |---|---|---|
@@ -64,26 +64,26 @@ EngineRunResult execute(
 | 等待决策 | 按原 callId 暂停和恢复，阻止重复执行 | 写入提案、校验用户决定、执行获批动作并保存回执 |
 | 收尾 | 刷新流边界、按证据评估、归类失败、生成终态 | 再验当前执行权，原子提交状态与事件，通知客户端 |
 
-[EngineRunResult](../../agent/src/main/java/com/donts/backend/agent/application/execution/dto/EngineRunResult.java) 继续保留四种结果。Completed 只是候选答复，必须经过交付核验。PausedForDecision 等原端的决定。Failed 保留已证实的交付。OutcomeUnknown 要求先核实，不能自动重放写入。界面依据结构化状态和回执呈现审批结果，模型文字仅作解释。
+[EngineRunResult](../../agent-core/src/main/java/com/donts/backend/agent/application/execution/dto/EngineRunResult.java) 继续保留四种结果。Completed 只是候选答复，必须经过交付核验。PausedForDecision 等原端的决定。Failed 保留已证实的交付。OutcomeUnknown 要求先核实，不能自动重放写入。界面依据结构化状态和回执呈现审批结果，模型文字仅作解释。
 
 ## 按现有类动刀
 
 ### 1. 先让工具目录适应两个宿主
 
-[CapabilityAdmission](../../agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java) 从云账号配置推算可用工具。[TaskToolCatalog](../../agent/src/main/java/com/donts/backend/agent/application/capability/TaskToolCatalog.java) 要求普通任务包含 [10 个必选工具](../../agent/src/main/java/com/donts/backend/agent/domain/task/model/AgentToolNames.java)，还把四个文件工具和 publish_output 绑定为整组。[ReadOnlyPolicy](../../agent/src/main/java/com/donts/backend/agent/domain/task/model/ReadOnlyPolicy.java) 当前会过滤 read_file。独立测试确认，只有 read_file 的只读快照最终工具数为零，目录校验拒绝；普通空目录也被拒绝。
+[CapabilityAdmission](../../agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java) 从云账号配置推算可用工具。[TaskToolCatalog](../../agent-core/src/main/java/com/donts/backend/agent/application/capability/TaskToolCatalog.java) 要求普通任务包含 [10 个必选工具](../../agent-core/src/main/java/com/donts/backend/agent/domain/task/model/AgentToolNames.java)，还把四个文件工具和 publish_output 绑定为整组。[ReadOnlyPolicy](../../agent-core/src/main/java/com/donts/backend/agent/domain/task/model/ReadOnlyPolicy.java) 当前会过滤 read_file。独立测试确认，只有 read_file 的只读快照最终工具数为零，目录校验拒绝；普通空目录也被拒绝。
 
 保留云端原有校验强度。把“宿主可以提供什么”和“本次任务准入了什么”拆开。
 
 - **启动时**，每个宿主显式注册工具提供者，给出工具名、参数定义、动作级读写属性、发现方式、审批要求和创建处理器的方法。重名即启动失败。共用工具沿用 `AgentTool`、`ToolHandler` 和现有 schema。云端的十项必选和 E2B 成组校验归云端配置。
 - **受理时**，用已安装能力、当前有效授权与任务限制的交集生成 `CapabilitySnapshot`。审批取允许动作中必须确认的部分。纯问答允许零工具。若用户明确要求的资源缺失，受理时提示缺失能力。只读目录可以只提供 read_file。初版禁止本机 Shell 和写权限被云端 Bypass 设置放行。
-- **构建时**，共享校验检查快照、依赖分组和审批集合，宿主校验产品约束。提示词组合器消费已经校验的快照，避免再次套用云端必选集合。保留 [HarnessFactory](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/HarnessFactory.java) 构建前后核验工具集合的做法，拒绝 SDK 隐式多出的工具。
+- **构建时**，共享校验检查快照、依赖分组和审批集合，宿主校验产品约束。提示词组合器消费已经校验的快照，避免再次套用云端必选集合。保留 [HarnessFactory](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/HarnessFactory.java) 构建前后核验工具集合的做法，拒绝 SDK 隐式多出的工具。
 - **调用时**，冻结集合是上限。按最新授权再次校验，撤销权限立即生效，新授权要等重新准入。模型所见工具是冻结集合的子集。`tool_search` 仅展开原有定义，不能扩大执行权限。子任务继承父权限与预算的上限。
 
 本机文件用宿主提供的显式处理器接入。现有 `sandboxEnabled` 继续表达受管沙箱语义，不拿它表示本机目录。不要通过伪造 E2B 配置、空工具或放宽所有快照校验来通过构建。
 
 ### 2. 把具体工具从模型循环移出去
 
-[AgentScopeEngine](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java) 有 27 个 final 字段。[EngineToolset](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/EngineToolset.java) 把文档、Tavily、MCP、沙箱等具体类型装进同一对象，[LeaseStream](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java) 仍然逐个调用这些实现。即使传 null，编译时仍依赖它们。
+[AgentScopeEngine](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java) 有 27 个 final 字段。[EngineToolset](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/EngineToolset.java) 把文档、Tavily、MCP、沙箱等具体类型装进同一对象，[LeaseStream](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java) 仍然逐个调用这些实现。即使传 null，编译时仍依赖它们。
 
 | 现有位置 | 移进共享核心 | 留给宿主 |
 |---|---|---|
@@ -110,8 +110,8 @@ interface ToolContributor {
 
 | 工具 | 共享代码 | 云端提供 | 本机提供 |
 |---|---|---|---|
-| [show_interactive](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/interactive/InteractiveAnswerTool.java) | 整个处理器、校验器、回执恢复和答案拼装，每次运行新建实例 | 本端断点 | 本端断点，沿用 Flutter 渲染 |
-| [load_skill](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/skill/SkillToolHandler.java) | 按冻结名称查找、相对路径校验、读取与截断。把 DemandSandbox 和固定挂载路径从处理器中抽走 | 实现 SkillRuntimePort，按需挂载 E2B | 同一端口读取本地冻结副本；未授权脚本不执行 |
+| [show_interactive](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/interactive/InteractiveAnswerTool.java) | 整个处理器、校验器、回执恢复和答案拼装，每次运行新建实例 | 本端断点 | 本端断点，沿用 Flutter 渲染 |
+| [load_skill](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/skill/SkillToolHandler.java) | 按冻结名称查找、相对路径校验、读取与截断。把 DemandSandbox 和固定挂载路径从处理器中抽走 | 实现 SkillRuntimePort，按需挂载 E2B | 同一端口读取本地冻结副本；未授权脚本不执行 |
 | [read_file](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/sandbox/SandboxToolBindings.java) | 参数语义、输出上限、图片处理、错误分类和工具回执 | 读取该任务的远端沙箱 | 只读取授权根目录内的实际文件，拒绝路径逃逸；本机路径由宿主解析 |
 | [edit_doc](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/contentedit/DocumentAuthoringTools.java) | 可提取工具输入、回执投影和审批状态处理 | [DocumentAuthoringService](../../agent/src/main/java/com/donts/backend/agent/application/content/DocumentAuthoringService.java) 持有文章规则、版本和事务 | 默认缺席；确有授权且公开接口能完整表达该操作时调用云端业务服务。本机文件编辑走 edit_file |
 | [delegate_tasks](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/delegation/DelegateTasksTool.java) | 子任务预算分配、只读约束、并发限制、取消和汇总 | 从云端已准入工具派生子集 | 从本地已准入工具派生子集，子任务保持同一执行端 |
@@ -124,13 +124,13 @@ interface ToolContributor {
 
 | 依赖断点 | 具体改法 |
 |---|---|
-| [SelectedTaskModel](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/model/SelectedTaskModel.java) → AgentModelFactory → ModelVersions | 继续使用 TaskModelRequestPort 的请求绑定、预留、结算与结束语义。把 SDK 构建逻辑留在共享代码，模型版本与凭据解析由宿主完成。云端读现有加密设置，本机读本机凭据存储。只在构建请求时取得密钥，禁止进入快照、事件和日志 |
+| [SelectedTaskModel](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/model/SelectedTaskModel.java) → AgentModelFactory → ModelVersions | 继续使用 TaskModelRequestPort 的请求绑定、预留、结算与结束语义。把 SDK 构建逻辑留在共享代码，模型版本与凭据解析由宿主完成。云端读现有加密设置，本机读本机凭据存储。只在构建请求时取得密钥，禁止进入快照、事件和日志 |
 | SelectedTaskModel → AgentTracer → LangfuseSdkHandle → Spring 配置 | 把 SDK 初始化、导出器和设置留给宿主。共享计时和脱敏逻辑，桌面默认关闭外发追踪 |
 | ToolDispatcher → ExecutionIdentity、ApprovalStore | 分别收窄为本次执行有效性校验和按调用号查历史决定。云端继续检查设备会话，本机检查当前账号、执行代次和工作区授权。共享处理已执行、待决、执行中及结果未知分支 |
 | [ApprovalResumption](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/checkpoint/ApprovalResumption.java) → ProposalContent、KnowledgeEditApi | 共享查找待决调用、校验目标修订、按调用 ID 回填结果。各宿主把权威决定投影为已脱敏的回执。文档版本、收集卡片等业务详情由云端投影，本机文件由本机投影 |
 | TaskRunner → TaskCoordinator、TaskDelivery、ObjectProvider | 抽出通用的单次运行顺序，宿主提供加载输入、验证交付、提交终态与输出清理。云端继续按现有顺序停止心跳、再验身份、关闭流并提交。固定文档工作流、引用重写和业务事实读取仍由云端装配 |
 
-应用层保留 [ToolCall](../../agent/src/main/java/com/donts/backend/agent/application/execution/dto/ToolCall.java) 的 callId、inputHash、截止时间和授权上下文。对本机写入，提案还需绑定工作区授权、目标文件、编辑前内容摘要与拟执行变更。批准时发现文件已变化就重新预览。若写入后进程退出、回执未提交，先核对实际内容；无法证明结果的操作进入 OutcomeUnknown。任意命令不能依靠重跑确认结果。
+应用层保留 [ToolCall](../../agent-core/src/main/java/com/donts/backend/agent/application/execution/dto/ToolCall.java) 的 callId、inputHash、截止时间和授权上下文。对本机写入，提案还需绑定工作区授权、目标文件、编辑前内容摘要与拟执行变更。批准时发现文件已变化就重新预览。若写入后进程退出、回执未提交，先核对实际内容；无法证明结果的操作进入 OutcomeUnknown。任意命令不能依靠重跑确认结果。
 
 ### 4. 只在宿主内实现持久化
 
@@ -165,6 +165,6 @@ interface ToolContributor {
 | 3. 做一个完整本机会话 | 本机模型配置、授权目录只读、流式回复、取消、同端重启恢复、Flutter 首条消息与重试 | 同一输入分别跑 JVM 和 Native，核对工具、事件顺序、回执和用量。关闭云后端仍可通过已配置的在线模型完成本机读文件。关闭本机进程不影响云任务 |
 | 4. 再开放副作用 | 本地审批和文件编辑，之后独立评估命令、MCP、云知识库工具与子任务 | 目录逃逸、符号链接替换、审批后文件变化、执行中崩溃、重复批准、账号切换、旧代次输出都有自动化用例。未验证的权限默认关闭 |
 
-回归优先复用 [CapabilityAdmissionTest](../../agent/src/test/java/com/donts/backend/agent/CapabilityAdmissionTest.java)、[ModelToolCatalogTest](../../agent/src/test/java/com/donts/backend/agent/infrastructure/engine/ModelToolCatalogTest.java)、[ToolDispatcherAndLoopGuardTest](../../agent/src/test/java/com/donts/backend/agent/v2/ToolDispatcherAndLoopGuardTest.java)、[SelectedTaskModelBoundaryTest](../../agent/src/test/java/com/donts/backend/agent/infrastructure/engine/SelectedTaskModelBoundaryTest.java)、[CheckpointReuseTest](../../agent/src/test/java/com/donts/backend/agent/CheckpointReuseTest.java) 和 [ApprovalResumptionAuditTest](../../agent/src/test/java/com/donts/backend/agent/ApprovalResumptionAuditTest.java)。为两个宿主新增相同的运行契约用例，并在客户端测试本地首发丢回执、同名任务 ID 隔离及原端不可用。原生构建用真实模型补测关键路径，避免只测 JVM。
+回归优先复用 [CapabilityAdmissionTest](../../agent/src/test/java/com/donts/backend/agent/CapabilityAdmissionTest.java)、[ModelToolCatalogTest](../../agent-core/src/test/java/com/donts/backend/agent/infrastructure/engine/ModelToolCatalogTest.java)、[ToolDispatcherAndLoopGuardTest](../../agent/src/test/java/com/donts/backend/agent/v2/ToolDispatcherAndLoopGuardTest.java)、[SelectedTaskModelBoundaryTest](../../agent/src/test/java/com/donts/backend/agent/infrastructure/engine/SelectedTaskModelBoundaryTest.java)、[CheckpointReuseTest](../../agent/src/test/java/com/donts/backend/agent/CheckpointReuseTest.java) 和 [ApprovalResumptionAuditTest](../../agent/src/test/java/com/donts/backend/agent/ApprovalResumptionAuditTest.java)。为两个宿主新增相同的运行契约用例，并在客户端测试本地首发丢回执、同名任务 ID 隔离及原端不可用。原生构建用真实模型补测关键路径，避免只测 JVM。
 
 第一份改动只需证明一件事：在保持现有云能力和权限不变的前提下，同一个 AgentEngine 能以真正的本机只读工具集合运行。后续每增加一种能力，都先检查共享规则和宿主实现是否各自只有一份。

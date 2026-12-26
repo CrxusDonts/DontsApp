@@ -217,7 +217,7 @@ null，HTTP 状态按 `ErrorCode` 映射。不要把需要动态新增的用户�
 - TODO 说明缺少什么、为何暂留及后续处理条件；不要留下没有上下文的“待优化”。
 
 组织原则已确认：外层按业务领域拆 Maven 模块，模块内按需采用 DDD
-分层，层内按功能分包；现行八模块清单见[架构现状](architecture.md)。`bootstrap` 测试包承载模块与架构约束。功能包内按真实职责进一步组织
+分层，层内按功能分包；现行多模块清单见[架构现状](architecture.md)。`bootstrap` 测试包承载模块与架构约束。功能包内按真实职责进一步组织
 model、repository、service 或 dto，禁止把领域模型、仓储与服务全平铺在同一功能包；接口和持久化也按功能分包。仅有实际职责时建立目录，不批量创建空的
 Controller/Service/Repository 或预设继承体系。
 

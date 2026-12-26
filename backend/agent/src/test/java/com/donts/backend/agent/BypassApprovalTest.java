@@ -35,6 +35,7 @@ import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.infrastructure.engine.AgentScopeEngine;
+import com.donts.backend.agent.infrastructure.engine.AgentScopeLoop;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPromptComposer;
 import com.donts.backend.agent.infrastructure.persistence.execution.ExecutionHistoryMapper;
@@ -296,11 +297,11 @@ class BypassApprovalTest {
   @Test
   void engineSuspendHandlerPausesOnPendingProposalForWriteAndAskUser() throws Exception {
     Method advance =
-        AgentScopeEngine.class.getDeclaredMethod(
+        AgentScopeLoop.class.getDeclaredMethod(
             "advanceExternalPhases",
             int.class,
             Class.forName(
-                "com.donts.backend.agent.infrastructure.engine.AgentScopeEngine$StreamResult"));
+                "com.donts.backend.agent.infrastructure.engine.AgentScopeLoop$StreamResult"));
     advance.setAccessible(true);
     Class<?> streamResultClass = advance.getParameterTypes()[1];
     Constructor<?> ctor =

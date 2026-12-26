@@ -92,7 +92,7 @@
 
 ## 内置 Agent 工具逐项决定
 
-服务端的[工具枚举](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentTool.java)定义当前 24 个工具，收集卡片通过 `capture(action=create)` 创建。每个任务通过 [CapabilityAdmission](../../backend/agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java) 和 [TaskToolCatalog](../../backend/agent/src/main/java/com/donts/backend/agent/application/capability/TaskToolCatalog.java) 确定能使用下面哪些工具。改工具时要同时检查模型看到的参数、调用时的业务校验和恢复时的回执。
+服务端的[工具枚举](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentTool.java)定义当前 24 个工具，收集卡片通过 `capture(action=create)` 创建。每个任务通过 [CapabilityAdmission](../../backend/agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java) 和 [TaskToolCatalog](../../backend/agent-core/src/main/java/com/donts/backend/agent/application/capability/TaskToolCatalog.java) 确定能使用下面哪些工具。改工具时要同时检查模型看到的参数、调用时的业务校验和恢复时的回执。
 
 ### 查询、写作和任务控制
 

@@ -126,14 +126,7 @@ class AgentWorkerReactorCancellationTest {
                 .capabilities(snapshot)
                 .build();
         when(coordinator.loadRunInput(lease)).thenReturn(runInput);
-        var core = new io.agentscope.core.tool.Toolkit();
-        for (String name : names) {
-          core.registerTool(
-              new io.agentscope.core.tool.SchemaOnlyTool(
-                  name,
-                  "test",
-                  java.util.Map.of("type", "object", "properties", java.util.Map.of())));
-        }
+        var core = CurrentEngineFixtures.core(lease, false);
         var authoring =
             mock(
                 com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools

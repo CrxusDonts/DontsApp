@@ -13,7 +13,7 @@
 
 ## 读懂窗口表盘
 
-[ModelContextWindowPolicy](../../backend/agent/src/main/java/com/donts/backend/agent/application/model/ModelContextWindowPolicy.java) 先取模型档案显式设置的 `contextWindowTokens`。发送前预检还会参考 SDK 提供的正数窗口。其余情况依次查[内嵌目录](../../backend/agent/src/main/resources/agent-models/context-windows.json)、模型族，再回退到 500,000 tokens。部署端有更低限制时，在档案中显式填写。
+[ModelContextWindowPolicy](../../backend/agent-core/src/main/java/com/donts/backend/agent/application/model/ModelContextWindowPolicy.java) 先取模型档案显式设置的 `contextWindowTokens`。发送前预检还会参考 SDK 提供的正数窗口。其余情况依次查[内嵌目录](../../backend/agent-core/src/main/resources/agent-models/context-windows.json)、模型族，再回退到 500,000 tokens。部署端有更低限制时，在档案中显式填写。
 
 `meterMaxTokens` 是生效的硬窗口。主动压缩用的是扣除预留输出和工具定义后的有效窗口。
 
@@ -29,8 +29,8 @@
 
 ## 自动压缩如何保留最近的操作
 
-1. **先限制工具返回量。** [BoundedToolOutput](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/context/BoundedToolOutput.java) 按 UTF-8 字节数切片。常规读取默认 16 KiB，`read_ref` 与 `web_fetch` 的材料片段上限为 32 KiB。`execute` 的长输出保留开头 4 KiB 和结尾 12 KiB。需要更多内容时按具体工具提供的偏移或材料引用续读。
-2. **决定在哪一轮切开。** [ContextCompactionMiddleware](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/context/ContextCompactionMiddleware.java) 在 `onReasoning` 检查输入。[切分器](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/context/ContextCompactionPlanner.java) 单独保留系统消息，把助手发起的工具调用和紧随的全部结果放在一起。主动压缩至少保留最近两组，旧内容至少两组才尝试摘要。
+1. **先限制工具返回量。** [BoundedToolOutput](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/BoundedToolOutput.java) 按 UTF-8 字节数切片。常规读取默认 16 KiB，`read_ref` 与 `web_fetch` 的材料片段上限为 32 KiB。`execute` 的长输出保留开头 4 KiB 和结尾 12 KiB。需要更多内容时按具体工具提供的偏移或材料引用续读。
+2. **决定在哪一轮切开。** [ContextCompactionMiddleware](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/ContextCompactionMiddleware.java) 在 `onReasoning` 检查输入。[切分器](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/ContextCompactionPlanner.java) 单独保留系统消息，把助手发起的工具调用和紧随的全部结果放在一起。主动压缩至少保留最近两组，旧内容至少两组才尝试摘要。
 3. **生成交接摘要。** 用当前模型、共享并发门禁和父任务预算总结早期内容，保留目标、已核实结论、材料标识、文件路径、操作回执和待办。自动摘要单次限时 90 秒，输出上限 8,192 tokens。成功后将摘要和最近的完整轮次写回任务上下文。
 4. **处理图片。** 常规路径尽量沿用已有前缀。内联图片超过 16 张时会成批缩回最近 4 张，摘要切分时也限制尾部图片。旧图在模型输入中变成占位文本，原附件仍保留。
 5. **处理上游拒绝。** 如果本次请求尚未返回可见内容就报告超窗，允许一次应急压缩重试。此时至少保留最后一组。已经开始展示的回答不会因这个策略被整段重播。

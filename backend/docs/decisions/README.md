@@ -8,7 +8,7 @@ ADR 记录会影响后续实现的技术选择。每条包含背景、候选方�
 | --- | --- | --- |
 | [0001](0001-development-harness.md) | accepted（本次初始化范围） | 独立开发基建优先于业务架构 |
 | [0002](0002-component-candidates.md) | proposed（其中 AgentScope Java 2 已由用户选定） | 业务组件、基础工具与待验证事项 |
-| [0003](0003-maven-modular-monolith.md) | accepted（整体组织方式，现行八模块边界由 0013 接续） | Maven 多模块、单 Spring Boot 应用部署 |
+| [0003](0003-maven-modular-monolith.md) | accepted（整体组织方式，现行多模块边界由 0013 接续） | Maven 多模块、单 Spring Boot 应用部署 |
 | [0004](0004-business-modules-pragmatic-ddd.md) | accepted（定位与组织原则） | 个人应用后端、按业务拆 Maven 模块、模块内务实 DDD 分层 |
 | [0005](0005-knowledge-first-fresh-start.md) | accepted（优先级与兼容边界） | 知识库优先、新模型与新接口、无旧数据与旧协议兼容负担 |
 | [0006](0006-first-knowledge-slice.md) | accepted（初始基础链路，模块职责由 0007 接续） | 初始四模块、Sa-Token/Redis、账号归属、正文 v1 与事务保存 |
@@ -21,5 +21,6 @@ ADR 记录会影响后续实现的技术选择。每条包含背景、候选方�
 | [0013](0013-consolidate-business-modules.md) | accepted | 模块边界收口：`blog` 命名、导入导出归 `knowledge`、账号偏好归 `identity`、全局搜索归 `backend-app`、纯错误包归 `common` |
 | [0014](0014-responses-controlled-client.md) | superseded（采用官方公开 Builder） | 历史 Responses 受控客户端桥接，已删除 |
 | [0015](0015-architecture-hardening-and-single-track-agent.md) | accepted | 跨模块 `OwnerLockApi` 咨询锁、零跨模块 SQL、单轨 Agent、`pg_trgm` 索引化与零豁免架构守卫 |
+| [0016](0016-agent-runtime.md) | accepted | 提取 Agent 核心并隔离本机与云端构建依赖 |
 
 状态使用 `proposed`、`accepted`、`superseded`。文档标注 `accepted` 不替代代码与可执行测试的完成证据。

@@ -25,13 +25,10 @@ import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.message.ContentBlock;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
-import io.agentscope.core.message.ToolCallState;
 import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.message.ToolResultState;
 import io.agentscope.core.message.ToolUseBlock;
-import io.agentscope.core.state.AgentState;
 import io.agentscope.core.state.AgentStateStore;
-import io.agentscope.core.util.MessageUtils;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -87,35 +84,11 @@ public class ApprovalResumption {
   /** 与审批恢复共享同一次受租约保护的检查点读取。 */
   public List<Msg> input(
       RunLease lease, AgentStateStore state, List<Msg> fallback, Consumer<List<Msg>> onRestore) {
-    Optional<AgentState> saved =
-        state.get(lease.ownerId(), lease.runId(), "agent_state", AgentState.class);
-    if (saved.isEmpty()) {
-      return fallback;
-    }
-    onRestore.accept(saved.get().getContext());
-    List<ToolUseBlock> pending =
-        MessageUtils.extractPendingToolCalls(saved.get().getContext(), "DontsApp");
-    if (pending.isEmpty()) {
-      return fallback;
-    }
-    if (pending.stream().allMatch(call -> call.getState() == ToolCallState.PENDING)) {
-      return List.of();
-    }
-    Msg lastAssistant = MessageUtils.lastAssistantMessage(saved.get().getContext());
-    Object externalReply =
-        lastAssistant == null || lastAssistant.getMetadata() == null
-            ? null
-            : lastAssistant.getMetadata().get(Msg.METADATA_EXTERNAL_EXECUTION_REQUEST_REPLY_ID);
-    boolean nativeExternal = externalReply instanceof String replyId && !replyId.isBlank();
-    boolean submitted =
-        pending.stream().allMatch(call -> call.getState() == ToolCallState.SUBMITTED);
-    boolean externalAllowed =
-        nativeExternal
-            && pending.stream().allMatch(call -> call.getState() == ToolCallState.ALLOWED);
-    if (!submitted && !externalAllowed) {
-      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
-    }
+    return CheckpointInput.restore(
+        lease, state, fallback, onRestore, pending -> resolve(lease, pending));
+  }
 
+  private List<ContentBlock> resolve(RunLease lease, List<ToolUseBlock> pending) {
     Map<String, ProposalResolution> resolutions =
         approvals.resolutions(lease, pending.stream().map(ToolUseBlock::getId).toList()).stream()
             .filter(r -> r.goalRevision() == lease.goalRevision())
@@ -124,8 +97,7 @@ public class ApprovalResumption {
     for (ToolUseBlock call : pending) {
       blocks.add(resultBlock(lease, call, resolutions.get(call.getId())));
     }
-    Msg receipts = Msg.builder().role(MsgRole.TOOL).name("DontsApp").content(blocks).build();
-    return List.of(receipts);
+    return blocks;
   }
 
   private ContentBlock resultBlock(

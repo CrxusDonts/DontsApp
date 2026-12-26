@@ -3,6 +3,7 @@ package com.donts.backend.agent.infrastructure.sandbox;
 import com.donts.backend.agent.application.content.artifact.port.ActiveRenderSession;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.sandbox.dto.SandboxFailure;
+import com.donts.backend.agent.application.skill.port.SkillMount;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.sandbox.shared.WorkspacePaths;
 import io.agentscope.core.agent.RuntimeContext;
@@ -30,7 +31,7 @@ import lombok.RequiredArgsConstructor;
  * 框架构建与状态读取不启动远端；首次实际I/O单次创建，失败锁存、关闭不创建。
  */
 @RequiredArgsConstructor
-public final class DemandSandbox implements ManagedSandbox {
+public final class DemandSandbox implements ManagedSandbox, SkillMount {
   /**
    * 受产品围栏保护的初始化与材料恢复。
    */

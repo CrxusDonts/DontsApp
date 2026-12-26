@@ -1,0 +1,253 @@
+package com.donts.backend.agent.infrastructure.engine;
+
+import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
+import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
+import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
+import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
+import com.donts.backend.agent.infrastructure.engine.observability.LangfuseAgentMiddleware;
+import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
+import com.donts.backend.agent.infrastructure.engine.prompt.AgentPromptComposer;
+import io.agentscope.core.model.ExecutionConfig;
+import io.agentscope.core.model.Model;
+import io.agentscope.core.permission.PermissionBehavior;
+import io.agentscope.core.permission.PermissionContextState;
+import io.agentscope.core.permission.PermissionContextState.Builder;
+import io.agentscope.core.permission.PermissionMode;
+import io.agentscope.core.permission.PermissionRule;
+import io.agentscope.core.state.AgentStateStore;
+import io.agentscope.core.tool.Toolkit;
+import io.agentscope.harness.agent.HarnessAgent;
+import io.agentscope.harness.agent.bus.WorkspaceAsyncToolRegistry;
+import io.agentscope.harness.agent.bus.WorkspaceMessageBus;
+import io.agentscope.harness.agent.filesystem.remote.RemoteFilesystem;
+import io.agentscope.harness.agent.filesystem.remote.store.InMemoryStore;
+import java.time.Duration;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * 唯一的 HarnessAgent 装配工厂；正式运行路径强制以准入时冻结的 CapabilitySnapshot 为准，
+ * 杜绝无快照的历史扩权重载，并在构建前后双重校验无隐式工具逃逸。
+ */
+public final class HarnessFactory {
+  /** 框架隐式异步等待工具名，本适配层显式移除该能力。 */
+  static final String WAIT_ASYNC = "wait_async_results";
+
+  /** 出现未授权隐式工具或快照失配时的拒绝原因。 */
+  static final String UNEXPECTED = "Unexpected implicit tools";
+
+  private HarnessFactory() {}
+
+  /**
+   * 构造无任何业务工具的最小基线 Harness（仅用于隔离验证与健康检查）。
+   *
+   * @param model 受控模型实例
+   * @param state 租约隔离的状态存储
+   * @return 零工具基线 HarnessAgent
+   */
+  public static HarnessAgent create(Model model, AgentStateStore state) {
+    HarnessAgent agent = base(model, state, new Toolkit(), false, null).build();
+    agent.getToolkit().removeTool(WAIT_ASYNC);
+    if (!agent.getToolkit().getToolNames().isEmpty()) {
+      agent.close();
+      throw new IllegalStateException(UNEXPECTED);
+    }
+    return agent;
+  }
+
+  /**
+   * 构造带任务执行中间件的零工具最小基线 Harness。
+   *
+   * @param model 受控模型实例
+   * @param state 租约隔离的状态存储
+   * @param execution 预算与记忆中间件
+   * @return 零工具基线 HarnessAgent
+   */
+  public static HarnessAgent create(
+      Model model, AgentStateStore state, TaskExecutionMiddleware execution) {
+    HarnessAgent agent =
+        base(model, state, new Toolkit(), false, execution).middleware(execution).build();
+    agent.getToolkit().removeTool(WAIT_ASYNC);
+    if (!agent.getToolkit().getToolNames().isEmpty()) {
+      agent.close();
+      throw new IllegalStateException(UNEXPECTED);
+    }
+    return agent;
+  }
+
+  /**
+   * 正式非沙箱任务装配入口：严格按准入冻结的 CapabilitySnapshot 装配工具、技能与系统提示词。
+   *
+   * @param model 受控模型实例
+   * @param state 租约隔离的状态存储
+   * @param toolkit 已按快照过滤的业务工具箱
+   * @param execution 预算、ACL 与轨迹中间件
+   * @param snapshot 准入时冻结的能力快照
+   * @return 已通过工具完整性校验的 HarnessAgent
+   */
+  public static HarnessAgent agent(
+      Model model,
+      AgentStateStore state,
+      Toolkit toolkit,
+      TaskExecutionMiddleware execution,
+      CapabilitySnapshot snapshot) {
+    return agent(model, state, toolkit, execution, null, null, snapshot);
+  }
+
+  /**
+   * 正式非沙箱任务装配入口（支持最外层 Langfuse 追踪中间件与任务内 L2 上下文自动压缩）。
+   *
+   * @param model 受控模型实例
+   * @param state 租约隔离的状态存储
+   * @param toolkit 已按快照过滤的业务工具箱
+   * @param execution 预算、ACL 与轨迹中间件
+   * @param compaction 任务内上下文自动压缩中间件，可为空
+   * @param tracing Langfuse OTel 追踪中间件，可为空
+   * @param snapshot 准入时冻结的能力快照
+   * @return 已通过工具完整性校验的 HarnessAgent
+   */
+  public static HarnessAgent agent(
+      Model model,
+      AgentStateStore state,
+      Toolkit toolkit,
+      TaskExecutionMiddleware execution,
+      ContextCompactionMiddleware compaction,
+      LangfuseAgentMiddleware tracing,
+      CapabilitySnapshot snapshot) {
+    Objects.requireNonNull(snapshot, "CapabilitySnapshot is required");
+    // 1. 校验能力快照目录合法性并组合对应系统提示词（含冻结的 <available_skills> 段）。
+    return buildAgent(
+        model,
+        state,
+        toolkit,
+        execution,
+        compaction,
+        tracing,
+        snapshot,
+        AgentPromptComposer.compose(snapshot));
+  }
+
+  /** 桌面进程只能从此入口装配本机目录，禁用一切隐式文件系统和 Shell。 */
+  public static HarnessAgent desktop(
+      Model model,
+      AgentStateStore state,
+      Toolkit toolkit,
+      TaskExecutionMiddleware execution,
+      ContextCompactionMiddleware compaction,
+      CapabilitySnapshot snapshot) {
+    return buildAgent(
+        model,
+        state,
+        toolkit,
+        execution,
+        compaction,
+        null,
+        snapshot,
+        AgentPromptComposer.desktop(snapshot));
+  }
+
+  private static HarnessAgent buildAgent(
+      Model model,
+      AgentStateStore state,
+      Toolkit toolkit,
+      TaskExecutionMiddleware execution,
+      ContextCompactionMiddleware compaction,
+      LangfuseAgentMiddleware tracing,
+      CapabilitySnapshot snapshot,
+      String prompt) {
+    Set<String> expected = snapshot.toolNames();
+    if (snapshot.sandboxEnabled() || !expected.equals(toolkit.getToolNames())) {
+      throw new IllegalStateException(UNEXPECTED);
+    }
+    // 2. 逐项构建权限上下文（全部冻结工具走 ALLOW，写入审批与用户追问通过 ToolSuspendException 单跳挂起），构建后移除隐式工具并二次核验。
+    HarnessAgent.Builder agentBuilder = base(model, state, toolkit, false, execution);
+    if (tracing != null) {
+      agentBuilder.middleware(tracing);
+    }
+    if (compaction != null) {
+      agentBuilder.middleware(compaction);
+    }
+    PermissionContextState permissionContext = permissions(snapshot);
+    HarnessAgent agent =
+        agentBuilder
+            .permissionContext(permissionContext)
+            .middleware(execution)
+            .sysPrompt(prompt)
+            .build();
+    agent.getToolkit().removeTool(WAIT_ASYNC);
+    if (!agent.getToolkit().getToolNames().equals(expected)) {
+      agent.close();
+      throw new IllegalStateException(UNEXPECTED);
+    }
+    return agent;
+  }
+
+  /** 将已核验的快照翻译成 SDK 权限：所有冻结工具统一放行 ALLOW，需要人工审批的动作在工具内落库后抛 ToolSuspendException 挂起。 */
+  static PermissionContextState permissions(CapabilitySnapshot snapshot) {
+    Builder permissions = PermissionContextState.builder().mode(PermissionMode.DONT_ASK);
+    String ruleId = snapshot.sandboxEnabled() ? "server-task-sandbox-v1" : "server-owner-tools-v3";
+    for (String name : snapshot.toolNames()) {
+      PermissionRule rule = new PermissionRule(name, null, PermissionBehavior.ALLOW, ruleId);
+      permissions.addAllowRule(name, rule);
+    }
+    return permissions.build();
+  }
+
+  static HarnessAgent.Builder base(
+      Model model,
+      AgentStateStore state,
+      Toolkit toolkit,
+      boolean sandbox,
+      TaskExecutionMiddleware execution) {
+    ExecutionBudgetRemaining remaining = execution == null ? null : execution.budget();
+    ModelExecutionOptions options = execution == null ? null : execution.modelOptions();
+    HarnessAgent.Builder builder =
+        HarnessAgent.builder()
+            .name("DontsApp")
+            .agentId("dontsapp-personal-v1")
+            .model(model)
+            .stateStore(state)
+            .toolkit(toolkit)
+            .middleware(new ModelToolCatalog())
+            .middleware(new ResponseLanguage())
+            .maxIters(remaining == null ? (sandbox ? 30 : 12) : remaining.maxIterations())
+            .maxRetries(1);
+    ExecutionConfig modelExecution =
+        ExecutionConfig.builder()
+            .maxAttempts(1)
+            .timeout(
+                remaining == null
+                    ? Duration.ofSeconds(90)
+                    : options.requestDeadline(remaining.activeMillis()))
+            .build();
+    builder.modelExecutionConfig(modelExecution);
+    PermissionContextState permissionContext =
+        PermissionContextState.builder().mode(PermissionMode.DONT_ASK).build();
+    if (!sandbox) {
+      builder.disableFilesystemTools().disableShellTool();
+    } else {
+      builder.enablePendingToolRecovery(false);
+      RemoteFilesystem coordination = new RemoteFilesystem(new InMemoryStore());
+      builder.messageBus(new WorkspaceMessageBus(coordination, "/bus"));
+      builder.asyncToolRegistry(new WorkspaceAsyncToolRegistry(coordination, "/async"));
+    }
+    return builder
+        .permissionContext(permissionContext)
+        .sysPrompt(AgentPrompt.CORE.text())
+        .disableWebTools()
+        .disableSubagents()
+        .disableDynamicSubagents()
+        .disableDynamicSkills()
+        .disableDefaultWorkspaceSkills()
+        .skillsEnabled(false)
+        .disableToolsConfig()
+        .disableWorkspaceContext()
+        .disableAtPathExpansion()
+        .disableMemoryTools()
+        .disableMemoryHooks()
+        .disableTranscript()
+        .disableCompaction()
+        .disableToolResultEviction()
+        .enableAgentTracingLog(false);
+  }
+}

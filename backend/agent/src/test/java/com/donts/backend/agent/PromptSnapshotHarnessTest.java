@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.infrastructure.engine.*;
+import com.donts.backend.agent.infrastructure.engine.SandboxHarnessFactory;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPromptComposer;
 import com.donts.backend.agent.infrastructure.sandbox.FencedSandbox;
@@ -185,7 +186,7 @@ class PromptSnapshotHarnessTest {
               return fixture.text();
             });
     try (HarnessAgent harness =
-        HarnessFactory.sandboxAgent(
+        SandboxHarnessFactory.sandboxAgent(
             model,
             new InMemoryAgentStateStore(),
             toolkit,

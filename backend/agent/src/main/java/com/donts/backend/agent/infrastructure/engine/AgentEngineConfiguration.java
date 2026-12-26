@@ -1,6 +1,11 @@
 package com.donts.backend.agent.infrastructure.engine;
 
+import com.donts.backend.agent.application.execution.LoopProgressGuard;
+import com.donts.backend.agent.application.model.port.ModelAccess;
+import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
+import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
 import com.donts.backend.agent.infrastructure.execution.task.BoundedAgentIo;
+import com.donts.backend.common.net.OutboundProxyResolver;
 import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.extensions.jdbc.dialect.AbstractJdbcDialect;
 import io.agentscope.extensions.jdbc.state.JdbcAgentStateStore;
@@ -102,5 +107,20 @@ public class AgentEngineConfiguration {
       }
     }
     return false;
+  }
+
+  @Bean
+  AgentModelFactory agentModelFactory(ModelAccess access, OutboundProxyResolver proxy) {
+    return new AgentModelFactory(access, proxy);
+  }
+
+  @Bean
+  AgentModelGate agentModelGate() {
+    return new AgentModelGate();
+  }
+
+  @Bean
+  LoopProgressGuard loopProgressGuard() {
+    return new LoopProgressGuard();
   }
 }

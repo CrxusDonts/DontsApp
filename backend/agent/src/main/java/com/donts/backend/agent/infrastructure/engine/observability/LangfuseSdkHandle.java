@@ -5,7 +5,6 @@ import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
 import io.opentelemetry.api.common.AttributesBuilder;
 import io.opentelemetry.exporter.otlp.http.trace.OtlpHttpSpanExporter;
-import io.opentelemetry.instrumentation.reactor.v3_1.ContextPropagationOperator;
 import io.opentelemetry.sdk.OpenTelemetrySdk;
 import io.opentelemetry.sdk.common.CompletableResultCode;
 import io.opentelemetry.sdk.resources.Resource;
@@ -52,9 +51,6 @@ public final class LangfuseSdkHandle implements AutoCloseable {
 
   /** 停机时刷新缓冲队列的默认等待上限。 */
   private static final Duration SHUTDOWN_FLUSH_TIMEOUT = Duration.ofSeconds(5);
-
-  /** Reactor OTel 上下文传播钩子是否已在当前 JVM 注册。 */
-  private static volatile boolean reactorHookRegistered = false;
 
   /** 对外暴露的 OpenTelemetry 实例（关闭或降级时为 OpenTelemetry.noop()）。 */
   private final OpenTelemetry openTelemetry;
@@ -146,7 +142,7 @@ public final class LangfuseSdkHandle implements AutoCloseable {
               .addSpanProcessor(processor)
               .build();
       OpenTelemetrySdk sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build();
-      ensureReactorPropagationHook();
+      AgentTracer.ensureReactorPropagationHook();
       log.info(
           "Langfuse OpenTelemetry 追踪已启用：endpoint={}, environment={}",
           endpoint,
@@ -223,17 +219,5 @@ public final class LangfuseSdkHandle implements AutoCloseable {
     return candidate != null && !candidate.isZero() && !candidate.isNegative()
         ? candidate
         : fallback;
-  }
-
-  static void ensureReactorPropagationHook() {
-    if (reactorHookRegistered) {
-      return;
-    }
-    synchronized (LangfuseSdkHandle.class) {
-      if (!reactorHookRegistered) {
-        ContextPropagationOperator.builder().build().registerOnEachOperator();
-        reactorHookRegistered = true;
-      }
-    }
   }
 }

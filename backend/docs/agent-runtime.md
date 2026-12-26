@@ -12,23 +12,25 @@
 | --- | --- | --- |
 | 受理 | [ConversationMessageService](../agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationMessageService.java) · [CapabilityAdmission](../agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java) | 幂等校验，确定任务可用能力，在同一事务保存用户消息与排队任务。提交后唤醒调度器。 |
 | 领取 | [AgentWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java) · [TaskRunner](../agent/src/main/java/com/donts/backend/agent/application/execution/TaskRunner.java) | 领取租约，准备历史与输入。普通任务进入主引擎，收集整理和文章改图等固定工作流有专门执行路径。 |
-| 模型循环 | [AgentScopeEngine](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java) · [HarnessFactory](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/HarnessFactory.java) · [LeaseStream](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java) | 装配 `HarnessAgent`、模型、工具和状态存储，消费 `streamEvents`，处理暂停与恢复。 |
+| 模型循环 | [AgentScopeEngine](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java) · [HarnessFactory](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/HarnessFactory.java) · [LeaseStream](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java) | 装配 `HarnessAgent`、模型、工具和状态存储，消费 `streamEvents`，处理暂停与恢复。 |
 | 写入与恢复 | [DocumentAuthoringService](../agent/src/main/java/com/donts/backend/agent/application/content/DocumentAuthoringService.java) · [ProposalDecisions](../agent/src/main/java/com/donts/backend/agent/application/approval/ProposalDecisions.java) · [ApprovalResumption](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/checkpoint/ApprovalResumption.java) | 编译并预览改稿，固定提案，按确认结果提交或拒绝。恢复时按原工具调用 ID 回填回执。 |
 | 收尾 | [TaskDelivery](../agent/src/main/java/com/donts/backend/agent/application/execution/TaskDelivery.java) | 核对引用、写入与实际交付，更新任务结果和进度。 |
 
+[共享执行循环](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java) 负责流式输出、模型重试、审批挂起与交付补做。云端仍在 AgentScopeEngine 里准备会话、材料、身份与沙箱，按运行提供 [RunBindings](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/RunBindings.java)。两端使用相同的模型请求逻辑，模型版本与密钥由各自的 ModelAccess 在宿主内解析。
+
 ### 工具如何进入模型循环
 
-[LeaseStream](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java) 通过 [RunToolRegistry](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/RunToolRegistry.java) 组合本次运行的工具，拒绝越权注册或同名覆盖。云端由 [CloudRunTools](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/CloudRunTools.java) 提供以下两类实现。桌面构建入口独立检查工具集，可使用空集合或本机只读文件，无需注册云业务工具。远端沙箱降级为只读仍会移除整组沙箱权限。
+[LeaseStream](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java) 通过 [RunToolRegistry](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/RunToolRegistry.java) 组合本次运行的工具，拒绝越权注册或同名覆盖。云端由 [CloudRunTools](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/CloudRunTools.java) 提供以下两类实现。桌面构建入口独立检查工具集，可使用空集合或本机只读文件，无需注册云业务工具。远端沙箱降级为只读仍会移除整组沙箱权限。
 
 - [AgentScopeToolBridge](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeToolBridge.java) 把应用层工具接入框架，由 [ToolDispatcher](../agent/src/main/java/com/donts/backend/agent/application/execution/tool/ToolDispatcher.java) 调用注册的处理器。
-- [DocumentAuthoringTools](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/contentedit/DocumentAuthoringTools.java) 等直接按框架工具接口注册。[TaskExecutionMiddleware](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/TaskExecutionMiddleware.java) 在 `onActing` 检查调用，并用已交给分发器的工具名区分计费和跟踪职责，避免同一次调用重复扣减。
+- [DocumentAuthoringTools](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/contentedit/DocumentAuthoringTools.java) 等直接按框架工具接口注册。[TaskExecutionMiddleware](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/TaskExecutionMiddleware.java) 在 `onActing` 检查调用，并用已交给分发器的工具名区分计费和跟踪职责，避免同一次调用重复扣减。
 
 ### 依赖与运行资源
 
 - **依赖**由 [Maven 配置](../pom.xml)固定版本。模型适配支持无状态 OpenAI Responses 与原生 Gemini，框架使用 AgentScope Java 2.0.5 的 Harness、JDBC、模型和 E2B 扩展。
 
 - **序列化与日志隔离**：框架、OpenAI 与 MCP SDK 使用的 Jackson 2 留在 `agent` 基础设施层；产品 HTTP 与 JSONB 保持统一 Jackson 3（`common.json.JsonUtils`）。`application.yaml` 将 `io.agentscope`、`io.modelcontextprotocol` 与 `org.apache.hc.client5.http.{wire,headers}` 日志级别固定为 `OFF`，避免原始上游错误正文或凭据进入日志。
-- **提示词**在[资源目录](../agent/src/main/resources/agent-prompts/)。先读[主提示词](../agent/src/main/resources/agent-prompts/core.md)，再按场景读能力片段、交付检查与固定工作流。资源在启动时加载，见[维护与验证](features/agent-prompts.md)。
+- **提示词**在[资源目录](../agent-core/src/main/resources/agent-prompts/)。先读[主提示词](../agent-core/src/main/resources/agent-prompts/core.md)，再按场景读能力片段、交付检查与固定工作流。资源在启动时加载，见[维护与验证](features/agent-prompts.md)。
 - **Langfuse 可观测性**：`infrastructure.engine.observability` 维护独立受管的 `OpenTelemetrySdk`（`LangfuseSdkHandle`，不注册全局 OTel）、`AgentTracer` 与最外层中间件 `LangfuseAgentMiddleware`（`order = 20000`），覆盖主对话、L2 自动压缩、派生子 Agent、固定文档工作流与 4 类后台/辅助模型入口；通过 `MeasuredAgentTools` 按 Reactor `ContextView` 与 `callId` 在工具 Span 精准记录 `dontsapp.tool.actual_duration_ms`（并行批次不污染父 Agent Span），`ToolSuspendException` 挂起记为 `LEVEL_DEFAULT` + `awaiting_approval`（不误报错误），按互斥分桶拆分缓存与推理 Token，异常与凭据安全剥离，未配置或导出失败自动降级。
 
 ## 后台调度、租约、并发与数据库事务
@@ -111,7 +113,7 @@ SSE 端点 `GET /api/v1/agent/conversations/{id}/events` 输出 `Cache-Control: 
 
 任务受理时由 `CapabilityAdmission` 按账号实际配置冻结工具目录、审批角色、作品能力、MCP 范围与可用技能版本，后续恢复沿用同一快照，不隐式扩权。工具名、显示信息和准入校验分别由 `AgentToolNames`、`AgentToolCatalog` 和 `TaskToolCatalog` 维护。
 
-[ModelToolCatalog](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/ModelToolCatalog.java) 在模型调用前给已准入的工具和嵌套字段固定顺序，减少不同进程生成的[请求前缀差异](features/agent-prompts.md#同一个任务为什么工具定义要保持稳定)。每轮只给模型发送当前可见的工具定义，保留字段约束与数组顺序。管理工具[按需加载](features/agent-prompts.md#管理工具怎样按需加载)，注册表与任务权限不随加载而变化。
+[ModelToolCatalog](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/ModelToolCatalog.java) 在模型调用前给已准入的工具和嵌套字段固定顺序，减少不同进程生成的[请求前缀差异](features/agent-prompts.md#同一个任务为什么工具定义要保持稳定)。每轮只给模型发送当前可见的工具定义，保留字段约束与数组顺序。管理工具[按需加载](features/agent-prompts.md#管理工具怎样按需加载)，注册表与任务权限不随加载而变化。
 
 `executionInputs.readOnly` 优先于 Bypass。准入时或收紧权限时，`CapabilitySnapshot` 只保留 `ReadOnlyPolicy` 允许的查询。[ToolActionSchema](../agent/src/main/java/com/donts/backend/agent/application/execution/tool/ToolActionSchema.java) 从允许的查询动作生成混合工具的只读参数表，`AgentScopeToolBridge` 发布该视图，`ToolDispatcher` 在执行前独立复核参数。只读限制随任务持久化，提案存储层再检查任务状态，记忆回顾也排除这些任务。以下目录描述普通任务。
 
@@ -163,7 +165,7 @@ Harness v3 彻底废除 `document_candidates` / `document_artifacts` 多步草�
 
 优先在工具返回时限制输出量，减少反复修改已有输入。文本读取默认 16 KiB，材料和网页片段上限为 32 KiB，命令结果保留开头 4 KiB 和结尾 12 KiB。内联图片超过 16 张时会批量缩减至最近 4 张。
 
-- [ContextCompactionMiddleware](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/context/ContextCompactionMiddleware.java) 在主模型请求前估算输入。超过有效窗口的 80% 时尝试摘要较早轮次，保留完整的工具调用与结果配对。上游在可见输出前报告超窗时最多再做一次应急压缩重试。
+- [ContextCompactionMiddleware](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/ContextCompactionMiddleware.java) 在主模型请求前估算输入。超过有效窗口的 80% 时尝试摘要较早轮次，保留完整的工具调用与结果配对。上游在可见输出前报告超窗时最多再做一次应急压缩重试。
 - [ConversationCompactionService](../agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationCompactionService.java) 处理手动 `/compact`。会话空闲时生成摘要，提交前再确认历史没有变化。原始消息保留，后续请求从最近锚点加载摘要和较新的对话。
 
 窗口计算、执行项、图片占位和表盘统计见[上下文压缩](../../docs/designs/agent-context-compaction.md)。

@@ -129,7 +129,7 @@ data:{"schemaVersion":2,"eventId":"00000000-0000-4000-8000-000000000047","conver
 ]
 ```
 
-原生工具通过[框架元数据](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/NativeToolFailure.java)声明错误码和是否需要修正输入。[时间线](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/trace/ToolExecutionTrace.java)按工具终态记录结果，普通失败没有专用码时记为 `tool_returned_error`。即使文件正文里有 `{"status":"needs_correction"}`，一次成功的读取仍然是 `completed`。客户端按执行项状态展示过程，按正式回执判断写入是否生效。
+原生工具通过[框架元数据](../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/NativeToolFailure.java)声明错误码和是否需要修正输入。[时间线](../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/trace/ToolExecutionTrace.java)按工具终态记录结果，普通失败没有专用码时记为 `tool_returned_error`。即使文件正文里有 `{"status":"needs_correction"}`，一次成功的读取仍然是 `completed`。客户端按执行项状态展示过程，按正式回执判断写入是否生效。
 
 ## 换条路径，任务会停在哪里
 

@@ -24,7 +24,7 @@
 
 ## 先定对象，再决定放在哪个包
 
-今天的几个核心类型能装下数据，却很少表达哪些操作合法。原 `ExecutionLease` 同时带着隔离令牌、历史、目标、模型和策略；原 `WorkingSetEntry` 有 13 个字段，文章、材料、提案共用一种形状；原 `AgentExecutionOutcome` 把答复、是否完成和受阻原因交给调用者拼装。建议直接替换这些类型。下面的名字是目标设计，代码为契约示意。[运行租约 `RunLease`](../../agent/src/main/java/com/donts/backend/agent/application/task/dto/RunLease.java) · [工作对象引用 `WorkRef`](../../agent/src/main/java/com/donts/backend/agent/domain/task/model/WorkRef.java)
+今天的几个核心类型能装下数据，却很少表达哪些操作合法。原 `ExecutionLease` 同时带着隔离令牌、历史、目标、模型和策略；原 `WorkingSetEntry` 有 13 个字段，文章、材料、提案共用一种形状；原 `AgentExecutionOutcome` 把答复、是否完成和受阻原因交给调用者拼装。建议直接替换这些类型。下面的名字是目标设计，代码为契约示意。[运行租约 `RunLease`](../../agent-core/src/main/java/com/donts/backend/agent/application/task/dto/RunLease.java) · [工作对象引用 `WorkRef`](../../agent-core/src/main/java/com/donts/backend/agent/domain/task/model/WorkRef.java)
 
 ### 任务自己判定状态转换
 
@@ -140,7 +140,7 @@ infrastructure/
 
 存储拆分的第一个切口可以直接选 `ExecutionHistoryStore`。今天它已经有真实的读写调用方。将这几个方法与相关 SQL 交给 `MybatisExecutionHistoryStore`，带租约的写入在原事务内复用 `TaskFence`。完成调用方切换后，去掉旧组合继承对该端口的暴露，避免 Spring 同时发现两个实现。原来的 `TaskLifecycle`、`BudgetReservations` 等包内协作者只在职责随用例真正迁移时再动。
 
-以 `WorkspaceCheckpoints` 为例，它原先依赖同时包含租约保护和历史记录的 `FencedExecutionHistory`。拆开后，跨多步且必须同事务的操作继续在同一个 `fenced(lease, ...)` 内完成；包内调用参与已有事务。普通查询可单独注入历史端口。这样既能拆掉接口的多重继承，也能继续用数据库验证“失租后不会写入一半”。[任务围栏 `TaskFence`](../../agent/src/main/java/com/donts/backend/agent/application/task/port/TaskFence.java)
+以 `WorkspaceCheckpoints` 为例，它原先依赖同时包含租约保护和历史记录的 `FencedExecutionHistory`。拆开后，跨多步且必须同事务的操作继续在同一个 `fenced(lease, ...)` 内完成；包内调用参与已有事务。普通查询可单独注入历史端口。这样既能拆掉接口的多重继承，也能继续用数据库验证“失租后不会写入一半”。[任务围栏 `TaskFence`](../../agent-core/src/main/java/com/donts/backend/agent/application/task/port/TaskFence.java)
 
 ## 新增工具的示例：打开会话里的已有引用
 
@@ -148,7 +148,7 @@ infrastructure/
 
 1. **业务读取。** 在 `application.conversation` 解析本轮可见的带类型引用，核对来源任务、归属和版本。材料引用交给 `application.material` 分页读取；文章交给知识模块公开 API；工作区产物交给沙箱产物查询。复用已有的 `MaterialContentReader`。若缺少查询能力，只在所属功能补一个有真实消费者的方法。[现有材料读取](../../agent/src/main/java/com/donts/backend/agent/application/material/MaterialContentReader.java)
 2. **框架接入。** 在 `infrastructure.engine` 增加对应工具绑定，定义输入 schema，把业务结果映射成模型可读内容、引用和结构化错误。每组内置工具显式参与装配。组装器按冻结快照取允许的工具，校验重名及缺失实现；一次运行的租约、快照、沙箱句柄只存在于本次绑定中。可复用的 Spring 单例不保存本次用户的上下文。
-3. **能力与装配。** 工具实现负责定义工具，准入策略负责授权。单一工具目录拒绝重名和缺失实现，每项任务仅获准使用冻结的工具集合，恢复时也要检查当前权限。删除旧工具目录的版本选择分支。应用执行循环、worker、审批处理与 E2B 驱动无需新增该工具的专属分支。[能力准入](../../agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java) · [当前目录校验](../../agent/src/main/java/com/donts/backend/agent/application/capability/TaskToolCatalog.java)
+3. **能力与装配。** 工具实现负责定义工具，准入策略负责授权。单一工具目录拒绝重名和缺失实现，每项任务仅获准使用冻结的工具集合，恢复时也要检查当前权限。删除旧工具目录的版本选择分支。应用执行循环、worker、审批处理与 E2B 驱动无需新增该工具的专属分支。[能力准入](../../agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java) · [当前目录校验](../../agent-core/src/main/java/com/donts/backend/agent/application/capability/TaskToolCatalog.java)
 4. **回归。** 应用层覆盖类型、版本、分页、归属与不可访问的原因；绑定测试覆盖 SDK schema 和结果映射；隔离集成测试验证跨任务引用同一份材料、恢复后权限没有扩大。工具执行和历史记录消费同一份结构化结果。
 
 ## 哪些约束用测试守住

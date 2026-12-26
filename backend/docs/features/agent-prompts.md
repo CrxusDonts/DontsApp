@@ -3,7 +3,7 @@
 [首页](../../../README.md) / [后端文档](../README.md) / 业务专题
 
 > [!NOTE]
-> [通用主提示词](../../agent/src/main/resources/agent-prompts/core.md)决定如何推进任务，[产品交互规则](../../agent/src/main/resources/agent-prompts/interaction.md)规定如何呈现结果。其他模板从[资源目录](../../agent/src/main/resources/agent-prompts/README.md)查找。
+> [通用主提示词](../../agent-core/src/main/resources/agent-prompts/core.md)决定如何推进任务，[产品交互规则](../../agent-core/src/main/resources/agent-prompts/interaction.md)规定如何呈现结果。其他模板从[资源目录](../../agent-core/src/main/resources/agent-prompts/README.md)查找。
 
 同一个 Agent 可以直接计算队列积压，也可以检索资料、执行工具并交付报告。主循环没有额外的任务分类请求。每次调用时，系统提示词与上下文按来源分层组装。
 
@@ -21,9 +21,9 @@
 
 ### 以“调研 PiAgent”为例
 
-用户问“帮我调研 PiAgent”，有联网能力时可以从公开源码开始。若要“对比我的笔记”，按 [knowledge.md](../../agent/src/main/resources/agent-prompts/capabilities/knowledge.md) 阅读指定资料。比如用户在 Web 文章侧栏问“这篇笔记里最多重试几次？”，用 `read_ref` 读取输入框附带的文章。需要当前修订或块结构时再用 `read_doc`。目标不清楚或需要其他来源时用 `search`。
+用户问“帮我调研 PiAgent”，有联网能力时可以从公开源码开始。若要“对比我的笔记”，按 [knowledge.md](../../agent-core/src/main/resources/agent-prompts/capabilities/knowledge.md) 阅读指定资料。比如用户在 Web 文章侧栏问“这篇笔记里最多重试几次？”，用 `read_ref` 读取输入框附带的文章。需要当前修订或块结构时再用 `read_doc`。目标不清楚或需要其他来源时用 `search`。
 
-用户要一篇草稿时可以直接在会话里交稿。要求存入知识库时，按 [document-writing.md](../../agent/src/main/resources/agent-prompts/capabilities/document-writing.md) 区分新建和局部编辑。该指引随 `write_doc` 加载，只读任务仍能获得阅读指引。用户只要下载报告时，由沙箱指引解释怎样发布文件。
+用户要一篇草稿时可以直接在会话里交稿。要求存入知识库时，按 [document-writing.md](../../agent-core/src/main/resources/agent-prompts/capabilities/document-writing.md) 区分新建和局部编辑。该指引随 `write_doc` 加载，只读任务仍能获得阅读指引。用户只要下载报告时，由沙箱指引解释怎样发布文件。
 
 上述选择由模型根据实际请求和已开放能力做出。权限、审批、版本校验与回执由运行时检查。技能目录只列名称和说明，加载后才能看到复杂格式和领域方法。新增技能无需在组装器中添加名称判断。
 
@@ -123,7 +123,7 @@
 
 ## 怎样生成交互演示
 
-用户想比较浏览器断线与服务重启时，普通主对话可先用 `tool_search({"query":"show_interactive"})` 加载展示工具，再把不同条件下的步骤状态、结论和原因交给工具。定时任务和只读子任务不提供此工具。入口说明由发现目录提供，规则和示例放在[工具定义](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/interactive/InteractiveAnswerTool.java)和[内置技能](../../agent/src/main/resources/agent-skills/interactive-visual/SKILL.md)，不增加通用系统提示词。
+用户想比较浏览器断线与服务重启时，普通主对话可先用 `tool_search({"query":"show_interactive"})` 加载展示工具，再把不同条件下的步骤状态、结论和原因交给工具。定时任务和只读子任务不提供此工具。入口说明由发现目录提供，规则和示例放在[工具定义](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/interactive/InteractiveAnswerTool.java)和[内置技能](../../agent/src/main/resources/agent-skills/interactive-visual/SKILL.md)，不增加通用系统提示词。
 
 成功后模型只需给出简短正文。首次结构错误会返回具体修正建议，再次失败则提示用文字和对照表。切换条件后没有实际变化也会被拒绝。修改参数时同步检查[三端共用样例](../../../contracts/agent/interactive-answers.json)和[交互演示验收目标](../../../docs/designs/agent-interactive-answers.md)。
 
@@ -133,7 +133,7 @@
 
 > 工作区有几篇文章、几张未归档且不在回收站的卡片？只看目录和收集箱统计，不要打开正文。
 
-问“PiAgent 的工具循环在哪里结束”，可以直接搜索、阅读和作答。盘点需要另外两种能力。[工具定义](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentTool.java)把文章管理和收集箱标成按需加载。模型起初只看到它们的名称和用途，可以一次查找两项。
+问“PiAgent 的工具循环在哪里结束”，可以直接搜索、阅读和作答。盘点需要另外两种能力。[工具定义](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentTool.java)把文章管理和收集箱标成按需加载。模型起初只看到它们的名称和用途，可以一次查找两项。
 
 | 模型请求 | 工具和参数 | 此时有哪些证据 |
 | --- | --- | --- |
@@ -151,7 +151,7 @@
 
 [向量检索](../../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/embedding/ToolVectorRanking.java)复用账号启用的 Embedding 服务。按用途查找时，会把查询文本和允许的内置工具摘要发给该服务。外部目录、参数定义和调用记录不参与向量化。内置摘要向量按账号、实际向量空间和摘要内容缓存 30 分钟，最多 128 组。现有 pgvector 在一次查询内计算余弦相似度，无需建表或后台索引。关闭语义检索、上游不可用或数据库查询失败时，名称和词项匹配仍能工作。
 
-[ModelToolCatalog](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/ModelToolCatalog.java) 只采信本任务工具消息中 `tool_search` 成功回执的结构化标记。用户正文提到工具名不会触发加载。恢复时可从检查点中的回执重建可见集合，压缩移除回执后可以再加载。每次都只从当前工具中选取，执行动作仍需通过派发校验和原有审批。
+[ModelToolCatalog](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/ModelToolCatalog.java) 只采信本任务工具消息中 `tool_search` 成功回执的结构化标记。用户正文提到工具名不会触发加载。恢复时可从检查点中的回执重建可见集合，压缩移除回执后可以再加载。每次都只从当前工具中选取，执行动作仍需通过派发校验和原有审批。
 
 ## 在同一轮任务中使用工具和代码
 
@@ -169,13 +169,13 @@
 
 以“把 PiAgent 笔记的标题改成 PiAgent 运行机制”为例。模型先用 `read_doc` 获取当前版本，接着用 `edit_doc` 提交改名，审批后再根据回执回答。三次请求都携带同一份工具定义。只有对话内容在增长。这样也避免了先隐藏编辑工具、读完文章后又改变请求前缀。
 
-[ModelToolCatalog](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/ModelToolCatalog.java) 在发送请求前按名称排列已准入的工具，递归整理参数与输出定义里的对象键。数组保留声明顺序，例如操作分支和枚举选项。发现管理工具后，模型输入会多出对应的定义。任务权限仍然决定可用范围。若用户在等待审批时收紧为只读，下一次请求必须使用收紧后的目录。
+[ModelToolCatalog](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/ModelToolCatalog.java) 在发送请求前按名称排列已准入的工具，递归整理参数与输出定义里的对象键。数组保留声明顺序，例如操作分支和枚举选项。发现管理工具后，模型输入会多出对应的定义。任务权限仍然决定可用范围。若用户在等待审批时收紧为只读，下一次请求必须使用收紧后的目录。
 
 验证时分两步。先在相同配置下重启进程，对比同一加载状态的工具指纹，确认哈希表遍历顺序没有改变请求。再用同一模型跑多轮任务，分开观察首次运行和后续运行的未缓存输入。前缀稳定只提供复用条件，能否命中由供应商决定。
 
 ## 维护与验证
 
-[提示词资源目录](../../agent/src/main/resources/agent-prompts/README.md) 随 JAR 打包。启动时 `AgentPromptConfiguration` 校验登记的全部模板并缓存纯文本；任务输入、凭据、回执与运行态均按请求动态组装。新增工具时同步维护工具描述与 schema，仅涉及多工具协同选择的规则才进入系统前缀。
+[提示词资源目录](../../agent-core/src/main/resources/agent-prompts/README.md) 随 JAR 打包。启动时 `AgentPromptConfiguration` 校验登记的全部模板并缓存纯文本；任务输入、凭据、回执与运行态均按请求动态组装。新增工具时同步维护工具描述与 schema，仅涉及多工具协同选择的规则才进入系统前缀。
 
 优化输入开销时，先看[交付验收](../testing.md)的 `toolDefinitionBytes.normal.byName` 和 `messageContentBytes`，定位重复说明。核对首轮和加载后的工具集合、调用签名及服务端校验，再用同一模型、题库和资料比较实际输入 token、额外请求、工具失败和真实写入结果。算术题能反映固定开销，还要用涉及改动的工具完成任务。
 

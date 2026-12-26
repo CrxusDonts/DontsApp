@@ -89,29 +89,31 @@ class LeaseStreamVisionTest {
     when(model.forDelegation()).thenReturn(model);
     when(model.forCompaction()).thenReturn(model);
 
-    LeaseStream stream =
-        new LeaseStream(
-            LeaseExecutionContext.builder().input(input).stream(mock(StreamSink.class))
-                .control(mock(RunControl.class))
-                .session(mock(DemandSandbox.class))
-                .guarded(mock(FencedAgentStateStore.class))
-                .build(),
-            EnginePersistencePorts.builder()
-                .fence(mock(TaskFence.class))
-                .budgets(mock(TaskBudgetStore.class))
-                .history(mock(ExecutionHistoryStore.class))
-                .agentBlockingScheduler(Schedulers.immediate())
-                .tracer(AgentTracer.noop())
-                .build(),
-            EngineToolset.builder()
-                .documentAuthoringTools(docTools)
-                .diagramRenderTool(diagramTools)
-                .approvalResumption(mock(ApprovalResumption.class))
-                .sandboxExecution(mock(SandboxExecution.class))
-                .userInputTools(userInputTools)
-                .delegateTasks(delegateTools)
-                .build());
+    LeaseExecutionContext context =
+        LeaseExecutionContext.builder().input(input).stream(mock(StreamSink.class))
+            .control(mock(RunControl.class))
+            .guarded(mock(FencedAgentStateStore.class))
+            .build();
+    EnginePersistencePorts ports =
+        EnginePersistencePorts.builder()
+            .fence(mock(TaskFence.class))
+            .budgets(mock(TaskBudgetStore.class))
+            .history(mock(ExecutionHistoryStore.class))
+            .agentBlockingScheduler(Schedulers.immediate())
+            .tracer(AgentTracer.noop())
+            .build();
+    EngineToolset tools =
+        EngineToolset.builder()
+            .documentAuthoringTools(docTools)
+            .diagramRenderTool(diagramTools)
+            .approvalResumption(mock(ApprovalResumption.class))
+            .sandboxExecution(mock(SandboxExecution.class))
+            .userInputTools(userInputTools)
+            .delegateTasks(delegateTools)
+            .build();
 
+    var bindings = new CloudRunTools(context, ports, tools, mock(DemandSandbox.class), null);
+    LeaseStream stream = new LeaseStream(context, ports, bindings);
     stream.harness(model);
 
     ArgumentCaptor<BooleanSupplier> docVision = ArgumentCaptor.forClass(BooleanSupplier.class);

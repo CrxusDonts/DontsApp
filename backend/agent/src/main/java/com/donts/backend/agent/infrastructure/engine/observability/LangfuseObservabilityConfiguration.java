@@ -16,4 +16,9 @@ public class LangfuseObservabilityConfiguration {
       @Value("${backend.agent.allow-loopback-http:false}") boolean allowLoopbackHttp) {
     return LangfuseSdkHandle.create(properties, allowLoopbackHttp);
   }
+
+  @Bean
+  AgentTracer agentTracer(LangfuseSdkHandle sdk) {
+    return new AgentTracer(sdk.openTelemetry(), sdk.isEnabled(), sdk.environment());
+  }
 }
