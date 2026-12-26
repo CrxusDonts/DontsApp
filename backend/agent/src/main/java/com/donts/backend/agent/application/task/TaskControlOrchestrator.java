@@ -159,7 +159,9 @@ public class TaskControlOrchestrator {
     if (next.goalRevision() > previous.goalRevision()) {
       CapabilitySnapshot snapshot = capabilityStore.find(next.ownerId(), next.id()).orElseThrow();
       nextRevisionRequirements =
-          DocumentDraftRequest.deliveries(snapshot.documentDraft(), next.goalRevision());
+          snapshot.documentDraft() == null
+              ? snapshot.executionInputs().requirements(next.id(), next.goalRevision())
+              : DocumentDraftRequest.deliveries(snapshot.documentDraft(), next.goalRevision());
     }
     TaskTransitionCommit commit =
         tasks.commitTransition(previous, transition, nextRevisionRequirements);

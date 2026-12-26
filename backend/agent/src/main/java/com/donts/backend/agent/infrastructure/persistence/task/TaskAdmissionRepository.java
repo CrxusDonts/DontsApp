@@ -91,8 +91,7 @@ class TaskAdmissionRepository {
         || tasks.totalTaskCount(ownerId, conversationId) >= MAX_TOTAL_TASKS_PER_CONVERSATION;
   }
 
-  TaskView insertAdmittedTask(
-      EnqueueTaskCommand command, ModelView model, List<String> contextIds) {
+  String insertAdmittedTask(EnqueueTaskCommand command, ModelView model, List<String> contextIds) {
     SessionReference session = command.session();
     TaskRow row = buildNewTaskRow(command, model, contextIds);
     tasks.insertTask(row);
@@ -126,8 +125,7 @@ class TaskAdmissionRepository {
         TaskStatus.QUEUED.getCode());
     conversations.updateTitle(
         command.conversationId(), ConversationTitleFormatter.placeholder(command.goal()));
-    TaskRow saved = control.requireTask(session.ownerId(), row.getId());
-    return control.resolveView(saved);
+    return row.getId();
   }
 
   void finalizeAdmittedTask(

@@ -48,8 +48,8 @@ public interface TaskStore {
   Optional<TaskAdmissionRecord> findAdmission(
       String ownerId, String conversationId, String operationId);
 
-  /** 插入新任务行、触发消息关联、材料记录、初始交付要求、任务引用与占位标题。 */
-  TaskView insertAdmittedTask(EnqueueTaskCommand command, ModelView model, List<String> contextIds);
+  /** 插入任务行和初始交付要求，关联消息、材料、引用与占位标题，返回供冻结依赖使用的任务标识。 */
+  String insertAdmittedTask(EnqueueTaskCommand command, ModelView model, List<String> contextIds);
 
   /** 在任务创建事务末期追加 TASK 事件（可选附带替换前任务关联的最新上下文占用）。 */
   void finalizeAdmittedTask(

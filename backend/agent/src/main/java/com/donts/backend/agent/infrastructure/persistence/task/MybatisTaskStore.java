@@ -90,7 +90,7 @@ public class MybatisTaskStore implements TaskStore {
 
   @Override
   @Transactional
-  public TaskView insertAdmittedTask(
+  public String insertAdmittedTask(
       EnqueueTaskCommand command, ModelView model, List<String> contextIds) {
     return admission.insertAdmittedTask(command, model, contextIds);
   }

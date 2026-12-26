@@ -148,14 +148,16 @@ public class TaskAdmissionOrchestrator {
       throw new BusinessException(ErrorCode.PAYLOAD_TOO_LARGE);
     }
 
-    TaskView view = tasks.insertAdmittedTask(command, model, contextIds);
-    freezeTaskDependencies(command, view.id(), model, approvalMode);
+    String taskId = tasks.insertAdmittedTask(command, model, contextIds);
+    freezeTaskDependencies(command, taskId, model, approvalMode);
+    // 执行策略和输入附件随依赖冻结写入，首个事件与准入响应应共享冻结后的投影。
+    TaskView view = tasks.findView(session.ownerId(), taskId).orElseThrow();
     ConversationContextUsage contextUsage =
         command.replacingTask()
             ? TerminalContextUsageSupport.resolve(
                 tasks, contextUsageResolver, session.ownerId(), command.conversationId(), view)
             : null;
-    tasks.finalizeAdmittedTask(session.ownerId(), view.id(), view, contextUsage);
+    tasks.finalizeAdmittedTask(session.ownerId(), taskId, view, contextUsage);
     if (eventPublisher != null) {
       eventPublisher.publishEvent(new TaskQueueWakeRequestedEvent());
     }
