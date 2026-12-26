@@ -20,13 +20,11 @@ import com.donts.backend.agent.infrastructure.engine.ToolSearch;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.DurableCheckpoint;
 import com.donts.backend.agent.infrastructure.engine.context.AgentConversationCompactionSummarizer;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
-import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
 import com.donts.backend.desktop.mcp.DesktopMcp;
 import com.donts.backend.desktop.workspace.WorkspaceApproval;
 import com.donts.backend.desktop.workspace.WorkspaceTools;
-import io.agentscope.core.event.RequireExternalExecutionEvent;
 import io.agentscope.core.message.ContentBlock;
 import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.tool.AgentTool;
@@ -38,8 +36,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -94,11 +91,7 @@ final class DesktopEngine {
       CapabilitySnapshot snapshot,
       List<AgentTool> tools,
       DesktopMcp.Session external,
-      Credentials credentials) {
-    SelectedTaskModel selected() {
-      return runtime.selected();
-    }
-  }
+      Credentials credentials) {}
 
   Binding bind(
       LocalRun run, Conversation conversation, Credentials credentials, DesktopMemory memory) {
@@ -139,11 +132,7 @@ final class DesktopEngine {
   }
 
   EngineRunResult execute(
-      Binding task,
-      Conversation conversation,
-      HarnessContext harness,
-      AgentTool delegation,
-      BackgroundCompletion completion) {
+      Binding task, HarnessContext harness, AgentTool delegation, BackgroundCompletion completion) {
     LocalRun run = task.run();
     RunInput input = input(run, task.snapshot()).toBuilder().background(completion).build();
     DurableCheckpoint state = new DurableCheckpoint(harness, run.lease());
@@ -241,8 +230,7 @@ final class DesktopEngine {
     public void register(
         LeaseExecutionContext context,
         RunToolRegistry registry,
-        AtomicReference<ToolOutcome.AwaitingDecision<?>> pending,
-        AtomicReference<ToolOutcome.OutcomeUnknown<?>> unknown) {
+        Consumer<ToolOutcome<?>> onOutcome) {
       tools.forEach(registry::add);
       registry.addDiscovery(run.lease(), search, skills, null, Schedulers.boundedElastic());
     }
@@ -254,12 +242,9 @@ final class DesktopEngine {
     }
 
     @Override
-    public void external(
-        RequireExternalExecutionEvent event,
-        RunLease lease,
-        AtomicReference<EngineRunResult> paused,
-        AtomicBoolean resolved) {
-      paused.compareAndSet(null, run.approvals().paused());
+    public Optional<EngineRunResult.PausedForDecision> pending(
+        RunLease lease, List<ToolUseBlock> calls) {
+      return Optional.of(run.approvals().paused());
     }
   }
 }

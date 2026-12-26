@@ -20,6 +20,7 @@ import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.state.AgentStateStore;
+import io.agentscope.harness.agent.sandbox.SandboxContext;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.context.Scope;
 import java.util.LinkedHashMap;
@@ -28,6 +29,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CancellationException;
+import java.util.function.Consumer;
 import lombok.Builder;
 
 /**
@@ -68,13 +70,13 @@ public final class AgentRuntime {
     this.tracer = ports.tracer();
     selected = new SelectedTaskModel(models, Objects.requireNonNull(factory), lease);
     selected.setKeepRunning(control::keepRunning);
-    selected.setModelGate(gate);
+    selected.setModelGate(Objects.requireNonNull(gate, "gate"));
     selected.setTracer(tracer);
   }
 
-  /** @return 已绑定本次租约的主模型，供宿主从同一授权派生只读后台调用。 */
-  public SelectedTaskModel selected() {
-    return selected;
+  /** 按原权限、门禁与预算派生后台模型。宿主可为子任务登记请求，不能替换主回合的运行控制。 */
+  public SelectedTaskModel delegatedModel(Consumer<String> onRequest) {
+    return selected.forDelegation(Objects.requireNonNull(onRequest));
   }
 
   /** 宿主申请外部资源前也必须核验同一份冻结授权。 */
@@ -105,12 +107,14 @@ public final class AgentRuntime {
    */
   public EngineRunResult execute(
       RunInput input, StreamSink stream, AgentStateStore checkpoint, RunBindings bindings) {
+    Objects.requireNonNull(stream, "stream");
+    Objects.requireNonNull(checkpoint, "checkpoint");
     if (!lease.equals(input.lease())) {
       throw new IllegalArgumentException("Run lease mismatch");
     }
     validate(input, bindings.host());
     CapabilitySnapshot snapshot = input.capabilities();
-    Optional<Sandbox> sandbox = bindings.sandbox();
+    Optional<Sandbox> sandbox = bindings.sandbox(input, control);
     if (snapshot.sandboxEnabled() != sandbox.isPresent()) {
       throw new IllegalStateException("Sandbox binding does not match task authorization");
     }
@@ -132,16 +136,22 @@ public final class AgentRuntime {
               checkpoint,
               ports.fence(),
               lease,
-              () -> sandbox.ifPresent(value -> value.beforeCheckpoint(lease)));
+              () -> sandbox.ifPresent(value -> value.beforeCheckpoint().run()));
       LeaseExecutionContext context =
           LeaseExecutionContext.builder().input(input).stream(stream)
               .control(control)
               .guarded(guarded)
+              .sandbox(sandbox)
               .visionSupported(() -> models.supportsVision(lease))
               .build();
       RuntimeContext runtime =
           RuntimeContext.builder().userId(lease.ownerId()).sessionId(lease.runId()).build();
-      sandbox.ifPresent(value -> value.configure(runtime));
+      sandbox.ifPresent(
+          value -> {
+            SandboxContext remote =
+                SandboxContext.builder().externalSandbox(value.environment()).build();
+            runtime.put(SandboxContext.class, remote);
+          });
       List<Msg> messages = HistoryMessages.initial(input, checkpoint, bindings);
       AgentScopeLoop loop = new AgentScopeLoop(context, ports, bindings);
       EngineRunResult result = loop.execute(selected, messages, runtime);

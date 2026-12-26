@@ -27,7 +27,6 @@ import lombok.Builder;
  * @param toolDispatcher 应用层统一工具调度目录端口
  * @param toolBridge 应用层工具到 AgentScope ToolBase 的桥接器
  * @param delegateTasks 按父运行权限与预算装配原生子 Agent 的工具
- * @param approvalHandler 审批及外部执行事件处理器
  */
 @Builder
 public record EngineToolset(
@@ -42,5 +41,4 @@ public record EngineToolset(
     UserInputTools userInputTools,
     ToolDispatchRegistry toolDispatcher,
     AgentScopeToolBridge toolBridge,
-    DelegateTasksTool delegateTasks,
-    AgentApprovalEventHandler approvalHandler) {}
+    DelegateTasksTool delegateTasks) {}

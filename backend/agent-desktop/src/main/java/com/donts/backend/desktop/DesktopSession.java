@@ -111,15 +111,20 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
     return journal.current().turns().stream().anyMatch(Turn::live);
   }
 
-  /** 只有已经交回执行权且没有活跃分工的审批才释放并发名额。 */
-  boolean executing() {
-    if (journal.current().turns().stream()
-        .flatMap(t -> t.children().stream())
-        .anyMatch(DesktopChildReport::running)) {
+  /** 尚未授权的冷会话不占执行名额。后台有结果等待接续时，名额仍归原会话。 */
+  synchronized boolean executing() {
+    if (bindings.getActive().isEmpty()) {
+      return false;
+    }
+    List<Turn> turns = journal.current().turns();
+    if (!started
+        || turns.stream()
+            .flatMap(turn -> turn.children().stream())
+            .anyMatch(DesktopChildReport::running)) {
       return true;
     }
     LocalRun run = bindings.current();
-    return run != null && !run.approvals().parked();
+    return run != null ? !run.approvals().parked() : turns.stream().anyMatch(Turn::ready);
   }
 
   synchronized void send(
@@ -339,11 +344,7 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
         }
         EngineRunResult result =
             engine.execute(
-                binding,
-                journal.current(),
-                context,
-                delegation.tool(run),
-                delegation.completion(run.turn()));
+                binding, context, delegation.tool(run), delegation.completion(run.turn()));
         switch (result) {
           case EngineRunResult.Completed(String text, _) when text != null && !text.isBlank() ->
               answer = text;

@@ -14,6 +14,7 @@ import com.donts.backend.agent.application.content.dto.DocumentEditSummary;
 import com.donts.backend.agent.application.conversation.MaterialCitationCanonicalizer;
 import com.donts.backend.agent.application.conversation.dto.WorkRefSummary;
 import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.CaptureRef;
@@ -36,6 +37,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -45,6 +47,7 @@ import org.springframework.stereotype.Component;
  * 按 {@code callId} 将本目标修订已决的 {@link ProposalResolution} 注入为 {@link MsgRole#TOOL} 回执。
  */
 @Component
+@RequiredArgsConstructor
 public class ApprovalResumption {
   /** 决断结果中的稳定状态键。 */
   private static final String STATUS = "status";
@@ -55,10 +58,22 @@ public class ApprovalResumption {
   /** 可选注入的会话引用存储端口，用于在审批通过恢复时同步登记并返回 {@code d<n>}/{@code c<n>} 短句柄。 */
   private final ObjectProvider<ConversationStore> conversations;
 
-  public ApprovalResumption(
-      ApprovalStore approvals, ObjectProvider<ConversationStore> conversations) {
-    this.approvals = approvals;
-    this.conversations = conversations;
+  /** 用户在框架挂起前可能已经做出决定。整批仍有待审操作时，返回第一条等待中的提案。 */
+  public Optional<EngineRunResult.PausedForDecision> pending(
+      RunLease lease, List<ToolUseBlock> calls) {
+    return calls.stream()
+        .map(
+            call ->
+                approvals.byCall(
+                    lease.ownerId(), lease.taskId(), lease.goalRevision(), call.getId()))
+        .flatMap(Optional::stream)
+        .filter(
+            item ->
+                ProposalStatus.findByCode(item.status())
+                    .map(ProposalStatus::isUnresolved)
+                    .orElse(false))
+        .findFirst()
+        .map(item -> new EngineRunResult.PausedForDecision(item.id(), item.kind(), item.summary()));
   }
 
   /** 将当前租约内已经持久化的审批结果逐项映射到原调用号。 */

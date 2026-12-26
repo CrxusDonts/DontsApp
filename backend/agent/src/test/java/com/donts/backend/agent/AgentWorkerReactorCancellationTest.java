@@ -173,7 +173,6 @@ class AgentWorkerReactorCancellationTest {
                         .class),
                 null,
                 null,
-                null,
                 AgentTracer.noop());
         var delivery = mock(TaskDelivery.class);
         when(delivery.ensureRequirements(any())).thenReturn(List.of());

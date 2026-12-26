@@ -1,6 +1,5 @@
 package com.donts.backend.agent.infrastructure.engine;
 
-import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.execution.dto.DeliveryProgress;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
@@ -121,9 +120,6 @@ public class AgentScopeEngine implements AgentEngine {
 
   /** 按父运行权限与预算装配原生子 Agent。 */
   private final DelegateTasksTool delegateTasks;
-
-  /** 提案持久化查询端口（用于判定挂起工具调用是否等待用户确认）。 */
-  private final ObjectProvider<ApprovalStore> approvalStore;
 
   /** Bypass 模式下标记可自动入队的 MCP 操作的可选存储端口。 */
   private final ObjectProvider<ExternalActionStore> externalActions;
@@ -253,7 +249,6 @@ public class AgentScopeEngine implements AgentEngine {
             .toolDispatcher(toolDispatcher)
             .toolBridge(toolBridge)
             .delegateTasks(delegateTasks)
-            .approvalHandler(approvalHandler())
             .build();
     AgentInitialInputAssembler materials =
         new AgentInitialInputAssembler(outputInputs, materialStore, history);
@@ -270,10 +265,5 @@ public class AgentScopeEngine implements AgentEngine {
             .ports(ports)
             .build();
     return runtime.execute(runInput, stream, checkpoints.open(lease), bindings);
-  }
-
-  private AgentApprovalEventHandler approvalHandler() {
-    ApprovalStore store = approvalStore == null ? null : approvalStore.getIfAvailable();
-    return new AgentApprovalEventHandler(store);
   }
 }

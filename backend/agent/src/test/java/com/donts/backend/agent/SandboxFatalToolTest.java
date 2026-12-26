@@ -202,7 +202,6 @@ class SandboxFatalToolTest {
             mock(com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages.class),
             null,
             null,
-            null,
             AgentTracer.noop());
     StreamSink sink =
         new StreamSink() {

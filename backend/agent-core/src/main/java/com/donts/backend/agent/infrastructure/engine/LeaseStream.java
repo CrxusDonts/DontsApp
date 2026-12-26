@@ -30,6 +30,7 @@ import io.agentscope.core.event.TextBlockDeltaEvent;
 import io.agentscope.core.event.ThinkingBlockDeltaEvent;
 import io.agentscope.core.event.ToolCallStartEvent;
 import io.agentscope.core.message.Msg;
+import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.tool.Toolkit;
 import io.agentscope.harness.agent.HarnessAgent;
 import java.util.List;
@@ -104,10 +105,10 @@ public class LeaseStream {
       interactive = new InteractiveAnswerTool(FencedAgentStateStore.checkpointId(lease));
       registry.add(interactive);
     }
-    tools.register(context, registry, bridgedPending, bridgedUnknown);
+    tools.register(context, registry, this::observe);
+    context.sandbox().ifPresent(remote -> registry.addDispatched(remote.workspace()));
     Toolkit toolkit = registry.toolkit();
-    ModelExecutionOptions fallbackOptions =
-        input.policy() == null ? ModelExecutionOptions.defaults() : input.policy().initialOptions();
+    ModelExecutionOptions fallbackOptions = input.policy().initialOptions();
     ContextCompactionMiddleware compaction =
         new ContextCompactionMiddleware(
             model.forCompaction(),
@@ -117,17 +118,18 @@ public class LeaseStream {
             control::keepRunning,
             ports.agentBlockingScheduler(),
             ports.tracer());
-    LangfuseAgentMiddleware tracing =
-        ports.tracer() == null ? null : ports.tracer().middleware("DontsApp");
+    LangfuseAgentMiddleware tracing = ports.tracer().middleware("DontsApp");
     model.enableOverflowRecovery();
-    if (snapshot.sandboxEnabled()) {
-      return tools
-          .sandbox()
-          .orElseThrow()
-          .harness(context, model, toolkit, execution, compaction, tracing);
-    }
     return HarnessFactory.agent(
-        model, context.guarded(), toolkit, execution, compaction, tracing, snapshot, tools.host());
+        model,
+        context.guarded(),
+        toolkit,
+        execution,
+        compaction,
+        tracing,
+        snapshot,
+        tools.host(),
+        context.sandbox());
   }
 
   StreamResult runPhase(HarnessAgent harness, List<Msg> messages, RuntimeContext runtimeContext) {
@@ -149,6 +151,7 @@ public class LeaseStream {
     } catch (ApprovalRequiredException stillPending) {
       return new StreamResult(
           null,
+          "",
           new EngineRunResult.PausedForDecision(null, null, "等待用户确认挂起提案。"),
           false,
           false,
@@ -187,7 +190,7 @@ public class LeaseStream {
               .takeUntilOther(cancelSignal)
               .doOnNext(
                   event -> {
-                    tools.sandbox().ifPresent(RunBindings.Sandbox::checkHealthy);
+                    context.sandbox().ifPresent(remote -> remote.checkHealthy().run());
                     consume(
                         event,
                         input,
@@ -199,7 +202,7 @@ public class LeaseStream {
                         modelCalled);
                   })
               .contextWrite(Context.of("reactor.onErrorDropped.local", droppedErrorHandler));
-      if (ports.tracer() != null && ports.tracer().isEnabled()) {
+      if (ports.tracer().isEnabled()) {
         eventStream = ports.tracer().withOtelContext(eventStream, currentOtel);
       }
       eventStream.blockLast(ports.budgets().remaining(lease).phaseDeadline());
@@ -264,7 +267,16 @@ public class LeaseStream {
       }
       result.set(answer.getResult().getTextContent());
     } else if (event instanceof RequireExternalExecutionEvent pending) {
-      tools.approvals().orElseThrow().external(pending, lease, paused, external);
+      List<ToolUseBlock> calls = pending.getToolCalls();
+      if (calls.isEmpty()) {
+        throw new IllegalStateException("Missing suspended tool calls");
+      }
+      tools
+          .approvals()
+          .orElseThrow()
+          .pending(lease, calls)
+          .ifPresentOrElse(
+              decision -> paused.compareAndSet(null, decision), () -> external.set(true));
     } else if (event.getType() == AgentEventType.EXCEED_MAX_ITERS
         || event.getType() == AgentEventType.ALL_TOOLS_DENIED
         || event.getType() == AgentEventType.REQUIRE_USER_CONFIRM
@@ -285,6 +297,14 @@ public class LeaseStream {
       partialText.append(delta);
     } else {
       partialText.append(delta, 0, remaining);
+    }
+  }
+
+  private void observe(ToolOutcome<?> outcome) {
+    if (outcome instanceof ToolOutcome.AwaitingDecision<?> decision) {
+      bridgedPending.compareAndSet(null, decision);
+    } else if (outcome instanceof ToolOutcome.OutcomeUnknown<?> unknown) {
+      bridgedUnknown.compareAndSet(null, unknown);
     }
   }
 

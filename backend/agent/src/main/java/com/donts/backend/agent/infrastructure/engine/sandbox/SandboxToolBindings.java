@@ -106,37 +106,6 @@ public final class SandboxToolBindings {
     }
   }
 
-  public static void bind(Toolkit toolkit) {
-    BindingConfig config = BindingConfig.builder().build();
-    bind(toolkit, config);
-  }
-
-  public static void bind(Toolkit toolkit, Consumer<ToolCallParam> beforeSandboxIo) {
-    BindingConfig config = BindingConfig.builder().beforeSandboxIo(beforeSandboxIo).build();
-    bind(toolkit, config);
-  }
-
-  public static void bind(
-      Toolkit toolkit, Consumer<ToolCallParam> beforeSandboxIo, Consumer<Throwable> fatal) {
-    BindingConfig config =
-        BindingConfig.builder().beforeSandboxIo(beforeSandboxIo).fatal(fatal).build();
-    bind(toolkit, config);
-  }
-
-  public static void bind(
-      Toolkit toolkit,
-      Consumer<ToolCallParam> beforeSandboxIo,
-      Consumer<Throwable> fatal,
-      Runnable checkFatal) {
-    BindingConfig config =
-        BindingConfig.builder()
-            .beforeSandboxIo(beforeSandboxIo)
-            .fatal(fatal)
-            .checkFatal(checkFatal)
-            .build();
-    bind(toolkit, config);
-  }
-
   /**
    * 按配置包装工具箱内的 4 个核心沙箱文件系统工具。
    *
@@ -144,9 +113,8 @@ public final class SandboxToolBindings {
    * @param config 绑定配置
    */
   public static void bind(Toolkit toolkit, BindingConfig config) {
-    BindingConfig effective = config == null ? BindingConfig.builder().build() : config;
     Map<String, FrozenSkill> mountableSkills =
-        SandboxSkillPathResolver.indexMountableSkills(effective.frozenSkills());
+        SandboxSkillPathResolver.indexMountableSkills(config.frozenSkills());
     for (String name : AgentToolNames.SANDBOX_FILESYSTEM_NAMES) {
       AgentTool original = toolkit.getTool(name);
       if (original == null) {
@@ -164,7 +132,7 @@ public final class SandboxToolBindings {
               .readOnly(original.isReadOnly())
               .concurrencySafe(false);
       toolkit.removeTool(name);
-      toolkit.registerTool(wrapSandboxTool(name, original, definition, effective, mountableSkills));
+      toolkit.registerTool(wrapSandboxTool(name, original, definition, config, mountableSkills));
     }
   }
 

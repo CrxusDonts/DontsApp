@@ -6,11 +6,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
+import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
@@ -31,27 +33,44 @@ import com.donts.backend.agent.domain.task.model.ConversationExchange;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
 import com.donts.backend.agent.infrastructure.engine.AgentRuntime;
 import com.donts.backend.agent.infrastructure.engine.EnginePersistencePorts;
+import com.donts.backend.agent.infrastructure.engine.LeaseExecutionContext;
 import com.donts.backend.agent.infrastructure.engine.RunBindings;
+import com.donts.backend.agent.infrastructure.engine.RunToolRegistry;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
 import com.donts.testing.agent.ContractModel;
+import io.agentscope.core.message.ToolResultBlock;
+import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.state.InMemoryAgentStateStore;
+import io.agentscope.core.tool.ToolBase;
+import io.agentscope.core.tool.ToolCallParam;
+import io.agentscope.core.tool.ToolSuspendException;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import reactor.core.publisher.Mono;
 
 /** 只依赖 agent-core 的公开 API。宿主交付模型、租约与预算，框架实际执行历史拼接、流和断点。 */
 class AgentRuntimeTest {
-  @Test
-  void embeddedHostRunsReadOnlyTurnWithoutContainerOrDatabase() {
-    var lease = new RunLease("run", "task", "conversation", "owner", "session", 1, 1, null);
-    var input = request(lease);
-    var model = new ContractModel("test", "unused");
-    var factory = mock(AgentModelFactory.class);
+  private final RunLease lease =
+      new RunLease("run", "task", "conversation", "owner", "session", 1, 1, null);
+  private final RunInput input = request(lease);
+  private final ContractModel model = new ContractModel("test", AgentToolNames.WRITE_FILE);
+  private final AgentModelFactory factory = mock(AgentModelFactory.class);
+  private final TaskModelRequestPort requests = mock(TaskModelRequestPort.class);
+  private final TaskFence fence = mock(TaskFence.class);
+  private final InMemoryAgentStateStore state = new InMemoryAgentStateStore();
+  private final StreamSink output = mock(StreamSink.class);
+  private final AgentRuntime runtime;
+
+  AgentRuntimeTest() {
     when(factory.createBound(any(), any())).thenReturn(model);
-    var requests = mock(TaskModelRequestPort.class);
-    var budget = new ExecutionBudgetRemaining(120_000, 4);
+    var budget = new ExecutionBudgetRemaining(120_000, 8);
     when(requests.beginRequest(eq(lease), anyString(), eq(false)))
         .thenAnswer(
             call ->
@@ -65,7 +84,6 @@ class AgentRuntimeTest {
                     .build());
     var budgets = mock(TaskBudgetStore.class);
     when(budgets.remaining(lease)).thenReturn(budget);
-    var fence = mock(TaskFence.class);
     when(fence.fenced(eq(lease), any()))
         .thenAnswer(call -> call.getArgument(1, Supplier.class).get());
     var ports =
@@ -75,7 +93,7 @@ class AgentRuntimeTest {
             .history(mock(ExecutionRecorder.class))
             .streams(mock(AnswerControl.class))
             .build();
-    var runtime =
+    runtime =
         AgentRuntime.builder()
             .lease(lease)
             .control(() -> true)
@@ -84,17 +102,12 @@ class AgentRuntimeTest {
             .gate(new AgentModelGate())
             .ports(ports)
             .build();
-    var state = new InMemoryAgentStateStore();
-    var output = mock(StreamSink.class);
+  }
+
+  @Test
+  void embeddedHostRunsReadOnlyTurnWithoutContainerOrDatabase() {
     RunBindings host = () -> RunBindings.Host.LOCAL;
-    var write = Set.of(AgentToolNames.WRITE_FILE);
-    var editable =
-        input.capabilities().toBuilder()
-            .executionInputs(new ExecutionInputs(List.of(), "UTC", false, List.of()))
-            .toolNames(write)
-            .askToolNames(write)
-            .build();
-    var blocked = input.toBuilder().capabilities(editable).build();
+    var blocked = editable();
     assertThatIllegalStateException()
         .isThrownBy(() -> runtime.execute(blocked, output, state, host))
         .withMessageContaining("approval");
@@ -115,6 +128,80 @@ class AgentRuntimeTest {
     verify(output).accept(ContractModel.SUMMARY);
     verify(requests).settle(eq(lease), anyString(), any());
     verify(requests).endRequest(eq(lease), anyString());
+  }
+
+  @Test
+  void receiptsThatArriveBeforeSuspensionContinueAcrossSuccessiveModelTurns() {
+    // 宿主在框架派发挂起通知前已经收到决定。每一轮都必须先接回对应回执，再处理下一项。
+    var expected = List.of("提纲", "正文", "附录", "索引");
+    var saved = new LinkedHashMap<String, String>();
+    model.write(expected.getFirst());
+    var approvals = mock(RunBindings.Approvals.class);
+    when(approvals.pending(eq(lease), any())).thenReturn(Optional.empty());
+    when(approvals.receipts(eq(lease), any(), any()))
+        .thenAnswer(
+            invocation -> {
+              List<ToolUseBlock> calls = invocation.getArgument(1);
+              assertThat(calls).hasSize(1);
+              var call = calls.getFirst();
+              assertThat(saved).doesNotContainKey(call.getId());
+              saved.put(call.getId(), call.getInput().get("content").toString());
+              if (saved.size() < expected.size()) {
+                model.write(expected.get(saved.size()));
+              }
+              return List.of(
+                  ToolResultBlock.text("已登记 " + saved.get(call.getId()))
+                      .withIdAndName(call.getId(), call.getName()));
+            });
+    var write =
+        new ToolBase(
+            ToolBase.builder()
+                .name(AgentToolNames.WRITE_FILE)
+                .description("登记条目")
+                .inputSchema(Map.of("type", "object"))) {
+          @Override
+          public Mono<ToolResultBlock> callAsync(ToolCallParam param) {
+            return Mono.error(new ToolSuspendException(param.getToolUseBlock().getId()));
+          }
+        };
+    RunBindings host =
+        new RunBindings() {
+          @Override
+          public Host host() {
+            return Host.LOCAL;
+          }
+
+          @Override
+          public Optional<Approvals> approvals() {
+            return Optional.of(approvals);
+          }
+
+          @Override
+          public void register(
+              LeaseExecutionContext context,
+              RunToolRegistry registry,
+              Consumer<ToolOutcome<?>> outcome) {
+            registry.add(write);
+          }
+        };
+    var result = runtime.execute(editable(), output, state, host);
+    assertThat(result).isInstanceOf(EngineRunResult.Completed.class);
+    assertThat(saved.values()).containsExactlyElementsOf(expected);
+    assertThat(model.prompts()).hasSize(5);
+    assertThat(model.prompts().getLast())
+        .containsSubsequence("已登记 提纲", "已登记 正文", "已登记 附录", "已登记 索引");
+    verify(requests, times(5)).settle(eq(lease), anyString(), any());
+  }
+
+  private RunInput editable() {
+    var write = Set.of(AgentToolNames.WRITE_FILE);
+    var editable =
+        input.capabilities().toBuilder()
+            .executionInputs(new ExecutionInputs(List.of(), "UTC", false, List.of()))
+            .toolNames(write)
+            .askToolNames(write)
+            .build();
+    return input.toBuilder().capabilities(editable).build();
   }
 
   private static RunInput request(RunLease lease) {

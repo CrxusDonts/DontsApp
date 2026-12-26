@@ -19,13 +19,11 @@ import com.donts.backend.agent.application.sandbox.dto.WorkspaceFile;
 import com.donts.backend.agent.application.sandbox.port.WorkspaceArchives;
 import com.donts.backend.agent.application.skill.dto.FrozenSkill;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
+import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.application.task.port.TaskStore;
-import com.donts.backend.agent.infrastructure.engine.SandboxHarnessFactory;
-import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
-import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
-import com.donts.backend.agent.infrastructure.engine.observability.LangfuseAgentMiddleware;
+import com.donts.backend.agent.infrastructure.engine.RunBindings;
 import com.donts.backend.agent.infrastructure.sandbox.DemandSandbox;
 import com.donts.backend.agent.infrastructure.sandbox.E2bRunSession;
 import com.donts.backend.agent.infrastructure.sandbox.E2bSessionBridge;
@@ -34,11 +32,8 @@ import com.donts.backend.agent.infrastructure.sandbox.workspace.SandboxSkillProj
 import com.donts.backend.agent.infrastructure.sandbox.workspace.WorkspaceFiles;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
-import io.agentscope.core.model.Model;
-import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.core.tool.ToolCallParam;
 import io.agentscope.core.tool.Toolkit;
-import io.agentscope.harness.agent.HarnessAgent;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -311,22 +306,12 @@ public class SandboxExecution {
     session.sandbox().bindOutputSync(afterArchive, onCommand);
   }
 
-  public HarnessAgent harness(
-      Model model,
-      AgentStateStore state,
-      Toolkit toolkit,
-      TaskExecutionMiddleware execution,
-      ContextCompactionMiddleware compaction,
-      LangfuseAgentMiddleware tracing,
-      RunLease lease,
-      DemandSandbox session,
-      BooleanSupplier active,
-      CapabilitySnapshot snapshot) {
-    workspaceTools.attach(toolkit, lease, session, active, snapshot.toolNames());
-    if (execution != null) {
-      execution.onSandboxBatchComplete(
-          () -> checkpointAndSyncOutputs(lease, session, "turn:" + UUID.randomUUID()));
-    }
+  /** 为核心提供业务文件工具与远端同步方式，主回合的构建、注册和核验始终在 Runtime 内完成。 */
+  public RunBindings.Sandbox bind(RunInput input, DemandSandbox session, BooleanSupplier active) {
+    RunLease lease = input.lease();
+    CapabilitySnapshot snapshot = input.capabilities();
+    Toolkit workspace = new Toolkit();
+    workspaceTools.attach(workspace, lease, session, active, snapshot.toolNames());
     Consumer<ToolCallParam> beforeSandboxIo =
         call -> {
           if (!active.getAsBoolean()) {
@@ -343,8 +328,14 @@ public class SandboxExecution {
             .checkFatal(session::throwIfFailed)
             .visionSupported(() -> supportsVision(lease))
             .build();
-    return SandboxHarnessFactory.sandboxAgent(
-        model, state, toolkit, execution, compaction, tracing, session, bindingConfig, snapshot);
+    return RunBindings.Sandbox.builder()
+        .environment(session)
+        .workspace(workspace)
+        .beforeCheckpoint(() -> authorize(lease, session))
+        .checkHealthy(session::throwIfFailed)
+        .afterBatch(() -> checkpointAndSyncOutputs(lease, session, "turn:" + UUID.randomUUID()))
+        .bindFiles(toolkit -> SandboxToolBindings.bind(toolkit, bindingConfig))
+        .build();
   }
 
   /**

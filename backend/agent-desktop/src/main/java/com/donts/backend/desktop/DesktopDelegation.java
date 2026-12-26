@@ -209,8 +209,8 @@ final class DesktopDelegation implements SuperAgentHost {
     String id = job.childId();
     SelectedTaskModel model =
         binding
-            .selected()
-            .forDelegation(
+            .runtime()
+            .delegatedModel(
                 request -> {
                   run.updateChild(id, c -> c.toBuilder().requests(c.requests() + 1).build());
                   binding

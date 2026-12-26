@@ -433,9 +433,6 @@ class UserInputHitlTest {
         new ToolDispatcher(
             handlers, budgets, history, approvalStore, null, null, java.time.Clock.systemUTC());
     var bridge = new AgentScopeToolBridge(dispatcher, Schedulers.immediate());
-    @SuppressWarnings("unchecked")
-    ObjectProvider<ApprovalStore> approvalProvider = mock(ObjectProvider.class);
-    when(approvalProvider.getIfAvailable()).thenReturn(approvalStore);
 
     var taskCheckpoint = new InMemoryAgentStateStore();
     AgentScopeEngine engine =
@@ -490,7 +487,6 @@ class UserInputHitlTest {
             bridge,
             mock(com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages.class),
             null,
-            approvalProvider,
             null,
             AgentTracer.noop());
 
@@ -742,7 +738,7 @@ class UserInputHitlTest {
     String detailJson = JsonUtils.toJson(new ExecutionItemDetail(baseItem, "{}", "", false, false));
 
     ExecutionItemRow pending =
-        new ExecutionItemRow(summaryJson, detailJson, false, "pending", null);
+        new ExecutionItemRow(summaryJson, detailJson, false, "pending", null, false);
     assertThat(pending.item().status()).isEqualTo("waiting_confirmation");
     assertThat(pending.item().outputPreview()).isEqualTo("等待用户回复");
 
@@ -757,7 +753,7 @@ class UserInputHitlTest {
                 .changedBlockIds(List.of())
                 .build());
     ExecutionItemRow applied =
-        new ExecutionItemRow(summaryJson, detailJson, false, "applied", receiptJson);
+        new ExecutionItemRow(summaryJson, detailJson, false, "applied", receiptJson, false);
     assertThat(applied.item().status()).isEqualTo("completed");
     assertThat(applied.item().outputPreview()).isEqualTo("用户已回复");
   }

@@ -69,7 +69,8 @@ class DesktopHarnessTest {
               null,
               null,
               snapshot,
-              Host.LOCAL)) {
+              Host.LOCAL,
+              java.util.Optional.empty())) {
         assertThat(agent.getToolkit().getToolNames()).isEqualTo(names);
         var context = RuntimeContext.builder().userId("owner").sessionId("run").build();
         assertThat(agent.streamEvents("总结", context).collectList().block(Duration.ofSeconds(10)))
@@ -100,7 +101,8 @@ class DesktopHarnessTest {
                     null,
                     null,
                     snapshot,
-                    Host.LOCAL))
+                    Host.LOCAL,
+                    java.util.Optional.empty()))
         .isInstanceOf(IllegalStateException.class);
   }
 

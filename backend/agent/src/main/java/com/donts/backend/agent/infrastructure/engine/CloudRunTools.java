@@ -11,30 +11,22 @@ import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.approval.UserInputTools;
-import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
-import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
-import com.donts.backend.agent.infrastructure.engine.observability.LangfuseAgentMiddleware;
 import com.donts.backend.agent.infrastructure.sandbox.DemandSandbox;
-import io.agentscope.core.agent.RuntimeContext;
-import io.agentscope.core.event.RequireExternalExecutionEvent;
 import io.agentscope.core.message.ContentBlock;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.Toolkit;
-import io.agentscope.harness.agent.HarnessAgent;
-import io.agentscope.harness.agent.sandbox.SandboxContext;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 
 /** 仅云端持有的业务、沙箱和外部服务装配，不进入模型循环。 */
 @RequiredArgsConstructor
-final class CloudRunTools implements RunBindings, RunBindings.Approvals, RunBindings.Sandbox {
+final class CloudRunTools implements RunBindings, RunBindings.Approvals {
   /** 云端任务材料和输出物的读取入口。 */
   private final AgentInitialInputAssembler materials;
 
@@ -60,16 +52,14 @@ final class CloudRunTools implements RunBindings, RunBindings.Approvals, RunBind
 
   @Override
   public Optional<Approvals> approvals() {
-    return tools.approvalResumption() != null && tools.approvalHandler() != null
-        ? Optional.of(this)
-        : Optional.empty();
+    return tools.approvalResumption() != null ? Optional.of(this) : Optional.empty();
   }
 
   @Override
-  public Optional<Sandbox> sandbox() {
-    return session != null && tools.sandboxExecution() != null
-        ? Optional.of(this)
-        : Optional.empty();
+  public Optional<Sandbox> sandbox(RunInput input, RunControl control) {
+    return session == null
+        ? Optional.empty()
+        : Optional.of(tools.sandboxExecution().bind(input, session, control::keepRunning));
   }
 
   @Override
@@ -83,22 +73,8 @@ final class CloudRunTools implements RunBindings, RunBindings.Approvals, RunBind
   }
 
   @Override
-  public void configure(RuntimeContext context) {
-    SandboxContext sandboxContext = SandboxContext.builder().externalSandbox(session).build();
-    context.put(SandboxContext.class, sandboxContext);
-  }
-
-  @Override
-  public void beforeCheckpoint(RunLease lease) {
-    tools.sandboxExecution().authorize(lease, session);
-  }
-
-  @Override
   public void register(
-      LeaseExecutionContext context,
-      RunToolRegistry registry,
-      AtomicReference<ToolOutcome.AwaitingDecision<?>> bridgedPending,
-      AtomicReference<ToolOutcome.OutcomeUnknown<?>> bridgedUnknown) {
+      LeaseExecutionContext context, RunToolRegistry registry, Consumer<ToolOutcome<?>> onOutcome) {
     RunInput input = context.input();
     RunLease lease = input.lease();
     RunControl control = context.control();
@@ -119,9 +95,7 @@ final class CloudRunTools implements RunBindings, RunBindings.Approvals, RunBind
     // 将统一应用层 ToolDispatcher 管理的全部工具（如 search / read_ref / memory）桥接注册到工具箱。
     if (tools.toolBridge() != null) {
       Toolkit dispatched = new Toolkit();
-      tools
-          .toolBridge()
-          .attach(dispatched, lease, snapshot, control, session, bridgedPending, bridgedUnknown);
+      tools.toolBridge().attach(dispatched, lease, snapshot, control, session, onOutcome);
       registry.addDispatched(dispatched);
     }
     if (snapshot.toolNames().contains(AgentToolNames.DELEGATE_TASKS)) {
@@ -163,48 +137,14 @@ final class CloudRunTools implements RunBindings, RunBindings.Approvals, RunBind
   }
 
   @Override
-  public void checkHealthy() {
-    session.throwIfFailed();
-  }
-
-  @Override
   public List<ContentBlock> receipts(
       RunLease lease, List<ToolUseBlock> calls, List<AgentTool> registered) {
     return ports.fence().fenced(lease, () -> tools.approvalResumption().resolve(lease, calls));
   }
 
   @Override
-  public void external(
-      RequireExternalExecutionEvent event,
-      RunLease lease,
-      AtomicReference<EngineRunResult> paused,
-      AtomicBoolean resolved) {
-    tools.approvalHandler().handleExternalExecution(event, lease, paused, resolved);
-  }
-
-  @Override
-  public HarnessAgent harness(
-      LeaseExecutionContext context,
-      SelectedTaskModel model,
-      Toolkit toolkit,
-      TaskExecutionMiddleware execution,
-      ContextCompactionMiddleware compaction,
-      LangfuseAgentMiddleware tracing) {
-    RunLease lease = context.input().lease();
-    CapabilitySnapshot snapshot = context.input().capabilities();
-    RunControl control = context.control();
-    return tools
-        .sandboxExecution()
-        .harness(
-            model,
-            context.guarded(),
-            toolkit,
-            execution,
-            compaction,
-            tracing,
-            lease,
-            session,
-            control::keepRunning,
-            snapshot);
+  public Optional<EngineRunResult.PausedForDecision> pending(
+      RunLease lease, List<ToolUseBlock> calls) {
+    return ports.fence().fenced(lease, () -> tools.approvalResumption().pending(lease, calls));
   }
 }

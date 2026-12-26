@@ -1545,7 +1545,7 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
               assertThat(persisted.inputTruncated()).isTrue();
             });
 
-    var state = new FencedAgentStateStore(framework, fence, lease);
+    var state = new FencedAgentStateStore(framework, fence, lease, () -> {});
     state.save(owner, lease.runId(), "synthetic-large-arguments", new TextState(content));
     assertThat(state.get(owner, lease.runId(), "synthetic-large-arguments", TextState.class))
         .contains(new TextState(content));
@@ -1713,7 +1713,7 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
         .isInstanceOfSatisfying(
             BusinessException.class,
             e -> assertThat(e.getCode()).isEqualTo(ErrorCode.AGENT_BUDGET_EXHAUSTED));
-    var guarded = new FencedAgentStateStore(framework, fence, lease);
+    var guarded = new FencedAgentStateStore(framework, fence, lease, () -> {});
     guarded.save(owner, lease.runId(), "contract", new TextState("持久内容"));
     assertThat(
             framework.get(owner, lease.taskId(), "contract", TextState.class).orElseThrow().text())
@@ -2014,7 +2014,7 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
     var lease = claimRun().orElseThrow();
     budgets.reserveModel(lease, java.util.UUID.randomUUID().toString(), 1);
     streams.delta(lease, "中断内容");
-    new FencedAgentStateStore(framework, fence, lease)
+    new FencedAgentStateStore(framework, fence, lease, () -> {})
         .save(owner, lease.runId(), "checkpoint", new TextState("框架断点"));
     String unresolvedProposal = UUID.randomUUID().toString();
     jdbc.update(
@@ -2068,11 +2068,12 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
     assertThat(resumed.taskId()).isEqualTo(original.id());
     assertThat(tasks.loadRunInput(resumed).previousOutput()).contains("中断内容");
     var recovered =
-        new FencedAgentStateStore(framework, fence, resumed)
+        new FencedAgentStateStore(framework, fence, resumed, () -> {})
             .get(owner, resumed.runId(), "checkpoint", TextState.class)
             .orElseThrow();
     assertThat(recovered.text()).isEqualTo("框架断点");
-    FencedAgentStateStore expiredStore = new FencedAgentStateStore(framework, fence, lease);
+    FencedAgentStateStore expiredStore =
+        new FencedAgentStateStore(framework, fence, lease, () -> {});
     String expiredRunId = lease.runId();
     TextState staleState = new TextState("旧worker");
     assertThatThrownBy(() -> expiredStore.save(owner, expiredRunId, "checkpoint", staleState))
@@ -2800,13 +2801,13 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
                 .build());
     var old = claimRun().orElseThrow();
     budgets.reserveModel(old, java.util.UUID.randomUUID().toString(), 1);
-    var oldStore = new FencedAgentStateStore(framework, fence, old);
+    var oldStore = new FencedAgentStateStore(framework, fence, old, () -> {});
     oldStore.save(owner, old.runId(), "intent", new TextState("过时的编辑工具调用"));
     tasks.steer(session, task.id(), UUID.randomUUID().toString(), 1, "新的明确修改要求");
     tasks.finish(old, null, "execution_stopped");
     var next = claimRun().orElseThrow();
     assertThat(next.goalRevision()).isEqualTo(2);
-    var currentStore = new FencedAgentStateStore(framework, fence, next);
+    var currentStore = new FencedAgentStateStore(framework, fence, next, () -> {});
     assertThat(currentStore.get(owner, next.runId(), "intent", TextState.class)).isEmpty();
     assertThat(framework.get(owner, task.id(), "intent", TextState.class).orElseThrow().text())
         .contains("过时");

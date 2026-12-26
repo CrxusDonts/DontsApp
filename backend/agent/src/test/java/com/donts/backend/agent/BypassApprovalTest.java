@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -25,7 +24,6 @@ import com.donts.backend.agent.application.approval.dto.ProposalSummary;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.capture.port.CaptureGrantStore;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
-import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.dto.ExecutionItem;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
 import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
@@ -34,8 +32,7 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
-import com.donts.backend.agent.infrastructure.engine.AgentScopeEngine;
-import com.donts.backend.agent.infrastructure.engine.AgentScopeLoop;
+import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPromptComposer;
 import com.donts.backend.agent.infrastructure.persistence.execution.ExecutionHistoryMapper;
@@ -54,21 +51,15 @@ import com.donts.backend.knowledge.api.KnowledgeEditApi.EditReceipt;
 import com.donts.backend.knowledge.api.KnowledgeEditApi.PreparedEdit;
 import com.donts.backend.knowledge.api.edit.ContentEditPlan;
 import com.donts.backend.knowledge.api.edit.ContentEditPreview;
-import io.agentscope.core.event.RequireExternalExecutionEvent;
 import io.agentscope.core.message.ToolUseBlock;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Method;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 class BypassApprovalTest {
   private static final RunLease LEASE =
@@ -303,51 +294,28 @@ class BypassApprovalTest {
   }
 
   @Test
-  void engineSuspendHandlerPausesOnPendingProposalForWriteAndAskUser() throws Exception {
-    Method advance =
-        AgentScopeLoop.class.getDeclaredMethod(
-            "advanceExternalPhases",
-            int.class,
-            Class.forName(
-                "com.donts.backend.agent.infrastructure.engine.AgentScopeLoop$StreamResult"));
-    advance.setAccessible(true);
-    Class<?> streamResultClass = advance.getParameterTypes()[1];
-    Constructor<?> ctor =
-        streamResultClass.getDeclaredConstructor(
-            String.class,
-            EngineRunResult.class,
-            boolean.class,
-            boolean.class,
-            RuntimeException.class);
-    ctor.setAccessible(true);
-    int phases = 0;
-    for (int i = 0; i < 4; i++) {
-      Object turn = ctor.newInstance(null, null, true, true, null);
-      phases = (int) advance.invoke(null, phases, turn);
-      assertThat(phases).isEqualTo(1);
-    }
+  void resolvedWritesDoNotBypassTheRemainingQuestionInTheSameBatch() {
+    var store = mock(ApprovalStore.class);
+    var approvals = new ApprovalResumption(store, null);
+    var write =
+        ToolUseBlock.builder().id("c-write").name(AgentToolNames.WRITE_DOC).input(Map.of()).build();
+    var ask =
+        ToolUseBlock.builder().id("c-ask").name(AgentToolNames.ASK_USER).input(Map.of()).build();
+    var calls = List.of(write, ask);
+    var applied =
+        proposalSummary("p-doc", ProposalKind.DOCUMENT_CREATE.getCode(), 0L).toBuilder()
+            .status(ProposalStatus.APPLIED.getCode())
+            .build();
+    var question = proposalSummary("p-ask", ProposalKind.USER_INPUT.getCode(), 0L);
+    when(store.byCall(LEASE.ownerId(), LEASE.taskId(), LEASE.goalRevision(), write.getId()))
+        .thenReturn(Optional.of(applied));
+    when(store.byCall(LEASE.ownerId(), LEASE.taskId(), LEASE.goalRevision(), ask.getId()))
+        .thenReturn(Optional.of(question));
 
-    ApprovalStore approvalStore = mock(ApprovalStore.class);
-    @SuppressWarnings("unchecked")
-    org.springframework.beans.factory.ObjectProvider<ApprovalStore> approvalProvider =
-        mock(org.springframework.beans.factory.ObjectProvider.class);
-    when(approvalProvider.getIfAvailable()).thenReturn(approvalStore);
-    AgentScopeEngine engine = mock(AgentScopeEngine.class, CALLS_REAL_METHODS);
-    ReflectionTestUtils.setField(engine, "approvalStore", approvalProvider);
-    Object handler = ReflectionTestUtils.invokeMethod(engine, "approvalHandler");
-
-    ToolUseBlock askCall =
-        ToolUseBlock.builder().id("c-ask").name("ask_user").input(Map.of()).build();
-    when(approvalStore.byCall(LEASE.ownerId(), LEASE.taskId(), LEASE.goalRevision(), "c-ask"))
-        .thenReturn(Optional.of(proposalSummary("p-ask", ProposalKind.USER_INPUT.getCode(), 0L)));
-    AtomicReference<EngineRunResult> askStopped = new AtomicReference<>();
-    ReflectionTestUtils.invokeMethod(
-        handler,
-        "handleExternalExecution",
-        new RequireExternalExecutionEvent("agent", List.of(askCall)),
-        LEASE,
-        askStopped,
-        new AtomicBoolean());
-    assertThat(askStopped.get()).isInstanceOf(EngineRunResult.PausedForDecision.class);
+    assertThat(approvals.pending(LEASE, calls).orElseThrow().proposalId()).isEqualTo(question.id());
+    when(store.byCall(LEASE.ownerId(), LEASE.taskId(), LEASE.goalRevision(), ask.getId()))
+        .thenReturn(
+            Optional.of(question.toBuilder().status(ProposalStatus.APPLIED.getCode()).build()));
+    assertThat(approvals.pending(LEASE, calls)).isEmpty();
   }
 }

@@ -19,7 +19,7 @@ import org.apache.commons.lang3.Strings;
  * {@value #DEFAULT_AUTO_OUTPUT_CEILING} tokens。用户显式配置的 {@code explicit} 上限不受自动封顶限制。
  */
 public final class ModelOutputLimitPolicy {
-  /** 未知模型的保守默认输出上限（tokens），确保旧接口与自定义模型兼容。 */
+  /** 模型目录和家族规则均未命中时使用的保守输出上限（tokens）。 */
   public static final int DEFAULT_FALLBACK_OUTPUT_TOKENS = 16_384;
 
   /** 自动 {@code model_default} 模式下的单次输出上限封顶（tokens），避免超大原厂上限耗尽预算或挤压有效上下文窗口。 */

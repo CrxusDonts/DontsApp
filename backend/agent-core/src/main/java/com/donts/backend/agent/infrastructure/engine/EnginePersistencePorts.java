@@ -6,6 +6,7 @@ import com.donts.backend.agent.application.task.port.AnswerControl;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
+import java.util.Objects;
 import lombok.Builder;
 import reactor.core.scheduler.Scheduler;
 import reactor.core.scheduler.Schedulers;
@@ -31,6 +32,10 @@ public record EnginePersistencePorts(
     Scheduler agentBlockingScheduler,
     AgentTracer tracer) {
   public EnginePersistencePorts {
+    Objects.requireNonNull(fence, "fence");
+    Objects.requireNonNull(budgets, "budgets");
+    Objects.requireNonNull(history, "history");
+    Objects.requireNonNull(streams, "streams");
     agentBlockingScheduler =
         agentBlockingScheduler == null ? Schedulers.boundedElastic() : agentBlockingScheduler;
     tracer = tracer == null ? AgentTracer.noop() : tracer;

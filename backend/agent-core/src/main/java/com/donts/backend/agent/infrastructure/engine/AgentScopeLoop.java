@@ -27,7 +27,7 @@ import org.apache.commons.lang3.StringUtils;
 
 /** 两端共用的一次运行。模型、回执、流控制和交付补做的顺序由此处唯一决定。 */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-public final class AgentScopeLoop {
+final class AgentScopeLoop {
   /** 当前租约与宿主流。 */
   private final LeaseExecutionContext run;
 
@@ -202,14 +202,5 @@ public final class AgentScopeLoop {
       EngineRunResult stopped,
       boolean external,
       boolean modelCalled,
-      RuntimeException failure) {
-    StreamResult(
-        String answer,
-        EngineRunResult stopped,
-        boolean external,
-        boolean modelCalled,
-        RuntimeException failure) {
-      this(answer, "", stopped, external, modelCalled, failure);
-    }
-  }
+      RuntimeException failure) {}
 }

@@ -20,7 +20,11 @@ class WorkspaceMutationCheckpointTest {
     var workspace = new AtomicReference<>("old");
     var toolkit = tools(workspace);
     List<String> hooks = new ArrayList<>();
-    SandboxToolBindings.bind(toolkit, call -> hooks.add(workspace.get()));
+    var config =
+        SandboxToolBindings.BindingConfig.builder()
+            .beforeSandboxIo(call -> hooks.add(workspace.get()))
+            .build();
+    SandboxToolBindings.bind(toolkit, config);
     toolkit.getTool(name).callAsync(call(name)).block();
     assertThat(workspace).hasValue("new");
     assertThat(hooks).isEmpty();
@@ -31,13 +35,14 @@ class WorkspaceMutationCheckpointTest {
   void fatalStateAfterWriteStillPreventsReturningSuccessfulResult(String name) {
     var workspace = new AtomicReference<>("old");
     var toolkit = tools(workspace);
-    SandboxToolBindings.bind(
-        toolkit,
-        ignored -> {},
-        ignored -> {},
-        () -> {
-          throw new SandboxFailure("workspace_checkpoint_failed");
-        });
+    var config =
+        SandboxToolBindings.BindingConfig.builder()
+            .checkFatal(
+                () -> {
+                  throw new SandboxFailure("workspace_checkpoint_failed");
+                })
+            .build();
+    SandboxToolBindings.bind(toolkit, config);
     assertThatThrownBy(() -> toolkit.getTool(name).callAsync(call(name)).block())
         .isInstanceOf(SandboxFailure.class);
     assertThat(workspace).hasValue("new");

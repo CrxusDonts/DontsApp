@@ -85,8 +85,6 @@ class SandboxEngineAdmissionTest {
             null,
             java.time.Clock.systemUTC());
     var bridge = new AgentScopeToolBridge(dispatcher, Schedulers.immediate());
-    ObjectProvider<ApprovalStore> approvalProvider = mock(ObjectProvider.class);
-    when(approvalProvider.getIfAvailable()).thenReturn(approvals);
     return new AgentScopeEngine(
         memory,
         fixture.toolSearch,
@@ -112,7 +110,6 @@ class SandboxEngineAdmissionTest {
         bridge,
         mock(com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages.class),
         null,
-        approvalProvider,
         null,
         AgentTracer.noop());
   }

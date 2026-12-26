@@ -28,7 +28,7 @@ class FrameworkResumeTest {
             .fencing(2)
             .goalRevision(1)
             .build();
-    var guarded = new FencedAgentStateStore(store, mock(TaskFence.class), lease);
+    var guarded = new FencedAgentStateStore(store, mock(TaskFence.class), lease, () -> {});
     var loaded = guarded.getVersioned("owner", "new-run", "agent_state", AgentState.class).value();
     assertThat(loaded.getSessionId()).isEqualTo("new-run");
     assertThat(loaded.getSummary()).isEqualTo("前序材料");

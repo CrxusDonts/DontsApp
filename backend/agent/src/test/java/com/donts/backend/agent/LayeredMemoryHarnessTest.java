@@ -46,7 +46,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import reactor.core.scheduler.Schedulers;
@@ -94,14 +93,7 @@ class LayeredMemoryHarnessTest {
             Clock.systemUTC());
     var toolkit = fixture.toolkit(snapshot);
     var bridge = new AgentScopeToolBridge(dispatcher, Schedulers.immediate());
-    bridge.attach(
-        toolkit,
-        lease,
-        snapshot,
-        () -> true,
-        null,
-        new AtomicReference<>(),
-        new AtomicReference<>());
+    bridge.attach(toolkit, lease, snapshot, () -> true, null, ignored -> {});
     var middleware =
         new TaskExecutionMiddleware(
             fixture.budgets,

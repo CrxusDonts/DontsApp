@@ -25,7 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
@@ -59,8 +59,7 @@ public class AgentScopeToolBridge {
    * @param snapshot 准入时冻结的能力快照
    * @param control 运行取消与截止时刻控制句柄
    * @param sandboxFiles 本次运行的沙箱文件访问入口，可为空
-   * @param pendingDecision 若工具触发等待审批/澄清时记录该结果
-   * @param unknownOutcome 若工具触发外部结果未知时记录该结果
+   * @param onOutcome 向运行时报告待决和结果未知的操作
    */
   public void attach(
       Toolkit toolkit,
@@ -68,8 +67,7 @@ public class AgentScopeToolBridge {
       CapabilitySnapshot snapshot,
       RunControl control,
       SandboxFiles sandboxFiles,
-      AtomicReference<ToolOutcome.AwaitingDecision<?>> pendingDecision,
-      AtomicReference<ToolOutcome.OutcomeUnknown<?>> unknownOutcome) {
+      Consumer<ToolOutcome<?>> onOutcome) {
     List<ToolHandler<?, ?>> handlers = dispatcher.handlersFor(snapshot);
     for (ToolHandler<?, ?> handler : handlers) {
       boolean limited = snapshot.readOnly() && !ReadOnlyPolicy.actions(handler.name()).isEmpty();
@@ -98,8 +96,7 @@ public class AgentScopeToolBridge {
                                       sandboxFiles,
                                       param,
                                       ctxView,
-                                      pendingDecision,
-                                      unknownOutcome))
+                                      onOutcome))
                           .subscribeOn(agentBlockingScheduler));
             }
           };
@@ -115,8 +112,7 @@ public class AgentScopeToolBridge {
       SandboxFiles sandboxFiles,
       ToolCallParam param,
       ContextView ctxView,
-      AtomicReference<ToolOutcome.AwaitingDecision<?>> pendingDecision,
-      AtomicReference<ToolOutcome.OutcomeUnknown<?>> unknownOutcome) {
+      Consumer<ToolOutcome<?>> onOutcome) {
     ToolUseBlock call = param.getToolUseBlock();
     long startedNanos = System.nanoTime();
     ToolOutcome<?> outcome;
@@ -137,15 +133,14 @@ public class AgentScopeToolBridge {
       AgentTracer.recordToolActualDuration(ctxView, call.getId(), actualMs);
     }
     // 2. 将封闭的 ToolOutcome 转换为框架可消费的 ToolResultBlock 或原生挂起异常。
-    return toResultBlock(call, outcome, handler.unwrappedResult(), pendingDecision, unknownOutcome);
+    return toResultBlock(call, outcome, handler.unwrappedResult(), onOutcome);
   }
 
   private static ToolResultBlock toResultBlock(
       ToolUseBlock call,
       ToolOutcome<?> outcome,
       boolean unwrappedResult,
-      AtomicReference<ToolOutcome.AwaitingDecision<?>> pendingDecision,
-      AtomicReference<ToolOutcome.OutcomeUnknown<?>> unknownOutcome) {
+      Consumer<ToolOutcome<?>> onOutcome) {
     if (outcome instanceof ToolOutcome.Succeeded<?> ok) {
       if (unwrappedResult) {
         return ToolResultBlock.text(JsonUtils.toJson(ok.value()))
@@ -174,11 +169,11 @@ public class AgentScopeToolBridge {
           .withIdAndName(call.getId(), call.getName());
     }
     if (outcome instanceof ToolOutcome.AwaitingDecision<?> awaiting) {
-      pendingDecision.compareAndSet(null, awaiting);
+      onOutcome.accept(awaiting);
       throw new ToolSuspendException("awaiting_decision:" + awaiting.proposalId());
     }
     if (outcome instanceof ToolOutcome.OutcomeUnknown<?> unknown) {
-      unknownOutcome.compareAndSet(null, unknown);
+      onOutcome.accept(unknown);
       Map<String, Object> body = new LinkedHashMap<>();
       body.put(FIELD_STATUS, "outcome_unknown");
       body.put("operationId", unknown.operationId());

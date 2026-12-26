@@ -18,7 +18,7 @@ import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
 
 /** 两端把有限历史、压缩摘要、角色和未完成状态投影为相同的模型输入。 */
-public final class HistoryMessages {
+final class HistoryMessages {
   private HistoryMessages() {}
 
   /** 框架已有上下文时不重复追加历史。工具回执与后台唤醒由主循环在这份输入的基础上恢复。 */
@@ -39,12 +39,8 @@ public final class HistoryMessages {
     return messages;
   }
 
-  public static void append(List<Msg> input, HistoryWindow history) {
-    append(input, history, AgentPrompt.HISTORY_RECAP);
-  }
-
   /** 两端共用有界历史与状态，查阅更早原文的提示由宿主决定。 */
-  public static void append(List<Msg> input, HistoryWindow history, AgentPrompt recapPrompt) {
+  private static void append(List<Msg> input, HistoryWindow history, AgentPrompt recapPrompt) {
     if (history.compactionSummary() != null) {
       Msg compaction =
           Msg.builder()

@@ -36,12 +36,8 @@ public class FencedAgentStateStore implements AgentStateStore {
    */
   private final Runnable executionGuard;
 
-  public FencedAgentStateStore(AgentStateStore delegate, TaskFence tasks, RunLease lease) {
-    this(delegate, tasks, lease, () -> {});
-  }
-
   /**
-   * 编辑目标修订后的旧ASK只能审计，不能在新意图中复活；同修订继续仍复用原断点。
+   * 目标修订决定断点范围。只有同一目标可以恢复挂起中的调用。
    */
   public static String checkpointId(RunLease lease) {
     return lease.goalRevision() > 1

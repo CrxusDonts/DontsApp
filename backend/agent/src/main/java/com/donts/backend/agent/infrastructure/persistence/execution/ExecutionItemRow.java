@@ -56,12 +56,6 @@ public record ExecutionItemRow(
   /** 沙箱根工作区前缀。 */
   private static final String WORKSPACE_PREFIX = "/workspace/";
 
-  /** 向后兼容历史 5 参测试构造，默认非自动批准。 */
-  public ExecutionItemRow(
-      String summary, String payload, boolean live, String proposalStatus, String receipt) {
-    this(summary, payload, live, proposalStatus, receipt, false);
-  }
-
   private static boolean isProposalTool(String name) {
     return name != null && PROPOSAL_TOOLS.contains(name);
   }

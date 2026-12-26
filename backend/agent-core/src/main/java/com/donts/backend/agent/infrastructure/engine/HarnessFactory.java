@@ -3,6 +3,7 @@ package com.donts.backend.agent.infrastructure.engine;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
+import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.RunBindings.Host;
 import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.observability.LangfuseAgentMiddleware;
@@ -23,12 +24,12 @@ import io.agentscope.harness.agent.bus.WorkspaceMessageBus;
 import io.agentscope.harness.agent.filesystem.remote.RemoteFilesystem;
 import io.agentscope.harness.agent.filesystem.remote.store.InMemoryStore;
 import java.time.Duration;
-import java.util.Objects;
+import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 
 /**
- * 唯一的 HarnessAgent 装配工厂；正式运行路径强制以准入时冻结的 CapabilitySnapshot 为准，
- * 杜绝无快照的历史扩权重载，并在构建前后双重校验无隐式工具逃逸。
+ * 所有宿主在这里构建 HarnessAgent。装配前核对业务工具，框架补入文件工具后再次核对完整目录。
  */
 public final class HarnessFactory {
   /** 框架隐式异步等待工具名，本适配层显式移除该能力。 */
@@ -37,10 +38,14 @@ public final class HarnessFactory {
   /** 出现未授权隐式工具或快照失配时的拒绝原因。 */
   static final String UNEXPECTED = "Unexpected implicit tools";
 
+  /** 远端沙箱只开放四项文件系统工具，其他检索统一使用 execute。 */
+  private static final Set<String> IMPLICIT_SEARCH =
+      Set.of("list_files", "glob_files", "grep_files");
+
   private HarnessFactory() {}
 
   /**
-   * 正式非沙箱任务装配入口（支持最外层 Langfuse 追踪中间件与任务内 L2 上下文自动压缩）。
+   * 为普通任务和已授权远端沙箱绑定同一套受控模型、中间件与审批策略。
    *
    * @param model 受控模型实例
    * @param state 租约隔离的状态存储
@@ -50,6 +55,7 @@ public final class HarnessFactory {
    * @param tracing Langfuse OTel 追踪中间件，可为空
    * @param snapshot 准入时冻结的能力快照
    * @param host 本轮宿主的授权目录
+   * @param sandbox 仅允许云端提供的文件环境和同步钩子
    * @return 已通过工具完整性校验的 HarnessAgent
    */
   public static HarnessAgent agent(
@@ -60,18 +66,50 @@ public final class HarnessFactory {
       ContextCompactionMiddleware compaction,
       LangfuseAgentMiddleware tracing,
       CapabilitySnapshot snapshot,
-      Host host) {
-    Objects.requireNonNull(snapshot, "CapabilitySnapshot is required");
-    if (snapshot.sandboxEnabled() || !snapshot.toolNames().equals(toolkit.getToolNames())) {
+      Host host,
+      Optional<RunBindings.Sandbox> sandbox) {
+    if (snapshot.sandboxEnabled() != sandbox.isPresent()
+        || (sandbox.isPresent() && host != Host.CLOUD)) {
       throw new IllegalStateException(UNEXPECTED);
     }
-    HarnessAgent agent =
-        configured(model, state, toolkit, execution, compaction, tracing, snapshot, host).build();
-    return checked(agent, snapshot, Set.of());
+    Set<String> expected = new HashSet<>(snapshot.toolNames());
+    if (sandbox.isPresent()) {
+      expected.removeAll(AgentToolNames.SANDBOX_FILESYSTEM_NAMES);
+    }
+    if (!expected.equals(toolkit.getToolNames())) {
+      throw new IllegalStateException(UNEXPECTED);
+    }
+    HarnessAgent.Builder builder =
+        configured(model, state, toolkit, execution, compaction, tracing, snapshot, host);
+    Optional<AdmissionSandboxFilesystem> files =
+        sandbox.map(
+            remote -> {
+              execution.onSandboxBatchComplete(remote.afterBatch());
+              return new AdmissionSandboxFilesystem(remote.environment());
+            });
+    files.ifPresent(builder::abstractFilesystem);
+    HarnessAgent agent = builder.build();
+    try {
+      files.ifPresent(AdmissionSandboxFilesystem::constructed);
+      Toolkit built = agent.getToolkit();
+      built.removeTool(WAIT_ASYNC);
+      sandbox.ifPresent(
+          remote -> {
+            IMPLICIT_SEARCH.forEach(built::removeTool);
+            remote.bindFiles().accept(built);
+          });
+      if (!built.getToolNames().equals(snapshot.toolNames())) {
+        throw new IllegalStateException(UNEXPECTED);
+      }
+      return agent;
+    } catch (RuntimeException | Error failure) {
+      agent.close();
+      throw failure;
+    }
   }
 
   /** 远端文件系统只在此统一装配完成后挂接；不能替换核心的权限、中间件或模型预算。 */
-  static HarnessAgent.Builder configured(
+  private static HarnessAgent.Builder configured(
       Model model,
       AgentStateStore state,
       Toolkit toolkit,
@@ -94,17 +132,6 @@ public final class HarnessFactory {
       builder.middleware(compaction);
     }
     return builder.permissionContext(permissions(snapshot)).middleware(execution).sysPrompt(prompt);
-  }
-
-  /** 移除 AgentScope 的隐式工具后，再对照本轮准入目录逐项核验。 */
-  static HarnessAgent checked(HarnessAgent agent, CapabilitySnapshot snapshot, Set<String> remove) {
-    agent.getToolkit().removeTool(WAIT_ASYNC);
-    remove.forEach(agent.getToolkit()::removeTool);
-    if (!agent.getToolkit().getToolNames().equals(snapshot.toolNames())) {
-      agent.close();
-      throw new IllegalStateException(UNEXPECTED);
-    }
-    return agent;
   }
 
   /** 将已核验的快照翻译成 SDK 权限：所有冻结工具统一放行 ALLOW，需要人工审批的动作在工具内落库后抛 ToolSuspendException 挂起。 */

@@ -153,7 +153,7 @@ class AgentSemanticContractsAndReliabilityTest {
             + "\"name\":\"write_file\",\"status\":\"completed\",\"preview\":\"/workspace/out.py\","
             + "\"outputPreview\":\"ok\",\"durationMillis\":10,\"startedAt\":\"2026-12-04T00:00:00Z\",\"revision\":2}";
     ExecutionItem enrichedWrite =
-        new ExecutionItemRow(legacyWriteSummary, "{}", true, null, null).item();
+        new ExecutionItemRow(legacyWriteSummary, "{}", true, null, null, false).item();
     assertThat(enrichedWrite.displayLabel()).isEqualTo("编写代码文件");
     assertThat(enrichedWrite.category()).isEqualTo("write");
     assertThat(enrichedWrite.batchable()).isFalse();
@@ -164,7 +164,7 @@ class AgentSemanticContractsAndReliabilityTest {
             + "\"name\":\"execute\",\"status\":\"failed\",\"preview\":\"python bad.py\","
             + "\"outputPreview\":\"exit code: 2\",\"durationMillis\":20,\"startedAt\":\"2026-12-04T00:00:00Z\",\"revision\":2}";
     ExecutionItem enrichedExec =
-        new ExecutionItemRow(legacyExecSummary, "{}", true, null, null).item();
+        new ExecutionItemRow(legacyExecSummary, "{}", true, null, null, false).item();
     assertThat(enrichedExec.displayLabel()).isEqualTo("运行代码");
     assertThat(enrichedExec.category()).isEqualTo("terminal");
     assertThat(enrichedExec.exitCode()).isEqualTo(2);

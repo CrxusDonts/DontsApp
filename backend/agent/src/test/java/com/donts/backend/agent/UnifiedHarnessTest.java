@@ -285,8 +285,6 @@ class UnifiedHarnessTest {
             identity,
             java.time.Clock.systemUTC());
     var bridge = new AgentScopeToolBridge(dispatcher, Schedulers.immediate());
-    ObjectProvider<ApprovalStore> approvalProvider = mock(ObjectProvider.class);
-    when(approvalProvider.getIfAvailable()).thenReturn(approvalStore);
     return new AgentScopeEngine(
         memory,
         toolSearch,
@@ -313,7 +311,6 @@ class UnifiedHarnessTest {
         bridge,
         mock(com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages.class),
         null,
-        approvalProvider,
         null,
         AgentTracer.noop());
   }
@@ -353,14 +350,7 @@ class UnifiedHarnessTest {
             identity,
             java.time.Clock.systemUTC());
     new AgentScopeToolBridge(dispatcher, Schedulers.immediate())
-        .attach(
-            kit,
-            lease,
-            currentSnapshot(),
-            () -> true,
-            null,
-            new java.util.concurrent.atomic.AtomicReference<>(),
-            new java.util.concurrent.atomic.AtomicReference<>());
+        .attach(kit, lease, currentSnapshot(), () -> true, null, ignored -> {});
     for (Toolkit source :
         List.of(
             authoringTools.toolkit(

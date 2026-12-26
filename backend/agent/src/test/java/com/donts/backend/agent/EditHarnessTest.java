@@ -30,7 +30,6 @@ import io.agentscope.core.tool.ToolCallParam;
 import io.agentscope.core.tool.ToolSuspendException;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import reactor.core.publisher.Flux;
@@ -68,14 +67,7 @@ class EditHarnessTest {
                 null, null, Schedulers.immediate())
             .toolkit(lease, snapshot.toolNames(), false);
     new AgentScopeToolBridge(mock(ToolDispatcher.class), Schedulers.immediate())
-        .attach(
-            toolkit,
-            lease,
-            snapshot,
-            () -> true,
-            null,
-            new AtomicReference<>(),
-            new AtomicReference<>());
+        .attach(toolkit, lease, snapshot, () -> true, null, ignored -> {});
     for (String name : snapshot.toolNames()) {
       if (AgentToolNames.TOOL_SEARCH.equals(name)) {
         continue;

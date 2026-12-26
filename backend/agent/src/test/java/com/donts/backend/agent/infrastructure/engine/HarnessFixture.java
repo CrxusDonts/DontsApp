@@ -8,6 +8,7 @@ import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.core.tool.ToolCallParam;
 import io.agentscope.core.tool.Toolkit;
 import io.agentscope.harness.agent.HarnessAgent;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /** 仅在隔离测试中省略宿主能力和外部服务。 */
@@ -36,7 +37,15 @@ public final class HarnessFixture {
       TaskExecutionMiddleware execution,
       CapabilitySnapshot snapshot) {
     return HarnessFactory.agent(
-        model, state, toolkit, execution, null, null, snapshot, RunBindings.Host.CLOUD);
+        model,
+        state,
+        toolkit,
+        execution,
+        null,
+        null,
+        snapshot,
+        RunBindings.Host.CLOUD,
+        Optional.empty());
   }
 
   public static HarnessAgent sandbox(
@@ -54,7 +63,24 @@ public final class HarnessFixture {
             .checkFatal(sandbox::throwIfFailed)
             .frozenSkills(snapshot.skills())
             .build();
-    return SandboxHarnessFactory.sandboxAgent(
-        model, state, toolkit, execution, null, null, sandbox, config, snapshot);
+    var remote =
+        RunBindings.Sandbox.builder()
+            .environment(sandbox)
+            .workspace(new Toolkit())
+            .beforeCheckpoint(() -> {})
+            .checkHealthy(sandbox::throwIfFailed)
+            .afterBatch(() -> {})
+            .bindFiles(files -> SandboxToolBindings.bind(files, config))
+            .build();
+    return HarnessFactory.agent(
+        model,
+        state,
+        toolkit,
+        execution,
+        null,
+        null,
+        snapshot,
+        RunBindings.Host.CLOUD,
+        Optional.of(remote));
   }
 }

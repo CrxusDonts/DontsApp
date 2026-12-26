@@ -161,7 +161,6 @@ class TavilyHarnessTest {
         mock(com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages.class),
         null,
         null,
-        null,
         AgentTracer.noop());
   }
 

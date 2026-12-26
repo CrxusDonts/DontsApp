@@ -409,15 +409,17 @@ class SandboxCommandWorkspaceConsistencyTest {
 
     AtomicReference<RuntimeException> fatalState = new AtomicReference<>();
     List<Throwable> recordedFatals = new ArrayList<>();
-    SandboxToolBindings.bind(
-        toolkit,
-        ignored -> {},
-        recordedFatals::add,
-        () -> {
-          if (fatalState.get() != null) {
-            throw fatalState.get();
-          }
-        });
+    var config =
+        SandboxToolBindings.BindingConfig.builder()
+            .fatal(recordedFatals::add)
+            .checkFatal(
+                () -> {
+                  if (fatalState.get() != null) {
+                    throw fatalState.get();
+                  }
+                })
+            .build();
+    SandboxToolBindings.bind(toolkit, config);
 
     AgentTool bound = toolkit.getTool("execute");
     @SuppressWarnings("unchecked")
