@@ -11,6 +11,7 @@ import tempfile
 import time
 
 from test_macos_desktop_agent import ROOT, dispose, require, run, signed_host
+from macos_git_fixture import repository
 
 
 def field(value):
@@ -49,10 +50,10 @@ class SignedShell:
         self.bookmark = run(issuer, "issue", self.root)
 
     def execute(self, command, *, seconds=10, client_status=0, exit_code=0,
-                active=None, stale=False, directory=None, wrong_parent=False):
+                active=None, stale=False, directory=None, wrong_parent=False, git=False):
         identity = self.root.stat()
         request = field(self.bookmark) + bytes([wrong_parent]) + struct.pack(
-            "!QQI", identity.st_dev, identity.st_ino + int(stale), seconds)
+            "!QQII", identity.st_dev, identity.st_ino + int(stale), seconds, int(git))
         request += field((directory or str(self.root)).encode()) + field(command.encode())
         with subprocess.Popen(self.launch, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, env={k: os.environ[k] for k in
@@ -95,6 +96,7 @@ def scripts(shell):
         'for i in 1 2; do ../answer; done | awk \'{ sum += $2 } END { print sum }\' > ../sum.txt\n')
     result = shell.execute('/bin/sh verify.sh && cat sum.txt', seconds=25)
     require(result.strip() == "84" and (root / "sum.txt").read_text() == "84\n", "script + build")
+    require(shell.execute("python3 - <<'PY'\nprint(40 + 2)\nPY\n").strip() == "42", "here document")
     require(not Path((root / "scratch.txt").read_text()).exists(), "per-command temp cleanup")
     require((root.parent / "out-of-scope.txt").read_text() == "sibling", "outside unchanged")
     require(all((root / f).read_text() == "synthetic" for f in (".env", "token.txt")), "protected files")
@@ -113,6 +115,35 @@ def scripts(shell):
             "except PermissionError:\n    print('denied')\nelse:\n    raise SystemExit(13)\n")
         require(shell.execute("python3 network.py").strip() == "denied", "network denied by OS")
         require(not select.select([listener], [], [], .05)[0], "no connection")
+
+
+def git_access(shell):
+    root = shell.root
+    shell.execute("echo unexpected", git=True, client_status=76)
+    code = repository(root)
+
+    def metadata():
+        return {str(p.relative_to(root)): (p.lstat().st_ino, p.lstat().st_size, p.lstat().st_mtime_ns)
+                for p in (root / ".git").rglob("*")}
+
+    before = metadata()
+    shell.execute("test ! -r .git/HEAD && test ! -r .git/index && test ! -w .git")
+    result = shell.execute(
+        'set -eu\n'
+        'for path in .git/config .git/hooks/test; do test ! -r "$path"; done\n'
+        'for path in .git/index .git/HEAD note.md "$GIT_DIR/HEAD" "${TMPDIR}bin/git"; do\n'
+        '  if (echo bad >> "$path") 2>/dev/null; then exit 13; fi\n'
+        'done\n'
+        'git status --short && git diff -- note.md && git log -1 --oneline', git=True)
+    require(" M note.md" in result and "+" + code in result and "Local baseline" in result,
+            "read-only Git status, packed diff and log")
+    require(".env" not in result and "token.txt" not in result, "sensitive untracked files")
+    require(metadata() == before and (root / "note.md").read_text() == code + "\n",
+            "Git metadata and project unchanged")
+    shell.execute("test ! -r .git/HEAD && test -w note.md")
+    (root / ".git").rename(root / ".storage")
+    (root / ".git").write_text("gitdir: .storage\n")
+    shell.execute("echo unexpected", git=True, client_status=76)
 
 
 def lifecycle(shell):
@@ -155,6 +186,8 @@ def main():
             shell = SignedShell(Path(temp), identifier, container)
             scripts(shell)
             print("Signed script, build, network, exit and workspace checks passed.", flush=True)
+            git_access(shell)
+            print("Signed read-only Git access and isolation checks passed.", flush=True)
             lifecycle(shell)
             print("Signed background, timeout, cancellation and project replacement checks passed.")
         finally:

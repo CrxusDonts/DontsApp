@@ -29,6 +29,11 @@ final class WorkspaceEffects {
   private final Set<String> seen = ConcurrentHashMap.newKeySet();
 
   WorkspaceRequest request(String id, String tool, String path, String preview, String version) {
+    return request(id, tool, path, preview, version, false);
+  }
+
+  WorkspaceRequest request(
+      String id, String tool, String path, String preview, String version, boolean gitRead) {
     if (id == null || id.isBlank()) {
       throw new IllegalArgumentException("审批需要工具调用标识。");
     }
@@ -40,19 +45,27 @@ final class WorkspaceEffects {
             tool,
             path,
             version,
+            Boolean.toString(gitRead),
             preview);
     String digest = DigestUtils.sha256Hex(JsonUtils.toJson(binding));
-    return new WorkspaceRequest(id, tool, path, preview, digest);
+    return WorkspaceRequest.builder()
+        .callId(id)
+        .tool(tool)
+        .path(path)
+        .preview(preview)
+        .digest(digest)
+        .gitRead(gitRead)
+        .build();
   }
 
   Map<String, Object> run(WorkspaceRequest request, Operation operation)
       throws IOException, InterruptedException {
     files.requireActive();
     if (!seen.add(request.callId())) {
-      throw new WorkspaceFailure("denied", "duplicate_call", "本轮已处理该调用，不会重新执行。");
+      throw new WorkspaceFailure(WorkspaceFailure.DENIED, "duplicate_call", "本轮已处理该调用，不会重新执行。");
     }
     if (!approval.confirm(request)) {
-      throw new WorkspaceFailure("denied", "approval_denied", "用户未批准本次操作，请勿自行重试。");
+      throw new WorkspaceFailure(WorkspaceFailure.DENIED, "approval_denied", "用户未批准本次操作，请勿自行重试。");
     }
 
     // 等待审批期间不持有锁和目录句柄。拿到执行权后重新验证当前代次与提案中的目标版本。

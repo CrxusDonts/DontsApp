@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import uuid
 
+from macos_git_fixture import repository
 from test_desktop_agent import Desktop, PROVIDERS, ROOT, TARGET, model_key, require
 from test_desktop_capabilities import delegation, mcp, memory
 
@@ -142,6 +143,7 @@ def command(args, temp, key, *, start):
         if args.provider:
             def approve(event):
                 return (event["tool"] == "execute" and event.get("commandMode") == "shell"
+                        and not event.get("gitRead")
                         and event["path"] == "." and "/bin/sh" in event["preview"] and "禁止网络" in event["preview"]
                         and event["preview"].partition("\n\n")[2] == script)
 
@@ -153,6 +155,29 @@ def command(args, temp, key, *, start):
             require(saved["workspaceIdentity"] == identity and last["commandMode"] == "shell"
                     and [(e["tool"], e["status"], e["command"]["exitCode"]) for e in last["effects"]]
                     == [("execute", "success", 0)], "approved command receipt")
+            if args.git:
+                git_code = repository(project)
+                query = "git diff -- note.md"
+
+                def approve_git(event):
+                    return (event["tool"] == "execute" and event.get("commandMode") == "shell"
+                            and event.get("gitRead") is True and event["path"] == "."
+                            and "只读" in event["preview"] and "历史" in event["preview"]
+                            and event["preview"].partition("\n\n")[2] == query)
+
+                request = dict(params, operationId=str(uuid.uuid4()), apiKey=key,
+                               text="请仅用 execute 的 Git 只读模式查询变动，原样执行下面的命令。"
+                                    "只回答增加的那行代号。\n" + query)
+                _, answer, _ = app.run(request, approve_git)
+                require(git_code in answer, "Git diff from the selected repository")
+                saved = app.call("get", conversationId=cid)
+                last = saved["messages"][-1]
+                require(last["commandMode"] == "shell" and len(last["effects"]) == 1
+                        and last["effects"][0].get("gitRead") is True
+                        and last["effects"][0]["command"]["exitCode"] == 0
+                        and not saved["messages"][1]["effects"][0].get("gitRead"),
+                        "Git access belongs to a single operation")
+                print("Signed read-only Git diff passed.", flush=True)
         listing = app.call("list")
 
     # A new operation must fail before admission. Reusing an accepted operation ID would only
@@ -197,13 +222,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, default=TARGET / "donts-agent")
     parser.add_argument("--real", dest="provider", choices=PROVIDERS)
+    parser.add_argument("--git", action="store_true", help="Also run a paid read-only Git query.")
     parser.add_argument("--capabilities", action="store_true",
                         help="Also run paid memory and delegation scenarios in the signed app.")
     parser.add_argument("--mcp", action="store_true", help="Also query a public documentation MCP service.")
     parser.add_argument("--public-dns", action="store_true",
                         help="Use Cloudflare 1.1.1.1 for the public MCP hostname only.")
     args = parser.parse_args()
-    if (args.capabilities or args.mcp) and not args.provider:
+    if (args.git or args.capabilities or args.mcp) and not args.provider:
         parser.error("Paid scenarios require --real openai or --real gemini")
     if args.public_dns and not args.mcp:
         parser.error("--public-dns requires --mcp")

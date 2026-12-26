@@ -146,17 +146,19 @@ public final class WorkspaceTools {
               editor::edit));
       if (mode != CommandMode.NONE) {
         MacWorkspaceCommand command = new MacWorkspaceCommand(files, effects, mode);
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("command", ToolSchemas.stringRange(1, MacWorkspaceCommand.MAX_CHARS));
+        fields.put("timeout_seconds", ToolSchemas.integerRange(1, MacWorkspaceCommand.MAX_SECONDS));
+        if (mode == CommandMode.APP_SHELL) {
+          fields.put(MacWorkspaceCommand.GIT_READ, ToolSchemas.bool());
+        }
         available.add(
             bind(
                 AgentToolNames.EXECUTE,
                 mode == CommandMode.PIPELINE
                     ? MacTextPipeline.DESCRIPTION
                     : MacWorkspaceCommand.description(mode),
-                Map.of(
-                    "command",
-                    ToolSchemas.stringRange(1, MacWorkspaceCommand.MAX_CHARS),
-                    "timeout_seconds",
-                    ToolSchemas.integerRange(1, MacWorkspaceCommand.MAX_SECONDS)),
+                Map.copyOf(fields),
                 List.of("command"),
                 false,
                 command::execute));

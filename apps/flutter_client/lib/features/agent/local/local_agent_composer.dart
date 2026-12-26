@@ -428,6 +428,7 @@ class _ApprovalCard extends StatelessWidget {
     final da = context.da;
     final command = approval.tool == 'execute';
     final canApprove = vm.current.canApprove(approval);
+    final gitRead = approval.gitRead && canApprove;
     final project = switch (approval.tool) {
       'execute' || 'edit_file' || 'write_file' => true,
       _ => false,
@@ -439,16 +440,19 @@ class _ApprovalCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            command ? '允许执行这条命令？' : '允许${localToolLabel(approval.tool)}？',
-            style: da.uiTextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-          ),
+          Text(switch (approval.tool) {
+            'execute' when gitRead => '允许只读查询 Git 仓库？',
+            'execute' => '允许执行这条命令？',
+            _ => '允许${localToolLabel(approval.tool)}？',
+          }, style: da.uiTextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
-          if (command)
+          if (command || approval.gitRead)
             Text(
-              canApprove
-                  ? localCommandNotice(approval.commandMode)
-                  : '请求的命令模式与本轮授权不符，无法批准。请拒绝或停止任务。',
+              !canApprove
+                  ? '请求的命令模式与本轮授权不符，无法批准。请拒绝或停止任务。'
+                  : gitRead
+                  ? '本次项目文件和 Git 仓库均为只读。允许读取索引和提交历史，其中可能包含以往的敏感内容。命令不能联网，输出会发给模型。'
+                  : localCommandNotice(approval.commandMode),
               style: da.uiTextStyle(color: da.accentFg, fontSize: 13),
             ),
           if (vm.current.workspace case final workspace? when project)

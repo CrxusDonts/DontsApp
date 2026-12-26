@@ -318,6 +318,7 @@ final class LocalRun
             .tool(request.tool())
             .path(request.path())
             .digest(request.digest())
+            .gitRead(request.gitRead() ? Boolean.TRUE : null)
             .state(Conversation.AWAITING)
             .build();
     effects.add(awaiting);
@@ -330,6 +331,9 @@ final class LocalRun
     details.put("preview", request.preview());
     if (AgentToolNames.EXECUTE.equals(request.tool())) {
       details.put(Conversation.COMMAND_MODE, saved.last().input().commandMode());
+      if (request.gitRead()) {
+        details.put("gitRead", true);
+      }
     }
     pending = Map.copyOf(details);
     try {

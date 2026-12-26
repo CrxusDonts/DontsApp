@@ -279,6 +279,7 @@
             "java.lang.String",
             "java.lang.String",
             "java.lang.String",
+            "java.lang.Boolean",
             "com.donts.backend.desktop.workspace.WorkspaceApproval$CommandReceipt"
           ]
         },
@@ -288,6 +289,10 @@
         },
         {
           "name": "digest",
+          "parameterTypes": []
+        },
+        {
+          "name": "gitRead",
           "parameterTypes": []
         },
         {

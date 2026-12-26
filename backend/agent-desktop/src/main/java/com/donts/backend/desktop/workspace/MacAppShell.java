@@ -31,7 +31,7 @@ final class MacAppShell {
 
   static boolean available(WorkspaceFiles files) throws InterruptedException {
     try {
-      Map<String, Object> result = execute(files, PROBE, 2);
+      Map<String, Object> result = execute(files, PROBE, 2, false);
       return Integer.valueOf(0).equals(result.get("exitCode"))
           && "ready".equals(result.get("output"));
     } catch (IOException | UnsupportedOperationException | SecurityException unavailable) {
@@ -59,12 +59,12 @@ final class MacAppShell {
 
   private static WorkspaceFailure unavailable() {
     return new WorkspaceFailure(
-        "denied", "command_unavailable", "受限 Shell 不可用。请检查应用和项目授权，不能改用其他方式重试。");
+        WorkspaceFailure.DENIED, "command_unavailable", "受限 Shell 不可用。请检查应用和项目授权，不能改用其他方式重试。");
   }
 
   /** 只有审批后的实际操作和固定探针可以调用。每项新建连接，绝不在客户端断开后重发。 */
-  static Map<String, Object> execute(WorkspaceFiles files, String command, int seconds)
-      throws IOException {
+  static Map<String, Object> execute(
+      WorkspaceFiles files, String command, int seconds, boolean gitRead) throws IOException {
     ProcessBuilder builder = new ProcessBuilder(client().toString());
     builder.directory(files.getRoot().toFile());
     builder.environment().clear();
@@ -81,6 +81,7 @@ final class MacAppShell {
       sink.writeLong(((Number) ids.get("dev")).longValue());
       sink.writeLong(((Number) ids.get("ino")).longValue());
       sink.writeInt(seconds);
+      sink.writeInt(gitRead ? 1 : 0);
       write(sink, files.getRoot().toString());
       write(sink, command);
       // 写端保持到命令退出。EOF 使客户端撤销本次请求并等待服务清理进程组。
@@ -101,7 +102,7 @@ final class MacAppShell {
       throw WorkspaceFailure.unknown();
     } catch (WorkspaceFailure failure) {
       if (WorkspaceFailure.UNKNOWN.equals(failure.getStatus())
-          || "denied".equals(failure.getStatus())) {
+          || WorkspaceFailure.DENIED.equals(failure.getStatus())) {
         throw failure;
       }
       throw WorkspaceFailure.unknown();
@@ -167,6 +168,11 @@ final class MacAppShell {
       }
       case 65, 66, 67, 68, 70, 73 -> throw unavailable();
       case 72 -> throw MacWorkspaceCommand.timeout();
+      case 76 ->
+          throw new WorkspaceFailure(
+              WorkspaceFailure.DENIED,
+              "command_git_unavailable",
+              "Git 只读查询需要 Apple 命令行工具和包含正常 .git 目录的项目根。不会改用普通命令执行。");
       default -> throw WorkspaceFailure.unknown();
     }
   }

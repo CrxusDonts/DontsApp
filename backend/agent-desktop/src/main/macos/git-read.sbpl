@@ -1,0 +1,19 @@
+(define REPO (string-append (param "ROOT") "/.git"))
+(allow file-read-metadata (literal REPO))
+(allow file-read*
+  (literal (string-append REPO "/HEAD"))
+  (literal (string-append REPO "/index"))
+  (literal (string-append REPO "/packed-refs"))
+  (literal (string-append REPO "/refs"))
+  (subpath (string-append REPO "/refs/heads"))
+  (subpath (string-append REPO "/refs/tags"))
+  (literal (string-append REPO "/objects"))
+  (literal (string-append REPO "/objects/pack"))
+  (require-all
+    (subpath (string-append REPO "/objects"))
+    (regex #"/[.]git/objects/([a-f0-9][a-f0-9](/[a-f0-9]+)?|pack/pack-[a-f0-9]+[.](idx|pack|rev|bitmap))$")))
+(deny file-write* (subpath (param "ROOT")))
+; Lock the prepared view
+(deny file-write*
+  (subpath (string-append (param "TEMP") "/git"))
+  (subpath (string-append (param "TEMP") "/bin")))

@@ -22,3 +22,8 @@ private = (source / 'private-name.regex').read_text().strip().replace('(?:', '('
 private = re.sub('[a-z]', lambda match: '[' + match[0] + match[0].upper() + ']', private)
 print('#define DA_PRIVATE ' + json.dumps('/([^/]+/)*([.][^/]+|' + private + ')(/|$)'))
 print('#define DA_POLICY ' + json.dumps((source / 'shell.sbpl').read_text()))
+here = Path(__file__).resolve().parent
+read, lock = (here / 'git-read.sbpl').read_text().split('; Lock the prepared view')
+print('#define DA_GIT_READ ' + json.dumps(read))
+print('#define DA_GIT_LOCK ' + json.dumps(lock))
+print('#define DA_GIT_PREPARE ' + json.dumps((here / 'git-view.sh').read_text()))

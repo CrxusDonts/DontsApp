@@ -7,7 +7,7 @@
 #define DA_AGENT @"com.ddonts.dontsapp.flutter.agent"
 #define DA_MAX_COMMAND (4096 * 4)
 #define DA_MAX_SECONDS 120
-enum { DA_UNKNOWN = -1, DA_DENIED = -2, DA_TIMEOUT = -3, DA_CANCELLED = -4 };
+enum { DA_UNKNOWN = -1, DA_DENIED = -2, DA_TIMEOUT = -3, DA_CANCELLED = -4, DA_NO_REPO = -5 };
 
 NSString *DAPeerRequirement(NSURL *url, NSString *identifier);
 BOOL DAIsAgentParent(void);

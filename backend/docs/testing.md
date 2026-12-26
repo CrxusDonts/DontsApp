@@ -120,7 +120,9 @@ python3 scripts/test_desktop_agent.py --mode native --provider gemini --model ge
 1. 运行 `python3 scripts/test_macos_shell.py`。签名的测试程序向真实的 Shell 客户端和服务发送确定的输入。用 `make`、`clang`、项目脚本和管道生成结果，检查系统拒绝连接本机临时监听端口，拒绝访问相邻文件、敏感文件和链接。测试还检查退出码、超时、取消、前台命令结束后清理后台进程，以及替换项目时停止运行。
 2. 运行 `python3 scripts/test_macos_desktop_agent.py`。脚本按发布版的应用和助手权限签名临时宿主，通过 GraalVM 助手运行真实的 [XPC Shell 探针](designs/agent-core.md#mac-应用如何运行-shell)。检查旧的文本权限不能升级、无授权冷启动拒绝项目访问、重新授权后目录身份不变。macOS 构建流程直接检查 Release 包中的三个可执行文件，保留它们的原签名。
 
-加 `--real openai` 或 `--real gemini` 会收费。只批准 `/bin/sh verify.sh && cat result.txt`。脚本检查相邻文件和隐藏项不可读，再用循环、管道和重定向生成随机结果。验收核对文件、回答、退出码和无授权重启后的历史。用 `--binary` 指向 Release 包内的 `Contents/Helpers/donts-agent` 时，连同旁边的 Shell 客户端和 XPC 服务一起验证。追加 `--capabilities` 在独立项目和账号目录验证记忆与子任务。临时宿主使用一次性书签和本地临时签名，不覆盖真实选目录界面、Developer ID 或公证流程。
+加 `--real openai` 或 `--real gemini` 会收费。默认只批准 `/bin/sh verify.sh && cat result.txt`。脚本检查相邻文件和隐藏项不可读，再用循环、管道和重定向生成随机结果。验收核对文件、回答、退出码和无授权重启后的历史。追加 `--git` 会在同一临时项目创建无远程的测试仓库，仅批准 Git 只读模式下的 `git diff -- note.md`，核对新代号和两次审批的权限。无模型的 `test_macos_shell.py` 也覆盖 Git 查询、隔离和只读性。
+
+用 `--binary` 指向 Release 包内的 `Contents/Helpers/donts-agent` 时，连同旁边的 Shell 客户端和 XPC 服务一起验证。追加 `--capabilities` 在独立项目和账号目录验证记忆与子任务。临时宿主使用一次性书签和本地临时签名，不覆盖真实选目录界面、Developer ID 或公证流程。
 
 本机长期记忆可用 `python3 scripts/test_desktop_capabilities.py --mode native --provider openai --capability memory` 实测。也可使用 `--provider gemini` 或 `--mode jvm`。脚本会调用付费模型。在新项目保存一项随机偏好，重启后用两段新对话验证同项目召回和跨范围隔离，再更正、遗忘并核对磁盘结果。改用 `--capability delegation` 可要求父任务只做一次并行委派，由两个只读子任务提取各自文件内的随机代号，检查持久化读取记录和用量。
 

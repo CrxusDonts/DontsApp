@@ -75,6 +75,12 @@ backend-app → agent ────────┐
 
 脚本可改删项目文件，批准整条命令后不会分别请求文件写入授权。审批冻结了命令文本与项目身份，不会冻结脚本文件或它调用的程序内容。命令结束后不会回滚磁盘变更。
 
+普通 Shell 不读取 `.git`。仅应用内的 `execute` 支持可选布尔参数 `git_read`。设置为 `true` 时，权限、命令、目录和超时一并绑定到本次审批。审批事件和持久化的操作记录都有 `gitRead: true`，不改变本轮其他调用。允许读历史意味着也能读到已提交后删除的内容，输出仍会交给模型。
+
+获准后，[只读策略](../../agent-desktop/src/main/macos/git-read.sbpl)禁止写入整个项目，额外开放根仓库的 HEAD、索引、部分引用和对象文件。两个阶段共用截止时间。先在受限进程中运行固定的[准备脚本](../../agent-desktop/src/main/macos/git-view.sh)，仅在本次临时目录建立 Git 视图。再锁住视图和包装命令，由另一受限进程执行用户批准的脚本。可在根目录调用 `git status --short`、`git diff` 和 `git log`。只读约束由系统沙箱执行，即使调用其他命令也不能写入项目。
+
+不暴露仓库配置、钩子、远程引用目录或用户配置。隐藏文件和部分引用不可读，状态、忽略规则及差异可能与终端不同。指向其他目录的 `.git` 文件和缺少命令行工具的环境返回 `command_git_unavailable`，不会改用普通 Shell 重放。
+
 隔离服务不可用时，在用户选择权限前才探测 [MacTextPipeline](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/MacTextPipeline.java)。`pipeline` 只处理一个 UTF-8 文件或过滤后的目录列表，审批绑定输入版本。支持 `cat`、`grep`、`head`、`tail`、`wc`、`sort`、`uniq`、`cut`、`cksum`，首段 `ls` 复用可见条目。最多六段，输入与中间输出各限 1 MiB。可用 `tail -n +2 data.tsv | head -5` 跳过表头，或用 `grep -n -C 2 ERROR ./logs/build.log` 查前后文。非零退出码会终止整条管道。命令失败后不会切换模式重放。独立命令行宿主继续直接探测自身的 Seatbelt 能力。
 
 ## 本机长期记忆

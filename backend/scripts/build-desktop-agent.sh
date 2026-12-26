@@ -31,14 +31,48 @@ native-image "${linker[@]}" --no-fallback -Ob -march=compatibility --enable-nati
 # left by native-image before replacing the last working build.
 mkdir "$stage/standalone"
 mv "$stage/donts-agent" "$stage/standalone/donts-agent"
-# Exercise persisted records too. A missing array component in Jackson's Native
-# metadata can otherwise go unnoticed until the first settings write.
-"$stage/standalone/donts-agent" --data-dir "$stage/profile" >"$stage/check" <<'EOF'
+# Exercise a restart with a real command receipt and a pending approval. A changed
+# Jackson record constructor can compile on the JVM but fail in a native image.
+mkdir -m 700 "$stage/profile"
+fixture="$stage/profile/49cabdee-1095-4d85-a40c-1c0fd8721f97.json"
+cat >"$fixture" <<'EOF'
+{
+  "version": 1, "id": "49cabdee-1095-4d85-a40c-1c0fd8721f97", "updatedAt": 1,
+  "turns": [{
+    "input": {
+      "operationId": "c696a24e-717f-4295-a879-c2e159144112",
+      "text": "Check the change", "provider": "openai", "model": "synthetic",
+      "access": "execute", "commandMode": "shell"
+    },
+    "taskId": "76a6c594-42f7-40bc-89a3-7b81a2a3e484", "status": "awaiting_approval",
+    "answer": "", "steps": [], "children": [],
+    "effects": [
+      {"id":"a","tool":"execute","path":".","digest":"a","state":"resolved",
+       "status":"success","gitRead":true,"command":{"exitCode":0}},
+      {"id":"b","tool":"execute","path":".","digest":"b","state":"awaiting_approval"}
+    ],
+    "requests": 0, "usage": {"inputTokens":0,"outputTokens":0,"cachedTokens":0}, "settled": 0
+  }]
+}
+EOF
+chmod 600 "$fixture"
+if ! "$stage/standalone/donts-agent" --data-dir "$stage/profile" >"$stage/check" <<'EOF'
 {"id":"smoke","method":"hello","params":{}}
+{"id":"history","method":"get","params":{"conversationId":"49cabdee-1095-4d85-a40c-1c0fd8721f97"}}
 {"id":"enable","method":"memory","params":{"action":"settings","revision":1,"enabled":true}}
 {"id":"read","method":"memory","params":{"action":"list"}}
 EOF
+then
+  echo 'Native profile startup failed. Check desktop record reachability metadata.' >&2
+  exit 1
+fi
 grep -F '"version":2' "$stage/check" >/dev/null
+for expected in '"gitRead":true' '"exitCode":0' '"state":"expired"'; do
+  if ! grep -F '"id":"history"' "$stage/check" | grep -F "$expected" >/dev/null; then
+    echo 'Native approval recovery failed. Check desktop record reachability metadata.' >&2
+    exit 1
+  fi
+done
 grep -F '"id":"read"' "$stage/check" | grep -F '"enabled":true' >/dev/null
 mv "$stage/standalone/donts-agent" "$target/donts-agent"
 echo "Built $target/donts-agent"

@@ -31,6 +31,8 @@ class LocalAgentFailure implements Exception {
     'conversation_full' => '这段对话已达到容量上限，请新建本机对话。',
     'keychain' => '无法访问钥匙串，请检查系统授权后重试。',
     'command_unavailable' => '命令权限已变化，请核对项目并重新选择权限。',
+    'command_git_unavailable' =>
+      '请确认已安装 Apple 命令行工具，并选择含 .git 目录的普通 Git 仓库根目录。',
     'too_long' => '单条消息最多 65,536 个字符，请分段发送。',
     'mcp_changed' => '外部工具连接已变更或不可用。请核对连接，待发消息需改为草稿后重新勾选。',
     'mcp_credential_conflict' => '请为模型和外部工具使用不同的密钥。',

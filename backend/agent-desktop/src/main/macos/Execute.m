@@ -71,8 +71,7 @@ static int stopAndReap(pid_t pid, int result) {
   return DA_UNKNOWN;
 }
 
-static int run(pid_t pid, int directory, NSString *root, int64_t seconds, BOOL (^cancelled)(void)) {
-  uint64_t end = clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) + seconds * NSEC_PER_SEC;
+static int run(pid_t pid, int directory, NSString *root, uint64_t end, BOOL (^cancelled)(void)) {
   uint64_t nextCheck = 0;
   int result = DA_UNKNOWN;
   for (;;) {
@@ -104,24 +103,59 @@ static int run(pid_t pid, int directory, NSString *root, int64_t seconds, BOOL (
   return stopAndReap(pid, result);
 }
 
+typedef NS_ENUM(NSUInteger, DAStage) { DAProject, DAPrepareGit, DAQueryGit };
+
+static NSArray<NSString *> *environment(NSString *root, NSString *temp, DAStage stage) {
+  NSString *path = @"/Library/Developer/CommandLineTools/usr/bin:/usr/bin:/bin";
+  if (stage == DAQueryGit) path = [NSString stringWithFormat:@"%@/bin:%@", temp, path];
+  NSMutableArray *values = [@[
+    [@"PATH=" stringByAppendingString:path], @"LANG=en_US.UTF-8", @"SHELLOPTS=physical",
+    @"DEVELOPER_DIR=/Library/Developer/CommandLineTools",
+    @"SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
+    @"MACOSX_DEPLOYMENT_TARGET=14.4", @"PYTHONDONTWRITEBYTECODE=1", @"PYTHONNOUSERSITE=1",
+    @"GIT_CONFIG_NOSYSTEM=1", @"GIT_CONFIG_GLOBAL=/dev/null", @"GIT_TERMINAL_PROMPT=0",
+    @"GIT_OPTIONAL_LOCKS=0", [NSString stringWithFormat:@"HOME=%@/home", temp],
+    [NSString stringWithFormat:@"TMPDIR=%@/", temp],
+      [NSString stringWithFormat:@"TMPPREFIX=%@/zsh", temp],
+    [NSString stringWithFormat:@"CLANG_MODULE_CACHE_PATH=%@/cache", temp]
+  ] mutableCopy];
+  if (stage != DAProject) {
+    [values addObjectsFromArray:@[
+      [NSString stringWithFormat:@"GIT_DIR=%@/git", temp],
+      [@"GIT_WORK_TREE=" stringByAppendingString:root],
+      [@"GIT_CEILING_DIRECTORIES=" stringByAppendingString:root], @"GIT_NO_REPLACE_OBJECTS=1"
+    ]];
+  }
+  return values;
+}
+
 static int start(int directory, int output, NSString *root, NSString *temp, const char *command,
-                 int64_t seconds, BOOL (^cancelled)(void)) {
+                 uint64_t deadline, BOOL (^cancelled)(void), DAStage stage) {
+  if (clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) >= deadline) return DA_TIMEOUT;
+  if (cancelled() || !authorizedDirectory(directory, root.UTF8String)) return DA_DENIED;
   // 正则从实际目录深度开始，避免误拦项目上层隐藏目录。规则与 Java 文件工具同源。
   NS_VALID_UNTIL_END_OF_SCOPE NSMutableString *privatePattern =
       [NSMutableString stringWithString:@"PRIVATE=^"];
   for (NSUInteger i = 1; i < root.pathComponents.count; i++)
     [privatePattern appendString:@"/[^/]+"];
   [privatePattern appendString:@DA_PRIVATE];
-  NSString *home = [temp stringByAppendingPathComponent:@"home"];
-  NSString *cache = [temp stringByAppendingPathComponent:@"cache"];
-  if (mkdir(home.fileSystemRepresentation, 0700) || mkdir(cache.fileSystemRepresentation, 0700))
-    return DA_DENIED;
   NS_VALID_UNTIL_END_OF_SCOPE NSString *rootParam = [@"ROOT=" stringByAppendingString:root];
   NS_VALID_UNTIL_END_OF_SCOPE NSString *tempParam = [@"TEMP=" stringByAppendingString:temp];
-  NS_VALID_UNTIL_END_OF_SCOPE NSString *homeEnv = [@"HOME=" stringByAppendingString:home];
-  NS_VALID_UNTIL_END_OF_SCOPE NSString *tmpEnv = [NSString stringWithFormat:@"TMPDIR=%@/", temp];
-  NS_VALID_UNTIL_END_OF_SCOPE NSString *cacheEnv =
-      [@"CLANG_MODULE_CACHE_PATH=" stringByAppendingString:cache];
+  const char *policy;
+  switch (stage) {
+    case DAProject:
+      policy = DA_POLICY;
+      break;
+    case DAPrepareGit:
+      policy = DA_POLICY DA_GIT_READ;
+      command = DA_GIT_PREPARE;
+      break;
+    case DAQueryGit:
+      policy = DA_POLICY DA_GIT_READ DA_GIT_LOCK;
+      break;
+    default:
+      return DA_DENIED;
+  }
   const char *args[] = {"/usr/bin/sandbox-exec",
                         "-D",
                         rootParam.UTF8String,
@@ -130,27 +164,16 @@ static int start(int directory, int output, NSString *root, NSString *temp, cons
                         "-D",
                         privatePattern.UTF8String,
                         "-p",
-                        DA_POLICY,
+                        policy,
                         "/bin/sh",
                         "-P",
                         "-c",
                         command,
                         NULL};
-  const char *env[] = {"PATH=/Library/Developer/CommandLineTools/usr/bin:/usr/bin:/bin",
-                       "LANG=en_US.UTF-8",
-                       "SHELLOPTS=physical",
-                       "DEVELOPER_DIR=/Library/Developer/CommandLineTools",
-                       "SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk",
-                       "MACOSX_DEPLOYMENT_TARGET=14.4",
-                       "PYTHONDONTWRITEBYTECODE=1",
-                       "PYTHONNOUSERSITE=1",
-                       "GIT_CONFIG_NOSYSTEM=1",
-                       "GIT_TERMINAL_PROMPT=0",
-                       "GIT_OPTIONAL_LOCKS=0",
-                       homeEnv.UTF8String,
-                       tmpEnv.UTF8String,
-                       cacheEnv.UTF8String,
-                       NULL};
+  NS_VALID_UNTIL_END_OF_SCOPE NSArray<NSString *> *values = environment(root, temp, stage);
+  const char *env[32] = {};
+  if (values.count >= sizeof env / sizeof *env) return DA_DENIED;
+  for (NSUInteger i = 0; i < values.count; i++) env[i] = values[i].UTF8String;
   posix_spawnattr_t attr;
   posix_spawn_file_actions_t actions;
   if (posix_spawnattr_init(&attr)) return DA_DENIED;
@@ -171,14 +194,36 @@ static int start(int directory, int output, NSString *root, NSString *temp, cons
                posix_spawn(&pid, args[0], &actions, &attr, (char *const *)args, (char *const *)env);
   posix_spawn_file_actions_destroy(&actions);
   posix_spawnattr_destroy(&attr);
-  return failed ? DA_DENIED : run(pid, directory, root, seconds, cancelled);
+  return failed ? DA_DENIED : run(pid, directory, root, deadline, cancelled);
+}
+
+static int execute(int directory, int output, NSString *root, NSString *temp, xpc_object_t msg,
+                   BOOL (^cancelled)(void)) {
+  if ([temp hasPrefix:[root stringByAppendingString:@"/"]] ||
+      [root hasPrefix:[temp stringByAppendingString:@"/"]])
+    return DA_DENIED;
+  NSString *home = [temp stringByAppendingPathComponent:@"home"];
+  NSString *cache = [temp stringByAppendingPathComponent:@"cache"];
+  if (mkdir(home.fileSystemRepresentation, 0700) || mkdir(cache.fileSystemRepresentation, 0700))
+    return DA_DENIED;
+  uint64_t deadline = clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) +
+                      xpc_dictionary_get_int64(msg, "seconds") * NSEC_PER_SEC;
+  BOOL git = xpc_dictionary_get_bool(msg, "git");
+  if (git) {
+    // 仅固定脚本能准备只读视图。两次沙箱共享截止时间，准备失败不执行用户命令。
+    int prepared = start(directory, output, root, temp, NULL, deadline, cancelled, DAPrepareGit);
+    if (prepared != 0) return prepared < 0 ? prepared : DA_NO_REPO;
+  }
+  return start(directory, output, root, temp, xpc_dictionary_get_string(msg, "command"), deadline,
+               cancelled, git ? DAQueryGit : DAProject);
 }
 
 int DAExecute(xpc_object_t msg, BOOL (^cancelled)(void)) {
   const char *command = xpc_dictionary_get_string(msg, "command");
   int64_t seconds = xpc_dictionary_get_int64(msg, "seconds");
-  if (seconds < 1 || seconds > DA_MAX_SECONDS || !command || !*command ||
-      strlen(command) > DA_MAX_COMMAND || cancelled())
+  xpc_object_t git = xpc_dictionary_get_value(msg, "git");
+  if (!git || xpc_get_type(git) != XPC_TYPE_BOOL || seconds < 1 || seconds > DA_MAX_SECONDS ||
+      !command || !*command || strlen(command) > DA_MAX_COMMAND || cancelled())
     return DA_DENIED;
   int directory = xpc_dictionary_dup_fd(msg, "directory");
   int output = xpc_dictionary_dup_fd(msg, "output");
@@ -188,9 +233,7 @@ int DAExecute(xpc_object_t msg, BOOL (^cancelled)(void)) {
     NSString *root = authorizedDirectory(directory, xpc_dictionary_get_string(msg, "root"));
     NSString *temp = root ? temporaryDirectory() : nil;
     if (temp) {
-      if (![temp hasPrefix:[root stringByAppendingString:@"/"]] &&
-          ![root hasPrefix:[temp stringByAppendingString:@"/"]])
-        result = start(directory, output, root, temp, command, seconds, cancelled);
+      result = execute(directory, output, root, temp, msg, cancelled);
       [NSFileManager.defaultManager removeItemAtPath:temp error:nil];
     }
   }

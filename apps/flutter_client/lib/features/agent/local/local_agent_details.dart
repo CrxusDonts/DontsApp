@@ -263,6 +263,7 @@ class _Step extends StatelessWidget {
   Widget build(BuildContext context) {
     final da = context.da;
     final icon = switch (result.tool) {
+      'execute' when result.gitRead => LucideIcons.gitBranch,
       'execute' => LucideIcons.terminal,
       'mcp_discover' || 'mcp_call' => LucideIcons.plug,
       'memory' => LucideIcons.brain,
@@ -271,7 +272,7 @@ class _Step extends StatelessWidget {
       _ => agentExecutionToolIcon({'name': result.tool}),
     };
     final label = [
-      localToolLabel(result.tool),
+      result.gitRead ? 'Git 只读查询' : localToolLabel(result.tool),
       if (result.path case final path? when path.isNotEmpty && path != '.')
         path,
       if (count > 1) '$count 次',

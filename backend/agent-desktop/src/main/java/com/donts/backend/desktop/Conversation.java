@@ -90,6 +90,7 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
    * @param state 审批与执行状态
    * @param status 有明确工具回执时的成功或失败
    * @param command 命令实际退出码和失败段，非命令或旧回执为空
+   * @param gitRead 为真时表示本次请求使用 Git 只读权限，旧记录为空
    */
   @Builder(toBuilder = true)
   record Effect(
@@ -99,6 +100,7 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       String digest,
       String state,
       String status,
+      Boolean gitRead,
       CommandReceipt command) {
     Effect withState(String next) {
       return toBuilder().state(next).status(null).command(null).build();

@@ -30,6 +30,50 @@ class MacWorkspaceCommandTest {
   @TempDir Path temp;
 
   @Test
+  void gitHistoryRequiresItsOwnApprovalAndCannotBeSmuggledIntoAnOrdinaryShell() throws IOException {
+    Path project = Files.createDirectory(temp.resolve("project"));
+    List<WorkspaceRequest> proposals = new CopyOnWriteArrayList<>();
+    WorkspaceApproval decline =
+        request -> {
+          proposals.add(request);
+          return false;
+        };
+    Map<String, Object> query = Map.of("command", "git diff", "git_read", true);
+    List<AgentTool> app =
+        new WorkspaceTools(project, () -> true, decline, WorkspaceTools.CommandMode.APP_SHELL)
+            .tools();
+    assertThat(
+            result(app, "execute", "bad", Map.of("command", "git diff", "git_read", "true"))
+                .path("code")
+                .asString())
+        .isEqualTo("invalid_input");
+    for (var mode :
+        List.of(WorkspaceTools.CommandMode.SHELL, WorkspaceTools.CommandMode.PIPELINE)) {
+      List<AgentTool> tools = new WorkspaceTools(project, () -> true, decline, mode).tools();
+      assertThat(result(tools, "execute", "query", query).path("code").asString())
+          .isEqualTo("invalid_input");
+    }
+    assertThat(proposals).isEmpty();
+    assertThat(result(app, "execute", "query", query).path("status").asString())
+        .isEqualTo("denied");
+    List<AgentTool> next =
+        new WorkspaceTools(project, () -> true, decline, WorkspaceTools.CommandMode.APP_SHELL)
+            .tools();
+    assertThat(
+            result(next, "execute", "query", Map.of("command", "git diff"))
+                .path("status")
+                .asString())
+        .isEqualTo("denied");
+    assertThat(proposals).extracting(WorkspaceRequest::gitRead).containsExactly(true, false);
+    assertThat(proposals.getFirst().preview())
+        .contains("只读", "索引", "历史", "作者", "提交给当前模型")
+        .doesNotContain("修改或删除")
+        .endsWith("git diff");
+    assertThat(proposals.getLast().preview()).contains("修改或删除").endsWith("git diff");
+    assertThat(proposals.getFirst().digest()).isNotEqualTo(proposals.getLast().digest());
+  }
+
+  @Test
   void runsOnlyAnApprovedProjectCommandWithACleanEnvironmentAndNoSiblingAccess()
       throws IOException {
     Path project = Files.createDirectories(temp.resolve(".local/project with spaces"));

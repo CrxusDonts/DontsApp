@@ -24,12 +24,14 @@ class LocalApproval {
     : id = data['approvalId'] as String,
       tool = data['tool'] as String,
       commandMode = data['commandMode'] as String?,
+      gitRead = data['gitRead'] as bool? ?? false,
       path = data['path'] as String?,
       preview = data['preview'] as String;
 
   final String id;
   final String tool;
   final String? commandMode;
+  final bool gitRead;
   final String? path;
   final String preview;
 }
@@ -146,6 +148,8 @@ class LocalThread {
       request.id.isNotEmpty &&
       request.preview.trim().isNotEmpty &&
       !stopping &&
+      (!request.gitRead ||
+          (request.tool == 'execute' && request.commandMode == 'shell')) &&
       (request.tool != 'execute' ||
           (workspace != null &&
               workspaceIssue == null &&

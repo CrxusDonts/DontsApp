@@ -38,6 +38,7 @@ enum LocalToolOutcome {
 
 typedef LocalToolResult = ({
   String tool,
+  bool gitRead,
   String? path,
   LocalToolOutcome outcome,
   String? diagnostic,
@@ -82,6 +83,7 @@ class LocalChildReport {
 
 LocalToolResult _step(LocalPayload step) => (
   tool: step['tool'] as String,
+  gitRead: false,
   path: step['path'] as String?,
   diagnostic: null,
   outcome: switch (step['status']) {
@@ -124,6 +126,10 @@ class LocalTurnReport {
     for (final effect in _entries(data['effects'])) {
       effects.add((
         tool: effect['tool'] as String,
+        gitRead:
+            commandMode == 'shell' &&
+            effect['tool'] == 'execute' &&
+            effect['gitRead'] == true,
         path: effect['path'] as String?,
         diagnostic: effect['tool'] == 'execute'
             ? _command(effect['command'])
@@ -166,6 +172,9 @@ class LocalTurnReport {
       'command_output_limit' => '中间输出超限',
       'command_timeout' => '执行超时',
       'command_io' => '输入输出失败',
+      'command_git_unavailable' => const LocalAgentFailure(
+        'command_git_unavailable',
+      ).message,
       'path_denied' => '项目路径不可用',
       _ => null,
     };
@@ -201,6 +210,7 @@ class LocalTurnReport {
       effects.any(
         (result) =>
             result.tool == 'execute' &&
+            !result.gitRead &&
             (result.outcome == LocalToolOutcome.failed ||
                 result.outcome == LocalToolOutcome.unknown),
       );
@@ -225,19 +235,23 @@ class LocalTurnReport {
           action.outcome == LocalToolOutcome.denied ||
           action.outcome == LocalToolOutcome.expired;
       if (withheld) {
-        if (action.tool != 'mcp_discover' && action.tool != 'mcp_call') {
+        if (!action.gitRead &&
+            action.tool != 'mcp_discover' &&
+            action.tool != 'mcp_call') {
           continue;
         }
         hasWithheld = true;
       }
       final result = switch (action.outcome) {
-        LocalToolOutcome.denied || LocalToolOutcome.expired => '未发送',
+        LocalToolOutcome.denied ||
+        LocalToolOutcome.expired => action.gitRead ? '未执行' : '未发送',
         LocalToolOutcome.success => '成功',
         LocalToolOutcome.failed => '失败',
         LocalToolOutcome.recorded => '结果已记录',
         _ => '待核实',
       };
       final kind = switch (action.tool) {
+        'execute' when action.gitRead => 'Git 只读查询',
         'execute' => commandMode == 'shell' ? 'Shell 命令' : '命令',
         'memory' => '本机记忆',
         'mcp_discover' => '外部目录',

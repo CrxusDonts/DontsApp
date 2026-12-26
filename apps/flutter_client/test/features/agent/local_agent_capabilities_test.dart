@@ -175,6 +175,85 @@ void main() {
     await vm.cancel();
     await tester.pumpAndSettle();
     expect(vm.current.access, LocalAccess.read);
+
+    // Git read-only access is attached to one approved command, never the turn.
+    const git = <String, dynamic>{
+      'approvalId': 'git-1',
+      'tool': 'execute',
+      'commandMode': 'shell',
+      'gitRead': true,
+      'path': '.',
+      'preview': 'git log -1 --oneline',
+    };
+    for (final (mode, tool) in [
+      ('pipeline', 'execute'),
+      ('shell', 'edit_file'),
+    ]) {
+      final invalid = LocalThread.read({
+        ...checkpoint,
+        'commandMode': mode,
+        'approval': {...git, 'tool': tool, 'commandMode': mode},
+      });
+      expect(invalid.canApprove(invalid.approval!), isFalse);
+    }
+    helper.mode = 'shell';
+    await vm.newConversation();
+    await vm.chooseWorkspace(pick: () async => workspace);
+    vm.setAccess(LocalAccess.execute);
+    vm.current.draft = '查询最近提交，再核对工作目录';
+    await vm.send();
+    helper.event('approval', git);
+    await tester.pumpAndSettle();
+    expect(find.text('允许只读查询 Git 仓库？'), findsOneWidget);
+    expect(find.textContaining('项目文件和 Git 仓库均为只读'), findsOneWidget);
+    expect(find.textContaining('索引和提交历史'), findsOneWidget);
+    expect(find.textContaining('以往的敏感内容'), findsOneWidget);
+    expect(find.textContaining('不能联网，输出会发给模型'), findsOneWidget);
+    expect(find.text('完整命令 · /bin/sh'), findsOneWidget);
+    expect(find.textContaining('可修改或删除项目文件'), findsNothing);
+    await tap(find.text('允许一次'));
+    expect(helper.decisions.last['approvalId'], 'git-1');
+    helper.event('approval', {
+      'approvalId': 'shell-2',
+      'tool': 'execute',
+      'commandMode': 'shell',
+      'path': '.',
+      'preview': 'pwd',
+    });
+    await tester.pumpAndSettle();
+    expectShellNotice();
+    await tap(find.text('允许一次'));
+    helper.event('delta', {'text': '无法取得提交记录，已核对目录。'});
+    helper.event('done', {
+      'status': 'completed',
+      'effects': [
+        {
+          'tool': 'execute',
+          'state': 'resolved',
+          'gitRead': true,
+          'status': 'failed',
+          'command': {'code': 'command_git_unavailable'},
+        },
+        {
+          'tool': 'execute',
+          'state': 'resolved',
+          'status': 'success',
+          'command': {'exitCode': 0},
+        },
+      ],
+    });
+    await tester.pumpAndSettle();
+    expect(vm.current.latest!.checkShellFiles, isFalse);
+    await tap(find.text('已批准 · Git 只读查询 1 次失败 · Shell 命令 1 次成功'));
+    expect(
+      find.textContaining('Git 只读查询 · 请确认已安装 Apple 命令行工具'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('普通 Git 仓库根目录'), findsOneWidget);
+    expect(find.textContaining('执行命令 · 退出码 0'), findsOneWidget);
+    expect(find.textContaining('可能已改动项目文件'), findsNothing);
+    Navigator.of(tester.element(find.text('已失败'))).pop();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('本机记忆只在账号内管理，停用保留条目，更正和遗忘按当前修订提交', (tester) async {

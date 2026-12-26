@@ -6,6 +6,9 @@ import lombok.Getter;
 /** 仅携带可返回模型的工作区错误。底层路径、命令及原始系统异常均不外传。 */
 @Getter
 final class WorkspaceFailure extends IOException {
+  /** 操作没有取得权限，或指定的安全执行环境不可用。 */
+  static final String DENIED = "denied";
+
   /** 操作未生效或执行明确失败。 */
   static final String ERROR = "error";
 
@@ -29,7 +32,7 @@ final class WorkspaceFailure extends IOException {
   }
 
   static WorkspaceFailure denied() {
-    return new WorkspaceFailure("denied", "path_denied", "只能访问授权目录中的普通文件或目录，不能访问链接、隐藏文件或敏感路径。");
+    return new WorkspaceFailure(DENIED, "path_denied", "只能访问授权目录中的普通文件或目录，不能访问链接、隐藏文件或敏感路径。");
   }
 
   static WorkspaceFailure changed() {
