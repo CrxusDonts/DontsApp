@@ -12,10 +12,8 @@ import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
-import com.donts.backend.common.json.JsonUtils;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
@@ -68,14 +66,15 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
   /** 记录同一工具调用，禁止改参重放。 */
   private final Set<String> tools = new HashSet<>();
 
-  /** 本轮响应和推理签名的指纹，不能跨模型和进程复用。 */
-  private final Set<String> context = new HashSet<>();
+  /** 私有上下文的来源凭证只在原操作有效。 */
+  private final SqliteModelContext context;
 
   LocalModels(LocalRun run, CapabilitySnapshot snapshot, Conversation.Input input, String apiKey) {
     this.run = run;
     this.prior = run.turn();
     this.snapshot = snapshot;
     this.apiKey = apiKey;
+    this.context = new SqliteModelContext(run, apiKey);
     this.config =
         configuration(run.lease().ownerId(), input.operationId(), input.provider(), input.model());
   }
@@ -301,10 +300,6 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
     meter();
   }
 
-  private String fingerprint(String kind, Object value) {
-    return DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(List.of(kind, value)));
-  }
-
   @Override
   public synchronized boolean allowsPrivateContext(
       RunLease lease, ModelRequestBinding binding, String kind, Object value) {
@@ -312,7 +307,7 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
         && lease.equals(run.lease())
         && config.id().equals(binding.contextSource())
         && value != null
-        && context.contains(fingerprint(kind, value));
+        && context.matches(kind, value);
   }
 
   @Override
@@ -322,7 +317,7 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
         && lease.equals(run.lease())
         && config.id().equals(binding.contextSource())
         && value != null) {
-      context.add(fingerprint(kind, value));
+      context.remember(kind, value);
     }
   }
 }

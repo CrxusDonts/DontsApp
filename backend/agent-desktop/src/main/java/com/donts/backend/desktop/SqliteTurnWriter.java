@@ -29,26 +29,41 @@ final class SqliteTurnWriter {
       }
       insert(next);
     } else {
-      if (before.ordinal() != next.ordinal()
-          || !before.input().equals(next.input())
-          || !before.taskId().equals(next.taskId())
-          || !Objects.equals(before.wakeFrom(), next.wakeFrom())
-          || before.deadlineMillis() != next.deadlineMillis()) {
-        throw new DesktopFailure("operation_conflict");
-      }
-      if (!before.status().equals(next.status())
-          || !before.answer().equals(next.answer())
-          || !Objects.equals(before.code(), next.code())
-          || before.requests() != next.requests()
-          || before.settled() != next.settled()
-          || before.toolCount() != next.toolCount()
-          || !Objects.equals(before.usage(), next.usage())) {
+      requireOriginal(before, next);
+      if (progressChanged(before, next)) {
         progress(next);
       }
     }
     steps(next.operation(), "", before == null ? List.of() : before.steps(), next.steps());
     effects(next.operation(), before == null ? List.of() : before.effects(), next.effects());
     children(next.operation(), before == null ? List.of() : before.children(), next.children());
+    if (before != null && before.live() && !next.live()) {
+      update(
+          db,
+          "DELETE FROM model_context WHERE conversation_id=? AND operation_id=?",
+          conversation,
+          next.operation());
+    }
+  }
+
+  private static void requireOriginal(Turn before, Turn next) {
+    if (before.ordinal() != next.ordinal()
+        || !before.input().equals(next.input())
+        || !before.taskId().equals(next.taskId())
+        || !Objects.equals(before.wakeFrom(), next.wakeFrom())
+        || before.deadlineMillis() != next.deadlineMillis()) {
+      throw new DesktopFailure("operation_conflict");
+    }
+  }
+
+  private static boolean progressChanged(Turn before, Turn next) {
+    return !before.status().equals(next.status())
+        || !before.answer().equals(next.answer())
+        || !Objects.equals(before.code(), next.code())
+        || before.requests() != next.requests()
+        || before.settled() != next.settled()
+        || before.toolCount() != next.toolCount()
+        || !Objects.equals(before.usage(), next.usage());
   }
 
   private void admitTask(Turn next) throws SQLException {

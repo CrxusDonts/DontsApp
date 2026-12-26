@@ -7,8 +7,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.agentscope.core.message.Msg;
+import io.agentscope.core.message.ToolUseBlock;
 import java.nio.file.Files;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -16,6 +19,55 @@ import tools.jackson.databind.JsonNode;
 
 /** 使用真实 IPC、Durable 和项目文件，只替换模型服务。 */
 class DesktopApprovalLifecycleTest extends DesktopScenario {
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
+  void restartedModelReceivesOnlyTheSignatureBoundToItsOwnCredential(boolean sameCredential)
+      throws Exception {
+    var field = ToolUseBlock.METADATA_THOUGHT_SIGNATURE;
+    var args = Map.<String, Object>of("path", "memo.txt", "content", "初稿");
+    var call =
+        ToolUseBlock.builder()
+            .id("synthetic-signature")
+            .name("write_file")
+            .input(args)
+            .content(com.donts.backend.common.json.JsonUtils.toJson(args))
+            .metadata(Map.of(field, new byte[] {42}))
+            .build();
+    var observed = new java.util.ArrayList<Boolean>();
+    when(model.stream(anyList(), any(), any()))
+        .thenReturn(response(call, "tool_calls"))
+        .thenAnswer(
+            invocation -> {
+              List<Msg> messages = invocation.getArgument(0);
+              var resumed =
+                  messages.stream()
+                      .flatMap(m -> m.getContentBlocks(ToolUseBlock.class).stream())
+                      .filter(tool -> tool.getId().equals(call.getId()))
+                      .findFirst()
+                      .orElseThrow();
+              observed.add(
+                  resumed.getMetadata() != null && resumed.getMetadata().containsKey(field));
+              return answer("已拒绝");
+            });
+    var auth = new HashMap<>(send("准备初稿", "edit"));
+    auth.put("provider", "gemini");
+    auth.put("model", "gemini-4-hydrogen");
+    try (Client initial = new Client(profile)) {
+      initial.ok("send", auth);
+      initial.event("approval");
+    }
+    try (Client resumed = new Client(profile)) {
+      auth.keySet().removeAll(List.of("text", "operationId", "access"));
+      if (!sameCredential) auth.put("apiKey", "different-test-credential");
+      resumed.ok("resume", auth);
+      var proposal = resumed.event("approval");
+      resumed.ok("decide", decision(proposal.get("approvalId").asString(), false));
+      assertThat(resumed.event("done").get("status").asString()).isEqualTo("completed");
+      assertThat(observed).containsExactly(sameCredential);
+      assertThat(project).isEmptyDirectory();
+    }
+  }
+
   @Test
   void fourWaitingConversationsFreeExecutionForAnIndependentTurn() throws Exception {
     when(model.stream(anyList(), any(), any()))
