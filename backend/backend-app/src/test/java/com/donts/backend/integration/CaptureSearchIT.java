@@ -70,11 +70,12 @@ class CaptureSearchIT extends BackendTestSupport {
     assertAbsent(token, "old-caption-token");
     assertAbsent(token, "failed-caption-token");
     assertAbsent(token, "failed-output-token");
-    assertSearch(token, "supported-summary-token", supported, "note");
-    assertSearch(token, "image-caption-token", nonLink, "note");
-    assertSearch(token, "original-user-material", unsupported, "raw");
-    assertSearch(token, "Snapshot-original-token", unsupported, "raw");
-    assertSearch(token, "user-tag-token", unsupported, "note");
+    assertSearch(
+        token, "supported-summary-token", supported, "note", "摘要 · supported-summary-token");
+    assertSearch(token, "image-caption-token", nonLink, "note", "图片说明 · image-caption-token");
+    assertSearch(token, "original-user-material", unsupported, "raw", "original-user-material");
+    assertSearch(token, "Snapshot-original-token", unsupported, "raw", "Snapshot-original-token");
+    assertSearch(token, "user-tag-token", unsupported, "note", "标签 · user-tag-token");
 
     try (Connection connection = database();
         PreparedStatement sql =
@@ -153,8 +154,8 @@ class CaptureSearchIT extends BackendTestSupport {
     assertThat(search(token, query)).isEmpty();
   }
 
-  private static void assertSearch(String token, String query, String id, String matchedBy)
-      throws Exception {
+  private static void assertSearch(
+      String token, String query, String id, String matchedBy, String snippet) throws Exception {
     JsonNode inbox = list(token, query);
     assertThat(inbox).hasSize(1);
     assertThat(inbox.get(0).get("id").asString()).isEqualTo(id);
@@ -162,7 +163,7 @@ class CaptureSearchIT extends BackendTestSupport {
     assertThat(global).hasSize(1);
     JsonNode hit = global.get(0);
     assertThat(hit.get("captureId").asString()).isEqualTo(id);
-    assertThat(hit.get("snippet").asString()).isEqualTo(query);
+    assertThat(hit.get("snippet").asString()).isEqualTo(snippet);
     assertThat(hit.get("matchedBy").asString()).isEqualTo(matchedBy);
   }
 }
