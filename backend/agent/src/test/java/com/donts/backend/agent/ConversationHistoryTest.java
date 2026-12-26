@@ -2,9 +2,16 @@ package com.donts.backend.agent;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.donts.backend.agent.application.conversation.CompactionTranscriptFormatter;
 import com.donts.backend.agent.application.conversation.ConversationHistory;
+import com.donts.backend.agent.application.conversation.dto.CompactableHistory;
+import com.donts.backend.agent.application.conversation.dto.ConversationCompactionRecord;
+import com.donts.backend.agent.application.conversation.dto.ConversationMessageView;
 import com.donts.backend.agent.application.task.dto.TaskView;
+import com.donts.backend.agent.domain.task.model.ConversationExchange;
+import java.time.Instant;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class ConversationHistoryTest {
@@ -79,5 +86,70 @@ class ConversationHistoryTest {
         .extracting(exchange -> exchange.question())
         .containsExactly("第一轮", "修改后的问题");
     assertThat(compactable.anchorTaskId()).isEqualTo("t-3");
+  }
+
+  @Test
+  void completedWakeKeepsOriginalAndIntermediateTurnsInActualOrder() {
+    var first = Instant.parse("2026-12-26T09:00:00Z");
+    var parent =
+        TaskView.builder()
+            .id("parent")
+            .goal("安排复核")
+            .status("completed")
+            .createdAt(first)
+            .wakeStartedAt(first.plusSeconds(40))
+            .answer("复核结果")
+            .build();
+    var other =
+        TaskView.builder()
+            .id("other")
+            .goal("查看状态")
+            .status("completed")
+            .createdAt(first.plusSeconds(20))
+            .answer("正在复核")
+            .build();
+    var receipt =
+        ConversationMessageView.builder()
+            .role("assistant")
+            .kind("background_reply")
+            .linkedTaskId("parent")
+            .createdAt(first.plusSeconds(10))
+            .content("已分工")
+            .build();
+    var tasks = List.of(parent, other);
+    var sources = List.of(receipt);
+    var frozen = ConversationHistory.freeze(sources, tasks);
+    assertThat(frozen.exchanges())
+        .extracting(ConversationExchange::question)
+        .containsExactly("安排复核", "查看状态", null);
+    assertThat(frozen.exchanges())
+        .extracting(ConversationExchange::answer)
+        .containsExactly("已分工", "正在复核", "复核结果");
+    var compactable = ConversationHistory.collectForCompaction(sources, tasks, null);
+    assertThat(compactable.exchanges()).isEqualTo(frozen.exchanges());
+    var earlier =
+        ConversationCompactionRecord.builder()
+            .anchorTaskId("other")
+            .summaryText("已安排复核")
+            .createdAt(first.plusSeconds(30))
+            .build();
+    var resumed = ConversationHistory.freeze(sources, tasks, earlier);
+    assertThat(resumed.exchanges()).containsExactly(frozen.exchanges().getLast());
+  }
+
+  @Test
+  void compactLongHistoryKeepsNewestGoalAndDisclosesOmittedTurnsInTheSavedSummary() {
+    var exchanges =
+        IntStream.rangeClosed(1, 24)
+            .mapToObj(
+                i -> new ConversationExchange("task-" + i, "目标[" + i + "]", "长".repeat(11_000)))
+            .toList();
+    var slice = new CompactableHistory("前序摘要", exchanges, "task-24", null, "task-24");
+    var transcript = CompactionTranscriptFormatter.formatSourceTranscript(slice);
+    assertThat(transcript.text())
+        .hasSizeLessThanOrEqualTo(200_000)
+        .containsSubsequence("前序摘要", "省略", "目标[23]", "目标[24]")
+        .doesNotContain("目标[1]");
+    assertThat(transcript.summary("最新目标已记录")).contains("省略", "最新目标已记录");
   }
 }

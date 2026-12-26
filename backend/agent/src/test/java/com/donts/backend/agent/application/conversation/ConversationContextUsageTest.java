@@ -44,12 +44,12 @@ class ConversationContextUsageTest {
 
   @Test
   void estimatesAsciiAndCjkTokensDeterministically() {
-    assertThat(ConversationContextUsageCalculator.estimateTokens(null)).isZero();
-    assertThat(ConversationContextUsageCalculator.estimateTokens("   ")).isZero();
-    assertThat(ConversationContextUsageCalculator.estimateTokens("a".repeat(400))).isEqualTo(100);
-    assertThat(ConversationContextUsageCalculator.estimateTokens("中".repeat(150))).isEqualTo(100);
-    assertThat(ConversationContextUsageCalculator.estimateTokensFromChars(0)).isZero();
-    assertThat(ConversationContextUsageCalculator.estimateTokensFromChars(250)).isEqualTo(100);
+    assertThat(ConversationContextBudget.estimateTokens(null)).isZero();
+    assertThat(ConversationContextBudget.estimateTokens("   ")).isZero();
+    assertThat(ConversationContextBudget.estimateTokens("a".repeat(400))).isEqualTo(100);
+    assertThat(ConversationContextBudget.estimateTokens("中".repeat(150))).isEqualTo(100);
+    assertThat(ConversationContextBudget.estimateTokensFromChars(0)).isZero();
+    assertThat(ConversationContextBudget.estimateTokensFromChars(250)).isEqualTo(100);
   }
 
   @Test
@@ -112,7 +112,7 @@ class ConversationContextUsageTest {
     assertThat(fallback.modelName()).isNull();
     assertThat(fallback.canCompact()).isFalse();
     assertThat(fallback.compactDisabledReason())
-        .isEqualTo(ConversationContextUsageCalculator.REASON_NO_HISTORY);
+        .isEqualTo(ConversationContextBudget.REASON_NO_HISTORY);
   }
 
   @Test
@@ -169,11 +169,10 @@ class ConversationContextUsageTest {
     ConversationContextUsage exactUsage =
         ConversationContextUsageCalculator.calculate(
             exactSnapshot, null, profile("gpt-5", ModelExecutionOptions.defaults()));
-    assertThat(exactUsage.estimationMode())
-        .isEqualTo(ConversationContextUsageCalculator.MODE_EXACT);
+    assertThat(exactUsage.estimationMode()).isEqualTo(ConversationContextBudget.MODE_EXACT);
     assertThat(exactUsage.usedTokens()).isEqualTo(12_000);
     assertThat(exactUsage.breakdown().systemAndTools())
-        .isEqualTo(ConversationContextUsageCalculator.SYSTEM_AND_TOOLS_TOKENS);
+        .isEqualTo(ConversationContextBudget.SYSTEM_AND_TOOLS_TOKENS);
     assertThat(exactUsage.breakdown().history()).isPositive();
     assertThat(exactUsage.breakdown().workingSet()).isPositive();
     assertThat(exactUsage.breakdown().currentTask())
@@ -185,7 +184,7 @@ class ConversationContextUsageTest {
                 - exactUsage.breakdown().workingSet());
     assertThat(exactUsage.canCompact()).isFalse();
     assertThat(exactUsage.compactDisabledReason())
-        .isEqualTo(ConversationContextUsageCalculator.REASON_ACTIVE_TASK);
+        .isEqualTo(ConversationContextBudget.REASON_ACTIVE_TASK);
 
     // 2. 多轮模型尝试（modelAttempts > 1）退回 estimated 模式，累计
     // goal/currentText/plan/readCharacters/messageHistory。
@@ -204,8 +203,7 @@ class ConversationContextUsageTest {
     ConversationContextUsage estimatedUsage =
         ConversationContextUsageCalculator.calculate(
             estimatedSnapshot, null, profile("gpt-5", ModelExecutionOptions.defaults()));
-    assertThat(estimatedUsage.estimationMode())
-        .isEqualTo(ConversationContextUsageCalculator.MODE_ESTIMATED);
+    assertThat(estimatedUsage.estimationMode()).isEqualTo(ConversationContextBudget.MODE_ESTIMATED);
     assertThat(estimatedUsage.breakdown().currentTask()).isGreaterThan(1_000);
     assertThat(estimatedUsage.usedTokens())
         .isEqualTo(
@@ -263,7 +261,7 @@ class ConversationContextUsageTest {
     assertThat(afterCompact.canCompact()).isFalse();
     assertThat(afterCompact.compactableTurns()).isZero();
     assertThat(afterCompact.compactDisabledReason())
-        .isEqualTo(ConversationContextUsageCalculator.REASON_NO_NEW_TURNS);
+        .isEqualTo(ConversationContextBudget.REASON_NO_NEW_TURNS);
     assertThat(afterCompact.breakdown().compactionSummary()).isPositive();
     assertThat(afterCompact.lastCompaction()).isNotNull();
     assertThat(afterCompact.lastCompaction().compactedTurns()).isEqualTo(4);
@@ -421,8 +419,7 @@ class ConversationContextUsageTest {
     ConversationContextUsage multiExact =
         ConversationContextUsageCalculator.calculate(
             multiExactSnapshot, null, profile("gpt-5", ModelExecutionOptions.defaults()));
-    assertThat(multiExact.estimationMode())
-        .isEqualTo(ConversationContextUsageCalculator.MODE_EXACT);
+    assertThat(multiExact.estimationMode()).isEqualTo(ConversationContextBudget.MODE_EXACT);
     assertThat(multiExact.usedTokens()).isEqualTo(28_000);
 
     // exactInput 小于默认基线（systemAndTools=2800）时必须收敛分项和 == usedTokens == exactInput。
@@ -440,8 +437,7 @@ class ConversationContextUsageTest {
             multiExactSnapshot.toBuilder().tasks(List.of(smallExactTask)).build(),
             null,
             profile("gpt-5", ModelExecutionOptions.defaults()));
-    assertThat(smallExact.estimationMode())
-        .isEqualTo(ConversationContextUsageCalculator.MODE_EXACT);
+    assertThat(smallExact.estimationMode()).isEqualTo(ConversationContextBudget.MODE_EXACT);
     assertThat(smallExact.usedTokens()).isEqualTo(1_500);
     int breakdownSum =
         smallExact.breakdown().systemAndTools()
@@ -474,8 +470,7 @@ class ConversationContextUsageTest {
             .build();
     ConversationContextUsage withTools =
         ConversationContextUsageCalculator.calculate(estSnapshot, null, null, List.of(heavyTool));
-    assertThat(withTools.estimationMode())
-        .isEqualTo(ConversationContextUsageCalculator.MODE_ESTIMATED);
+    assertThat(withTools.estimationMode()).isEqualTo(ConversationContextBudget.MODE_ESTIMATED);
     assertThat(withTools.breakdown().currentTask())
         .isGreaterThan(withoutTools.breakdown().currentTask() + 150);
   }

@@ -1,6 +1,5 @@
 package com.donts.backend.agent.domain.task.model;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -32,23 +31,81 @@ public record HistoryWindow(
         compactionSummary == null || compactionSummary.isBlank() ? null : compactionSummary.strip();
   }
 
+  /** 最近完整问答与摘要的共同上限，宿主按此读取历史尾部，独立于用户界面分页。 */
+  public static final int CANDIDATE_LIMIT = 22;
+
+  /** 原文窗口只收连续的完整问答，不裁断用户目标或助手回答。 */
+  private static final int MAX_TURNS = 12;
+
+  /** 原文长度按 Java 字符串 UTF-16 单位累计。 */
+  private static final int MAX_CHARACTERS = 24_000;
+
+  /**
+   * 两个执行端按实际发生顺序提供的历史，续答也独立占一轮，不能按任务号去重。
+   *
+   * @param exchange 仅含可供模型读取的问答和状态
+   * @param goalRevision 来源任务的目标版本
+   * @param deliveredLabels 经宿主核验的交付项名称
+   */
+  public record Turn(
+      ConversationExchange exchange, long goalRevision, List<String> deliveredLabels) {
+    public Turn {
+      deliveredLabels = List.copyOf(deliveredLabels);
+    }
+
+    private ConversationDigest digest() {
+      TaskRef ref = new TaskRef(exchange.taskId(), Math.max(1, goalRevision));
+      return new ConversationDigest(
+          ref,
+          excerpt(exchange.question(), 120),
+          exchange.status(),
+          excerpt(exchange.reason(), 64),
+          deliveredLabels.stream().limit(3).map(label -> excerpt(label, 48)).toList());
+    }
+  }
+
   public static HistoryWindow freeze(List<ConversationExchange> history) {
-    // 从最新问答向前选择完整交换；每次保留原文，不截断目标或回答。
-    ArrayList<ConversationExchange> selected = new ArrayList<ConversationExchange>();
-    int characters = 0;
-    for (int i = history.size() - 1; i >= 0; i--) {
-      ConversationExchange entry = history.get(i);
-      int size =
-          (entry.question() == null ? 0 : entry.question().length())
-              + (entry.answer() == null ? 0 : entry.answer().length())
-              + (entry.reason() == null ? 0 : entry.reason().length());
-      if (selected.size() >= 12 || characters + size > 24000) {
+    return freeze(
+        history.stream().map(item -> new Turn(item, 1, List.of())).toList(), history.size(), null);
+  }
+
+  /**
+   * 从摘要锚点后的历史中选择连续原文，用更早的有限轮次补充状态。候选必须按时间升序排列。
+   *
+   * @param candidates 全部增量或其最近 CANDIDATE_LIMIT 项
+   * @param total 摘要锚点后、当前目标受理前的增量轮数
+   * @param summary 已持久化的上一次会话摘要
+   * @return 共享的不可变模型历史窗口
+   */
+  public static HistoryWindow freeze(List<Turn> candidates, int total, String summary) {
+    int end = candidates.size();
+    if (total < end || end < Math.min(total, CANDIDATE_LIMIT)) {
+      throw new IllegalArgumentException("Incomplete history candidates");
+    }
+    int first = end;
+    long remaining = MAX_CHARACTERS;
+    while (first > 0 && end - first < MAX_TURNS) {
+      ConversationExchange entry = candidates.get(first - 1).exchange();
+      remaining -= entry.characters();
+      if (remaining < 0) {
         break;
       }
-      selected.addFirst(entry);
-      characters += size;
+      first--;
     }
-    // 公开被省略的轮数，避免模型或用户把有限窗口误认为完整历史。
-    return new HistoryWindow(selected, history.size() - selected.size());
+    List<ConversationExchange> selected =
+        candidates.subList(first, end).stream().map(Turn::exchange).toList();
+    List<ConversationDigest> recap =
+        candidates.subList(Math.max(0, first - (CANDIDATE_LIMIT - MAX_TURNS)), first).stream()
+            .filter(item -> item.exchange().taskId() != null)
+            .map(Turn::digest)
+            .toList();
+    return new HistoryWindow(selected, total - selected.size(), recap, summary);
+  }
+
+  private static String excerpt(String text, int maximum) {
+    if (text == null || text.codePointCount(0, text.length()) <= maximum) {
+      return text;
+    }
+    return text.substring(0, text.offsetByCodePoints(0, maximum - 1)) + "…";
   }
 }

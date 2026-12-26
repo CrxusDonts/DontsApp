@@ -13,6 +13,7 @@ import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.approval.ApprovalState;
 import com.donts.backend.agent.domain.approval.ApprovalState.Outcome;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
+import com.donts.backend.agent.domain.task.model.HistoryWindow;
 import com.donts.backend.desktop.Conversation.Effect;
 import com.donts.backend.desktop.Conversation.Step;
 import com.donts.backend.desktop.Conversation.Turn;
@@ -123,9 +124,17 @@ final class LocalRun
             .conversationId(conversation.id())
             .taskId(id)
             .runId(UUID.randomUUID().toString())
-            .fencing(conversation.turns().size())
+            .fencing(admitted.ordinal())
             .goalRevision(1)
             .build();
+  }
+
+  HistoryWindow history() {
+    return journal.store().history(lease.conversationId(), operationId);
+  }
+
+  DesktopDatabase database() {
+    return journal.store().database();
   }
 
   RunLease lease() {
@@ -496,6 +505,13 @@ final class LocalRun
     afterSave.run();
     Map<String, Object> done = new HashMap<>();
     result.details(done);
+    if (!DesktopFailure.STORAGE.equals(result.code())) {
+      try {
+        done.put("contextUsage", DesktopContext.usage(journal.store(), journal.current()));
+      } catch (DesktopFailure ignored) {
+        // 已完成的回执不能因额外的上下文估算失败而丢失。重连时会重新计算。
+      }
+    }
     done.put("status", result.status());
     done.put(TEXT, result.answer());
     if (result.code() != null) {

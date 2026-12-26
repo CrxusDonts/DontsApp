@@ -23,6 +23,7 @@ import com.donts.backend.agent.infrastructure.engine.ToolSearch;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.CheckpointInput;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.DurableCheckpoint;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.FencedAgentStateStore;
+import com.donts.backend.agent.infrastructure.engine.context.AgentConversationCompactionSummarizer;
 import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
@@ -71,6 +72,12 @@ final class DesktopEngine {
 
   DesktopEngine() {
     this(access -> new AgentModelFactory(access, null));
+  }
+
+  /** 会话手动压缩与主任务共用供应商工厂和模型并发门禁，独立于项目工具与审批。 */
+  AgentConversationCompactionSummarizer summarizer(ModelAccess access) {
+    return new AgentConversationCompactionSummarizer(
+        factories.apply(access), gate, Schedulers.boundedElastic(), AgentTracer.noop());
   }
 
   /** 不进入框架输入或账户文件，主轮续跑时仅能沿用本任务授权。
@@ -149,8 +156,7 @@ final class DesktopEngine {
     SelectedTaskModel selected = task.selected();
     List<AgentTool> tools = new ArrayList<>(task.tools());
     tools.add(delegation);
-    RunInput input =
-        input(lease, snapshot, conversation).toBuilder().background(completion).build();
+    RunInput input = input(run, snapshot).toBuilder().background(completion).build();
     FencedAgentStateStore state =
         new FencedAgentStateStore(new DurableCheckpoint(harness, lease), run, lease);
     LeaseExecutionContext context =
@@ -209,9 +215,9 @@ final class DesktopEngine {
     return workspace.tools();
   }
 
-  private static RunInput input(
-      RunLease lease, CapabilitySnapshot snapshot, Conversation conversation) {
-    Conversation.Input request = conversation.last().input();
+  private static RunInput input(LocalRun run, CapabilitySnapshot snapshot) {
+    RunLease lease = run.lease();
+    Conversation.Input request = run.turn().input();
     ExecutionPolicySnapshot policy =
         ExecutionPolicySnapshot.builder()
             .ownerId(lease.ownerId())
@@ -224,7 +230,7 @@ final class DesktopEngine {
         .goal(request.text())
         .modelId(request.model())
         .modelVersion(request.operationId())
-        .history(conversation.history())
+        .history(run.history())
         .lease(lease)
         .capabilities(snapshot)
         .policy(policy)

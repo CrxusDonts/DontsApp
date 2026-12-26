@@ -14,7 +14,7 @@ import uuid
 
 from macos_git_fixture import repository
 from test_desktop_agent import Desktop, PROVIDERS, ROOT, model_key, offline_recovery, require
-from test_desktop_capabilities import controls, delegation, mcp, memory
+from test_desktop_capabilities import controls, delegation, history, mcp, memory
 
 RUNNER = ROOT.parent / "apps/flutter_client/macos/Runner"
 
@@ -100,7 +100,7 @@ def signed_desktop(args, account, key, *, host, issuer, profiles, selected=True)
         if selected:
             app.process.stdin.write(struct.pack("!I", len(bookmark)) + bookmark)
             app.process.stdin.flush()
-        require(app.call("hello") == {"version": 3}, "signed startup")
+        require(app.call("hello") == {"version": 4}, "signed startup")
         yield app
     require((project.parent / "out-of-scope.txt").read_text() == "sibling", "neighbor unchanged")
     require(profile.is_dir() and not profile.is_symlink() and profile.stat().st_mode & 0o077 == 0,
@@ -250,16 +250,18 @@ def exercise_signed_agent(args, temp, identifier, profiles):
     key = model_key(args.provider) if args.provider else secrets.token_hex(20)
     scenario = controls if args.controls else partial(delegation, interrupt=args.interrupt)
     cases = {"delegation": scenario} if args.workers else {"command": command}
+    if args.history:
+        cases = {"history": history}
     if args.capabilities:
-        cases.update(memory=memory, delegation=delegation)
+        cases.update(memory=memory, delegation=delegation, history=history)
     if args.mcp:
         cases.update(mcp=mcp)
     for name, case in cases.items():
         root = temp / name
         root.mkdir()
         (root / "out-of-scope.txt").write_text("sibling")
-        if name == "mcp":
-            # Assert that the signed helper can query a public service without any project grant.
+        if name in ("mcp", "history"):
+            # Neither context compression nor a public MCP service needs a project grant.
             (root / "project").mkdir()
             case(args, root, key, start=partial(start, selected=False))
         else:
@@ -273,21 +275,24 @@ def main():
     parser.add_argument("--real", dest="provider", choices=PROVIDERS)
     parser.add_argument("--git", action="store_true", help="Also run a paid read-only Git query.")
     parser.add_argument("--runtimes", action="store_true", help="Also run paid JDK and Node.js commands.")
+    parser.add_argument("--history", action="store_true", help="Run only the paid long conversation scenario.")
     parser.add_argument("--workers", action="store_true", help="Run only the three-worker persistence scenario.")
     worker_mode = parser.add_mutually_exclusive_group()
     worker_mode.add_argument("--interrupt", action="store_true", help="Kill the signed JVM while workers are running.")
     worker_mode.add_argument("--controls", action="store_true", help="Test live steering and cancellation.")
     parser.add_argument("--capabilities", action="store_true",
-                        help="Also run paid memory and delegation scenarios in the signed app.")
+                        help="Also run paid memory, history and delegation scenarios in the signed app.")
     parser.add_argument("--mcp", action="store_true", help="Also query a public documentation MCP service.")
     parser.add_argument("--public-dns", action="store_true",
                         help="Use Cloudflare 1.1.1.1 for the public MCP hostname only.")
     args = parser.parse_args()
     if (args.interrupt or args.controls) and not args.workers:
         parser.error("--interrupt and --controls require --workers")
-    if args.workers and (args.git or args.runtimes or args.capabilities or args.mcp):
-        parser.error("--workers selects a single scenario")
-    if (args.git or args.runtimes or args.capabilities or args.mcp or args.workers) and not args.provider:
+    if args.history and args.workers:
+        parser.error("Choose a single scenario")
+    if (args.history or args.workers) and (args.git or args.runtimes or args.capabilities or args.mcp):
+        parser.error("--history and --workers select single scenarios")
+    if (args.git or args.runtimes or args.capabilities or args.mcp or args.workers or args.history) and not args.provider:
         parser.error("Paid scenarios require --real openai or --real gemini")
     if args.public_dns and not args.mcp:
         parser.error("--public-dns requires --mcp")

@@ -3,8 +3,10 @@ package com.donts.backend.agent.infrastructure.engine;
 import com.donts.backend.agent.application.embedding.port.ToolSemanticSearch;
 import com.donts.backend.agent.application.execution.LoopProgressGuard;
 import com.donts.backend.agent.application.model.port.ModelAccess;
+import com.donts.backend.agent.infrastructure.engine.context.AgentConversationCompactionSummarizer;
 import com.donts.backend.agent.infrastructure.engine.mcp.McpToolDirectory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
+import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
 import com.donts.backend.agent.infrastructure.execution.task.BoundedAgentIo;
 import com.donts.backend.common.net.OutboundProxyResolver;
@@ -103,6 +105,15 @@ public class AgentEngineConfiguration {
   @Bean
   AgentModelFactory agentModelFactory(ModelAccess access, OutboundProxyResolver proxy) {
     return new AgentModelFactory(access, proxy);
+  }
+
+  @Bean
+  AgentConversationCompactionSummarizer conversationCompactionSummarizer(
+      AgentModelFactory models,
+      AgentModelGate gate,
+      Scheduler agentBlockingScheduler,
+      AgentTracer tracer) {
+    return new AgentConversationCompactionSummarizer(models, gate, agentBlockingScheduler, tracer);
   }
 
   @Bean

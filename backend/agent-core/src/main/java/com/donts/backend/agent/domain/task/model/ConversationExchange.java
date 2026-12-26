@@ -9,6 +9,13 @@ package com.donts.backend.agent.domain.task.model;
  */
 public record ConversationExchange(
     String taskId, String question, String answer, String status, String reason) {
+  /** 对话窗口与摘要的来源字符数采用同一口径，包含历史状态说明。 */
+  public long characters() {
+    return (question == null ? 0L : question.length())
+        + (answer == null ? 0L : answer.length())
+        + (reason == null ? 0L : reason.length());
+  }
+
   /** 从选中位置继承原角色的文字，包括单独的用户消息或助手消息。 */
   public static ConversationExchange inherited(String question, String answer) {
     return new ConversationExchange(null, question, answer, null, null);

@@ -16,6 +16,7 @@ import lombok.Builder;
  * @param queueDisposition 排队处置标记，普通任务可为空
  * @param supersededByTaskId 被修改重跑替代后的新任务标识，未替换时为空
  * @param createdAt 任务创建时刻
+ * @param wakeStartedAt 最近一次后台接续时刻
  */
 @Builder
 public record TaskContextRow(
@@ -27,7 +28,8 @@ public record TaskContextRow(
     String blocker,
     String queueDisposition,
     String supersededByTaskId,
-    Instant createdAt) {
+    Instant createdAt,
+    Instant wakeStartedAt) {
   /**
    * 转为仅供上下文计量与历史窗口裁剪使用的轻量 {@link TaskView}。
    *
@@ -44,6 +46,7 @@ public record TaskContextRow(
         .queueDisposition(queueDisposition)
         .supersededByTaskId(supersededByTaskId)
         .createdAt(createdAt)
+        .wakeStartedAt(wakeStartedAt)
         .build();
   }
 }

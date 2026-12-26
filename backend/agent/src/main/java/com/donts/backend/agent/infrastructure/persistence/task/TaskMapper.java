@@ -254,7 +254,7 @@ public interface TaskMapper {
 
   /** 仅查 {@code agent_tasks} 单表上下文占用所需最小字段，供模型结算与任务终态实时推送 {@code contextUsage}。 */
   @Select(
-      "SELECT id,goal,goal_revision,status,answer,blocker,queue_disposition,superseded_by_task_id,created_at "
+      "SELECT id,goal,goal_revision,status,answer,blocker,queue_disposition,superseded_by_task_id,created_at,wake_started_at "
           + "FROM agent_tasks WHERE owner_id=#{owner} AND conversation_id=#{conversation} "
           + "AND superseded_by_task_id IS NULL "
           + "ORDER BY created_at,id LIMIT 101")

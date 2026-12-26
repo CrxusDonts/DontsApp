@@ -139,7 +139,7 @@ class DesktopRecoveryTest extends DesktopScenario {
         .doThrow(new DesktopFailure(DesktopFailure.STORAGE))
         .doNothing()
         .when(files)
-        .save(any(), any(), any());
+        .save(any(), any(), any(), any());
     assertThatThrownBy(() -> run.finish("尚未落盘", null, () -> {})).isInstanceOf(DesktopFailure.class);
     assertThat(journal.current().last().active()).isTrue();
     assertThat(events)

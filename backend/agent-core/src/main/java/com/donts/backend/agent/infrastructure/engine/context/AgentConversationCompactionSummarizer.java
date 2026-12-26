@@ -1,5 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine.context;
 
+import com.donts.backend.agent.application.conversation.CompactionTranscriptFormatter;
 import com.donts.backend.agent.application.conversation.dto.CompactionSummaryRequest;
 import com.donts.backend.agent.application.conversation.port.ConversationCompactionSummarizer;
 import com.donts.backend.agent.application.execution.TraceText;
@@ -33,8 +34,6 @@ import java.util.concurrent.TimeoutException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.stereotype.Component;
-import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Scheduler;
@@ -44,7 +43,6 @@ import reactor.core.scheduler.Scheduler;
  * 单次无工具摘要生成，严格限制 72 秒模型调用超时、15 秒门禁等待与 8,000 字符输出上限，绝不占用数据库事务。
  */
 @Slf4j
-@Component
 @RequiredArgsConstructor
 public class AgentConversationCompactionSummarizer implements ConversationCompactionSummarizer {
   /** 单次会话压缩模型请求总超时（秒），与门禁等待之和保持在 HTTP 异步超时与网关超时之内。 */
@@ -63,7 +61,7 @@ public class AgentConversationCompactionSummarizer implements ConversationCompac
   private static final int MAX_FINISH_REASON_CHARS = 64;
 
   /** 会话压缩交接摘要最大允许字符数。 */
-  public static final int MAX_SUMMARY_CHARS = 8_000;
+  public static final int MAX_SUMMARY_CHARS = CompactionTranscriptFormatter.MAX_SUMMARY_CHARS;
 
   /** 按已确认版本与个人凭据构建模型的受控工厂。 */
   private final AgentModelFactory models;
@@ -249,7 +247,7 @@ public class AgentConversationCompactionSummarizer implements ConversationCompac
         }
         completed = true;
       }
-      if (CollectionUtils.isEmpty(chunk.getContent())) {
+      if (chunk.getContent() == null || chunk.getContent().isEmpty()) {
         return this;
       }
       for (ContentBlock block : chunk.getContent()) {

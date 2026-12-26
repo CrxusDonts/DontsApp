@@ -56,6 +56,8 @@ final class DesktopFailure extends RuntimeException {
           case UNAVAILABLE -> "请重新授权原工作区";
           case EXPIRED -> "这项操作已不再等待审批";
           case BUSY -> "任务正在执行";
+          case "history_too_short" -> "还没有可压缩的对话内容";
+          case "operation_conflict" -> "会话已变更，请重新打开后再试";
           case "mcp_changed" -> "请核对原 MCP 连接和授权范围";
           case AUTH -> "请检查本机模型凭据";
           case CANCELLED -> "任务已停止";

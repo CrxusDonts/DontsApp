@@ -3,7 +3,7 @@ package com.donts.backend.agent.application.conversation.dto;
 import lombok.Builder;
 
 /**
- * 服务端权威计算的会话上下文窗口容量、当前占用与可压缩状态视图。
+ * 当前执行端计算的会话上下文窗口容量、当前占用与可压缩状态视图。
  *
  * @param usedTokens 当前上下文总占用 token 数（等于分项之和）
  * @param meterMaxTokens 上下文环形计量表分母，与 {@code hardWindowTokens} 一致（tokens）

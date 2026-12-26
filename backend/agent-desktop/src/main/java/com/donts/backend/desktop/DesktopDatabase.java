@@ -24,7 +24,8 @@ import lombok.Getter;
 /** 一个本机账号持有一个业务库。写锁覆盖整个宿主生命周期，SQL 事务只覆盖一次读取或一次业务变更。 */
 final class DesktopDatabase implements AutoCloseable {
   /** 已提交 SQL 版本的顺序也是 PRAGMA user_version。这里不扫描或导入外部文件。 */
-  private static final List<String> MIGRATIONS = List.of("V1__conversations.sql", "V2__memory.sql");
+  private static final List<String> MIGRATIONS =
+      List.of("V1__conversations.sql", "V2__memory.sql", "V3__summaries.sql");
 
   /** SQLite 应用文件标识，拒绝接管来源不明的文件。 */
   private static final int APPLICATION_ID = 0x44414C31;

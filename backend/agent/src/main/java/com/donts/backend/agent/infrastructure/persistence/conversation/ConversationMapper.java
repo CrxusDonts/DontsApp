@@ -293,6 +293,14 @@ public interface ConversationMapper extends ConversationForkStatements {
           + " ORDER BY m.created_at ASC,m.id ASC LIMIT 500")
   List<ConversationMessageRow> listMessages(String owner, String conversation);
 
+  /** 后台接续前已交付的答复，独立于会话列表所加载的消息页。 */
+  @Select(
+      MESSAGE_SELECT
+          + "WHERE m.owner_id=#{owner} AND m.conversation_id=#{conversation}"
+          + " AND m.kind='background_reply' AND m.role='assistant' AND m.linked_task_id IS NOT NULL"
+          + " ORDER BY m.created_at,m.id")
+  List<ConversationMessageRow> backgroundReplies(String owner, String conversation);
+
   @Insert(
       "INSERT INTO agent_conversation_messages("
           + "id,conversation_id,owner_id,operation_id,role,kind,content,action,"

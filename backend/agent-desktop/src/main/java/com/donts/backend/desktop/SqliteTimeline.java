@@ -24,8 +24,28 @@ final class SqliteTimeline {
   /** 账号内的一段对话。 */
   private final String conversation;
 
-  /** 恢复时指定操作号，包含同一任务的不同续跑。 */
-  private final String operation;
+  /** 不同用途都先选出一组受理号，再按同一组号读取需要的行。 */
+  private final String criteria;
+
+  /** WHERE 的占位参数。 */
+  private final Object[] parameters;
+
+  /** 最近一页之外只保留仍有工作在运行或等待接续的原任务。 */
+  private static final String CURRENT =
+      """
+      operation_id IN (
+        SELECT operation_id FROM (
+          SELECT operation_id FROM turns WHERE conversation_id=? ORDER BY ordinal DESC LIMIT ?
+        )
+        UNION
+        SELECT operation_id FROM turns WHERE conversation_id=? AND task_id IN (
+          SELECT task_id FROM turns WHERE conversation_id=? AND status IN ('running','awaiting_approval')
+          UNION
+          SELECT t.task_id FROM children c JOIN turns t USING(conversation_id,operation_id)
+          WHERE c.conversation_id=? AND (c.status='running' OR c.wake_id IS NOT NULL)
+        )
+      )
+      """;
 
   /** 展示步骤以子任务和操作区分。 */
   private final Map<Owner, List<Step>> steps = new HashMap<>();
@@ -56,18 +76,44 @@ final class SqliteTimeline {
     void read(ResultSet row) throws SQLException;
   }
 
-  SqliteTimeline(Connection db, String conversation, String operation) {
+  private SqliteTimeline(
+      Connection db, String conversation, String criteria, Object... parameters) {
     this.db = db;
     this.conversation = conversation;
-    this.operation = operation;
+    this.criteria = criteria;
+    this.parameters = parameters;
+  }
+
+  static SqliteTimeline single(Connection db, String id, String operation) {
+    return new SqliteTimeline(db, id, "operation_id=?", operation);
+  }
+
+  static SqliteTimeline current(Connection db, String id) {
+    return new SqliteTimeline(db, id, CURRENT, id, Conversation.PAGE_SIZE, id, id, id);
+  }
+
+  /** 使用 (conversation_id,ordinal) 既有唯一索引，翻页和中间追加互不影响。 */
+  static SqliteTimeline between(Connection db, String id, long after, long before) {
+    return new SqliteTimeline(
+        db,
+        id,
+        "operation_id IN (SELECT operation_id FROM turns WHERE conversation_id=? AND ordinal>? AND ordinal<?)",
+        id,
+        after,
+        before);
   }
 
   List<Turn> load() throws SQLException {
     query("SELECT * FROM steps", this::step);
-    query("SELECT * FROM effects", this::effect);
     query(
         "SELECT children.*,turns.task_id FROM children JOIN (SELECT conversation_id,operation_id,task_id FROM turns) turns USING(conversation_id,operation_id)",
         this::child);
+    return exchanges();
+  }
+
+  /** 模型只需要问答与脱敏回执，不读取步骤明细和分工投影。 */
+  List<Turn> exchanges() throws SQLException {
+    query("SELECT * FROM effects", this::effect);
     List<Turn> turns = new ArrayList<>();
     query(
         "SELECT turns.*,tasks.* FROM turns JOIN tasks USING(conversation_id,task_id)",
@@ -76,14 +122,11 @@ final class SqliteTimeline {
   }
 
   private void query(String select, Row reader) throws SQLException {
-    String where =
-        operation == null
-            ? " WHERE conversation_id=?"
-            : " WHERE conversation_id=? AND operation_id=?";
-    try (PreparedStatement statement = db.prepareStatement(select + where + " ORDER BY ordinal")) {
+    String sql = select + " WHERE conversation_id=? AND " + criteria + " ORDER BY ordinal";
+    try (PreparedStatement statement = db.prepareStatement(sql)) {
       statement.setString(1, conversation);
-      if (operation != null) {
-        statement.setString(2, operation);
+      for (int i = 0; i < parameters.length; i++) {
+        statement.setObject(i + 2, parameters[i]);
       }
       try (ResultSet rows = statement.executeQuery()) {
         while (rows.next()) {
@@ -140,19 +183,22 @@ final class SqliteTimeline {
     children.computeIfAbsent(op, ignored -> new ArrayList<>()).add(child);
   }
 
+  static Input input(ResultSet row) throws SQLException {
+    return new Input(
+        row.getString(OPERATION),
+        row.getString("user_text"),
+        row.getString("provider"),
+        row.getString("model"),
+        row.getString("access"),
+        row.getString("command_mode"),
+        row.getString("mcp_fingerprint"));
+  }
+
   private Turn turn(ResultSet row) throws SQLException {
     String op = row.getString(OPERATION);
-    Input input =
-        new Input(
-            op,
-            row.getString("user_text"),
-            row.getString("provider"),
-            row.getString("model"),
-            row.getString("access"),
-            row.getString("command_mode"),
-            row.getString("mcp_fingerprint"));
     return Turn.builder()
-        .input(input)
+        .ordinal(row.getInt("ordinal"))
+        .input(input(row))
         .taskId(row.getString("task_id"))
         .status(row.getString(STATUS))
         .answer(row.getString("answer"))

@@ -2,6 +2,7 @@ package com.donts.backend.desktop;
 
 import static com.donts.backend.desktop.DesktopDatabase.update;
 
+import com.donts.backend.agent.domain.task.model.HistoryWindow;
 import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.desktop.Conversation.Grant;
 import com.donts.backend.desktop.Conversation.Turn;
@@ -86,12 +87,13 @@ final class SqliteConversations implements DesktopStore {
   }
 
   private static void recover(Connection db, Pending item) throws SQLException {
-    Turn before = new SqliteTimeline(db, item.conversation(), item.operation()).load().getFirst();
+    Turn before =
+        SqliteTimeline.single(db, item.conversation(), item.operation()).load().getFirst();
     long now = System.currentTimeMillis();
     Turn next = before.recover(now);
     if (next != before) {
       SqliteTurnWriter writer = new SqliteTurnWriter(db, item.conversation());
-      writer.write(before, next, 0);
+      writer.write(before, next);
       update(
           db,
           "UPDATE conversations SET revision=revision+1,updated_at=? WHERE id=?",
@@ -130,7 +132,7 @@ final class SqliteConversations implements DesktopStore {
           try (PreparedStatement query =
               db.prepareStatement(
                   """
-          SELECT revision,updated_at,workspace,workspace_identity FROM conversations WHERE id=? AND deleting=0
+          SELECT revision,updated_at,workspace,workspace_identity,title FROM conversations WHERE id=? AND deleting=0
           """)) {
             query.setString(1, id);
             try (ResultSet row = query.executeQuery()) {
@@ -139,14 +141,68 @@ final class SqliteConversations implements DesktopStore {
               }
               Grant root =
                   row.getString(3) == null ? null : new Grant(row.getString(3), row.getString(4));
-              List<Turn> turns = new SqliteTimeline(db, id, null).load();
+              List<Turn> turns = SqliteTimeline.current(db, id).load();
               if (turns.isEmpty()) {
                 throw new DesktopFailure(DesktopFailure.STORAGE);
               }
-              return Optional.of(new Conversation(row.getLong(1), id, root, row.getLong(2), turns));
+              return Optional.of(
+                  new Conversation(
+                      row.getLong(1), id, root, row.getLong(2), row.getString(5), turns));
             }
           }
         });
+  }
+
+  @Override
+  public Optional<Admission> admission(String id, String operation) {
+    return database.read(
+        db -> {
+          try (PreparedStatement query =
+              db.prepareStatement(
+                  """
+          SELECT t.operation_id,t.wake_from,a.* FROM turns t JOIN tasks a USING(conversation_id,task_id)
+          WHERE t.conversation_id=? AND t.operation_id=?
+          """)) {
+            DesktopDatabase.bind(query, id, operation);
+            try (ResultSet row = query.executeQuery()) {
+              return row.next()
+                  ? Optional.of(
+                      new Admission(
+                          SqliteTimeline.input(row),
+                          row.getString("task_id"),
+                          row.getString("wake_from") != null))
+                  : Optional.empty();
+            }
+          }
+        });
+  }
+
+  @Override
+  public List<Turn> earlier(String id, String beforeOperation) {
+    return database.read(
+        db -> {
+          try (PreparedStatement query =
+              db.prepareStatement(
+                  """
+          SELECT t.ordinal FROM turns t JOIN conversations c ON c.id=t.conversation_id
+          WHERE c.id=? AND t.operation_id=? AND c.deleting=0
+          """)) {
+            DesktopDatabase.bind(query, id, beforeOperation);
+            try (ResultSet row = query.executeQuery()) {
+              if (!row.next()) {
+                throw new DesktopFailure("not_found");
+              }
+              long before = row.getLong(1);
+              return SqliteTimeline.between(db, id, before - Conversation.PAGE_SIZE - 1, before)
+                  .load();
+            }
+          }
+        });
+  }
+
+  @Override
+  public HistoryWindow history(String id, String operation) {
+    return database.read(db -> SqliteHistory.forOperation(db, id, operation));
   }
 
   @Override
@@ -170,17 +226,24 @@ final class SqliteConversations implements DesktopStore {
           if (added != 1) {
             throw new DesktopFailure(CONFLICT);
           }
-          writeTurns(db, List.of(), next);
+          SqliteTurnWriter writer = new SqliteTurnWriter(db, next.id());
+          for (Turn turn : next.turns()) {
+            writer.write(null, turn);
+          }
           return null;
         });
   }
 
   @Override
-  public void save(Conversation previous, Conversation next, DesktopDatabase.Work<Void> mutation) {
+  public void save(
+      Conversation previous,
+      Conversation next,
+      Turn replacement,
+      DesktopDatabase.Work<Void> mutation) {
     if (!previous.id().equals(next.id())
         || !Objects.equals(previous.root(), next.root())
         || next.revision() != previous.revision() + 1
-        || next.turns().size() < previous.turns().size()) {
+        || next.last().ordinal() < previous.last().ordinal()) {
       throw new DesktopFailure(CONFLICT);
     }
     database.write(
@@ -198,24 +261,18 @@ final class SqliteConversations implements DesktopStore {
           if (changed != 1) {
             throw new DesktopFailure(CONFLICT);
           }
-          writeTurns(db, previous.turns(), next);
+          SqliteTurnWriter writer = new SqliteTurnWriter(db, next.id());
+          if (replacement != null) {
+            writer.write(previous.operation(replacement.operation()), replacement);
+          }
+          if (next.last().ordinal() != previous.last().ordinal()) {
+            writer.write(null, next.last());
+          }
           if (mutation != null) {
             mutation.apply(db);
           }
           return null;
         });
-  }
-
-  private static void writeTurns(Connection db, List<Turn> previous, Conversation next)
-      throws SQLException {
-    SqliteTurnWriter writer = new SqliteTurnWriter(db, next.id());
-    for (int i = 0; i < next.turns().size(); i++) {
-      Turn before = i < previous.size() ? previous.get(i) : null;
-      Turn turn = next.turns().get(i);
-      if (turn != before) {
-        writer.write(before, turn, i + 1);
-      }
-    }
   }
 
   @Override

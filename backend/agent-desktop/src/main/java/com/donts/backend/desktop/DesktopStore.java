@@ -1,5 +1,7 @@
 package com.donts.backend.desktop;
 
+import com.donts.backend.agent.domain.task.model.HistoryWindow;
+import com.donts.backend.desktop.Conversation.Turn;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -16,7 +18,20 @@ interface DesktopStore extends AutoCloseable {
 
   List<Map<String, Object>> list();
 
+  /** 只加载最新一页和所有尚需接续的分工。 */
   Optional<Conversation> load(String id);
+
+  /** @param input 原先受理的输入
+   * @param taskId 原任务标识
+   * @param waking 是否为后台接续
+   */
+  record Admission(Conversation.Input input, String taskId, boolean waking) {}
+
+  Optional<Admission> admission(String id, String operation);
+
+  List<Turn> earlier(String id, String beforeOperation);
+
+  HistoryWindow history(String id, String operation);
 
   default Conversation require(String id) {
     return load(id).orElseThrow(() -> new DesktopFailure("not_found"));
@@ -26,7 +41,11 @@ interface DesktopStore extends AutoCloseable {
   void admit(Conversation conversation);
 
   /** 在旧修订之上原子记录变更，可绑定一次本机记忆更新。 */
-  void save(Conversation previous, Conversation next, DesktopDatabase.Work<Void> mutation);
+  void save(
+      Conversation previous,
+      Conversation next,
+      Turn replacement,
+      DesktopDatabase.Work<Void> mutation);
 
   void delete(String id);
 

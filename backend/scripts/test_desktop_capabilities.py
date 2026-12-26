@@ -1,13 +1,14 @@
 """Opt-in real provider acceptance. Only synthetic local projects and exact approvals."""
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 import json
 from pathlib import Path
 import secrets
+import sqlite3
 import tempfile
 import uuid
 
-from test_desktop_agent import Desktop, PROVIDERS, model_key, require
+from test_desktop_agent import Desktop, PROVIDERS, account_database, model_key, require
 
 
 def turn(args, key, text, *, project=None, identity=None, **options):
@@ -59,6 +60,56 @@ def memory(args, root, key, *, start=Desktop):
         require(not state["items"], "forget")
     with start(args, profile, key) as app:
         require(not app.call("memory", action="list")["items"], "durable removal")
+
+
+def history(args, root, key, *, start=Desktop):
+    """Seed only conversation rows, then use the real summarizer and a fresh model session."""
+    profile = root / "account"
+    code = "青枫" + str(100000 + secrets.randbelow(900000))
+    first = "请在本次会话记下本次项目代号为" + code + "。"
+    turns = [(str(uuid.uuid4()), str(uuid.uuid4())) for _ in range(35)]
+    cid = str(uuid.uuid4())
+    model = PROVIDERS[args.provider][1]
+    with start(args, profile, key) as app:
+        require(not app.call("list")["conversations"], "isolated conversation")
+        db_path = account_database(app.data)
+    with closing(sqlite3.connect(db_path.resolve().as_uri() + "?mode=rw", uri=True)) as db, db:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("INSERT INTO conversations(id,title,updated_at,revision) VALUES (?,?,1,1)", (cid, "计划"))
+        for n, (task, op) in enumerate(turns, 1):
+            goal = first if n == 1 else f"请记录第 {n} 天的排期已核对。"
+            db.execute("""INSERT INTO tasks
+                          (conversation_id,task_id,user_text,provider,model,access,deadline_millis)
+                          VALUES (?,?,?,?,?,'read',1)""", (cid, task, goal, args.provider, model))
+            db.execute("""INSERT INTO turns
+                          (conversation_id,operation_id,task_id,ordinal,status,answer)
+                          VALUES (?,?,?,?,'completed','已核对。')""", (cid, op, task, n))
+    compact = dict(conversationId=cid, operationId=str(uuid.uuid4()), provider=args.provider, model=model,
+                   apiKey=key, instruction="请务必逐字保留最初确定的项目代号，并简要说明已核对的排期。")
+    with start(args, profile, key) as app:
+        recent = app.call("get", conversationId=cid, pendingOperationId=turns[0][1], pendingText=first)
+        require(len(recent["messages"]) == 60 and recent["accepted"] and code not in str(recent),
+                "old fact absent from the first page")
+        cursor = recent["beforeOperationId"]
+        # Do not page backwards until after the summary has been consumed by a real follow-up.
+        saved = app.call("compact", **compact)
+        require(saved["compactedTurns"] == len(turns) and code in saved["summary"],
+                "summary includes a fact from outside the visible page")
+    with start(args, profile, key) as app:
+        replayed = app.call("compact", **compact)
+        require(replayed["summary"] == saved["summary"] and replayed["operationId"] == compact["operationId"],
+                "durable compaction receipt")
+        request = turn(args, key, "依据已有的会话记录，本项目的代号是什么？只回答代号，不使用工具。")
+        request["conversationId"] = cid
+        _, answer, _ = app.run(request)
+        require(code in answer, "next real model request uses the persisted summary")
+        older = app.call("history", conversationId=cid, beforeOperationId=cursor)
+        rows = older["messages"] + recent["messages"]
+        require(not older.get("beforeOperationId") and len(rows) == len(turns) * 2
+                and [row["operationId"] for row in rows[::2]] == [op for _, op in turns],
+                "stable earlier page despite a later append and restart")
+        print(json.dumps(dict(model=model, fixtureTurns=len(turns), pages=2,
+                              summaryChars=saved["summaryChars"], consumed=True)), flush=True)
 
 
 def delegation(args, root, key, *, start=Desktop, interrupt=False):
@@ -304,7 +355,7 @@ def mcp(args, root, key, *, start=Desktop):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--provider", choices=PROVIDERS, required=True)
-    cases = {"memory": memory, "delegation": delegation, "controls": controls, "mcp": mcp}
+    cases = {"memory": memory, "delegation": delegation, "controls": controls, "mcp": mcp, "history": history}
     parser.add_argument("--capability", choices=cases, required=True)
     parser.add_argument("--public-dns", action="store_true",
                         help="Resolve the public MCP hostname with Cloudflare 1.1.1.1.")

@@ -64,6 +64,9 @@ public interface ConversationStore {
   /** 按原始对话顺序读取分支冻结的只读文字，用于快照与模型上下文。 */
   List<ConversationMessageView> forkHistory(String ownerId, String conversationId);
 
+  /** 读取后台接续前的历史答复，按最初交付时间排序。 */
+  List<ConversationMessageView> backgroundReplies(String ownerId, String conversationId);
+
   /**
    * 列出当前账号最近活跃的会话列表。
    *

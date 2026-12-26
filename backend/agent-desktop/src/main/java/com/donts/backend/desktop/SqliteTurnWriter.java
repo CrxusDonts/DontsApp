@@ -22,14 +22,15 @@ final class SqliteTurnWriter {
   /** 本轮所属的本机会话。 */
   private final String conversation;
 
-  void write(Turn before, Turn next, int ordinal) throws SQLException {
+  void write(Turn before, Turn next) throws SQLException {
     if (before == null) {
       if (!next.waking()) {
         admitTask(next);
       }
-      insert(next, ordinal);
+      insert(next);
     } else {
-      if (!before.input().equals(next.input())
+      if (before.ordinal() != next.ordinal()
+          || !before.input().equals(next.input())
           || !before.taskId().equals(next.taskId())
           || !Objects.equals(before.wakeFrom(), next.wakeFrom())
           || before.deadlineMillis() != next.deadlineMillis()) {
@@ -69,7 +70,7 @@ final class SqliteTurnWriter {
         next.deadlineMillis());
   }
 
-  private void insert(Turn next, int ordinal) throws SQLException {
+  private void insert(Turn next) throws SQLException {
     ModelTokenUsage usage = next.usage();
     update(
         db,
@@ -81,7 +82,7 @@ final class SqliteTurnWriter {
         conversation,
         next.operation(),
         next.taskId(),
-        ordinal,
+        next.ordinal(),
         next.wakeFrom(),
         next.status(),
         next.answer(),

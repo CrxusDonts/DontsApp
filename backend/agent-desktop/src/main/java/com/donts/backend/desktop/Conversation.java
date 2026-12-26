@@ -5,10 +5,7 @@ import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
 import com.donts.backend.agent.domain.approval.ApprovalState;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
-import com.donts.backend.agent.domain.task.model.ConversationDigest;
 import com.donts.backend.agent.domain.task.model.ConversationExchange;
-import com.donts.backend.agent.domain.task.model.HistoryWindow;
-import com.donts.backend.agent.domain.task.model.TaskRef;
 import com.donts.backend.desktop.workspace.ShellAccess;
 import com.donts.backend.desktop.workspace.WorkspaceApproval.CommandReceipt;
 import com.donts.backend.desktop.workspace.WorkspaceRequest;
@@ -31,9 +28,20 @@ import org.apache.commons.lang3.StringUtils;
  * @param id 本机 UUID，与服务端会话命名空间隔离
  * @param root 首次授权目录，允许无目录对话
  * @param updatedAt 本机最后写入时间，毫秒
- * @param turns 按首次接纳顺序排列的各轮输入及结果
+ * @param title 原始第一条消息生成的标题
+ * @param turns 最近一页及尚有分工的任务，按首次接纳顺序排列
  */
-record Conversation(long revision, String id, Grant root, long updatedAt, List<Turn> turns) {
+record Conversation(
+    long revision, String id, Grant root, long updatedAt, String title, List<Turn> turns) {
+  /** 界面一次读取的完整轮数，模型使用独立的上下文预算。 */
+  static final int PAGE_SIZE = 30;
+
+  /** 以本页第一轮作为向前翻页的排他游标。 */
+  static final String BEFORE = "beforeOperationId";
+
+  /** 轮次受理号，后台续答和最初输入各有唯一编号。 */
+  static final String OPERATION = "operationId";
+
   /** 本机协议中的taskId。 */
   private static final String TASK_ID = "taskId";
 
@@ -180,6 +188,7 @@ record Conversation(long revision, String id, Grant root, long updatedAt, List<T
   }
 
   /**
+   * @param ordinal 会话内严格递增的序号，唤醒占用独立序号
    * @param input 已确认的不可变输入
    * @param taskId 仅分配一次的任务标识
    * @param status 运行状态
@@ -197,6 +206,7 @@ record Conversation(long revision, String id, Grant root, long updatedAt, List<T
    */
   @Builder(toBuilder = true)
   record Turn(
+      int ordinal,
       Input input,
       String taskId,
       String status,
@@ -281,15 +291,6 @@ record Conversation(long revision, String id, Grant root, long updatedAt, List<T
       return StringUtils.defaultString(code) + " 操作回执 " + receipts;
     }
 
-    ConversationDigest digest() {
-      String goal = input.text();
-      String excerpt =
-          goal.codePointCount(0, goal.length()) <= 192
-              ? goal
-              : goal.substring(0, goal.offsetByCodePoints(0, 191)) + "…";
-      return new ConversationDigest(new TaskRef(taskId, 1), excerpt, status, reason(), List.of());
-    }
-
     Turn finish(String result, String failure) {
       List<Effect> resolved = effects.stream().map(Effect::interrupted).toList();
       if (resolved.stream().anyMatch(e -> e.approval().uncertain())) {
@@ -313,7 +314,8 @@ record Conversation(long revision, String id, Grant root, long updatedAt, List<T
       Map<String, Object> out = new LinkedHashMap<>();
       out.put("role", user ? "user" : "assistant");
       out.put("text", user ? input.text() : answer);
-      out.put("operationId", input.operationId());
+      out.put(OPERATION, input.operationId());
+      out.put(TASK_ID, taskId);
       out.put(STATUS, status);
       if (!user) {
         if (code != null) {
@@ -349,7 +351,7 @@ record Conversation(long revision, String id, Grant root, long updatedAt, List<T
   }
 
   static Conversation empty(String id, Grant root) {
-    return new Conversation(0, id, root, 0, List.of());
+    return new Conversation(0, id, root, 0, null, List.of());
   }
 
   Turn last() {
@@ -359,6 +361,7 @@ record Conversation(long revision, String id, Grant root, long updatedAt, List<T
   Conversation admit(Input input) {
     Turn next =
         Turn.builder()
+            .ordinal(turns.isEmpty() ? 1 : Math.incrementExact(last().ordinal()))
             .input(input)
             .taskId(UUID.randomUUID().toString())
             .deadlineMillis(
@@ -370,7 +373,14 @@ record Conversation(long revision, String id, Grant root, long updatedAt, List<T
     List<Turn> all = new ArrayList<>(turns);
     all.add(next);
     return new Conversation(
-        Math.incrementExact(revision), id, root, System.currentTimeMillis(), all);
+        Math.incrementExact(revision),
+        id,
+        root,
+        System.currentTimeMillis(),
+        title == null
+            ? StringUtils.abbreviate(StringUtils.normalizeSpace(input.text()), 70)
+            : title,
+        all);
   }
 
   /** 仅当前批次可以续跑一次。转交调用余额而非创建新的任务预算。 */
@@ -386,6 +396,7 @@ record Conversation(long revision, String id, Grant root, long updatedAt, List<T
     Input resumed = origin.input().toBuilder().operationId(origin.wakeOperation()).build();
     Turn continuation =
         origin.toBuilder()
+            .ordinal(Math.incrementExact(last().ordinal()))
             .input(resumed)
             .wakeFrom(origin.operation())
             .answer("")
@@ -397,7 +408,7 @@ record Conversation(long revision, String id, Grant root, long updatedAt, List<T
             .build();
     all.add(continuation);
     return new Conversation(
-        Math.incrementExact(revision), id, root, System.currentTimeMillis(), all);
+        Math.incrementExact(revision), id, root, System.currentTimeMillis(), title, all);
   }
 
   Optional<Turn> findOperation(String operationId) {
@@ -425,31 +436,24 @@ record Conversation(long revision, String id, Grant root, long updatedAt, List<T
     }
     next.set(next.indexOf(current), turn);
     return new Conversation(
-        Math.incrementExact(revision), id, root, System.currentTimeMillis(), next);
+        Math.incrementExact(revision), id, root, System.currentTimeMillis(), title, next);
   }
 
   String workspace() {
     return root == null ? null : root.path();
   }
 
-  HistoryWindow history() {
-    Turn original =
-        turns.stream().filter(t -> t.taskId().equals(last().taskId())).findFirst().orElseThrow();
-    List<Turn> previous = turns.subList(0, turns.indexOf(original));
-    HistoryWindow raw = HistoryWindow.freeze(previous.stream().map(Turn::exchange).toList());
-    if (raw.omitted() == 0) {
-      return raw;
+  /** 只在新增一轮后收缩。保留活跃任务的全部分工轮次，用于预留预算和消费完成通知。 */
+  Conversation workingSet() {
+    if (turns.size() <= PAGE_SIZE) {
+      return this;
     }
-    // 单轮消息可能超过整个原文窗口，至少保留最近几轮的目标摘要和已经发生的操作。
-    List<ConversationDigest> recap =
-        previous.subList(Math.max(0, raw.omitted() - 4), raw.omitted()).stream()
-            .map(Turn::digest)
-            .toList();
-    return new HistoryWindow(raw.exchanges(), raw.omitted(), recap);
-  }
-
-  String title() {
-    return StringUtils.abbreviate(StringUtils.normalizeSpace(turns.getFirst().input().text()), 70);
+    java.util.Set<String> live =
+        turns.stream().filter(Turn::live).map(Turn::taskId).collect(Collectors.toSet());
+    int cutoff = last().ordinal() - PAGE_SIZE;
+    List<Turn> recent =
+        turns.stream().filter(t -> t.ordinal() > cutoff || live.contains(t.taskId())).toList();
+    return new Conversation(revision, id, root, updatedAt, title, recent);
   }
 
   static Map<String, Object> summary(String id, String title, long updatedAt, String workspace) {
@@ -461,13 +465,10 @@ record Conversation(long revision, String id, Grant root, long updatedAt, List<T
     return result;
   }
 
-  Map<String, Object> view() {
-    Map<String, Object> result = summary(id, title(), updatedAt, workspace());
-    if (root != null) {
-      result.put(WORKSPACE_IDENTITY, root.identity());
-    }
+  static Map<String, Object> page(List<Turn> page) {
+    Map<String, Object> result = new LinkedHashMap<>();
     List<Map<String, Object>> messages = new ArrayList<>();
-    for (Turn turn : turns) {
+    for (Turn turn : page) {
       if (!turn.waking()) {
         messages.add(turn.message(true));
       }
@@ -477,6 +478,24 @@ record Conversation(long revision, String id, Grant root, long updatedAt, List<T
     }
     result.put("messages", messages);
     result.put(
+        BEFORE,
+        !page.isEmpty() && page.getFirst().ordinal() > 1 ? page.getFirst().operation() : null);
+    return result;
+  }
+
+  private static Map<String, Object> activeChild(Turn turn, DesktopChildReport report) {
+    Map<String, Object> data = report.view();
+    data.put(OPERATION, turn.operation());
+    return data;
+  }
+
+  Map<String, Object> view() {
+    Map<String, Object> result = summary(id, title(), updatedAt, workspace());
+    if (root != null) {
+      result.put(WORKSPACE_IDENTITY, root.identity());
+    }
+    result.putAll(page(turns.subList(Math.max(0, turns.size() - PAGE_SIZE), turns.size())));
+    result.put(
         STATUS,
         switch (last().status()) {
           case RUNNING, AWAITING, INTERRUPTED, UNKNOWN -> last().status();
@@ -485,13 +504,15 @@ record Conversation(long revision, String id, Grant root, long updatedAt, List<T
     result.put(
         "children",
         turns.stream()
-            .flatMap(turn -> turn.children().stream())
-            .filter(DesktopChildReport::pending)
-            .map(DesktopChildReport::view)
+            .flatMap(
+                turn ->
+                    turn.children().stream()
+                        .filter(DesktopChildReport::pending)
+                        .map(child -> activeChild(turn, child)))
             .toList());
     if (last().active()) {
       result.put(TASK_ID, last().taskId());
-      result.put("operationId", last().operation());
+      result.put(OPERATION, last().operation());
       result.put("waking", last().waking());
       // 首段模型正文可能尚未发出。恢复审批时仍要能独立核对受理时冻结的命令模式。
       if (last().input().commandMode() != null) {

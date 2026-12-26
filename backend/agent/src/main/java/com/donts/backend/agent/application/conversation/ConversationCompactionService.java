@@ -1,5 +1,6 @@
 package com.donts.backend.agent.application.conversation;
 
+import com.donts.backend.agent.application.conversation.CompactionTranscriptFormatter.Transcript;
 import com.donts.backend.agent.application.conversation.dto.CompactConversationCommand;
 import com.donts.backend.agent.application.conversation.dto.CompactableHistory;
 import com.donts.backend.agent.application.conversation.dto.CompactionSummaryRequest;
@@ -59,12 +60,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 public class ConversationCompactionService {
-  /** 可选保留重点说明的最大 Unicode 码点数。 */
-  public static final int MAX_INSTRUCTION_CODE_POINTS = 500;
-
-  /** 落库摘要正文的最大允许字符数。 */
-  public static final int MAX_SUMMARY_CHARS = 8_000;
-
   /** 视为会话存在活动任务（禁止并发压缩）的任务状态集合。 */
   private static final Set<String> ACTIVE_TASK_STATUSES =
       Set.of(
@@ -232,7 +227,7 @@ public class ConversationCompactionService {
             .ownerId(session.ownerId())
             .modelVersion(prepared.modelVersion())
             .options(prepared.options())
-            .sourceTranscript(prepared.sourceTranscript())
+            .sourceTranscript(prepared.sourceTranscript().text())
             .instruction(prepared.instruction())
             .conversationId(conversationId)
             .effectiveSupportedEfforts(prepared.effectiveSupportedEfforts())
@@ -305,8 +300,9 @@ public class ConversationCompactionService {
 
     ConversationCompactionRecord latest =
         compactions.findLatest(ownerId, conversationId).orElse(null);
-    List<ConversationMessageView> forkHistory = conversations.forkHistory(ownerId, conversationId);
-    CompactableHistory slice = ConversationHistory.collectForCompaction(forkHistory, tasks, latest);
+    List<ConversationMessageView> sources =
+        ConversationHistory.sources(conversations, ownerId, conversationId, tasks);
+    CompactableHistory slice = ConversationHistory.collectForCompaction(sources, tasks, latest);
     if (slice.exchanges().isEmpty()) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
@@ -319,8 +315,7 @@ public class ConversationCompactionService {
         activeProfileOpt == null || activeProfileOpt.isEmpty()
             ? List.of()
             : activeProfileOpt.get().effectiveSupportedEfforts();
-    int sourceChars = CompactionTranscriptFormatter.measureSourceChars(slice);
-    String transcript = CompactionTranscriptFormatter.formatSourceTranscript(slice);
+    Transcript transcript = CompactionTranscriptFormatter.formatSourceTranscript(slice);
     PreparedCompaction prepared =
         new PreparedCompaction(
             model.version(),
@@ -333,8 +328,7 @@ public class ConversationCompactionService {
             slice.anchorCreatedAt() == null ? Instant.now() : slice.anchorCreatedAt(),
             slice.latestTerminalTaskId(),
             latest == null ? null : latest.id(),
-            slice.exchanges().size(),
-            sourceChars);
+            slice.exchanges().size());
     return PrepareOutcome.ofPrepared(prepared);
   }
 
@@ -370,7 +364,7 @@ public class ConversationCompactionService {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
 
-    String summary = CompactionTranscriptFormatter.normalizeSummary(rawSummary);
+    String summary = prepared.sourceTranscript().summary(rawSummary);
     String compactionId = UUID.randomUUID().toString();
     String messageId = UUID.randomUUID().toString();
     ConversationContextUsage postUsage =
@@ -394,7 +388,7 @@ public class ConversationCompactionService {
             .anchorTaskId(prepared.anchorTaskId())
             .anchorCreatedAt(prepared.anchorCreatedAt())
             .compactedTurns(prepared.compactedTurns())
-            .sourceChars(prepared.sourceChars())
+            .sourceChars(prepared.sourceTranscript().sourceChars())
             .summaryChars(summary.length())
             .instruction(prepared.instruction())
             .summaryText(summary)
@@ -426,7 +420,7 @@ public class ConversationCompactionService {
             .anchorTaskId(prepared.anchorTaskId())
             .anchorCreatedAt(prepared.anchorCreatedAt())
             .compactedTurns(prepared.compactedTurns())
-            .sourceChars(prepared.sourceChars())
+            .sourceChars(prepared.sourceTranscript().sourceChars())
             .summaryChars(summary.length())
             .instruction(prepared.instruction())
             .summaryText(summary)
@@ -467,6 +461,9 @@ public class ConversationCompactionService {
   private static void requireNoActiveTasks(List<TaskView> tasks) {
     if (tasks == null) {
       return;
+    }
+    if (ConversationHistory.backgroundActive(tasks)) {
+      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
     for (TaskView task : tasks) {
       if (ACTIVE_TASK_STATUSES.contains(task.status())) {
@@ -523,19 +520,17 @@ public class ConversationCompactionService {
    * @param expectedLatestTerminalTaskId 准备阶段观测到的最新终态任务标识
    * @param expectedPreviousCompactionId 准备阶段观测到的上一次压缩记录标识
    * @param compactedTurns 涵盖的对话轮次数
-   * @param sourceChars 源文本总字符数
    */
   private record PreparedCompaction(
       String modelVersion,
       ModelExecutionOptions options,
       List<String> effectiveSupportedEfforts,
-      String sourceTranscript,
+      Transcript sourceTranscript,
       String instruction,
       String requestHash,
       String anchorTaskId,
       Instant anchorCreatedAt,
       String expectedLatestTerminalTaskId,
       String expectedPreviousCompactionId,
-      int compactedTurns,
-      int sourceChars) {}
+      int compactedTurns) {}
 }

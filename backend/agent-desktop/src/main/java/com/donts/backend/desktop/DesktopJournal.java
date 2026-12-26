@@ -22,6 +22,10 @@ final class DesktopJournal {
     current = initial;
   }
 
+  DesktopStore store() {
+    return files;
+  }
+
   synchronized Conversation current() {
     return current;
   }
@@ -31,10 +35,10 @@ final class DesktopJournal {
     if (current.turns().isEmpty()) {
       files.admit(next);
     } else {
-      files.save(current, next, null);
+      files.save(current, next, null, null);
     }
-    current = next;
-    return next;
+    current = next.workingSet();
+    return current;
   }
 
   void save(Turn turn) {
@@ -43,7 +47,7 @@ final class DesktopJournal {
 
   synchronized void save(Turn turn, DesktopDatabase.Work<Void> mutation) {
     Conversation next = current.update(turn);
-    files.save(current, next, mutation);
+    files.save(current, next, turn, mutation);
     current = next;
   }
 
@@ -58,8 +62,8 @@ final class DesktopJournal {
 
   synchronized Turn wake(Turn original) {
     Conversation next = current.wake(original);
-    files.save(current, next, null);
-    current = next;
+    files.save(current, next, next.operation(original.operation()), null);
+    current = next.workingSet();
     Turn resumed = next.last();
     Map<String, Object> fields = new LinkedHashMap<>();
     resumed.details(fields);

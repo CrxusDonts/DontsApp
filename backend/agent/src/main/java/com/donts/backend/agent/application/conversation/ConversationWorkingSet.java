@@ -75,7 +75,9 @@ public class ConversationWorkingSet implements TaskContextFreezer {
     ConversationCompactionStore compactionStore =
         compactions == null ? null : compactions.getIfAvailable();
     List<ConversationMessageView> prefix =
-        conversationStore == null ? List.of() : conversationStore.forkHistory(owner, conversation);
+        conversationStore == null
+            ? List.of()
+            : ConversationHistory.sources(conversationStore, owner, conversation, tasks);
     ConversationCompactionRecord latestCompaction =
         compactionStore == null
             ? null

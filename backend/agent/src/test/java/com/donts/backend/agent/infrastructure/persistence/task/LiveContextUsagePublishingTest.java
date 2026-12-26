@@ -13,7 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.donts.backend.agent.application.capability.port.CapabilityStore;
-import com.donts.backend.agent.application.conversation.ConversationContextUsageCalculator;
+import com.donts.backend.agent.application.conversation.ConversationContextBudget;
 import com.donts.backend.agent.application.conversation.LiveConversationContextUsage;
 import com.donts.backend.agent.application.conversation.dto.ConversationContextUsage;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
@@ -191,13 +191,13 @@ class LiveContextUsagePublishingTest {
     assertThat(emitted.currentAction()).isEqualTo("model");
     ConversationContextUsage usage = emitted.contextUsage();
     assertThat(usage).isNotNull();
-    assertThat(usage.estimationMode()).isEqualTo(ConversationContextUsageCalculator.MODE_EXACT);
+    assertThat(usage.estimationMode()).isEqualTo(ConversationContextBudget.MODE_EXACT);
     assertThat(usage.usedTokens()).isEqualTo(12_000);
     assertThat(usage.meterMaxTokens()).isEqualTo(1_048_576);
     assertThat(usage.hardWindowTokens()).isEqualTo(1_048_576);
     assertThat(usage.triggerTokens()).isEqualTo((int) Math.floor((1_048_576 - 65_536) * 0.80));
     assertThat(usage.breakdown().currentTask())
-        .isEqualTo(12_000 - ConversationContextUsageCalculator.SYSTEM_AND_TOOLS_TOKENS);
+        .isEqualTo(12_000 - ConversationContextBudget.SYSTEM_AND_TOOLS_TOKENS);
     assertThat(usage.canCompact()).isFalse();
     assertThat(usage.promptCache()).isNotNull();
     assertThat(usage.promptCache().inputTokens()).isEqualTo(12_000L);

@@ -53,7 +53,8 @@ public class LiveConversationContextUsage implements ConversationContextUsageRes
     }
     List<TaskView> effectiveTasks =
         applySettledInput(tasks == null ? List.of() : tasks, activeTaskId, settledInputTokens);
-    List<ConversationMessageView> forkHistory = conversations.forkHistory(ownerId, conversationId);
+    List<ConversationMessageView> history =
+        ConversationHistory.sources(conversations, ownerId, conversationId, effectiveTasks);
     List<WorkRefSummary> references =
         conversations.listReferences(ownerId, conversationId, null, null, REFERENCE_LIMIT);
     ConversationCompactionRecord latestCompaction =
@@ -62,7 +63,7 @@ public class LiveConversationContextUsage implements ConversationContextUsageRes
         modelSelections.effectiveProfile(ownerId, conversationId).orElse(null);
     ConversationSnapshot snapshot =
         ConversationSnapshot.builder()
-            .messages(forkHistory)
+            .messages(history)
             .tasks(effectiveTasks)
             .references(references)
             .build();

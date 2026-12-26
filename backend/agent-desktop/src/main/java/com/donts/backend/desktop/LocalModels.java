@@ -76,18 +76,26 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
     this.prior = run.turn();
     this.snapshot = snapshot;
     this.apiKey = apiKey;
-    boolean gemini = "gemini".equals(input.provider());
     this.config =
-        ModelConfiguration.builder()
-            .id(input.operationId())
-            .ownerId(run.lease().ownerId())
-            .revision(1)
-            .enabled(true)
-            .apiStyle(gemini ? "gemini" : "responses")
-            .baseUrl(
-                gemini ? "https://generativelanguage.googleapis.com" : "https://api.openai.com/v1")
-            .modelName(input.model())
-            .build();
+        configuration(run.lease().ownerId(), input.operationId(), input.provider(), input.model());
+  }
+
+  /** 模型端点只从本机认可的供应商选择，输入不能改写请求地址。 */
+  static ModelConfiguration configuration(
+      String owner, String operation, String provider, String model) {
+    boolean gemini = "gemini".equals(provider);
+    if (!gemini && !"openai".equals(provider)) {
+      throw new DesktopFailure(DesktopFailure.INVALID);
+    }
+    return ModelConfiguration.builder()
+        .id(operation)
+        .ownerId(owner)
+        .revision(1)
+        .enabled(true)
+        .apiStyle(gemini ? "gemini" : "responses")
+        .baseUrl(gemini ? "https://generativelanguage.googleapis.com" : "https://api.openai.com/v1")
+        .modelName(model)
+        .build();
   }
 
   @Override

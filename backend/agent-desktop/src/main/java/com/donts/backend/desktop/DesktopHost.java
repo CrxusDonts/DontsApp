@@ -1,5 +1,7 @@
 package com.donts.backend.desktop;
 
+import static com.donts.backend.desktop.Conversation.OPERATION;
+
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.desktop.Conversation.Grant;
@@ -17,6 +19,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +27,9 @@ import lombok.RequiredArgsConstructor;
 /** stdin 单线程串行接纳。每个对话只容许一轮，同一进程的其他对话可独立执行或取消。 */
 @RequiredArgsConstructor
 final class DesktopHost implements AutoCloseable {
+  /** 消息与回执配对的 IPC 请求号。 */
+  private static final String REQUEST_ID = "id";
+
   /** 本机协议中的steerChild。 */
   private static final String STEER = "steerChild";
 
@@ -41,9 +47,6 @@ final class DesktopHost implements AutoCloseable {
 
   /** 选择的目录路径字段。 */
   private static final String WORKSPACE = "workspace";
-
-  /** 区分同一任务内用户首轮和后台续跑。 */
-  private static final String OPERATION = "operationId";
 
   /** 本机任务号。 */
   private static final String TASK_ID = "taskId";
@@ -63,12 +66,15 @@ final class DesktopHost implements AutoCloseable {
   /** Flutter 应用只允许通过包内签名服务执行命令。 */
   private final boolean macApp;
 
+  /** 用户主动压缩时仍允许读取历史，但同一会话不同时启动模型任务。 */
+  private final Map<String, Thread> compacting = new ConcurrentHashMap<>();
+
   /** 控制面由 IPC 串行访问，本机执行由各自的框架宿主管理。 */
   private final Map<String, DesktopSession> sessions = new java.util.HashMap<>();
 
   void handle(String request, String method, Map<String, Object> params) {
     switch (method) {
-      case "hello" -> reply(request, Map.of("version", 3));
+      case "hello" -> reply(request, Map.of("version", 4));
       case "capabilities" -> {
         Grant selected = grant(string(params, WORKSPACE, 4096));
         CommandMode mode = WorkspaceTools.commandMode(Path.of(selected.path()), macApp);
@@ -84,7 +90,13 @@ final class DesktopHost implements AutoCloseable {
       }
       case "memory" -> reply(request, memory.manage(params));
       case "list" -> reply(request, Map.of("conversations", files.list()));
-      case "get" -> get(request, conversationId(params));
+      case "get" -> get(request, conversationId(params), params);
+      case "history" ->
+          reply(
+              request,
+              Conversation.page(
+                  files.earlier(conversationId(params), uuid(params, Conversation.BEFORE))));
+      case "compact" -> compact(request, conversationId(params), params);
       case "send" -> send(request, conversationId(params), params);
       case "resume" -> resume(request, conversationId(params), params);
       case "cancel", "cancelChild" -> {
@@ -108,32 +120,93 @@ final class DesktopHost implements AutoCloseable {
     }
   }
 
-  private void get(String request, String id) {
+  private void get(String request, String id, Map<String, Object> params) {
     DesktopSession session = sessions.get(id);
+    Conversation stored = session == null ? files.require(id) : session.getJournal().current();
     LocalRun current = session == null ? null : session.current();
+    Map<String, Object> fields = new java.util.LinkedHashMap<>();
+    fields.put("contextUsage", DesktopContext.usage(files, stored));
+    if (params.containsKey("pendingOperationId") || params.containsKey("pendingText")) {
+      String pending = uuid(params, "pendingOperationId");
+      String text = string(params, "pendingText", 65536);
+      boolean accepted =
+          files
+              .admission(id, pending)
+              .filter(row -> !row.waking() && row.input().text().equals(text))
+              .isPresent();
+      fields.put("accepted", accepted);
+    }
     if (current == null) {
-      Conversation stored = session == null ? files.require(id) : session.getJournal().current();
       Map<String, Object> view = stored.view();
       Optional<Turn> unbound =
           session == null
               ? stored.turns().stream().filter(Turn::live).findFirst()
               : session.unbound();
       unbound.ifPresent(turn -> view.putAll(DesktopSession.target(turn)));
+      view.putAll(fields);
       reply(request, view);
       return;
     }
     synchronized (current) {
       Map<String, Object> view = current.view();
       session.unbound().ifPresent(turn -> view.putAll(DesktopSession.target(turn)));
+      view.putAll(fields);
       reply(request, view);
     }
+  }
+
+  /** 摘要模型不使用项目工具。线程只持有本次授权，其他会话和本会话翻页不必等待。 */
+  private void compact(String request, String id, Map<String, Object> params) {
+    Conversation current = files.require(id);
+    if (current.turns().stream().anyMatch(Turn::live) || compacting.size() >= MAX_RUNS) {
+      throw new DesktopFailure(DesktopFailure.BUSY);
+    }
+    if (!Objects.equals(current.root(), expected(params))
+        || !Objects.equals(current.root(), grant(current.workspace()))) {
+      throw new DesktopFailure(MISMATCH);
+    }
+    ModelTarget target = modelTarget(params);
+    String credential = key(params, target.model(), null);
+    String operation = uuid(params, OPERATION);
+    String instruction =
+        params.get("instruction") == null ? null : string(params, "instruction", 1000);
+    Thread worker =
+        Thread.ofVirtual()
+            .name("desktop-compact")
+            .unstarted(
+                () -> {
+                  Map<String, Object> response;
+                  try {
+                    Map<String, ?> result =
+                        DesktopCompaction.compact(
+                            files,
+                            engine,
+                            current,
+                            target.provider(),
+                            target.model(),
+                            credential,
+                            operation,
+                            instruction);
+                    response = Map.of(REQUEST_ID, request, "result", result);
+                  } catch (RuntimeException failure) {
+                    String code = DesktopFailure.modelError(failure);
+                    response = Map.of(REQUEST_ID, request, "error", DesktopFailure.error(code));
+                  } finally {
+                    compacting.remove(id, Thread.currentThread());
+                  }
+                  output.accept(response);
+                });
+    if (compacting.putIfAbsent(id, worker) != null) {
+      throw new DesktopFailure(DesktopFailure.BUSY);
+    }
+    worker.start();
   }
 
   private void control(String method, String id, Map<String, Object> params) {
     DesktopSession session = sessions.get(id);
     switch (method) {
       case "delete" -> {
-        if (session != null && session.busy()) {
+        if (compacting.containsKey(id) || (session != null && session.busy())) {
           throw new DesktopFailure(DesktopFailure.BUSY);
         }
         if (session != null) {
@@ -212,14 +285,13 @@ final class DesktopHost implements AutoCloseable {
     if (!Objects.equals(expected(params), stored.root())) {
       throw new DesktopFailure(MISMATCH);
     }
-    String provider = string(params, "provider", 12);
-    String model = string(params, "model", 160);
+    ModelTarget target = modelTarget(params);
     DesktopMcp mcp = DesktopMcp.parse(params.get("mcp"));
-    String key = key(params, model, mcp);
+    String key = key(params, target.model(), mcp);
     if (!Objects.equals(stored.root(), grant(stored.workspace()))) {
       throw new DesktopFailure(MISMATCH);
     }
-    reply(request, open(stored).resume(provider, model, key, mcp));
+    reply(request, open(stored).resume(target.provider(), target.model(), key, mcp));
   }
 
   private static String key(Map<String, Object> params, String model, DesktopMcp mcp) {
@@ -245,13 +317,16 @@ final class DesktopHost implements AutoCloseable {
       if (!Objects.equals(expected, existing.root())) {
         throw new DesktopFailure(MISMATCH);
       }
-      Optional<Turn> prior =
-          input.replay(existing::findOperation, turn -> turn.waking() ? null : turn.input());
+      Optional<DesktopStore.Admission> prior =
+          input.replay(
+              operation -> files.admission(id, operation),
+              row -> row.waking() ? null : row.input());
       if (prior.isPresent()) {
         reply(request, Map.of(TASK_ID, prior.get().taskId()));
         return;
       }
-      if (existing.last().active()
+      if (compacting.containsKey(id)
+          || existing.last().active()
           || (session == null
               ? existing.turns().stream().anyMatch(Turn::live)
               : session.unbound().isPresent())) {
@@ -309,13 +384,25 @@ final class DesktopHost implements AutoCloseable {
     }
   }
 
-  private static Input input(Map<String, Object> params, String workspace, DesktopMcp mcp) {
+  /**
+   * @param provider 允许连接的模型供应商
+   * @param model 已校验的模型名称
+   */
+  private record ModelTarget(String provider, String model) {}
+
+  private static ModelTarget modelTarget(Map<String, Object> params) {
     String provider = string(params, "provider", 12);
     String model = string(params, "model", 160);
+    if (!Set.of("openai", "gemini").contains(provider) || !MODEL.matcher(model).matches()) {
+      throw new DesktopFailure(DesktopFailure.INVALID);
+    }
+    return new ModelTarget(provider, model);
+  }
+
+  private static Input input(Map<String, Object> params, String workspace, DesktopMcp mcp) {
+    ModelTarget target = modelTarget(params);
     String access = params.containsKey("access") ? string(params, "access", 10) : READ;
-    if (!Set.of("openai", "gemini").contains(provider)
-        || !MODEL.matcher(model).matches()
-        || !Set.of(READ, "edit", AgentToolNames.EXECUTE).contains(access)
+    if (!Set.of(READ, "edit", AgentToolNames.EXECUTE).contains(access)
         || (workspace == null && !READ.equals(access))) {
       throw new DesktopFailure(DesktopFailure.INVALID);
     }
@@ -330,8 +417,8 @@ final class DesktopHost implements AutoCloseable {
     return Input.builder()
         .operationId(uuid(params, OPERATION))
         .text(string(params, "text", 65536))
-        .provider(provider)
-        .model(model)
+        .provider(target.provider())
+        .model(target.model())
         .access(access)
         .commandMode(mode)
         .mcpFingerprint(mcp == null ? null : mcp.fingerprint())
@@ -358,11 +445,12 @@ final class DesktopHost implements AutoCloseable {
   }
 
   private void reply(String request, Map<String, ?> result) {
-    output.accept(Map.of("id", request, "result", result));
+    output.accept(Map.of(REQUEST_ID, request, "result", result));
   }
 
   @Override
   public void close() {
+    compacting.values().forEach(Thread::interrupt);
     sessions.values().forEach(DesktopSession::close);
     sessions.clear();
   }

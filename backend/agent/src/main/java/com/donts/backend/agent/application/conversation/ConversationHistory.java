@@ -5,15 +5,17 @@ import com.donts.backend.agent.application.conversation.dto.ConversationCompacti
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageKind;
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageRole;
 import com.donts.backend.agent.application.conversation.dto.ConversationMessageView;
+import com.donts.backend.agent.application.conversation.port.ConversationStore;
 import com.donts.backend.agent.application.task.dto.TaskView;
-import com.donts.backend.agent.domain.task.model.ConversationDigest;
 import com.donts.backend.agent.domain.task.model.ConversationExchange;
 import com.donts.backend.agent.domain.task.model.DeliveryItem;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
-import com.donts.backend.agent.domain.task.model.TaskRef;
+import com.donts.backend.agent.domain.task.model.HistoryWindow.Turn;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -22,22 +24,29 @@ public final class ConversationHistory {
   /** 允许进入历史上下文窗口的终态任务状态集合。 */
   private static final Set<String> TERMINAL_STATUSES = Set.of("completed", "blocked", "cancelled");
 
-  /** 旧轮摘要最多覆盖距离原文窗口最近的十个任务。 */
-  private static final int MAX_RECAP_TURNS = 10;
-
-  /** 目标摘要最多保留的 Unicode 码点数。 */
-  private static final int MAX_GOAL_EXCERPT = 120;
-
-  /** 阻塞说明最多保留的 Unicode 码点数。 */
-  private static final int MAX_REASON_EXCERPT = 64;
-
-  /** 单个任务最多显示的已确认交付项数。 */
-  private static final int MAX_DELIVERIES = 3;
-
-  /** 每项交付名称最多显示的 Unicode 码点数。 */
-  private static final int MAX_DELIVERY_LABEL = 48;
-
   private ConversationHistory() {}
+
+  static List<ConversationMessageView> sources(
+      ConversationStore store, String owner, String conversation, List<TaskView> tasks) {
+    List<ConversationMessageView> prefix = store.forkHistory(owner, conversation);
+    if (tasks == null || tasks.stream().noneMatch(task -> task.wakeStartedAt() != null)) {
+      return prefix;
+    }
+    List<ConversationMessageView> sources = new ArrayList<>(prefix);
+    sources.addAll(store.backgroundReplies(owner, conversation));
+    return sources;
+  }
+
+  static boolean backgroundActive(List<TaskView> tasks) {
+    return tasks != null
+        && tasks.stream()
+            .flatMap(task -> task.delegatedTasks().stream())
+            .anyMatch(child -> "running".equals(child.status()));
+  }
+
+  private static boolean archived(ConversationMessageView message) {
+    return ConversationMessageKind.BACKGROUND_REPLY.getCode().equals(message.kind());
+  }
 
   /**
    * 从会话既有任务视图提取已完成/受阻/取消的问答轮次并冻结为有界历史窗口。
@@ -75,17 +84,8 @@ public final class ConversationHistory {
       ConversationCompactionRecord latestCompaction) {
     // 1. 仅纳入终态且目标非空的任务，并按最近压缩锚点（或分支继承摘要）截断历史边界。
     HistorySlice slice = sliceAfterCompaction(prefix, tasks, latestCompaction);
-    List<ConversationExchange> exchanges = buildExchanges(slice.prefix(), slice.tasks());
-    int inheritedTurns = exchanges.size() - slice.tasks().size();
-
-    // 2. 仅对锚点之后的对话轮次应用近期原文窗口，紧接原文窗口之前的旧任务压缩为稀疏事实。
-    HistoryWindow raw = HistoryWindow.freeze(exchanges);
-    int omittedTasks = Math.max(0, raw.omitted() - inheritedTurns);
-    List<ConversationDigest> recap =
-        slice.tasks().subList(Math.max(0, omittedTasks - MAX_RECAP_TURNS), omittedTasks).stream()
-            .map(ConversationHistory::digest)
-            .toList();
-    return new HistoryWindow(raw.exchanges(), raw.omitted(), recap, slice.compactionSummary());
+    List<Turn> ordered = slice.ordered();
+    return HistoryWindow.freeze(ordered, ordered.size(), slice.compactionSummary());
   }
 
   /**
@@ -100,14 +100,13 @@ public final class ConversationHistory {
       List<ConversationMessageView> prefix,
       List<TaskView> tasks,
       ConversationCompactionRecord latestCompaction) {
-    List<TaskView> allTerminal = terminalTasks(tasks);
-    String latestTerminalId = allTerminal.isEmpty() ? null : allTerminal.getLast().id();
     HistorySlice slice = sliceAfterCompaction(prefix, tasks, latestCompaction);
-    List<ConversationExchange> exchanges = buildExchanges(slice.prefix(), slice.tasks());
+    String latestTerminalId = slice.latest() == null ? null : slice.latest().id();
+    List<ConversationExchange> exchanges = slice.ordered().stream().map(Turn::exchange).toList();
     String anchorTaskId = null;
     Instant anchorCreatedAt = null;
-    if (!slice.tasks().isEmpty()) {
-      TaskView anchor = slice.tasks().getLast();
+    if (slice.latest() != null && !exchanges.isEmpty()) {
+      TaskView anchor = slice.latest();
       anchorTaskId = anchor.id();
       anchorCreatedAt = anchor.createdAt() == null ? Instant.now() : anchor.createdAt();
     } else if (!slice.prefix().isEmpty()) {
@@ -122,20 +121,37 @@ public final class ConversationHistory {
       List<ConversationMessageView> prefix,
       List<TaskView> tasks,
       ConversationCompactionRecord latestCompaction) {
-    List<ConversationMessageView> safePrefix = prefix == null ? List.of() : prefix;
+    List<ConversationMessageView> sources = prefix == null ? List.of() : prefix;
+    List<ConversationMessageView> inherited =
+        sources.stream().filter(message -> !archived(message)).toList();
     List<TaskView> terminal = terminalTasks(tasks);
+    TaskView latest = terminal.isEmpty() ? null : terminal.getLast();
+    String summary = null;
+    Instant cutoff = null;
+    List<TaskView> after = terminal;
     if (latestCompaction != null) {
-      List<TaskView> afterAnchor = tasksAfterAnchor(terminal, latestCompaction);
-      return new HistorySlice(latestCompaction.summaryText(), List.of(), afterAnchor);
+      summary = latestCompaction.summaryText();
+      inherited = List.of();
+      cutoff = latestCompaction.createdAt();
+      after = tasksAfterAnchor(terminal, latestCompaction);
+    } else {
+      int boundary = lastCompactionIndex(inherited);
+      if (boundary >= 0) {
+        summary = inherited.get(boundary).content();
+        inherited = inherited.subList(boundary + 1, inherited.size());
+      }
     }
-    int inheritedBoundary = lastCompactionIndex(safePrefix);
-    if (inheritedBoundary >= 0) {
-      String inheritedSummary = safePrefix.get(inheritedBoundary).content();
-      List<ConversationMessageView> afterPrefix =
-          safePrefix.subList(inheritedBoundary + 1, safePrefix.size());
-      return new HistorySlice(inheritedSummary, afterPrefix, terminal);
+    List<Turn> ordered = new ArrayList<>();
+    for (ConversationExchange exchange : inheritedExchanges(inherited)) {
+      ordered.add(new Turn(exchange, 1, List.of()));
     }
-    return new HistorySlice(null, safePrefix, terminal);
+    Map<String, List<ConversationMessageView>> replies =
+        sources.stream()
+            .filter(ConversationHistory::archived)
+            .filter(message -> message.linkedTaskId() != null)
+            .collect(Collectors.groupingBy(ConversationMessageView::linkedTaskId));
+    ordered.addAll(timeline(terminal, after, replies, cutoff));
+    return new HistorySlice(summary, inherited, latest, ordered);
   }
 
   private static List<TaskView> terminalTasks(List<TaskView> tasks) {
@@ -182,15 +198,52 @@ public final class ConversationHistory {
     return -1;
   }
 
-  private static List<ConversationExchange> buildExchanges(
-      List<ConversationMessageView> prefix, List<TaskView> terminal) {
-    List<ConversationExchange> exchanges = inheritedExchanges(prefix);
+  /**
+   * 对话排序以每次真实发言为单位。同一任务首次答复与原始问题配对，后台接续按实际唤醒时间插入，
+   * 已压缩的原始问题不会因为后来的续答被重新注入。
+   */
+  private static List<Turn> timeline(
+      List<TaskView> terminal,
+      List<TaskView> after,
+      Map<String, List<ConversationMessageView>> replies,
+      Instant cutoff) {
+    Set<String> included = after.stream().map(TaskView::id).collect(Collectors.toSet());
+    List<Spoken> ordered = new ArrayList<>();
     for (TaskView task : terminal) {
-      exchanges.add(
+      boolean original = included.contains(task.id());
+      if (!original
+          && (cutoff == null
+              || task.wakeStartedAt() == null
+              || !task.wakeStartedAt().isAfter(cutoff))) {
+        continue;
+      }
+      String question = original ? task.goal() : null;
+      for (ConversationMessageView reply : replies.getOrDefault(task.id(), List.of())) {
+        if (!original && (reply.createdAt() == null || !reply.createdAt().isAfter(cutoff))) {
+          continue;
+        }
+        ConversationExchange archived =
+            new ConversationExchange(task.id(), question, reply.content());
+        Turn previous = new Turn(archived, task.goalRevision(), List.of());
+        ordered.add(new Spoken(question == null ? reply.createdAt() : task.createdAt(), previous));
+        question = null;
+      }
+      List<String> labels =
+          task.deliveries() == null
+              ? List.of()
+              : task.deliveries().stream()
+                  .filter(DeliveryItem::isDelivered)
+                  .map(DeliveryItem::label)
+                  .toList();
+      ConversationExchange exchange =
           new ConversationExchange(
-              task.id(), task.goal(), explanation(task), task.status(), task.blocker()));
+              task.id(), question, explanation(task, labels), task.status(), task.blocker());
+      Turn current = new Turn(exchange, task.goalRevision(), labels);
+      ordered.add(new Spoken(question == null ? task.wakeStartedAt() : task.createdAt(), current));
     }
-    return exchanges;
+    ordered.sort(
+        Comparator.comparing(Spoken::at, Comparator.nullsFirst(Comparator.naturalOrder())));
+    return ordered.stream().map(Spoken::turn).toList();
   }
 
   private static List<ConversationExchange> inheritedExchanges(
@@ -220,42 +273,13 @@ public final class ConversationHistory {
     return turns;
   }
 
-  private static ConversationDigest digest(TaskView task) {
-    List<String> deliveredLabels =
-        task.deliveries() == null
-            ? List.of()
-            : task.deliveries().stream()
-                .filter(DeliveryItem::isDelivered)
-                .limit(MAX_DELIVERIES)
-                .map(delivery -> excerpt(delivery.label(), MAX_DELIVERY_LABEL))
-                .toList();
-    TaskRef source = new TaskRef(task.id(), Math.max(1, task.goalRevision()));
-    return new ConversationDigest(
-        source,
-        excerpt(task.goal(), MAX_GOAL_EXCERPT),
-        task.status(),
-        excerpt(task.blocker(), MAX_REASON_EXCERPT),
-        deliveredLabels);
-  }
-
-  private static String excerpt(String text, int maximum) {
-    if (text == null || text.codePointCount(0, text.length()) <= maximum) {
-      return text;
-    }
-    return text.substring(0, text.offsetByCodePoints(0, maximum - 1)) + "…";
-  }
-
-  private static String explanation(TaskView task) {
+  private static String explanation(TaskView task, List<String> labels) {
     // 优先使用经核验的权威回答，其次回退到已交付项摘要或当前保留文本。
     if (task.answer() != null && !task.answer().isBlank()) {
       return task.answer();
     }
-    if (task.deliveries() != null && !task.deliveries().isEmpty()) {
-      String delivered =
-          task.deliveries().stream()
-              .filter(DeliveryItem::isDelivered)
-              .map(DeliveryItem::label)
-              .collect(Collectors.joining("、"));
+    if (!labels.isEmpty()) {
+      String delivered = String.join("、", labels);
       if (!delivered.isBlank()) {
         return "已交付：" + delivered;
       }
@@ -268,8 +292,18 @@ public final class ConversationHistory {
    *
    * @param compactionSummary 生效的压缩摘要正文，未压缩时为 null
    * @param prefix 压缩点之后的分支历史消息列表
-   * @param tasks 压缩点之后的终态任务列表
+   * @param latest 最新的终态任务，用作会话压缩的并发核验锚点
+   * @param ordered 已按时间顺序还原的真实问答
    */
   private record HistorySlice(
-      String compactionSummary, List<ConversationMessageView> prefix, List<TaskView> tasks) {}
+      String compactionSummary,
+      List<ConversationMessageView> prefix,
+      TaskView latest,
+      List<Turn> ordered) {}
+
+  /**
+   * @param at 受理或续答时刻
+   * @param turn 供模型读取的一轮发言
+   */
+  private record Spoken(Instant at, Turn turn) {}
 }

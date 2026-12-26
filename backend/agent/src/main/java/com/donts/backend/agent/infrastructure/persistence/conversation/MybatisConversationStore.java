@@ -190,6 +190,13 @@ public class MybatisConversationStore implements ConversationStore {
   }
 
   @Override
+  public List<ConversationMessageView> backgroundReplies(String ownerId, String conversationId) {
+    return conversations.backgroundReplies(ownerId, conversationId).stream()
+        .map(ConversationMessageRow::view)
+        .toList();
+  }
+
+  @Override
   public List<ConversationView> conversations(String ownerId) {
     return conversations.conversations(ownerId).stream().map(ConversationRow::view).toList();
   }
