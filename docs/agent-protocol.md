@@ -12,6 +12,8 @@
 | 文章真的改了吗？ | 确认响应的 `data.status` 和 `data.receipt.revision` | `applied`，保存为第 8 版 |
 | 这次改稿答复了吗？ | 原任务的 `status` 和 `answer` | 从 `queued` 回到 `running`，本例没有后台分工，答复后为 `completed` |
 
+**先看这段对话在哪里运行。** 云端对话可以跨设备审阅。Apple 芯片 Mac 还可以选择本机对话，修改已授权项目里的文件。两种对话各自保存，切换历史列表不会迁移任务。下面先走一遍云端的 HTTP 和 SSE，再看[本机怎样区分每一轮](#本机怎样区分每一轮)。
+
 ## 先看一条完整路径
 
 接着 [Pi Agent 的源码笔记](examples/pi-agent-loop.md)，我们请 DontsApp 修正第 7 版里的一句话。这次只生成一份文档提案，使用默认审批。图里把电脑和手机合在同一列，每台设备各自订阅会话。
@@ -40,7 +42,9 @@
 }
 ```
 
-服务端在同一个事务里保存用户消息、创建排队任务并关联两者。事务提交后唤醒 Worker。用报文中 UUID 的末两位来认这几个对象。
+服务端在同一事务里保存用户消息、创建排队任务并关联两者，同时记下待提交给执行框架的输入。事务提交后按会话交给 AgentScope Durable 执行。即使进程在这两步之间退出，重启后仍能按原任务补交。[后台调度与恢复](../backend/docs/agent-runtime.md#交接重启与写入安全)说明如何避免重复执行。
+
+用报文中 UUID 的末两位来认这几个对象。
 
 | 对象 | 这次的标识 | 用来回答什么 |
 | --- | --- | --- |
@@ -62,7 +66,7 @@ Web 按消息 ID 补全关联，按任务 ID 合并任务。如果 SSE 已经把
 
 ## 第二步，在手机上确认修改
 
-Worker 领取任务后，Agent 读文章、定位段落，生成一份 `document_edit` 提案。此时任务状态是 `waiting_confirmation`，提案状态是 `pending`，文章仍是第 7 版。后台释放执行租约，等待用户决定。
+任务开始后，Agent 读文章、定位段落，生成一份 `document_edit` 提案。此时任务状态是 `waiting_confirmation`，提案状态是 `pending`，文章仍是第 7 版。框架把原回合留在会话队首，释放执行权，等待用户决定。
 
 手机打开会话，从快照里看到待确认任务，按提案 ID 调用 `GET /proposals/{id}` 读差异。点确认时，向 `POST /proposals/{id}/confirm` 提交一个**新的操作号**，并原样带回这份提案的 `digest`。
 
@@ -81,7 +85,9 @@ Worker 领取任务后，Agent 读文章、定位段落，生成一份 `document
 | 仍是第 7 版 | `applied`，回执中的 `revision` 为 8 | 最后一项审批已解决，原任务重新排队，下一次执行读回执继续回答 |
 | 另一台设备先保存了第 8 版 | `conflicted`，旧提案没有写入 | `blocked`，原因是 `revision_conflict`。要重新读新版再改 |
 
-如果确认请求发出后断网，用**尾号 12 的确认操作号** 调 `GET /operations/{operationId}` 核实结果。发送消息的 11 查不到这次确认。写入回执里的 `receipt.operationId` 可以是另一个 ID，它来自知识库的编辑操作。
+如果点确认后断网，先用**尾号 12 的确认操作号**调 `GET /operations/{operationId}` 核实结果。尾号 11 属于发送消息，查不到这次确认。回执里的 `receipt.operationId` 来自知识库的编辑操作，本例尾号为 13。
+
+重试时保留原确认号、提案和摘要。对已应用的文章提案再次确认，只会返回已有结果，文章仍是第 8 版，除非另有修改。已拒绝的提案再次拒绝也只回显已有决定。同一操作号不能换提案、改摘要或改为另一种决定。要判断文章现在的版本，请重新读正文。
 
 ## 第三步，把事件拼成一轮回答
 
@@ -97,7 +103,7 @@ Worker 领取任务后，Agent 读文章、定位段落，生成一份 `document
 | 49 | `message_closed` | 消息 05 不再追加文字，任务仍为 `running` |
 | 50 | `result` | **这次的任务状态是 `completed`。** 显示最终回答 |
 
-客户端按 `payload.task.status` 更新任务。收到第 45 条回执时可以显示“已保存第 8 版”，此时任务仍在排队。直到第 50 条返回 `completed`，整个任务才完成。
+客户端按 `payload.task.status` 更新任务。收到第 45 条回执时可以显示“已保存第 8 版”，此时任务仍在排队。第 50 条的 `completed` 表示这一轮已经答复。判断是否还有后台分工，要再看任务的 `delegatedTasks`。
 
 <details>
 <summary>展开第 47 条 SSE 原始帧，看看一小段文字怎样到达前端</summary>
@@ -139,7 +145,8 @@ data:{"schemaVersion":2,"eventId":"00000000-0000-4000-8000-000000000047","conver
 
 - **补充要求**。对允许引导的任务发送 `steer`，推进目标修订 `goalRevision`，作废旧的待审提案。执行中可以先保持 `running`，旧执行收尾发现目标变化时重新排队。等待确认时补充则直接重新排队。文章的 `baseRevision` 与这个数字无关。
 - **拒绝或过期**。本例的文章提案被拒绝、过期或发生版本冲突后，任务受阻。先前已提交的其他修改会保留。能否继续以 `canResume` 为准，允许时发 `resume` 开启新预算轮次。
-- **主动停止**。运行中的任务先进入 `stopping`，后台收尾后变为 `cancelled`。排队、待确认和受阻任务在允许取消时可直接取消。修改最近一条消息重新运行会产生新的任务 ID，旧任务通过 `supersededByTaskId` 指向它。
+- **主动停止**。运行中的任务先进入 `stopping`，后台收尾后变为 `cancelled`。排队、待确认和受阻任务在允许取消时可直接取消。首答已经交付、还有分工待处理时，停止整组也可直接进入 `cancelled`，首答保留。
+- **修改最近一条消息**。重新运行会产生新的任务 ID，旧任务通过 `supersededByTaskId` 指向它。
 
 任务的可选字段 `modelName` 来自该任务绑定的模型版本。切换默认模型后，历史任务仍显示原模型。字段缺失时省略，不能用当前设置推断。
 
@@ -155,11 +162,19 @@ data:{"schemaVersion":2,"eventId":"00000000-0000-4000-8000-000000000047","conver
 | 停止其中一项 | `POST /tasks/{id}/delegated/{childId}/cancel`。其他子任务继续，仍可能唤醒主任务。 |
 | 停止整组 | `POST /tasks/{id}/cancel`，路径使用任务 03 的 ID。即使主答已完成，仍可停止剩余分工和未执行的唤醒，已交付的答复保留。 |
 
-同批分工全部结束且至少一项有可用结果时，服务端复核原任务、授权与预算，再接续任务 03。主 Agent 可以继续调用工具、提交审批或再次委派。用户先发来的下一轮问题按原顺序处理，无需另发消息催促汇总。
+同批分工全部结束且至少一项有可用结果时，服务端复核原任务、授权和剩余预算，再接续任务 03。主 Agent 可以继续调用工具、提交审批或再次委派。整批都没有可用结果时，不会单独唤醒主 Agent。
+
+假设首答后你又问“什么是 SSE？”，服务端在分工汇报到达前受理了这个新问题。正常顺序如下。
+
+| 时间线 | 客户端应当保留什么 |
+| --- | --- |
+| 第一次提问、首答 | 任务 03 的原始目标和「已交给后台核对」 |
+| 第二次提问、回答 | 新任务自己的问题、进度和答复。若它在等审批，先处理这份审批 |
+| 第一项任务继续 | 任务 03 沿用原授权和用量，依据分工结果继续改稿。新的回答或审批排在后面，不生成用户消息 |
 
 有已交付正文时，接续开始的 `message` 事件同时携带 `payload.message` 和 `payload.task`。前者以 `role=assistant`、`kind=background_reply` 保存原答和答复时间，`linkedTaskId` 指向任务 03。后者仍是任务 03，`wakeStartedAt` 标出本次接续的开始时间。**客户端要同时更新消息和任务。** 按消息 ID 去重，原问题和首答留在原位，将新进度与审批放到接续时间。重取快照时也按此规则重建，避免把上次的流式正文拼到新回答里。
 
-参见[云端接续与原答归档](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/TaskLeaseCoordinator.java)及[客户端的后台分工操作](agent-frontend.md#跟进后台分工)。Mac 本机使用[独立的进程通信和恢复流程](agent-frontend.md#恢复本机任务和待发消息)。
+断线时若已经收到了原答归档，重连后同一条消息只显示一次。若恰好漏掉归档事件，以新快照里的 `background_reply` 和同一任务的 `wakeStartedAt` 重建顺序。参见[云端接续与原答归档](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/TaskLeaseCoordinator.java)和[客户端的后台分工操作](agent-frontend.md#跟进后台分工)。
 
 ## 如果刚读到第 47 条就断线
 
@@ -179,11 +194,43 @@ data:{"schemaVersion":2,"eventId":"00000000-0000-4000-8000-000000000047","conver
 
 </details>
 
+## 本机怎样区分每一轮
+
+在 Mac 上把原始记录放进已授权项目，请助手核对资料并保存 `note.md`。权限选「可编辑」。仍然可以在首答后另问“什么是 SSE？”。这段对话的进度和审批只在原 Mac 上可用。
+
+[Flutter](../apps/flutter_client/lib/features/agent/local/local_agent_process.dart)通过私有管道与[随包 Java 进程](../backend/agent-desktop/src/main/java/com/donts/backend/desktop/DesktopHost.java)通信。`hello` 返回版本 5。每行是一条 UTF-8 JSON，请求和响应通过 `id` 配对，事件另带 `conversationId`、`taskId` 和 `operationId`。请求回执和任务事件可以交错到达。
+
+| 本机时间线 | `taskId` | `operationId` | 消息 |
+| --- | --- | --- | --- |
+| 要求核对并保存文件 | A | 甲 | 用户要求和助手首答 |
+| 另问 SSE 的含义 | B | 乙 | 新问题和它自己的回答 |
+| 核对完成后接续 | A | 丙 | `wake` 开始新的助手回合，可能再出现文件审批 |
+
+表中的字母和汉字代指不同的 UUID。云端按消息 ID 保存首答，用 `taskId` 和 `wakeStartedAt` 放置后续任务进度。本机按 `operationId` 区分轮次，同轮还要区分用户和助手。若按任务 A 去重，就会丢掉首答或续答。
+
+### 翻页、待发与后台进度
+
+- `get` 先返回最近 30 轮。若还有更早的记录，`beforeOperationId` 等于本页最早一轮的操作号。用它调用 `history`，取得严格早于这一轮的最多 30 轮。每页内部按时间正序排列，向列表头部插入时保留原阅读位置。没有更早记录时停止请求。
+- 发送时先保存待发内容。若 `send` 的响应丢失，重连后向 `get` 同时传 `pendingOperationId` 和 `pendingText`。只有同一会话里确有该操作号且用户原文相同，才返回 `accepted=true`。即使这条消息已在上一页，也能清理对应待发记录，无需再发。
+- `get.children` 跨越所有页，列出运行中或等待汇报的分工。即使当前会话显示 `idle`，旧任务仍可能在后台工作。`steerChild` 给指定的 `taskId` 和 `childId` 追加指令，指令单独生成操作号。`cancelChild` 只停该项。停止整组用 `cancel`，携带所属任务和轮次，不能拿新问题的操作号代替。
+- 同一任务的 `done` 只结束当前轮。首答已交付后停止后台分工，客户端通过 `child` 事件更新进度和 `reporting`，保留先前答复。接续中的主回合可以独立停止。
+
+### 在文件审批前重启
+
+1. **先找回状态。** 如果任务 A 的丙轮正在等你决定，未恢复授权时 `get` 可返回 `status=awaiting_approval` 和 `resumable=true`。此时没有可供确认的预览，客户端清除断线前的旧按钮。
+2. **核对原授权。** `resume` 使用原供应商、模型和所选项目的目录身份。仅在 `requiresMcp=true` 时附带原外部工具配置。尚有其他组待恢复时，回执给出下一组要求。全部匹配后返回 `taskIds`。用户也可直接停止未恢复的工作，无需补交凭据。
+3. **重新查看预览。** 进程按原工具参数重新检查文件。恢复成功后，通过 `approval` 事件或已绑定的 `get.approval` 查看原请求。事件可能先于恢复回执到达，界面等绑定完成才开放操作。重新连接不会替用户批准。
+4. **提交一次决定。** `decide` 同时核对会话、任务 A、丙轮操作号和 `approvalId`，用 `approved` 表示允许或拒绝。重复提交同一决定会收到 `approval_expired`。如果决定已保存，恢复时按原调用继续处理。若操作已经派发却没有确定结果，回到「本机执行记录」并核实实际文件，避免重复写入。
+
+本机原任务、分工和接续共用最多 24 次模型请求。15 分钟从受理时算起，等待审批也会占用这段时间。重连不会重置期限。详见[本机授权与恢复](agent-frontend.md#恢复本机任务和待发消息)、[分页实现](../apps/flutter_client/lib/features/agent/local/local_agent_history.dart)和[本机审批](../backend/agent-desktop/src/main/java/com/donts/backend/desktop/DesktopApprovals.java)。
+
 ## 同一份调研，两种不同的要求
+
+回到云端的第 7 版笔记。以下两种选择使用同一个消息接口，各自会对后续工具调用和交付产生不同影响。
 
 ### 写回笔记，并交付报告
 
-假设笔记现在是第 7 版。知道具体目标的客户端可以在创建任务时列出验收条件，即使用户原话没写文件名，服务端也能逐项核对。
+知道具体目标的客户端可以在创建任务时列出验收条件。即使用户原话没写文件名，服务端也能逐项核对。
 
 <!-- openapi POST /api/v1/agent/conversations/{id}/messages -->
 ```json

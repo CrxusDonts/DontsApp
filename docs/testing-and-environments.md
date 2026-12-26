@@ -2,7 +2,7 @@
 
 [首页](../README.md) / [文档中心](README.md) / 开发、测试与运维
 
-所有测试、类型检查、格式化与隔离验收均在本地或专用隔离环境执行；GitHub Actions 只保留构建、代码签名与生产部署流水线，不在云端跑 PR/Push 测试。修改代码后按实际影响范围选择验证层级，报告真实执行命令与覆盖边界。
+日常测试、类型检查、格式化与隔离验收在本地或专用环境执行。GitHub Actions 没有常规 PR/Push 测试任务。构建和发布流程会检查产物，例如 macOS 构建会启动随包 JVM 并验证签名组件。修改代码后按实际影响范围选择验证层级，报告执行的命令与覆盖边界。
 
 ## 默认确定性检查
 
@@ -27,7 +27,7 @@ corepack pnpm verify              # 全量确定性聚合检查（含 lint/forma
 
 ## 真实 Java 与全栈隔离验收
 
-先按[本地构建顺序](development.md#本地全栈启动)构建博客资源，再到 `backend/` 运行 `./mvnw verify` 产出可执行 JAR 且本机 Docker 可用。所有隔离验收脚本均会自建本次独占的 PostgreSQL、Redis、SeaweedFS S3 与随机测试账号，显式注入 `TEST_DATABASE_URL`，绝不读取或回退至日常或生产库，结束时仅回收本次自建资源。
+先按[本地构建顺序](development.md#本地全栈启动)构建博客资源，确保 Docker 可用。客户端和博客脚本使用已有的 JAR，先到 `backend/` 运行 `./mvnw verify`。云端 `test_agent.py` 默认会执行集成测试并打包当前代码。回到仓库根目录，按需要运行以下命令。
 
 ```sh
 corepack pnpm test:e2e                                           # 等价于 test:integration，执行 backend/scripts/test_client.py
@@ -35,31 +35,35 @@ python3 backend/scripts/test_agent.py --scenario delivery         # Agent 交付
 python3 backend/scripts/test_blog.py --client-root "$PWD" --caddy # 隔离博客发布、预览、撤回与 Caddy 代理验收
 ```
 
-证据与截图保存在被 Git 忽略的 `backend/.local/{client-tests,agent-tests,blog-tests}/<run-id>/`。
+以上脚本为本次验收创建专用 PostgreSQL、Redis、SeaweedFS S3 和测试账号。Agent 的 JDBC 测试由脚本传入 `TEST_DATABASE_URL`，不能指向日常或生产库。脚本结束时只回收本次创建的资源。证据与截图保存在被 Git 忽略的 `backend/.local/{client-tests,agent-tests,blog-tests}/<run-id>/`。
 
 ## 专项与跨端验收矩阵
 
-下表汇总常用的深度专项命令（默认在仓库根目录执行，需提前构建当前源码对应的 `backend/backend-app/target/donts-backend.jar`）：
+下表默认在仓库根目录执行。带 `--jar` 的 Flutter 联调和沙箱完整流程需要预先构建 `backend/backend-app/target/donts-backend.jar`。macOS 上既能用云端会话，也能用本机会话。检查云端会话时，Flutter 连接隔离 Java 服务。本机会话由随包 JVM 执行，测试使用临时项目和 SQLite，无需启动云端服务。
 
 | 验证目标 | 命令入口 | 隔离方式与覆盖要点 |
 | --- | --- | --- |
 | Agent 提示词、模型与工具 | `python3 backend/scripts/test_agent.py --scenario behavior` | [13 项行为评测](../backend/docs/features/agent-behavior.md)覆盖日志与代码分析、只读、审批、失败恢复、交付和费用对比。每题使用独立账号，默认使用脚本模拟模型。 |
 | Agent 综合体验 | `corepack pnpm test:agent` | 对同一份 JAR 验证交付与审批、队列、会话流式输出与恢复、模型设置。见[场景与专项入口](../backend/docs/testing.md#agent-端到端与专项场景test_agentpy)。 |
-| 云端后台分工（Web） | `python3 backend/scripts/test_agent.py --client-root "$PWD" --scenario delegation` | 双账号隔离、并行读取、在途追加与单停、原会话汇总和重载后的详情 |
+| 端云共用会话契约 | 在 `backend/` 执行 `./mvnw -pl agent-desktop -am test` 和 `python3 scripts/test_agent.py --scenario delegation --skip-browser` | [同一组断言](../backend/docs/testing.md#agent-持久层集成-pagent-integration)分别读写 SQLite 和 PostgreSQL，使用可控模型。检查 31 轮问答后的重发、压缩、待审恢复、取消和分工中途插入独立问题 |
+| 云端后台分工（Web） | `python3 backend/scripts/test_agent.py --client-root "$PWD" --scenario delegation` | 可控模型并行读取两份材料。Chromium 检查首答、一次汇总和重载后的详情。HTTP 检查跨账号隔离、追加指令及停止一项或全部 |
 | 云端后台分工（Flutter macOS） | `python3 apps/flutter_client/scripts/test_java_workspace.py --agent-delegation --jar backend/backend-app/target/donts-backend.jar --flutter "$(command -v flutter)"` | 通过云端 API 检查原生界面的分工与会话重开 |
-| Mac 本机助手 | 在 `backend/` 下运行 `./mvnw -pl agent-desktop -am package`，再按[随包 JVM 检查](../backend/docs/testing.md#本机-agent-与随包-jvm)验证签名应用 | Java 测试使用模型替身。账号 SQLite、执行检查点、重启与审批恢复应在独立临时目录核对 |
-| 云端真实模型分工 | `python3 backend/scripts/test_agent.py --scenario real-core --real-provider openai --real-delegation-only` | 付费调用。三项后台读取、汇总写入提案、批准前后和重复确认。改用 `gemini` 验证另一供应商。要测在途追加与停止，把末尾开关换成 `--real-delegation-controls` |
+| Mac 本机离线恢复 | `bash backend/scripts/build-desktop-agent.sh` | Apple Silicon 和 arm64 JDK 25。生成随包 JVM 后注入中断记录，重启检查 SQLite 回执。已批准且结果不明的命令不能重放 |
+| Mac 应用权限 | 先执行上一行，再分别运行 `python3 backend/scripts/test_macos_shell.py` 和 `python3 backend/scripts/test_macos_desktop_agent.py` | 检查 Shell 隔离和临时签名宿主的目录授权。要用 Flutter Release 产物，见[签名与发布检查](../backend/docs/testing.md#检查应用权限和签名)。Apple 公证需单独核对发布记录 |
+| Mac 本机审批重启与中途提问 | `python3 backend/scripts/test_macos_desktop_agent.py --real openai --approval-restart` | 付费模型。在待审时强杀 JVM，重新授权并恢复原审批，批准后只写一次。换成 `--real gemini --workers --interleave`，检查中途插入的写入请求审批后，原有三项只读结果才汇总 |
+| Mac 本机真实模型分工与 MCP | `python3 backend/scripts/test_desktop_capabilities.py --provider gemini --capability delegation` | 付费模型。三项读取完成后主任务提请保存 `review.md`。把 `delegation` 换成 `mcp` 会连接公开文档服务，分别审批发现与只读查询。见[本机实测](../backend/docs/testing.md#真实模型与审批恢复) |
+| 云端真实模型分工 | `python3 backend/scripts/test_agent.py --scenario real-core --real-provider openai --real-delegation-only` | 付费模型。核对三个来源，批准后保存一篇文章，重复确认不多写。可换用 `gemini`。分工运行中重启、插入新问题后待审重启、追加与停止见[云端实测](../backend/docs/testing.md#用真实模型验证三项读取和一次保存) |
 | 排队与引导交互 | `python3 backend/scripts/test_agent.py --client-root "$PWD" --scenario queue` | 真实 HTTP + 桌面/移动 Chromium 验证队列编辑与补充 |
-| 输出截断与检查点续作 | `python3 backend/scripts/test_agent.py --client-root "$PWD" --scenario gemini-stream` | 本机模拟 Gemini 断流与截断、检查点复用、自动改策；原生端另跑 `flutter test -d macos integration_test/agent_progress_test.dart` |
+| 输出截断与检查点续作 | `python3 backend/scripts/test_agent.py --client-root "$PWD" --scenario gemini-stream` | 在隔离服务模拟 Gemini 断流与截断，检查恢复和策略调整。原生端另到 `apps/flutter_client/` 执行 `flutter test -d macos integration_test/agent_progress_test.dart` |
 | 分层记忆与后台归并 | `python3 backend/scripts/test_agent.py --scenario memory --skip-browser` 与 `--scenario memory-consolidation --skip-browser` | 偏好写入、跨会话召回、静默窗口归并、更正/忘记与重启恢复 |
 | 首页活动跨端（Workspace Activity） | `python3 apps/flutter_client/scripts/test_java_workspace.py --workspace-activity --jar backend/backend-app/target/donts-backend.jar --flutter "$(command -v flutter)"` | 同一隔离 Java 服务下校验 Web 与 macOS 首页热图、范围切换与按日明细 |
 | 跨端会话重命名 | `python3 apps/flutter_client/scripts/test_java_workspace.py --agent-rename --jar backend/backend-app/target/donts-backend.jar --flutter "$(command -v flutter)"` | Chromium 首条发消息改名 → macOS 再次改名 → 回到 Web 核对 |
-| 真实图文 / 收集整理 / 改图工作流 | `python3 backend/scripts/test_agent_sandbox.py --client-root "$PWD" --scenario document-workflows --real-model --model-supports-vision --real-e2b --env-file "$DONTS_AGENT_ACCEPTANCE_ENV_FILE" --runs 3` | 可传 `--workflow-case note\|link\|mermaid\|drawio\|chat`；需私有配置与真实图像模型、E2B 模板及 `TEST_TAVILY_API_KEY` |
-| 真实图文端到端（MySQL 场景） | `python3 backend/scripts/test_agent_sandbox.py --client-root "$PWD" --real-e2b --real-model --model-supports-vision --env-file <私有配置> --scenario mysql --runs 3` | 真实模型 + 真实 E2B，分别报告业务成功与远端清理状态 |
-| GitHub 官方 MCP 真实写入 | `TEST_GITHUB_MCP_REPOSITORY=... TEST_GITHUB_MCP_TOKEN=... python3 backend/scripts/test_agent.py --scenario github-mcp --skip-browser` | 仅针对显式指定的测试仓库创建、读回并关闭唯一标记 Issue |
-| 流式微批性能对照 | `python3 backend/scripts/agent_performance_acceptance.py --mode legacy\|batched --output <新目录>` | 独立数据库测量微批 WAL 与提交延迟，不替代功能验收 |
+| 真实图文 / 收集整理 / 改图工作流 | `python3 backend/scripts/test_agent_sandbox.py --client-root "$PWD" --scenario document-workflows --real-model --model-supports-vision --real-e2b --env-file "$DONTS_AGENT_ACCEPTANCE_ENV_FILE" --runs 3` | 把私有配置文件路径放在 `DONTS_AGENT_ACCEPTANCE_ENV_FILE`，需视觉模型、E2B 模板及 `TEST_TAVILY_API_KEY`。可多次传入 `--workflow-case`，每次选 `note`、`link`、`mermaid`、`drawio` 或 `chat` |
+| 真实图文端到端（MySQL 场景） | `python3 backend/scripts/test_agent_sandbox.py --client-root "$PWD" --real-e2b --real-model --model-supports-vision --env-file "$DONTS_AGENT_ACCEPTANCE_ENV_FILE" --scenario mysql --runs 3` | 使用真实模型、E2B 与浏览器，分别核对业务结果和[远端清理状态](../backend/docs/testing.md#e2b-沙箱) |
+| GitHub 官方 MCP 真实写入 | `python3 backend/scripts/test_agent.py --scenario github-mcp --skip-browser` | 仅在获准的测试仓库执行。通过私有环境预先注入 `TEST_GITHUB_MCP_REPOSITORY` 和 `TEST_GITHUB_MCP_TOKEN`，脚本会创建、读回并关闭带唯一标记的 Issue |
+| 流式微批性能对照 | `python3 backend/scripts/agent_performance_acceptance.py --mode batched --output backend/.local/agent-tests/measure-batched` | 用隔离数据库测量 WAL 与提交延迟。再用 `--mode legacy` 比较，每次都要给出尚不存在的目录 |
 
-使用 `--skip-jdbc` 仅限于后端代码未变且已验证过同一 JAR 的重跑场景，并在验收说明中注明未重跑 JUnit。
+需要局部重跑时，显式选择单个云端场景。`--skip-jdbc` 跳过 Maven 测试与打包，只能用于已验证的同一份 JAR。`--skip-browser` 跳过浏览器。报告里写明实际范围。默认的 `experience` 不接受这两个开关。
 
 ## 纯 UI 夹具、凭据安全与真机边界
 

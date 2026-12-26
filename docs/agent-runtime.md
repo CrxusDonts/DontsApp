@@ -1,51 +1,30 @@
 # Agent 消息、任务与事件参考
 
-[文档](README.md) / [个人 Agent](internal-agent.md) / 跨端协议
+[文档](README.md) / [个人 Agent](internal-agent.md) / 执行位置与协议
 
-第一次读协议，先看[一次 Agent 改稿，前后端怎样配合](agent-protocol.md)。它按发生顺序解释从发消息到审批、保存和恢复的全过程。本文用于查[接口和事件](#公开-http-api-与-sse-事件协议)、各项操作的参数与例外。
-
-[从一次改稿读源码](internal-agent.md#一次改稿经过哪些代码) · [Web 与 Flutter](agent-frontend.md) · [Java 执行引擎](../backend/docs/agent-runtime.md) · [OpenAPI](../backend/backend-app/src/main/resources/static/openapi.yaml)
-
-- [工具契约审计](designs/agent-tool-contract-audit.md) · [派生子 Agent](designs/agent-subagents.md) · [上下文压缩](designs/agent-context-compaction.md) · [分层记忆](designs/agent-layered-memory.md) · [远程 MCP 连接](designs/agent-mcp-connections.md) · [执行过程交互](designs/agent-execution-panel.md)
-- [原生语义与作品准备](../backend/docs/features/agent-rich-content.md) · [E2B 代码沙箱](../backend/docs/features/agent-sandbox.md)
+先确定对话的执行位置，再查对应的消息和回执。要跟着操作走一遍，可以看[云端把文章从第 7 版改到第 8 版](agent-protocol.md)或[在 Mac 修改 note.md](agent-local.md)。完整字段以 [Java OpenAPI](../backend/backend-app/src/main/resources/static/openapi.yaml) 和[本机私有协议](agent-protocol.md#本机怎样区分每一轮)为准。
 
 ## 一段对话在哪里运行
 
-在装有本机执行器的 Apple 芯片 Mac 上，先在 Agent 侧栏选择「本机」或「云端」，再开始对话。切换标签只切换历史列表。**每段对话始终在创建它的那一端运行。** 云端对话在已登录的设备间可见，本机对话留在原 Mac，按服务地址和登录账号分别保存。Web、Android 和 Intel Mac 继续使用云端。
+在装有本机执行器的 Apple 芯片 Mac 上，先在 Agent 侧栏选择「本机」或「云端」，再开始对话。**每段对话始终在创建它的那一端运行。** 切换标签只切换历史列表。用相同账号、选同一个模型，也不会把另一端的文件和授权带过来。
 
-Mac 应用内置 Java 运行时，无需另装 Java。本机会话和偏好保存在当前账号的 SQLite 数据库中。重启后，只有原模型、项目和外部工具授权仍然匹配的任务才可继续。
+| 要确认什么 | 云端 | Mac 本机 |
+| --- | --- | --- |
+| 从哪里进入 | Web、macOS 和 Android。登录同一服务的同一账号可跨设备查看 | 原 Mac 的「本机」列表，按服务地址和账号隔离 |
+| 可以操作什么 | 有权访问的知识库、收集卡片、外部连接、按需启用的远端沙箱 | 首次发送前选定的目录、逐次审批的 Shell 和只读 MCP。无项目也可对话 |
+| 模型和记忆 | 使用服务端模型档案和个人记忆设置 | 单独在钥匙串配置模型。本机记忆默认关闭，按项目隔离。在线模型仍会收到选入上下文的内容 |
+| 观察进度 | HTTP 快照与 SSE。断开页面后任务仍能在服务器运行 | 随包 Java 进程与 Flutter 的私有管道。重启后检查原模型、目录和外部连接，按提示恢复 |
+| 如何确认结果 | 核对提案、操作回执、文章修订或正式产物 | 核对「本机执行记录」和真实文件。显示“结果待核实”时先只读检查 |
+| 等待审批 | 主回合挂起，等待本身不扣主动时长。仍运行的分工继续占用共享时长。提案另有有效期 | 让出执行资源，每项任务从受理起最多 15 分钟。重新连接仍需明确批准 |
 
-假设你要把项目中 `note.md` 的「周二」改为「周三」。
+### 一条消息和下一次执行怎样对应
 
-1. 选择「本机」，打开「本机模型」。首次设置 GPT Responses 和 Gemini 时分别预填 `gpt-6.2-sol` 和 `gemini-4-hydrogen`。按自己有权使用的模型填写 ID 和 API Key。密钥存入本机钥匙串。**使用在线模型时，消息、相关历史和读入上下文的项目内容会直接发给模型服务，按该服务的用量计费。**
-2. 在首次发送前选择项目目录。选「只读」可以查找、阅读文件并给出建议。选「可编辑」，发送“先读 note.md，再把周二改为周三”。也可以不选项目直接提问。首条消息受理后，换项目需要新建对话。
-3. 核对目录、文件和修改预览。「允许一次」只批准当前操作。「拒绝」保留文件原样。文件在预览后已被修改时，旧授权失效，重新读取后再决定。下一轮恢复只读。命令入口只在本机隔离探测通过后出现，每条命令单独批准。停止任务不会撤销已完成的操作。
-4. 如果刚批准就断开连接，先重新连接查看执行记录。结果待核实时，打开 `note.md` 看改动是否已生效。原操作不会自动重放，也不会改投云端。Mac 重启后可能需要重新选择原目录授权。
+- **首次发送。** 一次用户提交带一个 `operationId`。同一份输入重试时沿用原号。受理回执给出任务标识 `taskId`。发送成功只表示请求已经记下。
+- **后台接续。** 例如最先要求三个子任务各读一份材料，随后另问“评审在哪天”。新问题用自己的任务和上下文。分工完成后，主 Agent 带原目标和子任务结果回到原任务，仍可使用获准的工具。它不能借用新问题的权限或预算。
+- **展示消息。** 本机续答复用 `taskId`，另有 `operationId`，时间线按轮次区分。云端用 `background_reply` 保留先前的答复，`wakeStartedAt` 标识接续起点。只用任务号去重会吞掉合法的后续消息。
+- **审批和停止。** 对准相应的任务、轮次和待确认操作。审批结果要与原工具调用对应。重启不会产生批准，停止也不会撤销已经写入的内容。详见[分工完成后如何继续](designs/agent-subagents.md)。
 
-要在 Mac 上运行项目脚本，先选择项目，再打开「项目权限」。菜单会显示这次可用的命令模式。
-
-- **可执行 · 任意 Shell（/bin/sh）**。例如项目有一个可信的 `verify.sh`，可以发送“执行 `/bin/sh verify.sh && cat result.txt`，告诉我检查结果”。脚本可以用循环、管道、重定向，也能调用已安装的 Apple 命令行工具来执行 `make`、`clang` 和 `python3`。脚本退出码非零时，`&&` 后面的命令不会运行。先检查已经写出的文件，再决定下一步。
-- **没有「可执行」选项**。请检查项目授权和应用安装。隔离检查未通过时，仍可使用已授权的文件工具。
-
-**一次批准覆盖整条 Shell 命令，包括它调用的项目脚本。** 它可以修改或删除项目文件，不会再逐文件确认。运行前请核对目录、完整命令和将要执行的脚本。停止、超时和失败不会撤销已完成的变更。命令不能联网，不加载个人终端配置，标准输出和错误的有界预览会发给当前模型。临时目录不跨命令保留。[命令范围和执行方式](../backend/docs/designs/agent-core.md#mac-应用如何运行-shell)列出了限制。
-
-要确认脚本改了什么，重新选择「可执行 · 任意 Shell」，发送“请用 Git 只读查询执行 `git diff -- note.md`”。普通命令不能访问 `.git`。看到「允许只读查询 Git 仓库？」后再核对命令。这次可读取索引和提交历史，其中可能包含已经删除的敏感内容。整个项目和仓库都不能写。审批只对这一条命令有效。
-
-Git 查询需要 Apple 命令行工具。请选择含普通 `.git` 目录的仓库根目录。支持 `git status --short`、`git diff` 和 `git log`。不使用个人或仓库配置、钩子和项目中的隐藏文件，忽略规则与文件列表可能与终端不同。链接到其他位置的工作树无法使用此模式。查看不到差异时，请先核对所选仓库与执行记录。
-
-需要运行 `javac Sample.java && java Sample` 或 `node --test sample.test.js` 时，可以要求助手使用对应的 Java 或 Node.js 工具链。审批会标明仅本次可用的工具。项目仍可改删。Java 只读 JDK 工具和必要运行库。Node.js 还可查询主机名等系统信息。工具链权限不会带到下一条命令，也不会与 Git 只读权限合并。安装在非标准目录、经符号链接引入或未通过签名检查的工具可能不可用。个人 Maven 缓存、全局 npm 包和登录终端配置不在授权内。
-
-两份计划可以分别检查。发送“请分两个子任务，各自核对一份计划的截止日期，最后汇总差异”。收到受理回执后可以继续发消息。点开一项仍在进行的分工，追加“只核对正文中的日期”或单独停止它。后台任务只能读取当前项目，不能修改文件。两项都结束且有可用结果时，主 Agent 会在原对话里汇总一次。若还需要保存文件，仍须核对预览并批准。每项的用量已计入原任务总额。
-
-本机对话右上角的「本机记忆」默认关闭。打开后，试着说“请记住，计划标题先写日期”。核对原话和项目范围，批准后同一项目的新对话会收到这项偏好。其他项目不会收到。未选项目的对话共享单独的一组记忆。同一场景下再次请求保存同一主题，不会多出一条或覆盖原值。想换成按项目命名时，可以说“请把计划标题的偏好改成先写项目名”，再核对更正预览。你也可以直接在面板更正、遗忘或清空。关闭后已有条目仍保留，删除记忆不会修改旧对话，也无法收回已经提供给模型的内容。项目文件的只读权限与记忆开关分开管理。
-
-要在本机查看外部资料，打开输入框的「外部工具」。例如在可信的文档 MCP 服务填入固定公网 HTTPS 地址和允许的查询工具名。需要认证时，单独配置该服务的只读 Bearer 令牌。保存不会连接服务。勾选「本轮使用」再发送“用外部文档查一下 Blob 存储，给我原文链接”。先核对目录地址，再核对实际外发参数。**同意读取目录并没有同意发送查询。** 拒绝第二次审批时，外部服务不会收到查询参数。回答所需的查询结果会提供给本轮模型。下一轮需要重新勾选。
-
-公开文档可以用 [Microsoft Learn](https://learn.microsoft.com/en-us/training/support/mcp) 试跑。地址填 `https://learn.microsoft.com/api/mcp`，工具填 `microsoft_docs_search`，关闭令牌开关。若网络把服务域名映射到保留地址，默认会拒绝连接。需要时可在连接设置中选择「使用 Cloudflare DNS（1.1.1.1）」。只有批准后才会把服务域名交给该解析器，查询内容和令牌不会交给它。切换服务地址会清除这个选择。
-
-地址、工具列表和令牌按账号保存在本机钥匙串。如果发送前更改了连接，请先将待发消息转回草稿，核对后重新选择连接。只读声明由服务方提供，请只选可信服务并检查每次外发内容。支持范围和网络限制见[本机 MCP](../backend/docs/designs/agent-core.md#本机-mcp)。
-
-云端对话看不到这个 Mac 目录。要修改知识库文章，请在云端对话中引用文章并核对提案。以下 HTTP、SSE、云端任务与审批规则适用于云端执行。两端共享的 Java 实现及本机私有管道见 [Agent Core](../backend/docs/designs/agent-core.md)。
+下文的 HTTP 路径、事件、提案模式与服务设置均指云端。Mac 的操作方法见[项目授权](agent-local.md#允许一次的范围)、[断线重启](agent-local.md#掉线或重启后怎么继续)和[外部查询](agent-local.md#查询外部文档)。两端共用的规则与宿主差异见 [Agent Core](../backend/docs/designs/agent-core.md)。
 
 ## 统一任务入口与执行主链路
 
@@ -60,14 +39,23 @@ Git 查询需要 Apple 命令行工具。请选择含普通 `.git` 目录的仓�
 | `resume` | 在允许恢复时创建新的预算轮次 | 按服务端 `canResume` 显示入口 |
 | `status_query` | 返回 `status_reply`，不排队、不消耗模型预算 | 状态消息的 `linkedTaskId` 可为空 |
 
-- **可附带的结构化输入**：发送时可以携带 `contextRefs`（用 `@` 选中的已保存文章、收集卡片或历史产物，页面和卡片合计最多 5 项）、版本化的 `targetRef` + `rework`（针对某版产物定向修改或返工）、`documentDraft`（把产物转为新建或插入文章的草稿请求）、`executionInputs.inputAssetIds`（本地上传附件，单文件最多 6 MiB、每任务最多 5 个）、`skillIds`（输入 `/` 选中的技能，最多 5 项），以及固定工作流参数（卡片整理 `organize_capture` 与改图 `replace_article_diagram`）。
-- **防止前后端状态错位**：请求可附带 `expectedApprovalMode` 与 `expectedSelectionRevision`。如果发送瞬间另一端刚切过审批模式或模型，服务端返回 `409 operation_conflict`，客户端保留输入草稿让用户确认后再发。
-- **草稿、排队、补充与停止**：
-  - 首页和「新对话」共用一份本地草稿，发出第一条消息时才建立服务端会话；本地回显按 `operationId` 与服务端回执合并，避免重复上屏。
-  - 当前任务还在跑时继续发送，新消息会排在输入框上方的队列里，等待期间可以直接改文字（`PATCH /tasks/{id}`）或移出队列（`POST /tasks/{id}/queue-action`）。
-  - 如果想调整当前回答的方向，输入纯文字后点「补充到当前任务」（或把排队中的纯文字转为补充），服务端会沿用已有资料和预算推进 `goalRevision`，并撤销尚未生效的旧提案。带附件、引用或指定技能的消息会保留为独立任务，避免丢掉这些输入。
-  - 停止任务（`POST /tasks/{id}/cancel`）先进入 `stopping`，等后台确认中止后转为 `cancelled`；关掉标签页或断网只是停止监听，不会中断后台执行。
-  - 若任务因服务重启中断（`blocked/execution_interrupted`）或达到执行预算上限（`agent_budget_exhausted`），已收集的材料、进度和回执都会保留。客户端根据服务端的 `canResume` 显示「继续任务」，用户点击后才开启新的预算轮次。
+请求可以附带以下输入，具体组合由任务类型决定。
+
+| 输入 | 用途和限制 |
+| --- | --- |
+| `contextRefs` | `@` 选定的文章、收集卡片或历史产物。文章和卡片合计最多 5 项 |
+| `targetRef` 与 `rework`、`documentDraft` | 指定某版产物返工，或把产物转为新建文章、插入文章的草稿 |
+| `executionInputs.inputAssetIds`、`skillIds` | 每任务最多 5 个上传附件，每个最多 6 MiB。输入 `/` 选中的技能最多 5 项 |
+| 固定工作流 | 卡片整理 `organize_capture` 与改图 `replace_article_diagram` |
+| `expectedApprovalMode`、`expectedSelectionRevision` | 检测另一设备刚切换审批模式或模型的情况。冲突返回 `409 operation_conflict`，保留草稿，核对后重发 |
+
+**正在回答时再发一条。** 首页和「新对话」共用本地草稿。首次发送时建立服务端会话，回显用 `operationId` 合并。新任务排队后可用 `PATCH /tasks/{id}` 改文字，或用 `POST /tasks/{id}/queue-action` 移出队列。想调整当前回答时，点「补充到当前任务」或把排队的纯文字转成补充。它沿用已有材料和预算，推进 `goalRevision`，撤销尚未生效的旧提案。带附件、引用或指定技能的消息保留为独立任务。
+
+**主动停止。** `POST /tasks/{id}/cancel` 对运行中的任务先返回 `stopping`，执行者收尾后进入 `cancelled`。排队、待审批或受阻的任务可以直接取消。已经给过答复且仍有分工待完成时，停止会保留已交付的答复并阻止继续汇报。关闭页面只会断开监听。
+
+**恢复或继续。** 进程重启后，执行框架会尝试接续已有检查点。如果任务显示 `blocked/execution_interrupted` 或 `agent_budget_exhausted`，先核对材料、进度和已完成操作。以服务端 `canResume` 决定是否显示「继续任务」。用户主动继续时才开新的预算轮次。分段编辑会逐段保存修订，超时后依据已核实的段号、段名和下一段计划，从最新修订继续。
+
+**确认后断网。** 客户端按服务地址、账号、文档和提案保留未决记录。用 `GET /api/v1/agent/operations/{operationId}` 核实实际结果。保留原操作号，避免换号重复写入。
 
 ### 修改最近一次消息
 
@@ -117,11 +105,11 @@ Git 查询需要 Apple 命令行工具。请选择含普通 `.git` 目录的仓�
 
 ## 审批模式、提案体系与 Bypass 恢复
 
-Agent 不能跳过服务端直接改写你的知识库。凡是涉及正式文章、收集卡片或外部服务的写入，都会先生成一份不可变的提案记录（`agent_proposals`），真正提交后才会产出权威操作回执（`OperationReceipt`）。
+云端文章、收集和外部服务写入先固定提案内容。`agent_proposals` 记录候选与决定，操作回执记录已确认的结果。**同意执行与已经写入要分别判断**。例如同一篇文章在预览和批准之间升了一个修订，原提案就不能直接覆盖它。
 
 ### 默认审批与 Bypass 免审批
 
-审批模式只有两档：`default`（默认审批）和 `bypass`（Bypass 免审批），按三个层级逐级生效：
+`default` 等待人工审批，`bypass` 可以在已授权范围内自动批准。任务受理时确定生效值。
 
 | 层级 | 接口与持久化位置 | 生效范围 |
 | --- | --- | --- |
@@ -129,9 +117,14 @@ Agent 不能跳过服务端直接改写你的知识库。凡是涉及正式文�
 | 会话当前 | `PUT /api/v1/agent/conversations/{id}/approval-mode`（广播 `approval_mode_changed` SSE） | 只影响之后新提交或定时触发的任务；建会话时可用 `initialApprovalMode` 覆写，另开分支继承源会话模式 |
 | 任务冻结 | 入队时冻结进任务 `CapabilitySnapshot.approvalMode` | 在途任务、审批恢复与补充引导期间始终沿用该值 |
 
-- **Bypass 如何自动落库并兜底**：当任务冻结为 `bypass` 模式时，已获授权范围内的文章新建/修改（`write_doc`/`edit_doc`，含卡片整理 `organize_capture` 与改图 `replace_article_diagram`）、系统领域可逆写操作（`capture`/`manage_doc`/`workspace` 及 `manage_blog` 中的 `unpublish`/`update_meta`/`share_revoke`）以及已授权资源的外部 MCP 写入（`mcp_call(mode="action")`），都会跳过人工确认等待，在单次工具调用内直接生成带 `autoApproved: true` 标记的不可变提案，再按常规归属与修订号校验提交正式事务并返回权威 `applied` 回执。
-- **改后一键恢复（Checkpoint）**：Bypass 模式下自动完成的已有文章编辑（`autoApproved && baseRevision >= 1`），在前端会显示为 Checkpoint 卡片。你可以随时点「查看变更」核对差异，或点「恢复改前」（调用 `POST /api/v1/documents/{id}/versions/{revision}/restore`，路径取改前修订，请求体带上核对过的当前修订，见[恢复示例](document-save.md#版本选错了怎么退回去)；如果文章之后又被手工改过，服务端会返回 `409` 提示冲突，不会硬覆盖新内容）。
-- **Bypass 也不会跳过的五类停顿**：`ask_user` 结构化澄清提问、`mcp_call(mode="request_access")` 首次接入或扩大外部服务范围、**高敏对外公开系统操作（`manage_blog` 的 `publish` 公开发布博客与 `share_create` 创建对外分享链接，均标记 `requiresExplicitApproval: true`）**、文档修订冲突（`conflicted`），以及已发出但结果不明的外部写入（`unknown`）。这些场景涉及对外公开、额外授权或数据分歧，必须交由人来决定。
+| Bypass 遇到的操作 | 如何执行 | 何时可认定完成 |
+| --- | --- | --- |
+| `write_doc`、`edit_doc`，包括卡片整理和改图 | 记录自动批准的提案并检查归属和基准修订 | 知识库提交事务并记录 `applied` 回执 |
+| `capture`、`manage_doc`、`workspace` 及 `manage_blog` 中的 `unpublish`、`update_meta`、`share_revoke` | 仍按动作和当前权限校验 | 查对应业务变更与操作回执 |
+| 已授权资源的 `mcp_call(mode="action")` | 标记自动批准后暂停，外部操作执行器另行复核并派发 | 看外部操作的实际回执。结果为 `unknown` 时到目标服务核实，系统不会自动重试 |
+| `ask_user`、首次接入或扩大 MCP 范围、发布博客、创建对外分享 | 等待用户回答、授权或明确批准 | 由对应的回复或操作结果决定 |
+
+自动批准的已有文章编辑（`autoApproved && baseRevision >= 1`）会显示检查点。点「查看变更」核对差异，点「恢复改前」调用 `POST /api/v1/documents/{id}/versions/{revision}/restore`。路径使用改前修订，请求体带上刚核对的当前修订。若文章再次变化，服务端会返回 `409`。见[恢复示例](document-save.md#版本选错了怎么退回去)。这个版本检查点与 AgentScope 用来恢复执行的检查点各有用途。
 
 ### 提案与确认语义
 
@@ -139,31 +132,30 @@ Agent 不能跳过服务端直接改写你的知识库。凡是涉及正式文�
 | --- | --- | --- |
 | 文章新建 / 修改 | `write_doc` / `edit_doc`（无状态直写内核编译并校验后单跳 `ToolSuspendException` 挂起）；卡片先展示最多 12 行增删差异预览，可展开全文或切换原生只读视图，并显示基准修订、转换告警和有效期。修改覆盖文字、列表、表格、内嵌 HTML/Mermaid/draw.io 作品与沙箱图片；审批中的 HTML 默认暂停，由用户手动开启隔离预览 | `POST /proposals/{id}/confirm`（传 `digest` 与 `operationId`）或 `/reject`。确认前客户端检查本机草稿并协调编辑器保存；服务端复用 `KnowledgeEditApi` 在同一事务里校验修订号、写历史和更新投影。若文章期间已有新修订，保留原提案并标出冲突，不自动合并 |
 | 通用系统操作（`system_action`） | `capture`、`manage_doc`、`manage_blog`、`workspace` 的写操作；通过 `ProposalDetail.systemAction` 展示领域标签、中文标题、风险等级（`low`/`medium`/`high`）、目标对象链接及字段级 `before -> after` 变更清单 | `POST /proposals/{id}/confirm` 或 `/reject`。可逆内部写操作支持 Bypass 自动批准执行并回传 `OperationReceipt`；高敏对外操作（`publish`、`share_create`）带 `requiresExplicitApproval: true`，任何模式下均强制暂停等待人工确认。严禁暴露永久物理删除、认证/会话、密钥/代理或审批模式切换 |
-| 外部 MCP 写入 / 接入授权 | `mcp_call(mode="action")` 展示连接名、工具名、风险标签与完整 JSON 参数；`mcp_call(mode="request_access")` 写明用途与建议范围（GitHub 精确到仓库，自定义服务明确说明授权整条连接） | 外部写入走 `/confirm` 或 `/reject`；接入授权走 `POST /proposals/{id}/authorize-mcp` 或 `/reject`。若请求已发往外部服务但丢失响应，提案转为 `unknown`，系统停止自动重发，请先到目标服务核对 |
-| 结构化确认提问 | `ask_user` 提出 1 至 4 个单选、多选或补充文本问题（有效期 24 小时），用于在关键分歧处先问清再做 | `POST /proposals/{id}/respond` 提交答案或点「跳过，由助手决定」，也可以用 `/reject` 取消任务；回复会注入原挂起点继续执行 |
+| 外部 MCP 写入 / 接入授权 | `mcp_call(mode="action")` 展示连接名、工具名、风险标签与完整 JSON 参数；`mcp_call(mode="request_access")` 写明用途与建议范围（GitHub 精确到仓库，自定义服务明确说明授权整条连接） | 外部写入走 `/confirm` 或 `/reject`；接入授权走 `POST /proposals/{id}/authorize-mcp` 或 `/reject`。批准与拒绝这类授权都要使用发起任务的原登录会话。若请求已发往外部服务但丢失响应，提案转为 `unknown`，系统停止自动重发，请先到目标服务核对 |
+| 结构化确认提问 | `ask_user` 提出 1 至 4 个单选、多选或补充文本问题（有效期 24 小时），用于在关键分歧处先问清再做 | 用 `POST /proposals/{id}/respond` 提交答案或点「跳过，由助手决定」，从原挂起点继续。`/reject` 使任务进入 `blocked/proposal_rejected` 并作废其他待审项 |
 
-- **长文分段编辑与超时续改**：跨章节改长文时，每次提交一段都会记录段号、段名和下一段计划，正式保存后推进一个独立修订。如果中途遇到模型或网关超时，客户端会展示已核实的保存次数、最近位置和下一段提示，点继续后会按文章最新修订接着改。
-- **网络异常时的结果核实**：点击确认后如果断网或超时，客户端会按 origin、账号、文档和提案独立保存未决记录，优先用 `GET /api/v1/agent/operations/{operationId}` 查清服务端实际结果，而不是换个操作号重发导致重复写入。
+审批后连接中断，按[消息受理、排队与补充引导](#消息受理排队与补充引导)中的核实步骤查操作结果。
 
 ## 派生子 Agent
 
-遇到可以拆开的工作时，`delegate_tasks` 先返回后台分工的受理回执。主 Agent 可以先答复，用户也可以继续在原对话发消息。后台工作结束且有可用结果时，原会话按顺序接收一次汇总，主 Agent 可继续查资料或发起提案。已显示的初次答复会保留，后续执行沿用原任务权限和剩余预算。参见[三项核对后保存文章的例子](designs/agent-subagents.md)。以下接口用于云端任务。
+遇到可以拆开的工作时，`delegate_tasks` 先返回后台分工的受理回执。主 Agent 可以先答复，用户也可以继续在原对话发消息。后台工作结束且有可用结果时，原会话按顺序接收一次汇总，主 Agent 可继续查资料或发起提案。已显示的初次答复会保留，后续执行沿用原任务权限和剩余预算。参见[三项核对后保存文章的例子](designs/agent-subagents.md)。以下接口用于云端任务。云端勾选「本次只读」会禁用委派。本机的只读项目仍可以分工读取资料。
 
 - **执行限制**。单次分派 1 至 3 项，同一 `goalRevision` 累计最多 9 项，失败或取消也计入。每项最多 12 轮，云端分工期限为 300 至 600 秒，还受原任务剩余预算限制。
 - **只读范围**。子任务只可使用 `search`、`read_doc`、`read_ref` 与父任务权限的交集。禁止写入、联网、MCP、沙箱和再次派生。
 - **按需读取**。主会话只推送角色、状态、当前动作、轮次、耗时和 `traceVersion` 等摘要。展开时按 `GET /tasks/{id}/delegated/{childId}?afterStep={n}` 取步骤和结果。超过 4,000 个 Unicode 码点时查看 `truncated` 和可用的 `fullResultRef`。
 - **追加指令**。向 `POST /tasks/{id}/delegated/{childId}/steer` 传入 `operationId`（UUID）和 `content`（1 至 4,096 个字符，不能全为空白）。在途补充进入原分工。重发同一指令时沿用操作号，分工结束后不能再提交新指令。
-- **停止**。`POST /tasks/{id}/delegated/{childId}/cancel` 只停止指定子任务。停止父任务会一起中止仍在运行的子任务。 全部停止时不会再唤醒主 Agent。
+- **停止**。`POST /tasks/{id}/delegated/{childId}/cancel` 只停止指定子任务。停止父任务会一起中止仍在运行的子任务。全部停止时不会再唤醒主 Agent。
 
 ## 上下文窗口与压缩
 
-Mac 本机对话先显示最近 30 轮。向上滚动会加载更早的记录，正在阅读的位置保持不变。输入框旁的表盘估算模型可用窗口。对话空闲时，可用「压缩上下文」或发送 `/compact 保留项目代号和未完成的决定`。压缩会请求一次模型，使用历史记录，包含尚未翻到的部分。完成后可以继续提问，也能翻阅原文。重启后摘要仍在本机账号库中。
+界面翻页与模型选择历史是两件事。以 Mac 的 35 轮对话为例，打开只显示最近 30 轮。普通新问题最多取最近 12 轮完整问答和再往前 10 轮摘录。手动压缩时可处理更早的历史，包含尚未翻到的 5 轮。压缩后原文仍可向上翻阅。见[本机长对话](agent-local.md#长对话记忆与外部资料)。
 
 [上下文压缩机制](designs/agent-context-compaction.md)介绍窗口公式、工具输出限制、图片和摘要的保留规则。云端客户端主要处理三个信号。
 
 | 信号 | 含义与展示 |
 | --- | --- |
-| `contextUsage` | 以 `meterMaxTokens` 为表盘分母，显示当前占用、累计用量和 `promptCache` 等信息。用量来自已结算的 `agent_model_calls`，未结算的记录不能当作零消耗。 |
+| `contextUsage` | 以 `meterMaxTokens` 为表盘分母。`usedTokens` 可为估算值，活动主任务有可用的最近一次实测输入时进行校准。累计用量和 `promptCache` 按已结算的 `agent_model_calls` 统计。未结算不能视作零消耗。 |
 | 执行项 `context_compaction` | 任务内自动摘要会经历 `running` 和 `completed`、`failed` 或 `interrupted`。进度属于当前任务。 |
 | 系统消息 `compaction_summary` | 手动压缩成功后，时间线保留可展开的摘要。通过 `POST /conversations/{id}/compactions` 提交，可选 `instruction` 最多 500 个 Unicode 码点。 |
 
@@ -173,31 +165,34 @@ Mac 本机对话先显示最近 30 轮。向上滚动会加载更早的记录，
 
 ### 四层记忆
 
-新账号默认开启个人记忆（关闭时不再挂载 `memory` 工具）。你可以直接在聊天里让助手记住、修改或忘掉某条习惯，也可以去「设置 → Agent」查看、编辑、清空或关闭。完整写入条件与静默窗口归并机制见[分层记忆设计](designs/agent-layered-memory.md)。
+云端新账号默认开启个人记忆。可以在聊天里要求助手记住、更正或忘掉偏好，也可以在「设置 → Agent」查看、编辑、清空或关闭。关闭后不再挂载 `memory` 工具。Mac 有[独立的项目记忆](agent-local.md#长对话记忆与外部资料)，默认关闭。
 
-| 层次 | 存什么、什么时候用 |
+| 层次 | 云端使用方式 |
 | --- | --- |
-| 工作记忆 | 留在当前会话里：没有手动压缩锚点时载入最近最多 12 轮完整问答（上限 24,000 字）和再往前最多 10 个任务摘要，并为会话内全部引用对象持久分配单调短句柄（`m1`/`d1`/`c1`/`o1`/`p1`/`t1`，会话内永久固定，服务端在流式与文档编译边界自动展开为权威 UUID 或 `sourceUrl`），同时以紧凑投影注入模型上下文 |
-| 情景记忆 | 跨本人其他会话的已结束任务、回答与已登记交付；当你提起以前做过的事，模型按需调用 `memory(action="recall")`（支持 `query`、1–4 组近义 `queries[]` 与 `recentDays` 1–365 天时间窗口，支持仅传 `recentDays` 按近况浏览，最多返回 **8** 条）。后端融合 `pg_trgm` 稀疏路与 `pgvector` 向量稠密路，经 RRF（$k=60$）叠加 30 天时间衰减排序；未配置、关闭或 5 秒超时异常时自动无感降级回 `pg_trgm` + 时间衰减 |
-| 语义记忆 | 你表达过的长期偏好和规则正文（直接存提炼后的 `assertion` 规则，最多 500 条生效记忆与 500 条待印证观察，单条上限 1,000 字；每次请求自动注入最近最多 100 条 / 12,000 字，其余可按需调用 `memory(action="list", query=...)` 检索；带 `query` 时自动启用子串稀疏 + `pgvector` RRF 混合检索，未启用或无匹配向量时回退子串筛选）。前后台采用严格阶段隔离：Phase 1 由前台任务内 `memory` 工具（`save` / `correct` / `forget` / `list`）处理显式变更；Phase 2 后台异步回顾（`MemoryReviewWorker`）仅在关联任务彻底离开 `queued`/`running`/`stopping`/`waiting_confirmation` 后启动，且若该任务已在前台写入过记忆则直接跳过，否则结合用户原话与只读助手答复摘要整合成单条内聚记忆。前后台共享 `pgvector` 写时语义去重门控（余弦距离 `<= 0.16` 即相似度 `>= 0.84` 时前台提示改用 `correct` 合并、后台自动跳过，未开启向量检索时静默降级）。无论前台还是后台写入，都会在同事务追加 `memory_updated` SSE 事件并在快照 `memoryUpdates` 中回填实时撤销态，Web 与 Flutter 在对应回合下方展示安静的轻量胶囊（如「已记住 · …」「已自动记住 · …」），点击可查看完整规则正文、一键「撤销」（`DELETE /api/v1/agent/memories/{id}`）或直达「管理记忆」；关闭开关会停止偏好读写、移除 `memory` 工具并停止跨会话召回 |
-| 程序性记忆 | 版本化的个人技能（`SKILL.md`）。作品卡片提供「保存为技能」，把成熟做法沉淀下来反复复用 |
+| 工作记忆 | 在当前会话选择近期问答、摘要、已读材料和带有稳定编号的引用。压缩后按摘要锚点继续 |
+| 情景记忆 | `memory(action="recall")` 按 `query`、1 至 4 个近义 `queries` 或 `recentDays`（1 至 365 天）查本人的历史任务、回答与已登记交付，一次最多返回 8 条 |
+| 语义记忆 | 用 `save`、`correct`、`forget`、`list` 管理偏好。执行时按上限选入，另可按需检索。后台审阅等相关任务结束后才运行，已在前台写入的任务跳过该次归并 |
+| 程序记忆 | 用技能描述可复用的工作步骤，使用时读取所需内容。权限仍由当前任务决定 |
 
-启用账号级语义检索后，后台虚拟线程 `MemoryEmbeddingWorker` 每 5 秒轮询（配置保存或测试成功时立即唤醒），按每批最多 16 条异步回填有效个人记忆与最近最多 2,000 条已结束任务（内容或配置指纹变更时自动重算，每分钟清理已撤销记忆旧向量，失败按 30s → 2m → 10m 指数退避且不阻塞聊天）。「设置 → Agent」的长期记忆页同时提供只读语义检索状态条（可一键跳转模型服务）与本地实时搜索栏（`X / 500 条`）。
+启用语义检索后，后台为符合条件的记忆和已结束任务建立向量索引。未启用或检索失败时，关键词仍可用。保存上限、去重规则、索引和检索排序见[分层记忆](designs/agent-layered-memory.md)。
 
 ### 标准 Agent Skills
 
-技能统一采用标准 `SKILL.md`（可附带 `references/*` 与 `scripts/*`），普通对话和 E2B 沙箱任务都能直接使用。
+技能采用 `SKILL.md`，可以附带 `references/*` 与 `scripts/*`。云端提供 `knowledge-synthesis`、`data-analysis-chart`、`technical-writing` 和 `interactive-visual` 四项内置技能。本机提供后两项。启用技能不会开放额外的写权限。
 
-- **管理与导入**：系统内置 4 项只读技能（`builtin:knowledge-synthesis`、`builtin:data-analysis-chart`、`builtin:technical-writing`、`builtin:interactive-visual`），支持按账号开关启用状态。在「设置 → Agent → 技能」可切换表单或原始 `SKILL.md` 编辑，支持上传本地 `.md`（≤ 512 KiB）或 `.zip`（≤ 6 MiB），也支持直接粘贴 GitHub 仓库地址（`owner/repo`、仓库根路径、`/tree/`、`/blob/`）或公开 `.zip`/`SKILL.md` 链接，先用 `/skills/inspect-url` 预览目录再导入。单账号最多建 50 个自定义技能，更新使用 `baseRevision` 防止覆盖。
-- **输入区选用、极简 `load_skill` 与激活持久化**：在输入框键入 `/` 可筛选并选中最多 5 个技能随消息提交（`skillIds`）。任务受理时冻结可用技能并在系统提示词注入精简 `<available_skills>`；沙箱冷启只先挂载显式 `pinned` 与本任务已持久化 `activated_skills` 中含附带文件的技能。任务中首次调用 `load_skill(name, path?)` 时一次返回 `SKILL.md` 正文与文件清单；沙箱模式下在返回前同步经 R2 预签名 URL 拉取校验解压到 `/home/user/workspace/skills/<name>/` 并幂等落库 `agent_tasks.activated_skills`，续跑或热复用沙箱自动恢复已激活技能目录。
+- **云端管理。** 在「设置 → Agent → 技能」启停内置技能或维护自己的技能。支持表单和源码编辑，单账号最多 50 个自定义技能。更新带 `baseRevision`。
+- **导入。** 可提交本地 `.md`（不超过 512 KiB）或 `.zip`（不超过 6 MiB），也可以粘贴公开 GitHub 仓库地址、目录、文件或公开下载链接。远程导入先经 `/skills/inspect-url` 预览。
+- **选用。** 在云端输入框用 `/` 选择最多 5 项。任务冻结可用技能，`load_skill(name, path?)` 按需读取正文或附带文件。开启 E2B 后，沙箱只预载本轮明确选择或已经激活的附带文件。首次按需加载后登记 `activated_skills`，重开工作区时按记录恢复。
 
 ## 远程 MCP 连接
 
-在「设置 → 连接与授权」或聊天授权卡片里，可以接入 GitHub 官方远程 MCP（`https://api.githubcopilot.com/mcp/`，支持访问令牌和浏览器 OAuth/PKCE）或通过出站安全校验的自定义 HTTPS MCP 服务。详细流程与回调配置见[远程 MCP 连接设计](designs/agent-mcp-connections.md)。
+云端账号还没有连接时，先在「设置 → 连接与授权」添加服务，再发起新任务。可配置 GitHub 官方远程 MCP（`https://api.githubcopilot.com/mcp/`，访问令牌或浏览器 OAuth/PKCE）或通过出站校验的自定义 HTTPS 服务。凭据按账号加密保存在服务端。
 
-- 凭据按账号加密存在服务端，账号存在 MCP 连接或授权后，Agent 可以用 `tool_search` 按用途或名称查看已授权工具，再用 `mcp_call` 执行。
-- 首次需要连某个服务或扩大仓库权限时，Agent 通过 `mcp_call(mode="request_access")` 在对话框里发起授权并单跳挂起；你确认具体范围后，原任务自动恢复。
-- 受信只读工具通过 `mcp_call(mode="query")` 直接查询、16 KiB 有界截断并返回冻结证据；所有外部写入操作走 `mcp_call(mode="action")` 提案确认（或 Bypass 下针对已授权资源的自动派发）。
+1. **查目录。** 任务受理时，已有连接或授权范围才会启用 `mcp_call`。`tool_search` 按名称或用途查工具。
+2. **申请范围。** 需要新增授权时，`mcp_call(mode="request_access")` 暂停原任务。在发起任务的设备上，用仍然有效的原登录会话核对连接、用途和范围，按卡片选择或添加连接。其他设备可以查看进度，不能替这次登录确认或拒绝资源授权。Bypass 也须人工决定。
+3. **查询或写入。** 已授权的受信只读工具经 `mode="query"` 查询，首段最多 16 KiB。结果较长时按 `nextOffset` 接着读已冻结的材料。`mode="action"` 先生成写入提案。默认由用户批准，Bypass 可在已授权范围自动批准。两者都由外部操作执行器派发，收到实际结果后再继续。
+
+[云端 MCP 的授权与回调](designs/agent-mcp-connections.md) · [Mac 本机的只读查询](agent-local.md#查询外部文档)
 
 ## 会话定时任务
 

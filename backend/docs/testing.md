@@ -14,16 +14,17 @@
 | 快速检查与打包 | `./mvnw verify` | 上述全部检查并构建 `backend-app/target/donts-backend.jar`（不跑 `*IT`） | JDK `25`，已构建 `@dontsapp/blog` 资产 |
 | 标准真实集成 | `./mvnw verify -Pintegration` | Testcontainers 专用 PG/Redis/SeaweedFS + 真实 JAR HTTP + 正式 Docker 镜像启动 | Docker 可用 |
 | 客户端全栈联调 | `python3 scripts/test_client.py --client-root /abs/path/DontsApp` | 隔离 PG/Redis/S3 + 冻结 JAR + Web + CLI + MV3 扩展 + Java 博客（Chromium） | Docker、Node/pnpm、Playwright |
-| Agent 隔离验收 | `python3 scripts/test_agent.py --client-root /abs/path/DontsApp` | `agent-integration` 真实持久层 + 合成模型 HTTP/SSE + Web 浏览器场景 | Docker、Playwright |
+| 本机 Agent | `./mvnw -pl agent-desktop -am package` | 共享执行入口、临时项目和 SQLite，另见[随包 JVM 验证](#本机-agent-与随包-jvm) | JDK 25 |
+| 云端 Agent | `python3 scripts/test_agent.py --client-root ..` | `agent-integration` 持久层、合成模型、HTTP/SSE 与浏览器 | JDK 25、博客资产、Docker、Playwright |
 | 博客与缓存专项 | `python3 scripts/test_blog.py --client-root /abs/path/DontsApp --caddy` | 博客预览/发布/撤回、Caddy 公开路径、PG 停机缓存 HIT 与 Redis 故障降级 | Docker、Playwright |
-| 代码沙箱专项 | `python3 scripts/test_agent_sandbox.py --client-root /abs/path/DontsApp` | 沙箱业务归档/拒绝边界；加 `--real-e2b` / `--real-model` 启用真实远端验收 | Docker（真实模式需显式私有环境文件） |
+| 代码沙箱专项 | `python3 scripts/test_agent_sandbox.py --client-root /abs/path/DontsApp` | 默认验证沙箱归档和拒绝边界。远端参数见[沙箱专项](#沙箱迁移联网与性能专项) | 已构建当前 JAR、Docker、Playwright |
 | 模型配置与迁移专项 | `python3 scripts/test_rich_content.py --test-class <类名>` | 独立空库运行 `SchemaBaselineAcceptanceIT`、`AgentUxMigrationIT`、`ModelProfilesPersistenceTest` 等 | Docker |
 | Tavily 联网专项 | `python3 scripts/test_tavily.py` | 独立 PG 验收 Tavily 持久化；加 `--live --agent-env <文件>` 实测四类接口 | Docker |
 | 文档与脚本检查 | `python3 scripts/check_docs.py` 与 `PYTHONPATH=.. python3 -m unittest discover -s scripts/tests` | 后端 Markdown 相对链接检查与运维、开发脚本单测 | Python 3 |
 
 ## 快速回归与架构守卫
 
-快速测试由 Surefire 执行（匹配 `*Test`），默认不访问外网、不连接数据库或 Redis、不需要模型密钥。外部依赖在 Repository、Mapper、存储或网络端口处用 Mockito 或本机确定性 `HttpServer` 隔离，核心业务规则和对象协作保持真实执行（详见 [开发规范](coding-conventions.md#91-按功能组织回归测试并完成真实集成验收)）。
+快速测试由 Surefire 执行（匹配 `*Test`），默认无需模型密钥、外网、PostgreSQL 或 Redis。桌面会话测试使用临时 SQLite 库。外部依赖在 Repository、Mapper、存储或网络端口处用 Mockito 或本机确定性 `HttpServer` 隔离，核心业务规则和对象协作保持真实执行（详见 [开发规范](coding-conventions.md#91-按功能组织回归测试并完成真实集成验收)）。
 
 核心快速回归与守卫分布如下：
 
@@ -36,7 +37,8 @@
   - 身份与 Redis：`IdentityFlowTest`、`RedisInfrastructureTest`。
   - 知识与正文：`DocumentFlowTest`、`SearchFlowTest`、`HistoryFlowTest`、`NavigationFlowTest`、`TrashFlowTest`、`TagFlowTest`、`DocumentAttachmentFlowTest`、`MarkdownCodecFlowTest`、`MarkdownExchangeFlowTest`、`ContentAssetFlowTest`、`NativeContentContractTest`、`SemanticOperationsTest`、`TableSemanticTest`。
   - 附件、收集与博客：`AssetFlowTest`、`AssetProtocolTest`、`S3StorageTest`、`CaptureWorkerAndMapperSqlTest`、`WebMetadataAndSnapshotFlowTest`（其余收集单测见 [收集模块](features/captures.md)）、`RedisBlogPageCacheTest`。
-  - Agent 引擎与工具：`UnifiedHarnessTest`、`AgentToolPolicyTest`、`UserInputHitlTest`、`BypassApprovalTest`、`ContextCompactionMiddlewareTest`、`DelegateTasksToolTest`、`BoundedToolOutputTest`、`DocumentAuthoringServiceTest`、`AgentModelFactoryTest`、`ModelSettingsTest`、`ModelCredentialsTest`、`ModelNetworkBoundaryTest`、`McpTransportTest`、`McpActionHarnessTest`、`DemandSandboxTest`、`E2bArtifactRendererTest`、`OpenApiContractTest`。
+  - Agent 执行入口、审批和分工从 `AgentRuntimeTest`、`UnifiedHarnessTest`、`AgentToolPolicyTest`、`UserInputHitlTest`、`BypassApprovalTest`、`ContextCompactionMiddlewareTest` 和 `DelegateTasksToolTest` 查起。
+  - Agent 模型与工具见 `AgentModelFactoryTest`、`ModelSettingsRetirementTest`、`ModelCredentialsTest`、`BoundedToolOutputTest`、`DocumentAuthoringServiceTest`、`McpTransportTest`、`McpActionHarnessTest`、`DemandSandboxTest`、`E2bArtifactRendererTest` 和 `OpenApiContractTest`。
 
 ## 真实 JAR 与容器集成验收
 
@@ -71,13 +73,26 @@
 
 ### Agent 持久层集成（`-Pagent-integration`）
 
-由 `scripts/test_agent.py` 自动创建独立 PostgreSQL / Redis 并显式注入 `TEST_DATABASE_URL`、`TEST_DATABASE_USER`、`TEST_DATABASE_PASSWORD`、`TEST_REDIS_PORT` 后执行，覆盖 `AgentPersistenceAcceptanceIT`、`AgentEpisodeMemoryAcceptanceIT`、`AgentMemoryReviewQueueAcceptanceIT`、`AgentReferenceAcceptanceIT`、`AgentExecutionPolicyAcceptanceIT`、`AgentModelSwitchingAcceptanceIT`、`AgentModelHttpAcceptanceIT`、`AgentExecutionResultsAcceptanceIT`、`AgentQueueSignalIT`、`AgentScheduleAcceptanceIT`、`AgentMcpAcceptanceIT`、`AgentMcpBusinessAccessAcceptanceIT`、`AgentExternalActionAcceptanceIT`、`AgentMaterialStorageAcceptanceIT` 等全部持久层、租约围栏、审批恢复、记忆归并、定时任务与 MCP 验收。
+在 `backend/` 执行下面的命令，可分别验证同一套会话契约在两个宿主上是否成立。第一条只需 JDK 25 和项目依赖。第二条还需要 Docker 和[博客构建产物](../../docs/development.md#本地全栈启动)，并会继续跑云端分工的 HTTP 验收。
 
-[共享会话契约](../agent-core/src/test/java/com/donts/testing/agent/ConversationContract.java) 把同一套业务输入和断言交给 [SQLite 桌面宿主](../agent-desktop/src/test/java/com/donts/backend/desktop/DesktopConversationContractTest.java) 和 [PostgreSQL 云端宿主](../backend-app/src/test/java/com/donts/backend/integration/AgentConversationContractAcceptanceIT.java)。两端使用同一个可控模型，检查 31 轮后重启重发、压缩后追问、审批与取消，以及后台分工期间插入独立问题。最后一项同时检查唤醒前后的模型输入、两项任务各自的用量和压缩时的消息顺序。本机用例随 `agent-desktop` 模块的测试执行，云端用例随本节数据库验收执行。
+```bash
+./mvnw -pl agent-desktop -am -Dtest=DesktopConversationContractTest -Dsurefire.failIfNoSpecifiedTests=false test
+python3 scripts/test_agent.py --scenario delegation --skip-browser
+```
+
+[共享会话契约](../agent-core/src/test/java/com/donts/testing/agent/ConversationContract.java)用同一个可控模型驱动 [SQLite 桌面宿主](../agent-desktop/src/test/java/com/donts/backend/desktop/DesktopConversationContractTest.java)和 [PostgreSQL 云端宿主](../backend-app/src/test/java/com/donts/backend/integration/AgentConversationContractAcceptanceIT.java)。两端都实际读写各自的存储。排查差异时，对照 `agent-desktop/target/surefire-reports` 和 `backend-app/target/failsafe-reports` 中的对应测试。
+
+| 输入与时机 | 应看到的结果 |
+| --- | --- |
+| 连续问答 31 轮，重开会话，重发第一页以外的首轮操作 | 内容相同返回原任务，改投其他内容报冲突。压缩后重发同一压缩请求只生成一份摘要，下一次追问用到摘要，历史仍能读到全部原文 |
+| 请求写入，在等待审批时重开会话 | 恢复审批不多发模型请求，批准后只写一次，沿用原预算。上一轮的批准不能用于下一轮。取消新请求后重发，原有写入和用量保持不变 |
+| 后台读取期间先问完另一个问题 | 原任务接续时看不到中间问答。原任务含分工计四次模型请求，独立问题计一次。压缩原文依次出现原答、独立问答、接续答复，原问题只出现一次 |
+
+第二条命令会建专用 PostgreSQL、Redis 和对象存储，给 Maven 子进程显式传入 `TEST_DATABASE_URL`、`TEST_DATABASE_USER`、`TEST_DATABASE_PASSWORD`、`TEST_REDIS_PORT` 和存储端点。`./mvnw -Pagent-integration verify` 还覆盖任务接管、审批回执、执行预算、记忆归并、定时任务和 MCP 授权。具体收集范围见 [Failsafe 配置](../backend-app/pom.xml)。缺少专用连接时从脚本入口重跑，不要把日常连接填进测试环境。
 
 ## 端到端与专项隔离脚本
 
-所有 Python 验收入口位于 `backend/scripts/`（完整脚本目录见 [脚本导航](../scripts/README.md)），均自建独立容器与随机端口，不读取仓库 `.env` 或连接本机日常 `8080`：
+[脚本导航](../scripts/README.md)列出各入口。云端联调用本次创建的容器和随机端口。本机助手用临时账号目录、项目和 SQLite 库，打包与签名检查无需 Docker。下文命令均从 `backend/` 执行。
 
 ### 客户端全栈联调（`test_client.py`）
 
@@ -104,47 +119,124 @@ python3 scripts/test_blog.py --client-root /absolute/path/to/DontsApp --caddy
 
 ### 本机 Agent 与随包 JVM
 
-从 `backend/` 执行。日常先用 JDK 25 运行 `./mvnw -pl agent-desktop -am package`。业务测试替换模型边界，实际走执行循环、进程协议、项目临时目录与本机存储。检查同一操作重发、审批时文件变化、拒绝与取消、中断恢复、长会话分页和账号隔离。此命令还会生成 JVM 启动所需的类路径。
+下面的命令都在 `backend/` 执行。先确定要验证哪一层。比如出现“重启后还在等待批准”，先查原审批能否恢复，再查签名应用能否重新取得目录权限。Java 测试、打包和默认签名检查都不调用付费模型。
 
-在 Apple Silicon 上使用带 `jpackage` 和 `jlink` 的 arm64 JDK 25 执行 `bash scripts/build-desktop-agent.sh`。脚本生成 `agent-desktop/target/donts-agent.app`。启动时验证管道握手、SQLite 命令回执、记忆设置与过期审批，第二次启动复查持久化结果。通过后才替换原构建。用户运行应用无需安装 Java。见[发布构建](../../.github/workflows/build-flutter-macos.yml)和[应用签名](../../apps/flutter_client/README.md#本机-agent-与-macos-构建)。
-
-[模块分析脚本](../scripts/desktop_modules.py) 先核对 `agent.jar` 的类路径清单与实际 JAR，再用 JDK 25 的 `jdeps` 扫描运行时类路径。应用、JDK 或已打包的 API 缺失会阻断构建。其他第三方可选路径的引用会告警，完整记录在 `agent-desktop/target/jdeps-missing.txt`。检查输出中的 `jlink roots` 和随包运行时的 `release` 文件，可以分别核对直接模块及最终依赖闭包。模块列表由分析结果直接传给 `jpackage` 内的 `jlink`。动态加载仍靠随包冒烟和业务场景验证。
-
-以下命令会实际调用模型并产生费用。仅使用专用测试凭据。脚本读取进程环境或已有的本机 `agent-model.env` 中的 `OPENAI_API_KEY` 或 `GEMINI_API_KEY`，不会把凭据写入命令行。脚本在临时项目中生成随机代号和人数，重启后重发相同操作、核对历史和用量，再按参数验证精确写入、检索、技能和交互图表。
+#### 先验证 Java 和 SQLite
 
 ```bash
-python3 scripts/test_desktop_agent.py --provider openai --model gpt-6.2-sol --edits --features
-python3 scripts/test_desktop_agent.py --provider gemini --model gemini-4-hydrogen --edits --features
+./mvnw -pl agent-desktop -am package
 ```
 
-可给独立执行器加 `--shell`，只批准临时项目中的 `cat check.txt`。它和下方的签名应用使用同一个随包运行时。应用内运行还需要通过 XPC 服务验证。
+用 JDK 25 运行。该命令执行 `agent-core` 与桌面宿主的快速测试，打包 JAR 并写出 `agent-desktop/target/runtime-classpath`。独立宿主用[内存检查点](../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java)验证只读执行和审批能力缺失时的拒绝。桌面用临时项目和账号库，覆盖同一操作重发、审批时文件变化、拒绝、取消、分页与账号隔离。模型响应可控，测试使用真实执行循环和 SQLite。端云相同行为的断言见[共享会话契约](#agent-持久层集成-pagent-integration)。
 
-在装有 Apple 命令行工具的 Apple Silicon Mac 上，两项签名验收默认都不调用模型。只清理本次生成并核实身份的临时容器，不操作日常应用。
+#### 打包并离线检查同一份 JVM
 
-1. 运行 `python3 scripts/test_macos_shell.py`。签名的测试程序向真实的 Shell 客户端和服务发送确定的输入。用 `make`、`clang`、项目脚本和管道生成结果，检查系统拒绝连接本机临时监听端口，拒绝访问相邻文件、敏感文件和链接。测试还检查退出码、超时、取消、前台命令结束后清理后台进程，以及替换项目时停止运行。
-2. 运行 `python3 scripts/test_macos_desktop_agent.py`。脚本按发布版的应用和助手权限签名临时宿主，通过随包 JVM运行真实的 [XPC Shell 探针](designs/agent-core.md#mac-应用如何运行-shell)。检查旧的文本权限不能升级、无授权冷启动拒绝项目访问、重新授权后目录身份不变。macOS 构建流程直接检查 Release 包中的三个可执行文件，保留它们的原签名。
+需要 Apple Silicon Mac、Apple 命令行工具和带 `jdeps`、`jlink`、`jpackage` 的 arm64 JDK 25。多套 JDK 共存时先检查 `JAVA_HOME`。[构建脚本](../scripts/build-desktop-agent.sh)会让 Maven 跳过测试重新打包，首次解析依赖可能需要联网。离线检查从生成应用后开始。
 
-加 `--real openai` 或 `--real gemini` 会收费。默认只批准 `/bin/sh verify.sh && cat result.txt`。脚本检查相邻文件和隐藏项不可读，再用循环、管道和重定向生成随机结果。验收核对文件、回答、退出码和无授权重启后的历史。追加 `--git` 会在同一临时项目创建无远程的测试仓库，仅批准 Git 只读模式下的 `git diff -- note.md`，核对新代号和两次审批的权限。无模型的 `test_macos_shell.py` 也覆盖 Git 查询、隔离和只读性。
+```bash
+bash scripts/build-desktop-agent.sh
+```
 
-用 `--app /path/to/DontsApp.app` 指向构建产物，验证包内 JVM 启动器、Shell 客户端和 XPC 服务的原签名和实际协作。追加 `--capabilities` 在独立项目和账号目录验证记忆、长会话与子任务。临时宿主使用一次性书签和本地临时签名，不覆盖真实选目录界面或公证流程。
+1. [模块分析](../scripts/desktop_modules.py)对照 `agent.jar` 的 `Class-Path` 和实际 JAR，再用 `jdeps` 递归扫描。清单不符时先核对 `runtime-classpath`。如果自有代码缺少依赖，或引用的 JDK 类、自有类、已打包依赖中的类缺失，构建会中止。第三方引用未打包的可选组件或缺少 JetBrains 注解时会告警。扫描详情见 `agent-desktop/target/jdeps-missing.txt`。
+2. `jpackage` 按 `jlink roots` 所列模块构建压缩运行时，连同 arm64 SQLite 动态库一起装入应用。输出的 `MODULES=` 列出最终模块，构建后也能在 `agent-desktop/target/donts-agent.app/Contents/runtime/Contents/Home/release` 复查。用户运行时无需另装 Java。
+3. 脚本对临时构建做本地签名并启动它，向临时 SQLite 库写入故障现场，再冷启动核对命令和 Git 回执、已过期的批准、记忆设置及取消记录。缺少可恢复运行的审批应过期。已批准却没有结果的命令必须保持 `unknown`，不能重复执行。只有看到 `Built …/donts-agent.app`，本次构建才完成替换。
 
-用 `python3 scripts/test_macos_desktop_agent.py --real openai --history` 单独检查长会话。先向隔离业务库写入 35 轮合成问答，首轮含随机项目代号。只读取最近一页，真实模型压缩后关闭进程，重启后再次用真实模型查询代号，最后再向前翻页确认原始消息、顺序和游标。替换为 `--real gemini` 可检查另一家模型。付费的是摘要和后续提问。
+要复查已经生成的包，可直接执行下面的离线检查。`--verify-bundle` 接受启动器文件。看到 `Offline SQLite approvals, independent memory, cold restart and cancellation passed.` 表示这些恢复断言通过。该脚本构造中断记录，真实审批期间强杀进程的检查见下文。
 
-若已安装受支持的签名 JDK 和 Node.js，可给两项验收加 `--runtimes`。前者在临时项目编译并启动 Java 程序，运行 Node.js 内置测试，检查工具链权限不会泄漏到下一次调用。后者需要 `--real`，只允许模型逐条申请并执行固定的 `javac Sample.java && java Sample` 和 `node --test sample.test.js`，校验随机代号和重启后回执。
+```bash
+python3 scripts/test_desktop_agent.py --verify-bundle agent-desktop/target/donts-agent.app/Contents/MacOS/donts-agent
+```
 
-本机长期记忆可用 `python3 scripts/test_desktop_capabilities.py --provider openai --capability memory` 实测。也可使用 `--provider gemini`。脚本会调用付费模型。在新项目保存一项随机偏好，重启后用两段新对话验证同项目召回和跨范围隔离，再更正、遗忘并核对磁盘结果。改用 `--capability delegation` 可要求父任务只做一次并行委派，由两个只读子任务提取各自文件内的随机代号，检查持久化读取记录和用量。
+#### 检查应用权限和签名
 
-外部工具实测可用 `python3 scripts/test_desktop_capabilities.py --provider openai --capability mcp`。使用 `openai` 时查询 [Microsoft Learn](https://learn.microsoft.com/en-us/training/support/mcp) 的 Blob 存储文档，改为 `gemini` 时查询 [Cloudflare](https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/) 的 Durable Objects 文档。会产生模型费用。测试只批准预设的公开地址、原生工具与固定参数，不为这两个外部服务提供凭据。核对返回的文档域名、发现和查询的两条独立回执、重启后的幂等性和改投拒绝。使用正常的系统公网解析时无须额外参数。在需要显式选择 Cloudflare 公共解析的网络上可加 `--public-dns`。签名宿主可用 `python3 scripts/test_macos_desktop_agent.py --real gemini --mcp --public-dns`，先检查命令，再在未授权项目的独立账号目录验证公开文档查询。脚本只提供用户目标和固定搜索词，由模型自行发现实际工具名。日常回归使用 `DesktopMcpTest` 的回环测试服务和 `DesktopConversationTest` 的模拟模型，不访问公网。
+```bash
+python3 scripts/test_macos_shell.py
+python3 scripts/test_macos_desktop_agent.py
+```
+
+[Shell 隔离脚本](../scripts/test_macos_shell.py)用确定的输入驱动实际客户端和 XPC 服务，检查脚本、管道、Git 只读、编译、退出码、超时与取消。要同时核对进程无法连接临时监听端口、无法读取相邻文件或敏感路径，命令结束后没有遗留后台进程。已安装受支持的签名 JDK 和 Node.js 时，加 `--runtimes` 验证临时项目内的工具链和下一次调用的权限隔离。
+
+[签名宿主脚本](../scripts/test_macos_desktop_agent.py)使用一次性目录书签和临时签名的测试宿主。默认从刚生成的 `donts-agent.app` 嵌入助手，冷启动时不授予目录权限，检查新请求被拒，重新授权后核对目录身份。成功时输出 `Signed restart and grant release passed.`。要核对 Flutter Release 产物，在构建完成后执行以下命令。这里 `--app` 接收外层应用，脚本复制并保留内层 JVM 助手、Shell 客户端和 XPC 服务的签名。
+
+```bash
+python3 scripts/test_macos_desktop_agent.py --app ../apps/flutter_client/build/macos/Build/Products/Release/DontsApp.app
+```
+
+[macOS 构建流程](../../.github/workflows/build-flutter-macos.yml)使用 arm64 Corretto 25 构建随包 JVM，运行 Shell 隔离检查。Flutter Release 构建完成后，先用 `macos_agent.sh verify` 检查内嵌组件，再执行上面的 `--app` 命令。启用签名发布时，流程另用 Developer ID 签名并提交 Apple 公证，从 DMG 取回应用后再次验签和执行 `--app`。临时宿主通过只能说明所测权限与组件协作正常。公证和票据附加请查发布步骤，真实选目录界面需另行操作。参见[应用签名](../../apps/flutter_client/README.md#本机-agent-与-macos-构建)。
+
+#### 真实模型与审批恢复
+
+以下命令会调用付费模型。`openai` 和 `gemini` 默认分别使用 `gpt-6.2-sol` 和 `gemini-4-hydrogen`。用专用测试凭据，脚本优先读取进程环境中的 `OPENAI_API_KEY` 或 `GEMINI_API_KEY`，其次查找已有的 `backend/agent-model.env` 普通文件。不要将凭据写入命令行或报告。
+
+```bash
+python3 scripts/test_desktop_agent.py --provider openai --edits --features
+python3 scripts/test_desktop_capabilities.py --provider gemini --capability delegation
+python3 scripts/test_macos_desktop_agent.py --real openai --approval-restart
+python3 scripts/test_macos_desktop_agent.py --real gemini --workers --interleave
+```
+
+第一条直接运行随包启动器。脚本在临时项目生成随机代号，读取后重启、重发原操作，核对历史和用量。`--edits` 创建并修改 `answer.txt`，`--features` 检查项目搜索、内置技能与交互图表。可用 `--model` 指定模型，或加 `--shell` 只批准 `cat check.txt`。要验证应用内的命令权限，还需要签名宿主。
+
+第二条让主任务一次派出三项只读分工。`first.txt`、`second.txt`、`third.txt` 各有一个随机代号。三项完成后，原任务用新的操作号接续一次。只有 `review.md` 尚不存在、预览里三个来源和代号完整且代号各出现一次并按序排列，脚本才批准 `write_file`。重启后重发原请求、重放旧决定，文件和会话都应保持不变。
+
+第三条让签名宿主在 `cat evidence.txt >> receipt.txt && cat receipt.txt` 等待批准时强制结束 JVM。冷启动只能看到待审状态和可恢复标志，不能看到审批预览。重新授权同一目录并调用 `resume` 后，任务号、审批号、预览和用量都应与中断前一致。批准后文件只追加一行，重复决定返回 `approval_expired`。若冷启动仍显示等待审批，先确认有没有恢复原操作，避免另发一条新命令。
+
+第四条测试同一会话中途插入新任务。原任务只读，三项分工分别循索引查来源编号。首答后发来的独立请求要新建 `memo.txt`。即使三个编号已经齐备，备忘录也应留在待审状态。批准后先显示备忘录的答复，再由原任务按只读权限汇总编号。重连后共五条消息，只有备忘录产生一次写入，汇总中不含备忘录的标记。
+
+按要定位的问题选择以下参数。签名命令都可加 `--app`。`--workers`、`--history` 和 `--approval-restart` 互斥，也不能与 `--git`、`--runtimes`、`--capabilities` 或 `--mcp` 混用。
+
+| 要检查的行为 | 独立启动器，在 `test_desktop_capabilities.py --provider openai` 后加 | 签名宿主，在 `test_macos_desktop_agent.py --real openai` 后加 |
+| --- | --- | --- |
+| 三项读取后审批写入 `review.md` | `--capability delegation` | `--workers` |
+| 执行中强杀，重新授权后接着完成原任务 | 由签名宿主验证 | `--workers --interrupt` |
+| 对第一项追加指令并重发，停止第三项，只汇总两份成功结果 | `--capability controls` | `--workers --controls` |
+| 长会话中用到第一页以外的信息 | `--capability history` | `--history` |
+| 同项目记忆召回、隔离、更正和遗忘 | `--capability memory` | `--capabilities` 会连同命令、三项分工和长会话一起运行 |
+| 只读外部文档查询 | `--capability mcp` | `--mcp` 在命令检查后另用一个未授权项目的账号目录 |
+
+长会话场景先写入 35 轮合成问答，最近一页 60 条消息里看不到首轮代号。真实模型压缩后关闭进程，重启再让模型回答代号，最后向前翻页核对全部原文和顺序。模型调用发生在摘要和追问阶段。
+
+MCP 场景使用 `openai` 时查询 [Microsoft Learn](https://learn.microsoft.com/en-us/training/support/mcp) 的 Blob 存储文档，使用 `gemini` 时查询 [Cloudflare](https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/) 的 Durable Objects 文档。脚本分别核准发现目录和实际查询，检查两张回执、返回的文档域名、重启后重放和改投拒绝。外部文档服务不接收模型凭据。若需要由 Cloudflare `1.1.1.1` 解析该公开 MCP 域名，可在这两种 MCP 命令后加 `--public-dns`。日常回归可先用 `DesktopMcpTest` 和 `DesktopConversationTest` 验证回环服务及模型替身。
+
+单独执行 `python3 scripts/test_macos_desktop_agent.py --real openai` 时，脚本只批准 `/bin/sh verify.sh && cat result.txt`，核对相邻文件和隐藏项不可读、命令结果及重启历史。加 `--git` 会再批准临时仓库的只读 `git diff -- note.md`。加 `--runtimes` 会再逐条审批 `javac Sample.java && java Sample` 和 `node --test sample.test.js`，需要应用可识别的签名工具链。
 
 ### Agent 端到端与专项场景（`test_agent.py`）
 
-在 `backend/` 运行 `python3 scripts/test_agent.py --scenario real-core --real-provider openai` 可实测云端，供应商也可换成 `gemini`。这两个参数需同时指定。脚本沿用 Mac 验收的模型、官方端点和凭据来源，实际调用会产生费用。它在专用 PostgreSQL、Redis 和 Java 服务上创建新账号，验证跨对话记忆召回、后台分工和回环 MCP。MCP 只批准本次测试连接，核对一次查询、零写入和授权撤销。公开文档服务见[本机实测](#本机-agent-与随包-jvm)。最终 `report.json` 的 `passed` 为 `true` 表示所选场景通过。
+#### 用可控模型复现会话问题
 
-要单独验证云端分工，可在上述命令后追加以下任一参数，跳过记忆和 MCP。
+先在仓库根目录运行 `corepack pnpm --filter @dontsapp/blog build`，确认 Docker、JDK 25 和 Playwright 的 Chromium 可用。再到 `backend/` 按需选择一条命令。第一条从仓库根目录也可用 `corepack pnpm test:agent` 启动。
 
-- `--real-delegation-only` 让三项只读分工分别核对青梅采摘、装箱和冷藏记录。用户只发一条消息。主任务先回复受理情况，结果齐备后自动继续，拟出含三个随机回执编号的文章。脚本检查审批前没有新增文章，再按提案摘要确认并重放一次。最终只有一篇新文章，正文与审批内容完全相同。
-- `--real-delegation-restart` 等首答已交付且后台已有未结算的模型请求时，强制结束本轮隔离的 Java 服务，用原库重新启动。检查同一批 Worker、同一预算周期、一次唤醒和一篇已批准的文章。重启后只允许中断时已经发出的请求缺少用量回执，缺失数量单独记录。
-- `--real-delegation-controls` 给第一项追加复核码，重发同一条指令并停止第三项。主任务只汇总一次，包含两份成功回执，复核码只出现在指定分工和汇总中。已结束的分工拒绝新指令。
+```bash
+python3 scripts/test_agent.py --client-root ..
+python3 scripts/test_agent.py --client-root .. --scenario delegation
+```
+
+默认场景 `experience` 依次运行 `delivery`、`queue`、`conversation` 和 `model-settings`。第一项运行 JDBC 集成并打包，四项使用同一份 JAR，分别创建隔离环境。检查 `.local/agent-tests/<run-id>/experience-report.json` 中的 `passed`，再沿 `scenarios` 的 `runId` 查找各项日志。四个 `jarSha256` 应相同。要复现分工问题，请单独运行第二条命令。
+
+[分工场景](../scripts/acceptance/agent/delegation.py)让两项后台读取同时进行。用户能先看到受理答复，再看到一次包含两份回执的汇总。Chromium 展开两项详情并重新加载，检查回执和任务归属。HTTP 还会用另一个账号访问详情、追加指令，预期都返回 `404`。同一指令重发只执行一次，改投其他内容返回 `409`。只停止一项时，成功的另一项仍能触发汇总。全部停止后，迟到的结果不能唤醒主任务。单场景报告在本次目录的 `report.json`，`syntheticModel` 表示模型由脚本控制。
+
+#### 用真实模型验证三项读取和一次保存
+
+下面的命令会产生模型费用。`--scenario real-core` 与 `--real-provider` 必须同时指定。可将 `openai` 换为 `gemini`，模型、官方端点和凭据来源与[本机实测](#真实模型与审批恢复)相同。
+
+```bash
+python3 scripts/test_agent.py --scenario real-core --real-provider openai
+```
+
+[云端实测](../scripts/acceptance/agent/real_core.py)在隔离的 Java 服务创建测试账号，检查跨对话记忆召回、删除、后台分工与 MCP。MCP 使用本机回环服务，目录探测不执行查询。批准访问后应查询一次、写入零次，撤销后没有有效授权。要实测公开文档服务，选本机 `--capability mcp`。云端这条命令不检查浏览器。
+
+只查分工时，在上面的命令后追加以下四个参数之一，跳过记忆和 MCP。前三种都要求同一批分工只接续一次，批准后只保存一篇文章。
+
+| 参数 | 触发时机和检查点 |
+| --- | --- |
+| `--real-delegation-only` | 用户只发一条消息，三项只读分工分别核对青梅采摘、装箱和冷藏记录。首答后原任务自动拟稿，预览含三个随机回执编号。批准前没有新增文章。按提案摘要确认并重发同一决定，检查回执相同、正文与预览完全一致 |
+| `--real-delegation-restart` | 首答已交付、分工仍有在途模型请求时，强制结束隔离的 Java 服务。用原库重启后核对分工身份和预算周期。只有强杀时已在途的请求可以缺少用量回执，缺失数记在 `missingOnInterrupt` |
+| `--real-delegation-interleave` | 分工执行中插入独立问题。等原任务接续并提出写入后，在等待审批时强制结束隔离服务。用原库恢复，核对审批号、提案摘要和用量，再重复确认 |
+| `--real-delegation-controls` | 给第一项追加复核码并重发同一指令，停止第三项。汇总只有两份成功回执，复核码只出现在指定分工和汇总中。已结束的分工拒绝新指令 |
+
+在 `report.json` 中先确认 `model`、`jarSha256`、`realModel` 和本次 `cases`，成功时总的 `passed` 为 `true`。如果读到了三个编号却没有新文章，先看任务是否仍在 `waiting_confirmation`，再核对写入提案、确认回执和正文。首答与读取完成都不能证明文章已经保存。
+
+#### 按工具、交付和会话定位
 
 改动工具发现时，用 `ToolSearchTest` 检查名称、中文用途和可见范围，用 `AgentHybridMemoryAcceptanceIT` 验证真实 pgvector 计算与候选隔离。后者使用本地可控的 Embedding 响应。
 
@@ -180,29 +272,51 @@ python3 scripts/test_agent.py --client-root "$(cd .. && pwd)" --scenario deliver
 
 `--scenario memory` 验证跨会话保存、修正、撤回和召回。账号关闭个人记忆后，模型看不到 `memory`，读写请求均不应触发工具调用。`--scenario memory-consolidation` 另外检查后台任务。用户原话和回复摘录分开传入，只有原话可作为偏好证据。前台工具已成功修改记忆时，后台领取任务后直接结束，不再发起模型分析。
 
-默认场景 `experience` 依次运行 `delivery`、`queue`、`conversation` 和 `model-settings`。只在第一项执行 JDBC 测试，四项使用同一份 JAR，分别创建隔离环境。查看本次证据目录中的 `experience-report.json`，可以核对每项结果和 JAR 摘要。综合验收需要完整运行，局部重跑请显式指定单个场景。
-
 例如，排查“点击停止后还能看到回答吗”，可运行 `python3 scripts/test_agent.py --scenario conversation`。脚本在工具参数尚未接收完整时检查桌面和窄屏页面。然后在两条独立会话中分别停止正在输出的回答和只发出工具参数的请求。后者上游仍在等待，页面应能结束停止流程。刷新后核对保留的文字、空回答提示和执行详情中的模型。脚本也验证执行记录、状态查询、取消和进程重启后的恢复。若只想验证停止后的下一条排队消息能否编辑或撤回，选择 `queue`。
 
-- `--api-style` 仅保留 `responses`（默认值，已移除历史 `chat` 协议）。
-- 用 `python3 scripts/test_agent.py --help` 查看当前的场景列表。真实模型和外部 MCP 写入均需单独选择和配置。
-- 单场景可用 `--skip-browser` 只跑后端，或在已验证构建上加 `--skip-jdbc` 重跑 HTTP 和浏览器检查。`performance` 必须运行 JDBC。`--skip-format-check` 仅跳过 Spotless。
-- 合成模型与回环 MCP 服务验证真实 Java / JDBC / SSE / 审批 / 队列 / 浏览器交互，不替代真实第三方模型或外部 MCP 服务实测。证据输出至 `.local/agent-tests/<run-id>/`。
+运行 `python3 scripts/test_agent.py --help` 查看完整列表。遇到以下情况，按需要收窄范围。
+
+- 单场景可用 `--skip-browser` 跳过浏览器。只有已验证当前代码对应的 `backend-app/target/donts-backend.jar` 时才用 `--skip-jdbc`。脚本会复制该 JAR 到本次目录，跳过 Maven 测试和打包，仍为本次 HTTP 启动隔离服务。`experience` 不接受这两个参数，`performance` 不接受 `--skip-jdbc`。`--skip-format-check` 只跳过 Spotless。
+- `--api-style` 只接受 `responses`。合成推理响应可用 `--reasoning-fixture summary-only` 或 `--reasoning-fixture encrypted`，`--scenario gemini-stream` 可复现 Gemini 断流与截断。以上场景均不需要模型密钥。
+- `--scenario github-mcp --skip-browser` 会经 GitHub 官方 MCP 在指定仓库创建、读取并关闭测试 Issue。只在已获准的测试仓库执行，事先通过私有环境注入 `TEST_GITHUB_MCP_REPOSITORY` 和 `TEST_GITHUB_MCP_TOKEN`。
 
 ### 沙箱、迁移、联网与性能专项
 
-- **代码沙箱（`test_agent_sandbox.py`）**：默认无 Key 模式验证业务归档、回执与按需拒绝边界；加 `--real-e2b` 或 `--real-e2b --real-model --model-supports-vision --env-file <私有文件>` 执行真实远端 E2B 与图文回归（详见 [E2B 代码执行与可复用作品](features/agent-sandbox.md)）；`--database-only --test-class <类名>` 可针对 `AssetSafetyPersistenceTest`、`SandboxSafetyPersistenceTest` 运行专用数据库分片。
-- **单 V1 基线与迁移回归（`test_rich_content.py`）**：
-  - `python3 scripts/test_rich_content.py --test-class SchemaBaselineAcceptanceIT` 验证空库 V1 幂等、增量迁移与非空未管理 schema 拒绝。
-  - `python3 scripts/test_rich_content.py --test-class AgentUxMigrationIT` 验证消息引用、阅读证据与定时任务迁移幂等。
-  - `python3 scripts/test_rich_content.py --test-class ModelProfilesPersistenceTest` 验证模型配置版本隔离与密文存储。
-- **Tavily 联网（`test_tavily.py`）**：默认无密钥运行独立 PG 持久层验收；加 `--live --agent-env <私有文件>` 实测真实 Tavily 四类 API（详见 [Tavily 联网工具](features/tavily.md)）。
-- **流式微批负载（`agent_performance_acceptance.py`）**：在独立新库对比 `--mode legacy` 与 `--mode batched` 的 SQL、WAL 与首提交表现，单次样本仅作回归参考。
+#### E2B 沙箱
+
+从 `backend/` 执行。若只改动了权限或归档，先运行第一条，使用专用数据库和对象存储。第二条还要提前执行 `./mvnw verify` 生成当前代码对应的 JAR，模型和沙箱都由本机提供测试响应。
+
+```bash
+python3 scripts/test_agent_sandbox.py --database-only --test-class SandboxSafetyPersistenceTest
+python3 scripts/test_agent_sandbox.py --client-root ..
+```
+
+要验证远端执行，准备[沙箱专用配置](features/agent-sandbox.md)，把私有文件路径放入 `DONTS_AGENT_ACCEPTANCE_ENV_FILE`。以下命令只验证真实 E2B SDK，需要 `TEST_E2B_API_KEY` 和 `TEST_E2B_TEMPLATE_ID`，会使用远端资源。
+
+```bash
+python3 scripts/test_agent_sandbox.py --runtime-only --real-e2b --env-file "$DONTS_AGENT_ACCEPTANCE_ENV_FILE"
+```
+
+去掉 `--runtime-only` 可验证完整沙箱流程，需预先构建当前 JAR，配置中还需要沙箱状态加密密钥。要加入模型实测，需同时使用 `--real-e2b --real-model` 并配置测试模型。`--scenario mysql` 和 `--scenario document-workflows` 还要求 `--model-supports-vision`、浏览器和 `--runs 1` 至 `--runs 3`。后者须提供 `TEST_TAVILY_API_KEY`，可以重复传入 `--workflow-case` 指定用例。示例见[跨端验收矩阵](../../docs/testing-and-environments.md#专项与跨端验收矩阵)。
+
+完整流程的证据在 `.local/sandbox-tests/<run-id>/`。检查业务报告后，再看 `remote-cleanup.json`。只有 `verified` 为 `true` 且 `forced` 为零，才能确认产品自行清理了远端资源。
+
+#### 其他专项
+
+- `python3 scripts/test_rich_content.py --test-class SchemaBaselineAcceptanceIT` 验证空库 V1 幂等、增量迁移与非空未管理 schema 拒绝。换成 `AgentUxMigrationIT` 检查消息引用、阅读证据与定时任务迁移，换成 `ModelProfilesPersistenceTest` 检查模型配置版本隔离与密文存储。
+- `python3 scripts/test_tavily.py` 用隔离 PostgreSQL 验收持久化。加 `--live --agent-env "$DONTS_AGENT_ACCEPTANCE_ENV_FILE"` 会用指定私有配置中的 `TEST_TAVILY_API_KEY` 调用[四类 Tavily 接口](features/tavily.md)。
+- `python3 scripts/test_agent.py --scenario performance` 默认运行 `legacy`。要对比流式微批，在下列命令中分别使用两个从未创建的输出目录。对照 `run.json` 的构建摘要、负载和数据库指标，单次样本只作回归参考。
+
+```bash
+python3 scripts/agent_performance_acceptance.py --mode legacy --output .local/agent-tests/measure-legacy
+python3 scripts/agent_performance_acceptance.py --mode batched --output .local/agent-tests/measure-batched
+```
+
 - **手动产物冒烟（`smoke_jar.py`）**：在显式提供专用 PostgreSQL / Redis（及可选 S3）环境后校验打包 JAR 的 `/health/ready`、`/health/liveness` 与 `/env` 隐藏，不可指向日常或生产库，不能替代业务验收。
 
 ## 隔离纪律与报告边界
 
-1. **零日常库回退**：所有真实数据库测试均从空 PostgreSQL 执行正式 `V1__initial_schema.sql` 基线及后续增量迁移，不使用 H2，不读取日常 `.env` 或开发 Compose 连接；子进程仅继承 OS 环境白名单并强制加载 `classpath:/application.yaml`。
+1. 云端数据库验收从空 PostgreSQL 执行正式 `V1__initial_schema.sql` 基线及后续增量迁移，不使用 H2，不读取日常 `.env` 或开发 Compose 连接。子进程按白名单继承系统变量，应用加载 `classpath:/application.yaml`。
 2. **仅清理自有资源**：测试与脚本按本次专属标签回收自己创建的进程、容器、网络与临时凭据，不删除已有数据库/卷，不停止归属不明的容器，不重启 Docker Desktop。
 3. **测试临时目录隔离**：直接创建的 AgentScope Harness 测试使用 JUnit `@TempDir`，仓库下忽略的 `.agentscope/` 与 `.local/` 互不混删。
 4. **真实报告与未覆盖边界**：Maven 报告位于各模块 `target/surefire-reports` 与 `backend-app/target/failsafe-reports`；运行日志位于 `backend-app/target/backend-http.log` 等文件。报告交付须如实区分快速单测、合成模型联调、真实第三方服务（模型/E2B/Tavily/MCP）实测与未覆盖项；本地 Chromium 结果不能冒充物理中文输入法、原生 macOS/Android 真机或生产公网部署验收。
