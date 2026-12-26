@@ -40,6 +40,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -54,6 +55,8 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 import reactor.core.scheduler.Schedulers;
@@ -219,8 +222,10 @@ class DesktopDelegationTest {
     assertThat(Files.readString(project.resolve("a.md"))).isEqualTo("ALPHA-119");
   }
 
-  @Test
-  void stoppingOneLiveAssignmentKeepsSiblingAnswerAndDoesNotBillMissingUsage() throws Exception {
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void stoppingOneLiveAssignmentKeepsSiblingAnswerEvenWhenStopReportFails(boolean failStopReport)
+      throws Exception {
     AtomicReference<Consumer<String>> stopOne = new AtomicReference<>();
     doAnswer(
             call -> {
@@ -244,7 +249,20 @@ class DesktopDelegationTest {
             });
     Map<String, Object> input =
         Map.of("assignments", List.of(Map.of("goal", "待停止的分工"), Map.of("goal", "另一份分工")));
-    var future = tool(null).callAsync(call("batch", "delegate_tasks", input)).toFuture();
+    AgentTool delegate =
+        DesktopDelegation.tool(
+            run,
+            models,
+            snapshot,
+            selected,
+            null,
+            report -> {
+              reports.put(report.childId(), report);
+              if (failStopReport && "cancelled".equals(report.status())) {
+                throw new DesktopFailure(DesktopFailure.STORAGE);
+              }
+            });
+    var future = delegate.callAsync(call("batch", "delegate_tasks", input)).toFuture();
     assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
     String id =
         reports.values().stream()
@@ -253,15 +271,54 @@ class DesktopDelegationTest {
             .orElseThrow()
             .childId();
     assertThatThrownBy(() -> stopOne.get().accept("unrelated")).isInstanceOf(DesktopFailure.class);
-    stopOne.get().accept(id);
+    if (failStopReport) {
+      assertThatThrownBy(() -> stopOne.get().accept(id))
+          .isInstanceOf(DesktopFailure.class)
+          .hasMessage(DesktopFailure.STORAGE);
+    } else {
+      stopOne.get().accept(id);
+    }
     assertThat(cancelled.await(5, TimeUnit.SECONDS)).isTrue();
     JsonNode result = JsonUtils.sharedMapper().readTree(text(future.get(5, TimeUnit.SECONDS)));
     assertThat(result.get(0).get("status").asString()).isEqualTo("cancelled");
     assertThat(result.get(1).get("summary").asString()).isEqualTo("保留这份结论");
     assertThat(reports.get(id).settled()).isZero();
     assertThat(reports.get(id).usage()).isNull();
+    assertThat(reports.get(id).errorCode()).isEqualTo("cancelled_by_user");
     assertThat(reports.get(result.get(1).get("id").asString()).settled()).isOne();
     assertThatThrownBy(() -> stopOne.get().accept(id)).isInstanceOf(DesktopFailure.class);
+  }
+
+  @Test
+  void lateProgressCannotUndoStopOrOverwriteAConfirmedReceipt() {
+    var input = new Conversation.Input("op", "停止一个分工", "openai", "gpt-6.2-sol", "read");
+    var conversation =
+        new Conversation(Conversation.VERSION, "chat", null, 0, List.of()).admit(input);
+    DesktopStore store = mock(DesktopStore.class);
+    List<DesktopChildReport> events = new ArrayList<>();
+    var parent =
+        new LocalRun(
+            conversation, store, frame -> events.add((DesktopChildReport) frame.get("child")));
+    var reading =
+        DesktopChildReport.builder()
+            .childId("child")
+            .ordinal(1)
+            .title("核对")
+            .status("running")
+            .requests(1)
+            .steps(List.of(new Conversation.Step("read_file", "note.md", "running")))
+            .build();
+    var stopped = reading.close().toBuilder().errorCode("cancelled_by_user").build();
+    var settled = stopped.toBuilder().settled(1).usage(new ModelTokenUsage(10, 5, 0)).build();
+    parent.child(reading);
+    parent.child(stopped);
+    parent.child(reading);
+    parent.child(settled);
+    parent.child(stopped);
+    parent.child(settled.toBuilder().status("succeeded").errorCode(null).build());
+    assertThat(events).containsExactly(reading, stopped, settled);
+    verify(store, times(3)).save(any());
+    assertThat(parent.view().get("children")).isEqualTo(List.of(settled));
   }
 
   @Test
@@ -318,6 +375,9 @@ class DesktopDelegationTest {
                 result.get(0).path("status").asString(), result.get(1).path("status").asString()))
         .containsExactlyInAnyOrder("succeeded", "failed");
     assertThat(result.toString()).contains("budget_exhausted");
+    assertThat(reports.values())
+        .extracting(DesktopChildReport::errorCode)
+        .contains("budget_exhausted");
     assertThat(models.remaining(lease).modelRequests()).isOne();
 
     var summary = spy(selected.forCompaction());
@@ -351,6 +411,58 @@ class DesktopDelegationTest {
     verify(summary).stream(anyList(), any(), any());
     verify(provider, times(2)).stream(anyList(), any(), any());
     assertThat(models.remaining(lease).modelRequests()).isZero();
+    assertThatThrownBy(
+            () -> models.reserveModel(lease, "extra-parent", LocalModels.OPTIONS.maxOutputTokens()))
+        .isInstanceOfSatisfying(BusinessException.class, DesktopDelegationTest::assertBudget);
+  }
+
+  @Test
+  void parentAndChildShareToolQuotaAndNeverReadTheDeniedFile() throws Exception {
+    Files.writeString(project.resolve("a.md"), "允许读取的样本");
+    Files.writeString(project.resolve("b.md"), "耗尽后不应出现");
+    for (int i = 0; i < 79; i++) {
+      models.reserveTool(lease, "read_file", "parent-" + i, "hash", false, false);
+    }
+    AtomicInteger calls = new AtomicInteger();
+    List<String> received = new ArrayList<>();
+    when(provider.stream(anyList(), any(), any()))
+        .thenAnswer(
+            inv -> {
+              List<Msg> messages = inv.getArgument(0);
+              int index = calls.incrementAndGet();
+              if (index == 1) {
+                return response(use("first", "read_file", Map.of("path", "a.md")), "tool_calls");
+              }
+              ToolResultBlock output = (ToolResultBlock) messages.getLast().getContent().getFirst();
+              received.add(text(output));
+              if (index == 2) {
+                return response(use("over", "read_file", Map.of("path", "b.md")), "tool_calls");
+              }
+              return answer("不能将不完整的结果标为成功");
+            });
+    JsonNode result = invoke(tool(grant), "review", assignment("依次核对两份材料")).get(0);
+    assertThat(received.getFirst()).contains("允许读取的样本");
+    assertThat(received).noneMatch(text -> text.contains("耗尽后不应出现"));
+    assertThat(result.path("status").asString()).isEqualTo("failed");
+    assertThat(result.path("errorCode").asString()).isEqualTo("budget_exhausted");
+    DesktopChildReport report = reports.get(result.path("id").asString());
+    assertThat(report.errorCode()).isEqualTo("budget_exhausted");
+    assertThat(report.steps())
+        .containsExactly(
+            new Conversation.Step("read_file", "a.md", "completed"),
+            new Conversation.Step("read_file", "b.md", "failed"));
+    // 未准入的调用号不入账，同号再次检查仍应指向预算，而不是重复调用。
+    for (int i = 0; i < 2; i++) {
+      assertThatThrownBy(
+              () -> models.reserveTool(lease, "read_file", "extra", "hash", false, false))
+          .isInstanceOfSatisfying(BusinessException.class, DesktopDelegationTest::assertBudget);
+    }
+  }
+
+  private static void assertBudget(BusinessException failure) {
+    assertThat(failure.getCode()).isEqualTo(ErrorCode.AGENT_BUDGET_EXHAUSTED);
+    assertThat(DesktopFailure.modelError(new IllegalStateException("request 401", failure)))
+        .isEqualTo("budget_exhausted");
   }
 
   private AgentTool tool(Conversation.Grant root) {

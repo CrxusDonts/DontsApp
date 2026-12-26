@@ -1,5 +1,8 @@
 package com.donts.backend.desktop;
 
+import com.donts.backend.agent.infrastructure.engine.delegation.ParentRequestReservedException;
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
 import java.util.Map;
 import java.util.concurrent.TimeoutException;
 
@@ -22,6 +25,9 @@ final class DesktopFailure extends RuntimeException {
 
   /** 等待超时。 */
   static final String TIMEOUT = "timeout";
+
+  /** 本轮父任务和所有分工共用的模型请求或工具次数已用尽。 */
+  static final String BUDGET_EXHAUSTED = "budget_exhausted";
 
   /** 用户已取消。 */
   static final String CANCELLED = "cancelled";
@@ -53,15 +59,23 @@ final class DesktopFailure extends RuntimeException {
           case AUTH -> "请检查本机模型凭据";
           case CANCELLED -> "任务已停止";
           case TIMEOUT -> "任务已超时";
+          case BUDGET_EXHAUSTED -> "本轮模型请求或工具次数已用尽，请缩小任务范围后继续。";
+          case "child_expired" -> "这项子任务已结束或不再属于当前任务。";
           case UNCERTAIN -> "请先核实上次操作的实际结果";
           default -> "本机任务未完成";
         });
   }
 
   static String modelError(Throwable error) {
+    boolean auth = false;
     for (Throwable cause = error; cause != null; cause = cause.getCause()) {
       if (cause instanceof DesktopFailure known) {
         return known.getMessage();
+      }
+      if (cause instanceof ParentRequestReservedException
+          || (cause instanceof BusinessException failure
+              && failure.getCode() == ErrorCode.AGENT_BUDGET_EXHAUSTED)) {
+        return BUDGET_EXHAUSTED;
       }
       if (cause instanceof TimeoutException) {
         return TIMEOUT;
@@ -72,9 +86,9 @@ final class DesktopFailure extends RuntimeException {
               || message.contains("403")
               || message.contains("API_KEY_INVALID")
               || message.contains("invalid_api_key"))) {
-        return AUTH;
+        auth = true;
       }
     }
-    return MODEL;
+    return auth ? AUTH : MODEL;
   }
 }

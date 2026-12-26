@@ -479,7 +479,8 @@
             "int",
             "int",
             "com.donts.backend.agent.application.model.dto.ModelTokenUsage",
-            "java.util.List"
+            "java.util.List",
+            "java.lang.String"
           ]
         },
         {
@@ -496,6 +497,10 @@
         },
         {
           "name": "settled",
+          "parameterTypes": []
+        },
+        {
+          "name": "errorCode",
           "parameterTypes": []
         },
         {

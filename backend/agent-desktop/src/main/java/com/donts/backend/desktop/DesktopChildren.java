@@ -114,6 +114,7 @@ final class DesktopChildren implements DelegatedTaskRuntime {
           .settled(receipts.size())
           .usage(LocalModels.total(receipts.values()))
           .steps(progress)
+          .errorCode(view.errorCode())
           .build();
     }
   }
@@ -152,7 +153,8 @@ final class DesktopChildren implements DelegatedTaskRuntime {
 
   synchronized void request(String id, String request) {
     Child child = children.get(id);
-    if (child.running() && child.requests.add(request)) {
+    // 观测发生在父账本预留之后。若恰逢单停，仍需把已占用的额度记到这项分工。
+    if (child.requests.add(request)) {
       reports.accept(child.report());
     }
   }
@@ -278,6 +280,7 @@ final class DesktopChildren implements DelegatedTaskRuntime {
   }
 
   void stop(String id) {
+    DesktopChildReport stopped;
     synchronized (this) {
       Child child = children.get(id);
       if (!run.keepRunning() || child == null || !child.running()) {
@@ -289,9 +292,11 @@ final class DesktopChildren implements DelegatedTaskRuntime {
               .errorCode(DelegatedErrorCode.CANCELLED_BY_USER.getCode())
               .errorMessage("用户已停止这项分工。")
               .build();
-      reports.accept(child.report());
+      stopped = child.report();
     }
+    // 先中断在途请求。写盘或事件输出可能阻塞、失败，不能让它们决定是否发送停止信号。
     active.cancel(id);
+    reports.accept(stopped);
   }
 
   /** 确认登记活跃句柄之前收到的停止信号也能阻止第一笔模型调用。 */
@@ -306,7 +311,11 @@ final class DesktopChildren implements DelegatedTaskRuntime {
   public synchronized void interrupted(RunLease lease, String childId) {
     Child child = children.get(childId);
     if (run.lease().equals(lease) && child != null && child.running()) {
-      child.view = child.view.toBuilder().status("cancelled").build();
+      child.view =
+          child.view.toBuilder()
+              .status("cancelled")
+              .errorCode(DelegatedErrorCode.PARENT_CANCELLED.getCode())
+              .build();
       reports.accept(child.report());
     }
   }

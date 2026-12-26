@@ -14,6 +14,8 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.infrastructure.engine.delegation.ParentRequestReservedException;
 import com.donts.backend.common.digest.DigestUtils;
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
 import java.time.Duration;
 import java.time.Instant;
@@ -190,8 +192,14 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
 
   @Override
   public synchronized void reserveModel(RunLease lease, String operationId, int maxOutput) {
-    if (!canReserveOutputTokens(lease, maxOutput) || !reservations.add(operationId)) {
+    if (!canReserveOutputTokens(lease, maxOutput)) {
+      if (reservations.size() >= MAX_REQUESTS) {
+        throw new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED);
+      }
       throw new DesktopFailure(DesktopFailure.TIMEOUT);
+    }
+    if (!reservations.add(operationId)) {
+      throw new DesktopFailure(DesktopFailure.INVALID);
     }
     meter();
   }
@@ -270,12 +278,13 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
         || trustedRecovery
         || callId == null
         || callId.isBlank()
-        || !tools.add(callId)) {
+        || tools.contains(callId)) {
       throw new DesktopFailure(DesktopFailure.INVALID);
     }
-    if (tools.size() > MAX_TOOLS) {
-      throw new DesktopFailure(DesktopFailure.TIMEOUT);
+    if (tools.size() >= MAX_TOOLS) {
+      throw new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED);
     }
+    tools.add(callId);
   }
 
   private String fingerprint(String kind, Object value) {

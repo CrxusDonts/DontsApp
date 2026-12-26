@@ -265,7 +265,7 @@ final class LocalRun
   }
 
   synchronized void child(DesktopChildReport report) {
-    if (!keepRunning()) {
+    if (!keepRunning() || !report.advances(children.get(report.childId()))) {
       return;
     }
     children.put(report.childId(), report);

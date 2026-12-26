@@ -1,7 +1,9 @@
 package com.donts.backend.desktop;
 
 import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
+import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;
 import java.util.List;
+import java.util.Objects;
 import lombok.Builder;
 
 /**
@@ -15,6 +17,7 @@ import lombok.Builder;
  * @param settled 已收到可信用量的请求数
  * @param usage 已确认的累计用量，未知时为空
  * @param steps 脱敏的本机只读操作
+ * @param errorCode 共享的失败或取消原因，成功及旧记录可为空
  */
 @Builder(toBuilder = true)
 record DesktopChildReport(
@@ -25,9 +28,35 @@ record DesktopChildReport(
     int requests,
     int settled,
     ModelTokenUsage usage,
-    List<Conversation.Step> steps) {
+    List<Conversation.Step> steps,
+    String errorCode) {
   DesktopChildReport {
     steps = List.copyOf(steps);
+  }
+
+  /** 单停信号与用量回执可能交错。终态只允许补记已预留的请求及其真实用量。 */
+  boolean advances(DesktopChildReport previous) {
+    if (previous == null) {
+      return true;
+    }
+    if (requests < previous.requests
+        || settled < previous.settled
+        || steps.size() < previous.steps.size()) {
+      return false;
+    }
+    if (!Conversation.RUNNING.equals(previous.status)) {
+      return status.equals(previous.status)
+          && Objects.equals(errorCode, previous.errorCode)
+          && steps.equals(previous.steps)
+          && (requests > previous.requests || settled > previous.settled);
+    }
+    for (int i = 0; i < previous.steps.size(); i++) {
+      Conversation.Step old = previous.steps.get(i);
+      if (!Conversation.RUNNING.equals(old.status()) && !old.equals(steps.get(i))) {
+        return false;
+      }
+    }
+    return !equals(previous);
   }
 
   DesktopChildReport close() {
@@ -36,6 +65,7 @@ record DesktopChildReport(
     }
     return toBuilder()
         .status("cancelled")
+        .errorCode(DelegatedErrorCode.PARENT_CANCELLED.getCode())
         .steps(steps.stream().map(Conversation.Step::close).toList())
         .build();
   }

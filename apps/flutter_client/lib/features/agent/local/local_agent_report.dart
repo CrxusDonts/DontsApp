@@ -48,6 +48,7 @@ class LocalChildReport {
       ordinal = data['ordinal'] as int,
       title = data['title'] as String,
       status = data['status'] as String,
+      errorCode = data['errorCode'] as String?,
       usage = LocalTurnReport._usage(data),
       reads = LocalTurnReport._entries(data['steps'])
           .map(_step)
@@ -57,6 +58,7 @@ class LocalChildReport {
   final int ordinal;
   final String title;
   final String status;
+  final String? errorCode;
   final String usage;
   final List<LocalToolResult> reads;
 
@@ -65,7 +67,14 @@ class LocalChildReport {
     'running' => '进行中',
     'succeeded' => '已完成',
     'cancelled' => '已停止',
-    'failed' => '失败',
+    'failed' => switch (errorCode) {
+      'budget_exhausted' => '本轮额度已用尽',
+      'timeout' || 'model_gate_timeout' => '超时',
+      'max_iterations' => '已达步骤上限',
+      'empty_result' => '未返回结果',
+      'model_error' => '模型请求失败',
+      _ => '失败',
+    },
     _ => '待核实',
   };
 }
