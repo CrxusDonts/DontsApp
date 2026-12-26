@@ -104,7 +104,11 @@ python3 scripts/test_blog.py --client-root /absolute/path/to/DontsApp --caddy
 
 从 `backend/` 执行。日常先用 JDK 25 运行 `./mvnw -pl agent-desktop -am package`。业务测试替换模型边界，实际走执行循环、进程协议、项目临时目录与本机存储。检查同一操作重发、审批时文件变化、拒绝与取消、中断恢复、损坏历史和隔离。此命令还会生成 JVM 启动所需的类路径。
 
-在 Apple Silicon 上把 `GRAALVM_HOME` 指向带 `native-image` 的 GraalVM JDK 25 根目录，再运行 `bash scripts/build-desktop-agent.sh`。脚本单独验证新二进制能应答握手，成功后再替换 `agent-desktop/target/donts-agent`。[发布构建](../../.github/workflows/build-flutter-macos.yml)固定了归档与校验值。应用嵌入和签名见 [Flutter 构建](../../apps/flutter_client/README.md#本机-agent-与-macos-构建)。
+在 Apple Silicon 上把 `GRAALVM_HOME` 指向带 `native-image` 的 GraalVM JDK 25 根目录，再运行 `bash scripts/build-desktop-agent.sh`。脚本单独验证新二进制能应答握手，读取旧命令回执，使中断时待处理的审批失效，再重启验证保存结果。通过后才替换 `agent-desktop/target/donts-agent`。[发布构建](../../.github/workflows/build-flutter-macos.yml)固定了归档与校验值。应用嵌入和签名见 [Flutter 构建](../../apps/flutter_client/README.md#本机-agent-与-macos-构建)。
+
+[DesktopRecordMetadata](../scripts/native/DesktopRecordMetadata.java) 是仅供构建使用的 Java 程序。它从编译后的会话、管道报文、记忆快照和模型相关记录出发，递归读取 record 组件、集合参数与数组，按声明顺序生成构造器和字段访问器配置。新增 `Conversation.Effect` 字段时直接改 record 和业务逻辑，无需同步手写 JSON。生成结果位于本次构建的临时类路径，遵循 [GraalVM 25 元数据格式](https://www.graalvm.org/jdk25/reference-manual/native-image/metadata/)。
+
+全新的独立 JSON 入口需要登记在程序的 `ROOTS` 中。动态 `Object` 的实际类型、第三方库和非 record 类型仍需检查。自动注册只解决反射可达性，旧数据缺字段的默认值、异常恢复和不兼容的版本变更仍由业务代码与回归用例保证。手工配置若与生成的类型重叠，构建会指出应移除的类型。
 
 以下命令会实际调用模型并产生费用。仅使用专用测试凭据。脚本读取进程环境或已有的本机 `agent-model.env` 中的 `OPENAI_API_KEY` 或 `GEMINI_API_KEY`，不会把凭据写入命令行。脚本在临时项目中生成随机代号和人数，重启后重发相同操作、核对历史和用量，再按参数验证精确写入、检索、技能和交互图表。
 
