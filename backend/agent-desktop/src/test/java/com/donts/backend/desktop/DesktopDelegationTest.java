@@ -354,7 +354,11 @@ class DesktopDelegationTest extends DesktopScenario {
               CommandMode.NONE);
       var task =
           new DesktopEngine(access -> factory)
-              .bind(run, admitted, SECRET, new DesktopMemory(files), null);
+              .bind(
+                  run,
+                  admitted,
+                  new DesktopEngine.Credentials(SECRET, null),
+                  new DesktopMemory(files));
       var ledger = task.models();
       ledger.reserveTool(run.lease(), "read_file", "first", "hash", false, false);
       ledger.reserveDelegatedModel(run.lease(), "child-1", 8192);

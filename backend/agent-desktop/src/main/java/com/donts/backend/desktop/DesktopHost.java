@@ -121,7 +121,7 @@ final class DesktopHost implements AutoCloseable {
   private void get(String request, String id, Map<String, Object> params) {
     DesktopSession session = sessions.get(id);
     Conversation stored = session == null ? store.require(id) : session.getJournal().current();
-    LocalRun current = session == null ? null : session.current();
+    LocalRun current = session == null ? null : session.getBindings().current();
     Map<String, Object> fields = new java.util.LinkedHashMap<>();
     fields.put("contextUsage", DesktopContext.usage(store, stored));
     if (params.containsKey("pendingOperationId") || params.containsKey("pendingText")) {
@@ -139,15 +139,18 @@ final class DesktopHost implements AutoCloseable {
       Optional<Turn> unbound =
           session == null
               ? stored.turns().stream().filter(Turn::live).findFirst()
-              : session.unbound();
-      unbound.ifPresent(turn -> view.putAll(DesktopSession.target(turn)));
+              : session.getBindings().unbound();
+      unbound.ifPresent(turn -> view.putAll(DesktopTaskBindings.target(turn)));
       view.putAll(fields);
       reply(request, view);
       return;
     }
     synchronized (current) {
       Map<String, Object> view = current.view();
-      session.unbound().ifPresent(turn -> view.putAll(DesktopSession.target(turn)));
+      session
+          .getBindings()
+          .unbound()
+          .ifPresent(turn -> view.putAll(DesktopTaskBindings.target(turn)));
       view.putAll(fields);
       reply(request, view);
     }
@@ -213,7 +216,7 @@ final class DesktopHost implements AutoCloseable {
         store.delete(id);
       }
       case "decide" -> {
-        LocalRun current = session == null ? null : session.current();
+        LocalRun current = session == null ? null : session.getBindings().current();
         if (current == null
             || !current.getOperationId().equals(uuid(params, OPERATION))
             || !current.lease().taskId().equals(uuid(params, TASK_ID))) {
@@ -334,7 +337,7 @@ final class DesktopHost implements AutoCloseable {
           || existing.last().active()
           || (session == null
               ? existing.turns().stream().anyMatch(Turn::live)
-              : session.unbound().isPresent())) {
+              : session.getBindings().unbound().isPresent())) {
         throw new DesktopFailure(DesktopFailure.BUSY);
       }
     }

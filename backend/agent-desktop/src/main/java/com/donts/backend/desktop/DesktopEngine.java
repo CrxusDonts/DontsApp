@@ -101,7 +101,8 @@ final class DesktopEngine {
   }
 
   Binding bind(
-      LocalRun run, Conversation conversation, String key, DesktopMemory memory, DesktopMcp mcp) {
+      LocalRun run, Conversation conversation, Credentials credentials, DesktopMemory memory) {
+    DesktopMcp mcp = credentials.mcp();
     Conversation.Turn turn = run.turn();
     RunLease lease = run.lease();
     Path root = conversation.root() == null ? null : Path.of(conversation.workspace());
@@ -116,7 +117,7 @@ final class DesktopEngine {
       tools.add(external.tool());
     }
     CapabilitySnapshot snapshot = capabilities(lease, tools);
-    LocalModels models = new LocalModels(run, snapshot, turn.input(), key);
+    LocalModels models = new LocalModels(run, snapshot, turn.input(), credentials.key());
     EnginePersistencePorts ports =
         EnginePersistencePorts.builder()
             .fence(run)
@@ -134,8 +135,7 @@ final class DesktopEngine {
             .gate(gate)
             .ports(ports)
             .build();
-    return new Binding(
-        run, models, runtime, snapshot, List.copyOf(tools), external, new Credentials(key, mcp));
+    return new Binding(run, models, runtime, snapshot, List.copyOf(tools), external, credentials);
   }
 
   EngineRunResult execute(

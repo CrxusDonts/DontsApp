@@ -75,7 +75,11 @@ class DesktopRecoveryTest extends DesktopScenario {
       var local = new LocalRun(journal, completed, CommandMode.NONE);
       var binding =
           new DesktopEngine(access -> factory)
-              .bind(local, journal.current(), SECRET, new DesktopMemory(files), null);
+              .bind(
+                  local,
+                  journal.current(),
+                  new DesktopEngine.Credentials(SECRET, null),
+                  new DesktopMemory(files));
       var completedJob = new CountDownLatch(1);
       var host =
           new DesktopDelegation(
