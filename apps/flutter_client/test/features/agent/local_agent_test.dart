@@ -127,10 +127,13 @@ void main() {
     helper.event('approval', {
       'approvalId': 'cmd-2',
       'tool': 'execute',
+      'path': '.',
       'commandMode': 'pipeline',
       'preview': 'cat README.md | grep missing',
     });
     await tester.pumpAndSettle();
+    expect(find.text('只读文本命令'), findsOneWidget);
+    expect(find.text('.'), findsNothing);
     vm.newConversation();
     await tester.pumpAndSettle();
     expect(find.text('允许一次'), findsNothing);

@@ -439,8 +439,10 @@ class _ApprovalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final da = context.da;
     final command = approval.tool == 'execute';
-    final external =
-        approval.tool == 'mcp_call' || approval.tool == 'mcp_discover';
+    final project = switch (approval.tool) {
+      'execute' || 'edit_file' || 'write_file' => true,
+      _ => false,
+    };
     final operationId = vm.current.operationId;
     return AgentSoftPanel(
       padding: const EdgeInsets.all(16),
@@ -458,13 +460,13 @@ class _ApprovalCard extends StatelessWidget {
               _commandWarning,
               style: da.uiTextStyle(color: da.accentFg, fontSize: 13),
             ),
-          if (vm.current.workspace case final workspace?
-              when !external && approval.tool != 'memory')
+          if (vm.current.workspace case final workspace? when project)
             SelectableText(
               workspace,
               style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
             ),
-          if (approval.path case final path? when path.isNotEmpty && !external)
+          if (approval.path case final path?
+              when project && path.isNotEmpty && path != '.')
             SelectableText(path, style: da.uiTextStyle(fontSize: 13)),
           DaCodeBlock(
             code: approval.preview,
@@ -477,6 +479,7 @@ class _ApprovalCard extends StatelessWidget {
                 approval.commandMode == 'pipeline' ? '只读文本命令' : '完整命令',
               'mcp_discover' => '外部服务与工具',
               'mcp_call' => '外部服务与外发参数',
+              'memory' => '记忆内容与适用范围',
               _ => '修改预览',
             },
           ),

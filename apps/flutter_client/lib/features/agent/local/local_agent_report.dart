@@ -201,21 +201,30 @@ class LocalTurnReport {
             result.outcome == LocalToolOutcome.unknown,
       );
 
-  /// Count approved operations, not files changed. A successful command
-  /// establishes its own result only, even when its output claims an edit.
+  /// A successful discovery only confirms catalog access. Denied and expired
+  /// approvals never send the query, while interrupted calls stay unverified.
   String? get summary {
     if (status == 'running' || status == 'awaiting_approval') return null;
     final groups = <String, Map<String, int>>{};
+    var hasWithheld = false;
     for (final action in effects) {
       if (action.outcome == LocalToolOutcome.awaiting) return '本轮操作结果待核实';
+      final withheld =
+          action.outcome == LocalToolOutcome.denied ||
+          action.outcome == LocalToolOutcome.expired;
+      if (withheld) {
+        if (action.tool != 'mcp_discover' && action.tool != 'mcp_call') {
+          continue;
+        }
+        hasWithheld = true;
+      }
       final result = switch (action.outcome) {
-        LocalToolOutcome.denied || LocalToolOutcome.expired => null,
+        LocalToolOutcome.denied || LocalToolOutcome.expired => '未发送',
         LocalToolOutcome.success => '成功',
         LocalToolOutcome.failed => '失败',
         LocalToolOutcome.recorded => '结果已记录',
         _ => '待核实',
       };
-      if (result == null) continue;
       final kind = switch (action.tool) {
         'execute' => '命令',
         'memory' => '本机记忆',
@@ -242,7 +251,8 @@ class LocalTurnReport {
         labels.add('${group.key} ${counts.join('、')}');
       }
       if (delegated != null) labels.add(delegated);
-      return '已批准 · ${labels.join(' · ')}';
+      if (!hasWithheld) labels.insert(0, '已批准');
+      return labels.join(' · ');
     }
     if (delegated != null) return delegated;
     if (status != 'completed' ||

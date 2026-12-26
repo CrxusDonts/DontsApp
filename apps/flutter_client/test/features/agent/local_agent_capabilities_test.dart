@@ -191,7 +191,8 @@ void main() {
       ],
     });
     await tester.pumpAndSettle();
-    expect(vm.current.latest?.summary, '已批准 · 外部目录 1 次成功');
+    expect(vm.current.latest?.summary, '外部目录 1 次成功 · 外部查询 1 次未发送');
+    expect(find.text('外部目录 1 次成功 · 外部查询 1 次未发送'), findsOneWidget);
     vm.current.draft = '接着只看本轮回答';
     await vm.send();
     expect(helper.sends.last, isNot(contains('mcp')));
@@ -203,7 +204,7 @@ void main() {
     await vm.send();
     expect(outbox.values.values.single['mcpRevision'], saved.revision);
     expect(outbox.values.toString(), isNot(contains(endpoint)));
-    await storage.saveMcp(
+    final replacement = await storage.saveMcp(
       expectedRevision: saved.revision,
       endpoint: 'https://new.example.org/mcp',
       readTools: [name],
@@ -216,8 +217,26 @@ void main() {
     expect(vm.error?.code, 'mcp_changed');
     expect(helper.sends, hasLength(3));
     await vm.editPending();
+    await tester.pumpAndSettle();
     expect(vm.current.draft, '再查一次文档');
     expect(vm.mcpSelected, isFalse);
+    expect(outbox.values, isEmpty);
+    // A concurrent settings change also invalidates a checked, unsent draft.
+    await tap(item('select'));
+    expect(vm.mcpSelected, isTrue);
+    await storage.saveMcp(
+      expectedRevision: replacement.revision,
+      endpoint: endpoint,
+      readTools: [name],
+      authenticated: false,
+    );
+    await vm.send();
+    await tester.pumpAndSettle();
+    expect(vm.error?.code, 'mcp_changed');
+    expect(vm.current.draft, '再查一次文档');
+    expect(vm.mcp?.endpoint, endpoint);
+    expect(vm.mcpSelected, isFalse);
+    expect(helper.sends, hasLength(3));
     expect(outbox.values, isEmpty);
     vm.dispose();
     await tester.pumpAndSettle();

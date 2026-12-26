@@ -74,7 +74,7 @@ class LocalMcpToggle extends StatelessWidget {
                 value: selected,
                 onChanged: enabled ? onChanged : null,
                 label: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 140),
+                  constraints: const BoxConstraints(maxWidth: 240),
                   child: Text(
                     '本轮使用 $label',
                     overflow: TextOverflow.ellipsis,

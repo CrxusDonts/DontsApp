@@ -97,6 +97,18 @@ class LocalAgentController extends ChangeNotifier {
           ? failure
           : const LocalAgentFailure('storage_error');
       if (opening || !_process.connected) ready = false;
+      if (error?.code == 'mcp_changed') {
+        // A second window may have replaced the connection while this draft
+        // was open. Never carry its selection over to the new endpoint.
+        _selectedMcp = null;
+        _mcp = null;
+        try {
+          final saved = await _storage.mcp();
+          if (!_disposed) _mcp = saved;
+        } on LocalAgentFailure {
+          // Keep the original error and let the user reopen settings.
+        }
+      }
     } finally {
       busy = false;
       _notify();
