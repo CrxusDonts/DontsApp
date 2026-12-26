@@ -43,7 +43,9 @@ def signed_host(temp, identifier, binary):
     # When passed the final bundle, exercise its actual client and worker binaries.
     signed = binary.parent / 'DontsShell.app'
     script = RUNNER.parent.parent / 'scripts/macos_shell.sh'
-    if signed.is_dir():
+    packaged = binary.parent.name == "Helpers" and binary.parent.parent.name == "Contents"
+    if packaged:
+        require(signed.is_dir() and not signed.is_symlink(), "packaged shell service")
         shutil.copytree(signed, helper.parent / signed.name, symlinks=True)
         run('bash', script, 'verify', bundle)
     else:
@@ -51,8 +53,11 @@ def signed_host(temp, identifier, binary):
     for target, code_id, name in ((helper, "com.ddonts.dontsapp.flutter.agent", "AgentHelper"),
                                   (bundle, identifier, "Release")):
         entitlements = RUNNER / (name + ".entitlements")
-        run("codesign", "--force", "--options", "runtime", "--timestamp=none", "--sign", "-",
-            "--identifier", code_id, "--entitlements", entitlements, target)
+        # Keep a packaged helper's signature so all three peers still have the original Team ID.
+        if target != helper or not packaged:
+            run("codesign", "--force", "--options", "runtime", "--timestamp=none", "--sign", "-",
+                "--identifier", code_id, "--entitlements", entitlements, target)
+        run("codesign", "--verify", "--strict", "-R", f'=identifier "{code_id}"', target)
         actual = run("codesign", "--display", "--entitlements", "-", "--xml", target)
         require(plistlib.loads(actual) == plistlib.loads(entitlements.read_bytes()), "entitlements")
     run("codesign", "--verify", "--strict", "--deep", bundle)

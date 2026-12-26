@@ -485,6 +485,36 @@ class DesktopConversationTest {
     verify(model, times(2)).stream(anyList(), any(), any());
   }
 
+  @Test
+  @org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.MAC)
+  void partialScriptTimeoutRetainsCauseAcrossRestartWithoutReplayingWrites() throws Exception {
+    String command = "printf check >> partial.txt; sleep 15";
+    when(model.stream(anyList(), any(), any()))
+        .thenReturn(call("execute", Map.of("command", command, "timeout_seconds", 1)));
+    Map<String, Object> params = new HashMap<>(send("运行检查", "execute"));
+    params.put("commandMode", "shell");
+    String task;
+    try (Client client = new Client(profile)) {
+      task = client.ok("send", params).get("taskId").asString();
+      JsonNode approval = client.event("approval");
+      assertThat(approval.path("preview").asString()).endsWith(command);
+      client.ok("decide", decision(approval.get("approvalId").asString(), true));
+      JsonNode done = client.event("done");
+      assertThat(done.path("status").asString()).isEqualTo("unknown");
+      assertThat(done.at("/effects/0/command/code").asString()).isEqualTo("command_timeout");
+    }
+    try (Client reopened = new Client(profile)) {
+      assertThat(reopened.ok("send", params).get("taskId").asString()).isEqualTo(task);
+      JsonNode effect = reopened.get().at("/messages/1/effects/0");
+      assertThat(effect.path("state").asString()).isEqualTo("unknown");
+      assertThat(effect.at("/command/code").asString()).isEqualTo("command_timeout");
+      assertThat(effect.at("/command/exitCode").isIntegralNumber()).isFalse();
+      assertThat(Files.readString(project.resolve("partial.txt"))).isEqualTo("check");
+    }
+    assertThat(Files.readString(profile.resolve(id + ".json"))).doesNotContain(command, SECRET);
+    verify(model).stream(anyList(), any(), any());
+  }
+
   private Map<String, Object> ref() {
     return Map.of("conversationId", id);
   }

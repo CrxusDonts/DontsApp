@@ -95,7 +95,7 @@ final class WorkspaceEffects {
     boolean interrupted = Thread.interrupted();
     try {
       if (unknown) {
-        approval.unknown(request);
+        approval.unknown(request, command);
       } else {
         try {
           approval.completed(request, success, command);

@@ -407,9 +407,14 @@ final class LocalRun
 
   @Override
   public synchronized void unknown(WorkspaceRequest request) {
+    unknown(request, null);
+  }
+
+  @Override
+  public synchronized void unknown(WorkspaceRequest request, CommandReceipt command) {
     blocker = DesktopFailure.UNCERTAIN;
     notifyAll();
-    effectResult(request, Conversation.UNKNOWN, null, null);
+    effectResult(request, Conversation.UNKNOWN, null, command);
   }
 
   synchronized void finish(String answer, String failure, Runnable release) {

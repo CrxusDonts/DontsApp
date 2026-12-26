@@ -115,7 +115,10 @@ python3 scripts/test_desktop_agent.py --mode native --provider gemini --model ge
 
 比较 JVM 与 Native 时给同一模型分别指定两种 `--mode`。要检查独立进程的隔离命令，可加 `--shell`，只批准临时项目中的 `cat check.txt`。签名应用的权限需要单独验证。需要补充反射信息时可用 GraalVM 和 `--mode trace` 生成本地候选元数据，审查后再调整[原生配置](../agent-desktop/src/main/resources/META-INF/native-image/com.donts/agent-desktop/reachability-metadata.json)。不要提交测试目录、原始追踪或本机密钥。
 
-在 Apple Silicon Mac 上运行 `python3 scripts/test_macos_desktop_agent.py`。脚本按发布版的应用和助手权限签名临时宿主，运行真实的 [XPC Shell 探针](designs/agent-core.md#mac-应用如何运行-shell)。检查旧的文本权限不能升级、无授权冷启动拒绝项目访问、重新授权后目录身份不变。它只清理本次生成并核实身份的临时容器，不操作日常应用。默认无模型调用。
+在装有 Apple 命令行工具的 Apple Silicon Mac 上，两项签名验收默认都不调用模型。只清理本次生成并核实身份的临时容器，不操作日常应用。
+
+1. 运行 `python3 scripts/test_macos_shell.py`。签名的测试程序向真实的 Shell 客户端和服务发送确定的输入。用 `make`、`clang`、项目脚本和管道生成结果，检查系统拒绝连接本机临时监听端口，拒绝访问相邻文件、敏感文件和链接。测试还检查退出码、超时、取消、前台命令结束后清理后台进程，以及替换项目时停止运行。
+2. 运行 `python3 scripts/test_macos_desktop_agent.py`。脚本按发布版的应用和助手权限签名临时宿主，通过 GraalVM 助手运行真实的 [XPC Shell 探针](designs/agent-core.md#mac-应用如何运行-shell)。检查旧的文本权限不能升级、无授权冷启动拒绝项目访问、重新授权后目录身份不变。macOS 构建流程直接检查 Release 包中的三个可执行文件，保留它们的原签名。
 
 加 `--real openai` 或 `--real gemini` 会收费。只批准 `/bin/sh verify.sh && cat result.txt`。脚本检查相邻文件和隐藏项不可读，再用循环、管道和重定向生成随机结果。验收核对文件、回答、退出码和无授权重启后的历史。用 `--binary` 指向 Release 包内的 `Contents/Helpers/donts-agent` 时，连同旁边的 Shell 客户端和 XPC 服务一起验证。追加 `--capabilities` 在独立项目和账号目录验证记忆与子任务。临时宿主使用一次性书签和本地临时签名，不覆盖真实选目录界面、Developer ID 或公证流程。
 

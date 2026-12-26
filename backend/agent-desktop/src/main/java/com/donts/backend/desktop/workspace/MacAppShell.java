@@ -83,7 +83,7 @@ final class MacAppShell {
       sink.writeInt(seconds);
       write(sink, files.getRoot().toString());
       write(sink, command);
-      // 写端保持到命令退出。EOF 使客户端即刻断开，服务端独立终止该命令组。
+      // 写端保持到命令退出。EOF 使客户端撤销本次请求并等待服务清理进程组。
       files.requireActive();
       sink.flush();
       long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds + GRACE_SECONDS);
@@ -108,10 +108,40 @@ final class MacAppShell {
     } catch (ExecutionException | TimeoutException | IOException | RuntimeException uncertain) {
       throw WorkspaceFailure.unknown();
     } finally {
+      cancelAndWait(process);
+      output.cancel(true);
+    }
+  }
+
+  /** 持有项目锁时完成正常撤销。客户端或服务失联时有界退出，操作仍按结果未知处理。 */
+  private static void cancelAndWait(Process process) {
+    if (!process.isAlive()) {
+      return;
+    }
+    boolean interrupted = Thread.interrupted();
+    try {
+      process.getOutputStream().close();
+      long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(GRACE_SECONDS);
+      while (process.isAlive()) {
+        long remaining = end - System.nanoTime();
+        if (remaining <= 0) {
+          break;
+        }
+        try {
+          process.waitFor(remaining, TimeUnit.NANOSECONDS);
+        } catch (InterruptedException again) {
+          interrupted = true;
+        }
+      }
+    } catch (IOException disconnected) {
+      // 断开连接也会触发服务端撤销。
+    } finally {
       if (process.isAlive()) {
         process.destroyForcibly();
       }
-      output.cancel(true);
+      if (interrupted) {
+        Thread.currentThread().interrupt();
+      }
     }
   }
 

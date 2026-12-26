@@ -32,7 +32,8 @@ static xpc_object_t readRequest(void) {
   uint32_t seconds;
   char root[PATH_MAX], command[DA_MAX_COMMAND + 1];
   if (!readExact(ids, sizeof ids) || !readExact(&seconds, sizeof seconds) ||
-      !readText(root, sizeof root - 1) || !readText(command, DA_MAX_COMMAND)) return nil;
+      !readText(root, sizeof root - 1) || !readText(command, DA_MAX_COMMAND))
+    return nil;
   seconds = ntohl(seconds);
   if (seconds == 0 || seconds > DA_MAX_SECONDS) return nil;
   int fd = open(".", O_DIRECTORY | O_RDONLY | O_CLOEXEC);
@@ -43,11 +44,13 @@ static xpc_object_t readRequest(void) {
   if (fstat(fd, &st) == 0 && S_ISDIR(st.st_mode) &&
       (uint32_t)st.st_dev == (uint32_t)CFSwapInt64BigToHost(ids[0]) &&
       st.st_ino == CFSwapInt64BigToHost(ids[1]) && fcntl(fd, F_GETPATH, actual) == 0 &&
-      strcmp(root, actual) == 0 && fstat(STDOUT_FILENO, &out) == 0 && S_ISFIFO(out.st_mode)) {
+      [@(root).precomposedStringWithCanonicalMapping
+          isEqualToString:@(actual).precomposedStringWithCanonicalMapping] &&
+      fstat(STDOUT_FILENO, &out) == 0 && S_ISFIFO(out.st_mode)) {
     msg = xpc_dictionary_create_empty();
     xpc_dictionary_set_fd(msg, "directory", fd);
     xpc_dictionary_set_fd(msg, "output", STDOUT_FILENO);
-    xpc_dictionary_set_string(msg, "root", root);
+    xpc_dictionary_set_string(msg, "root", actual);
     xpc_dictionary_set_string(msg, "command", command);
     xpc_dictionary_set_int64(msg, "seconds", seconds);
   }
@@ -64,22 +67,43 @@ int main(int argc, const char **argv) {
     if (!signedService) return 66;
     xpc_object_t request = readRequest();
     if (!request) return 67;
-    dispatch_source_t end = dispatch_source_create(DISPATCH_SOURCE_TYPE_READ, STDIN_FILENO, 0,
-                                                  dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0));
+    dispatch_queue_t queue = dispatch_queue_create("app.donts.shell", DISPATCH_QUEUE_SERIAL);
+    dispatch_source_t end =
+        dispatch_source_create(DISPATCH_SOURCE_TYPE_READ, STDIN_FILENO, 0, queue);
     if (!end) return 68;
-    dispatch_source_set_event_handler(end, ^{ _exit(69); });
-    dispatch_resume(end);
     xpc_connection_t worker = xpc_connection_create(DA_SERVICE, NULL);
-    if (!worker || xpc_connection_set_peer_code_signing_requirement(worker, signedService.UTF8String))
+    if (!worker ||
+        xpc_connection_set_peer_code_signing_requirement(worker, signedService.UTF8String))
       return 70;
-    xpc_connection_set_event_handler(worker, ^(xpc_object_t event) {});
+    xpc_connection_set_event_handler(worker, ^(xpc_object_t event){
+                                     });
     xpc_connection_resume(worker);
-    xpc_object_t reply = xpc_connection_send_message_with_reply_sync(worker, request);
+    dispatch_semaphore_t finished = dispatch_semaphore_create(0);
+    __block xpc_object_t reply = nil;
+    xpc_connection_send_message_with_reply(worker, request, queue, ^(xpc_object_t response) {
+      reply = response;
+      dispatch_semaphore_signal(finished);
+    });
+    // 与原请求走同一条连接。仍等待原回执，使下一条命令在进程组停止之后才拿到项目锁。
+    __weak dispatch_source_t weakEnd = end;
+    dispatch_source_set_event_handler(end, ^{
+      dispatch_source_t source = weakEnd;
+      if (source) dispatch_source_cancel(source);
+      xpc_object_t cancel = xpc_dictionary_create_empty();
+      xpc_dictionary_set_bool(cancel, "cancel", true);
+      xpc_connection_send_message(worker, cancel);
+    });
+    dispatch_resume(end);
+    int64_t seconds = xpc_dictionary_get_int64(request, "seconds") + 5;
+    if (dispatch_semaphore_wait(finished, dispatch_time(DISPATCH_TIME_NOW, seconds * NSEC_PER_SEC)))
+      return 71;
     dispatch_source_cancel(end);
-    if (xpc_get_type(reply) != XPC_TYPE_DICTIONARY ||
+    if (!reply || xpc_get_type(reply) != XPC_TYPE_DICTIONARY ||
         xpc_dictionary_get_value(reply, "status") == nil ||
-        xpc_get_type(xpc_dictionary_get_value(reply, "status")) != XPC_TYPE_INT64) return 71;
+        xpc_get_type(xpc_dictionary_get_value(reply, "status")) != XPC_TYPE_INT64)
+      return 71;
     int64_t status = xpc_dictionary_get_int64(reply, "status");
+    if (status == DA_CANCELLED) return 69;
     if (status == DA_TIMEOUT) return 72;
     if (status == DA_DENIED) return 73;
     if (status < 0 || status > 255) return 74;

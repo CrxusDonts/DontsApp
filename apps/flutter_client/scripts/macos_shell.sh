@@ -39,6 +39,9 @@ case "$1" in
   *) exit 2 ;;
 esac
 worker="$client/$worker_rel"
+for bundle in "$client" "$worker"; do
+  [[ -d "$bundle" && ! -L "$bundle" ]] || exit 1
+done
 for binary in "$client/$client_bin" "$worker/$worker_bin"; do
   [[ -x "$binary" && -f "$binary" && ! -L "$binary" ]] || exit 1
   lipo "$binary" -verify_arch arm64
@@ -48,6 +51,15 @@ if [[ "$1" != verify ]]; then
   codesign --force --options runtime "$timestamp" --sign "$identity" --entitlements "$entitlements" "$client"
 fi
 codesign --verify --deep --strict "$client"
+for bundle in "$client" "$worker"; do
+  codesign --display --verbose=2 "$bundle" 2>&1 | grep -E 'CodeDirectory .*flags=.*runtime' >/dev/null
+done
+# This service has no entitlements. It always starts a separate, restricted Seatbelt job.
+worker_entitlements="$(codesign --display --entitlements - --xml "$worker")"
+if [[ -n "$worker_entitlements" ]]; then
+  echo 'error: Unexpected entitlements on the local command service.' >&2
+  exit 1
+fi
 codesign --display --entitlements - --xml "$client" | plutil -convert xml1 -o - - \
   | diff - <(plutil -convert xml1 -o - "$entitlements")
 codesign --verify -R '=identifier "com.ddonts.dontsapp.flutter.shell.worker"' "$worker"

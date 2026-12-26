@@ -71,7 +71,7 @@ backend-app → agent ────────┐
 2. Java 把完整脚本、目录身份、调用号和超时绑定到单次审批。批准并记录后复核目录，启动包内 [DontsShell 客户端](../../agent-desktop/src/main/macos/Client.m)。客户端同样继承 App Sandbox。它校验签名父进程、当前目录的设备号与 inode，传递打开的目录和输出管道。客户端和服务用[签名要求](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/)互验包内对端。
 3. [私有 XPC 服务](../../agent-desktop/src/main/macos/Service.m)由系统按需启动，使用当前用户身份和 Hardened Runtime。它独立签名，不继承主应用的 App Sandbox。没有常驻服务、监听端口、管理员授权或全局注册。[执行器](../../agent-desktop/src/main/macos/Execute.m)只允许固定入口 `/usr/bin/sandbox-exec` 加载编入服务的[权限规则](../../agent-desktop/src/main/resources/desktop/shell.sbpl)，然后交给 `/bin/sh -P -c`。外部不能替换策略、程序和环境。脚本由 Shell 解析。
 4. 每次调用有独立的进程组、临时 HOME 和 TMPDIR。固定 PATH 优先使用 `/Library/Developer/CommandLineTools/usr/bin`，再用 `/usr/bin:/bin`。禁止网络。允许读系统库和指定工具链，读写项目与本次临时目录。隐藏项和[敏感名称](../../agent-desktop/src/main/resources/desktop/private-name.regex)受保护。用户安装的工具与缓存可能不可用。命令仍能读取普通文件中未识别的隐私信息。只应授权可信项目。
-5. Java 持续排空输出，裁剪后交给模型。进程退出码通过独立管道返回。取消、连接中断、超时和前台进程退出都会触发进程组清理。未取得确定回执的操作按结果待核实处理。执行记录不另存命令或输出，消息正文可能包含它们。
+5. Java 持续排空输出，裁剪后交给模型。进程退出码通过独立管道返回。服务运行期间复核目录身份。项目被替换、取消、连接中断、超时和前台进程退出都会触发进程组清理。取消时客户端在原连接上通知服务，Java 持有项目锁限时等待清理回执。未取得确定回执的操作按结果待核实处理。超时后即使重启仍显示超时原因，不自动重放。执行记录不另存命令或输出，消息正文可能包含它们。
 
 脚本可改删项目文件，批准整条命令后不会分别请求文件写入授权。审批冻结了命令文本与项目身份，不会冻结脚本文件或它调用的程序内容。命令结束后不会回滚磁盘变更。
 

@@ -12,8 +12,7 @@ static NSDictionary *information(SecStaticCodeRef code) {
 
 NSString *DAPeerRequirement(NSURL *url, NSString *identifier) {
   SecStaticCodeRef peer = NULL;
-  if (SecStaticCodeCreateWithPath((__bridge CFURLRef)url, kSecCSDefaultFlags, &peer))
-    return nil;
+  if (SecStaticCodeCreateWithPath((__bridge CFURLRef)url, kSecCSDefaultFlags, &peer)) return nil;
   NSDictionary *signedPeer = information(peer);
   CFRelease(peer);
   if (![signedPeer[(__bridge id)kSecCodeInfoIdentifier] isEqualToString:identifier]) return nil;
@@ -31,7 +30,7 @@ NSString *DAPeerRequirement(NSURL *url, NSString *identifier) {
   NSMutableString *hex = [NSMutableString stringWithCapacity:40];
   for (NSUInteger i = 0; i < hash.length; i++) [hex appendFormat:@"%02x", bytes[i]];
   return [NSString stringWithFormat:@"identifier \"%@\" and cdhash H\"%@\"%@", identifier, hex,
-          team ? @" and anchor apple generic" : @""];
+                                    team ? @" and anchor apple generic" : @""];
 }
 
 BOOL DAIsAgentParent(void) {
@@ -41,12 +40,13 @@ BOOL DAIsAgentParent(void) {
   NSURL *agent = [helpers URLByAppendingPathComponent:@"donts-agent"];
   NSString *requirement = DAPeerRequirement(agent, DA_AGENT);
   SecRequirementRef check = NULL;
-  if (!requirement || SecRequirementCreateWithString((__bridge CFStringRef)requirement,
-                                                       kSecCSDefaultFlags, &check)) return NO;
+  if (!requirement ||
+      SecRequirementCreateWithString((__bridge CFStringRef)requirement, kSecCSDefaultFlags, &check))
+    return NO;
   NSDictionary *attributes = @{(__bridge id)kSecGuestAttributePid : @(pid)};
   SecCodeRef parent = NULL;
   BOOL valid = !SecCodeCopyGuestWithAttributes(NULL, (__bridge CFDictionaryRef)attributes,
-                                             kSecCSDefaultFlags, &parent) &&
+                                               kSecCSDefaultFlags, &parent) &&
                !SecCodeCheckValidity(parent, kSecCSDefaultFlags, check) && pid == getppid();
   if (parent) CFRelease(parent);
   CFRelease(check);

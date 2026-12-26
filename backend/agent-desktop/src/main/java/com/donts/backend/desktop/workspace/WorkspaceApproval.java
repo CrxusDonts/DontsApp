@@ -28,4 +28,9 @@ public interface WorkspaceApproval {
 
   /** 操作可能已部分生效。宿主应阻止自动重放，等待人工核实。 */
   default void unknown(WorkspaceRequest request) {}
+
+  /** 已知的中断原因独立于副作用是否生效，不得据此将操作当作可重试的失败。 */
+  default void unknown(WorkspaceRequest request, CommandReceipt command) {
+    unknown(request);
+  }
 }
