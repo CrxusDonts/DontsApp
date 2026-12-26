@@ -28,7 +28,7 @@ backend-app → agent ────────┐
 | --- | --- | --- |
 | `agent-core` | 直接依赖 `common` 与外部库。共享 AgentScope 的运行循环、模型 SDK、流式事件处理、上下文、工具发现、技能、交互演示、偏好召回、子任务、MCP 传输与调用校验、重试和用量契约 | [AgentScopeLoop](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java)、[LeaseStream](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java)、[HistoryMessages](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/HistoryMessages.java) |
 | `agent` | 云端 Spring 宿主。处理 HTTP、SSE、身份、Worker、持久租约、提案、数据库、知识库和外部服务 | [AgentScopeEngine](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java)、[CloudRunTools](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/CloudRunTools.java) |
-| `agent-desktop` | Java 25 独立进程。负责私有管道、账号目录、工作区、单次批准和本机记录。JVM 与 GraalVM Native Image 运行同一入口 | [DesktopMain](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java)、[DesktopEngine](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java)、[LocalModels](../../agent-desktop/src/main/java/com/donts/backend/desktop/LocalModels.java) |
+| `agent-desktop` | Java 25 独立进程。负责私有管道、账号目录、工作区、单次批准和本机记录。与云端复用 Java 核心，应用内自带运行时 | [DesktopMain](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java)、[DesktopEngine](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java)、[LocalModels](../../agent-desktop/src/main/java/com/donts/backend/desktop/LocalModels.java) |
 
 [RunBindings](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/RunBindings.java)让宿主提供注册、Harness 构造、检查点恢复和外部执行处理。[RunToolRegistry](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/RunToolRegistry.java)和 [TaskToolCatalog](../../agent-core/src/main/java/com/donts/backend/agent/application/capability/TaskToolCatalog.java)核对本轮快照、审批分类与真实工具。添加一项两端能力时，参数语义、模型提示和回执解释尽量留在核心。依赖本地路径、服务端鉴权、数据库或网络资源的实际操作留在各自宿主。
 
@@ -40,7 +40,7 @@ backend-app → agent ────────┐
 
 [LocalAgentStorage](../../../apps/flutter_client/lib/features/agent/local/local_agent_storage.dart)用服务地址和账号 ID 的 JSON 数组计算 SHA-256，作为本机存储范围。密钥和模型设置保存在独立钥匙串条目。模型密钥只随本轮私有输入传给进程，待发记录不含密钥。模型请求只连接固定的 GPT Responses 或 Gemini 官方地址。外部查询另行授权。应用登录令牌不参与这两类请求。**询问在线模型时，问题、历史和已读取的上下文会离开设备。**
 
-[LocalAgentProcess](../../../apps/flutter_client/lib/features/agent/local/local_agent_process.dart)在打开本机功能时按账号启动进程。发布版本只启动应用内的 `Contents/Helpers/donts-agent`，不监听端口。每行一条 UTF-8 JSON。请求用 `id` 关联响应，任务事件另带会话、操作和任务号。服务端公开的 OpenAPI 与 SSE 不受影响。
+[LocalAgentProcess](../../../apps/flutter_client/lib/features/agent/local/local_agent_process.dart)在打开本机功能时按账号启动进程。发布版本只启动应用内的 `Contents/Helpers/donts-agent.app/Contents/MacOS/donts-agent`，不监听端口。每行一条 UTF-8 JSON。请求用 `id` 关联响应，任务事件另带会话、操作和任务号。服务端公开的 OpenAPI 与 SSE 不受影响。
 
 | 操作 | 保证 |
 | --- | --- |
@@ -63,7 +63,7 @@ backend-app → agent ────────┐
 
 ## Mac 应用如何运行 Shell
 
-[Codex 的沙箱实现](https://github.com/openai/codex/blob/main/codex-rs/core/README.md#macos)和 [Antigravity 的终端沙箱](https://antigravity.google/docs/sandbox/)在 macOS 上都使用 Seatbelt 约束命令进程。DontsApp 保留了 Flutter 主应用的 App Sandbox 和 GraalVM 助手的继承权限。直接在这层沙箱里再次调用 `sandbox-exec` 会在执行脚本前失败。本机实测退出码为 71。
+[Codex 的沙箱实现](https://github.com/openai/codex/blob/main/codex-rs/core/README.md#macos)和 [Antigravity 的终端沙箱](https://antigravity.google/docs/sandbox/)在 macOS 上都使用 Seatbelt 约束命令进程。DontsApp 保留了 Flutter 主应用的 App Sandbox 和 JVM 助手的继承权限。直接在这层沙箱里再次调用 `sandbox-exec` 会在执行脚本前失败。本机实测退出码为 71。
 
 我们采用 [Apple 的应用内 XPC 服务](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingXPCServices.html)分开两层职责。用户仍在原对话内批准命令。以 `/bin/sh verify.sh && cat result.txt` 为例，执行经过以下步骤。
 
@@ -125,20 +125,8 @@ backend-app → agent ────────┐
 
 [DesktopStore](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopStore.java)只暴露本机会话所需的读写边界。[ConversationFiles](../../agent-desktop/src/main/java/com/donts/backend/desktop/ConversationFiles.java)在 `agent-local-v1` 下为各账号保存版本 1 的私有 JSON。目录权限为 `0700`，文件为 `0600`，进程持有写锁。同目录临时文件刷新后原子替换。每段上限 16 MiB，接纳新一轮时为回执预留 1 MiB。损坏、版本过新或恢复失败的记录单独标为不可打开，原件保留。启动时按会话读一次建立内存摘要索引。这个实现的成本是启动扫描和整份文件重写。
 
-在 macOS arm64、GraalVM CE 25.0.5.1 上单独测过当前执行器。每组预热一次，再启动 7 个新进程，取从启动到收到完整列表的中位数。空历史下 Native 约 13 毫秒、JVM 约 293 毫秒。放入 256 段各 16 轮的合成对话后，约 5.9 MiB 的 JSON 对应 83 毫秒和 362 毫秒。读完一段历史后的进程常驻内存中位数分别约 75 和 207 MiB。测量使用热文件缓存，不包含应用界面、网络和推理时间。
-
-另在 Apple Silicon、GraalVM 25.0.4 上用 256 段各 16 轮的合成记录比较两种 JDBC 实现。每种引擎启动 3 次，每次预热后采集 200 次。下表是 Native 的毫秒数，单机样本仅用于判断访问方式是否匹配。
-
-| 操作 | DuckDB | SQLite WAL FULL |
-| --- | ---: | ---: |
-| 同一轮审批与结果两次提交，p50 / p95 | 1.559 / 3.268 | 0.261 / 0.555 |
-| 打开最近 16 轮，p50 | 0.443 | 0.026 |
-| 跨全部会话聚合，p50 | 0.253 | 8.951 |
-
-两者都通过了审批后进程退出的回执实验。DuckDB 很适合聚合分析，当前交互主要依赖小事务和按会话读取。DuckDB 的 macOS JDBC 动态库还增加约 61.5 MiB，临时签名的沙箱实验中未通过动态库加载校验。该实验没有测量正式 Developer ID 签名，也没有把现有 JSON 存储加入跑分。后续如需大规模历史分析，可先从快照单独评估 DuckDB。替换事务存储前，应连同旧记录迁移、崩溃恢复和签名安装一起验证。
-
 ## 验证入口
 
-- [JVM 与 Native 构建和模型验收](../testing.md#本机-agent-与原生镜像)覆盖真实模型、同端重启、去重、文件字节、技能、交互演示和用量。
+- [随包 JVM 构建和模型验收](../testing.md#本机-agent-与随包-jvm)覆盖真实模型、同端重启、去重、文件字节、技能、交互演示和用量。
 - [桌面业务测试](../../agent-desktop/src/test/java/com/donts/backend/desktop/DesktopConversationTest.java)只替换模型边界，验证并发、审批、中断、目录替换和版本兼容。[Flutter 流程测试](../../../apps/flutter_client/test/features/agent/local_agent_test.dart)还检查账号分隔、待发与草稿。
 - [云端 HTTP 验收](../../backend-app/src/test/java/com/donts/backend/integration/UnifiedAgentIT.java)实际经过鉴权、工具发现、审批与后台调度。两端使用同一 Java 核心，云端应用仍只打包服务端模块。

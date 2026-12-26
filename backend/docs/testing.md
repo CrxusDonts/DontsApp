@@ -100,43 +100,39 @@ python3 scripts/test_blog.py --client-root /absolute/path/to/DontsApp --caddy
   -Dsurefire.failIfNoSpecifiedTests=false -Dblog.cache.test.redis.port=<本轮专用端口> test
 ```
 
-### 本机 Agent 与原生镜像
+### 本机 Agent 与随包 JVM
 
 从 `backend/` 执行。日常先用 JDK 25 运行 `./mvnw -pl agent-desktop -am package`。业务测试替换模型边界，实际走执行循环、进程协议、项目临时目录与本机存储。检查同一操作重发、审批时文件变化、拒绝与取消、中断恢复、损坏历史和隔离。此命令还会生成 JVM 启动所需的类路径。
 
-在 Apple Silicon 上把 `GRAALVM_HOME` 指向带 `native-image` 的 GraalVM JDK 25 根目录，再运行 `bash scripts/build-desktop-agent.sh`。脚本单独验证新二进制能应答握手，读取旧命令回执，使中断时待处理的审批失效，再重启验证保存结果。通过后才替换 `agent-desktop/target/donts-agent`。[发布构建](../../.github/workflows/build-flutter-macos.yml)固定了归档与校验值。应用嵌入和签名见 [Flutter 构建](../../apps/flutter_client/README.md#本机-agent-与-macos-构建)。
-
-[DesktopRecordMetadata](../scripts/native/DesktopRecordMetadata.java) 是仅供构建使用的 Java 程序。它从编译后的会话、管道报文、记忆快照和模型相关记录出发，递归读取 record 组件、集合参数与数组，按声明顺序生成构造器和字段访问器配置。新增 `Conversation.Effect` 字段时直接改 record 和业务逻辑，无需同步手写 JSON。生成结果位于本次构建的临时类路径，遵循 [GraalVM 25 元数据格式](https://www.graalvm.org/jdk25/reference-manual/native-image/metadata/)。
-
-全新的独立 JSON 入口需要登记在程序的 `ROOTS` 中。动态 `Object` 的实际类型、第三方库和非 record 类型仍需检查。自动注册只解决反射可达性，旧数据缺字段的默认值、异常恢复和不兼容的版本变更仍由业务代码与回归用例保证。手工配置若与生成的类型重叠，构建会指出应移除的类型。
+在 Apple Silicon 上使用带 `jpackage` 和 `jlink` 的 arm64 JDK 25 执行 `bash scripts/build-desktop-agent.sh`。脚本生成 `agent-desktop/target/donts-agent.app`。启动时验证管道握手、旧命令回执与过期审批，第二次启动复查持久化结果。通过后才替换原构建。用户运行应用无需安装 Java。见[发布构建](../../.github/workflows/build-flutter-macos.yml)和[应用签名](../../apps/flutter_client/README.md#本机-agent-与-macos-构建)。
 
 以下命令会实际调用模型并产生费用。仅使用专用测试凭据。脚本读取进程环境或已有的本机 `agent-model.env` 中的 `OPENAI_API_KEY` 或 `GEMINI_API_KEY`，不会把凭据写入命令行。脚本在临时项目中生成随机代号和人数，重启后重发相同操作、核对历史和用量，再按参数验证精确写入、检索、技能和交互图表。
 
 ```bash
-python3 scripts/test_desktop_agent.py --mode jvm --provider openai --model gpt-6.2-sol --edits --features
-python3 scripts/test_desktop_agent.py --mode native --provider gemini --model gemini-4-hydrogen --edits --features
+python3 scripts/test_desktop_agent.py --provider openai --model gpt-6.2-sol --edits --features
+python3 scripts/test_desktop_agent.py --provider gemini --model gemini-4-hydrogen --edits --features
 ```
 
-比较 JVM 与 Native 时给同一模型分别指定两种 `--mode`。要检查独立进程的隔离命令，可加 `--shell`，只批准临时项目中的 `cat check.txt`。签名应用的权限需要单独验证。需要补充反射信息时可用 GraalVM 和 `--mode trace` 生成本地候选元数据，审查后再调整[原生配置](../agent-desktop/src/main/resources/META-INF/native-image/com.donts/agent-desktop/reachability-metadata.json)。不要提交测试目录、原始追踪或本机密钥。
+可给独立执行器加 `--shell`，只批准临时项目中的 `cat check.txt`。它和下方的签名应用使用同一个随包运行时。应用内运行还需要通过 XPC 服务验证。
 
 在装有 Apple 命令行工具的 Apple Silicon Mac 上，两项签名验收默认都不调用模型。只清理本次生成并核实身份的临时容器，不操作日常应用。
 
 1. 运行 `python3 scripts/test_macos_shell.py`。签名的测试程序向真实的 Shell 客户端和服务发送确定的输入。用 `make`、`clang`、项目脚本和管道生成结果，检查系统拒绝连接本机临时监听端口，拒绝访问相邻文件、敏感文件和链接。测试还检查退出码、超时、取消、前台命令结束后清理后台进程，以及替换项目时停止运行。
-2. 运行 `python3 scripts/test_macos_desktop_agent.py`。脚本按发布版的应用和助手权限签名临时宿主，通过 GraalVM 助手运行真实的 [XPC Shell 探针](designs/agent-core.md#mac-应用如何运行-shell)。检查旧的文本权限不能升级、无授权冷启动拒绝项目访问、重新授权后目录身份不变。macOS 构建流程直接检查 Release 包中的三个可执行文件，保留它们的原签名。
+2. 运行 `python3 scripts/test_macos_desktop_agent.py`。脚本按发布版的应用和助手权限签名临时宿主，通过随包 JVM运行真实的 [XPC Shell 探针](designs/agent-core.md#mac-应用如何运行-shell)。检查旧的文本权限不能升级、无授权冷启动拒绝项目访问、重新授权后目录身份不变。macOS 构建流程直接检查 Release 包中的三个可执行文件，保留它们的原签名。
 
 加 `--real openai` 或 `--real gemini` 会收费。默认只批准 `/bin/sh verify.sh && cat result.txt`。脚本检查相邻文件和隐藏项不可读，再用循环、管道和重定向生成随机结果。验收核对文件、回答、退出码和无授权重启后的历史。追加 `--git` 会在同一临时项目创建无远程的测试仓库，仅批准 Git 只读模式下的 `git diff -- note.md`，核对新代号和两次审批的权限。无模型的 `test_macos_shell.py` 也覆盖 Git 查询、隔离和只读性。
 
-用 `--binary` 指向 Release 包内的 `Contents/Helpers/donts-agent` 时，连同旁边的 Shell 客户端和 XPC 服务一起验证。追加 `--capabilities` 在独立项目和账号目录验证记忆与子任务。临时宿主使用一次性书签和本地临时签名，不覆盖真实选目录界面、Developer ID 或公证流程。
+用 `--app /path/to/DontsApp.app` 指向构建产物，验证包内 JVM 启动器、Shell 客户端和 XPC 服务的原签名和实际协作。追加 `--capabilities` 在独立项目和账号目录验证记忆与子任务。临时宿主使用一次性书签和本地临时签名，不覆盖真实选目录界面或公证流程。
 
 若已安装受支持的签名 JDK 和 Node.js，可给两项验收加 `--runtimes`。前者在临时项目编译并启动 Java 程序，运行 Node.js 内置测试，检查工具链权限不会泄漏到下一次调用。后者需要 `--real`，只允许模型逐条申请并执行固定的 `javac Sample.java && java Sample` 和 `node --test sample.test.js`，校验随机代号和重启后回执。
 
-本机长期记忆可用 `python3 scripts/test_desktop_capabilities.py --mode native --provider openai --capability memory` 实测。也可使用 `--provider gemini` 或 `--mode jvm`。脚本会调用付费模型。在新项目保存一项随机偏好，重启后用两段新对话验证同项目召回和跨范围隔离，再更正、遗忘并核对磁盘结果。改用 `--capability delegation` 可要求父任务只做一次并行委派，由两个只读子任务提取各自文件内的随机代号，检查持久化读取记录和用量。
+本机长期记忆可用 `python3 scripts/test_desktop_capabilities.py --provider openai --capability memory` 实测。也可使用 `--provider gemini`。脚本会调用付费模型。在新项目保存一项随机偏好，重启后用两段新对话验证同项目召回和跨范围隔离，再更正、遗忘并核对磁盘结果。改用 `--capability delegation` 可要求父任务只做一次并行委派，由两个只读子任务提取各自文件内的随机代号，检查持久化读取记录和用量。
 
-外部工具实测可用 `python3 scripts/test_desktop_capabilities.py --mode native --provider openai --capability mcp`。使用 `openai` 时查询 [Microsoft Learn](https://learn.microsoft.com/en-us/training/support/mcp) 的 Blob 存储文档，改为 `gemini` 时查询 [Cloudflare](https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/) 的 Durable Objects 文档。会产生模型费用。测试只批准预设的公开地址、原生工具与固定参数，不为这两个外部服务提供凭据。核对返回的文档域名、发现和查询的两条独立回执、重启后的幂等性和改投拒绝。使用正常的系统公网解析时无须额外参数。在需要显式选择 Cloudflare 公共解析的网络上可加 `--public-dns`。签名宿主可用 `python3 scripts/test_macos_desktop_agent.py --real gemini --mcp --public-dns`，先检查命令，再在未授权项目的独立账号目录验证公开文档查询。脚本只提供用户目标和固定搜索词，由模型自行发现实际工具名。日常回归使用 `DesktopMcpTest` 的回环测试服务和 `DesktopConversationTest` 的模拟模型，不访问公网。
+外部工具实测可用 `python3 scripts/test_desktop_capabilities.py --provider openai --capability mcp`。使用 `openai` 时查询 [Microsoft Learn](https://learn.microsoft.com/en-us/training/support/mcp) 的 Blob 存储文档，改为 `gemini` 时查询 [Cloudflare](https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/) 的 Durable Objects 文档。会产生模型费用。测试只批准预设的公开地址、原生工具与固定参数，不为这两个外部服务提供凭据。核对返回的文档域名、发现和查询的两条独立回执、重启后的幂等性和改投拒绝。使用正常的系统公网解析时无须额外参数。在需要显式选择 Cloudflare 公共解析的网络上可加 `--public-dns`。签名宿主可用 `python3 scripts/test_macos_desktop_agent.py --real gemini --mcp --public-dns`，先检查命令，再在未授权项目的独立账号目录验证公开文档查询。脚本只提供用户目标和固定搜索词，由模型自行发现实际工具名。日常回归使用 `DesktopMcpTest` 的回环测试服务和 `DesktopConversationTest` 的模拟模型，不访问公网。
 
 ### Agent 端到端与专项场景（`test_agent.py`）
 
-对照 Mac 和云端时，在 `backend/` 运行 `python3 scripts/test_agent.py --scenario real-core --real-provider openai` 或将最后一个参数改为 `gemini`。两个参数必须一起使用。脚本与 Mac 验收使用相同的模型、官方端点和凭据来源，实际调用会产生费用。它在本次专用 PostgreSQL、Redis 和 Java 服务上，用新账号保存随机周报偏好并在新对话召回，再让两个子任务分别读取只含随机回执的文章，核对各自结果与父任务汇总。最后只批准该测试的回环 MCP 连接，核对一次实际查询、零写入和授权撤销。此处的 MCP 服务由脚本提供，公开文档服务见[本机实测](#本机-agent-与原生镜像)。只有最终 `report.json` 的 `passed` 为 `true` 才表示完整通过。
+对照 Mac 和云端时，在 `backend/` 运行 `python3 scripts/test_agent.py --scenario real-core --real-provider openai` 或将最后一个参数改为 `gemini`。两个参数必须一起使用。脚本与 Mac 验收使用相同的模型、官方端点和凭据来源，实际调用会产生费用。它在本次专用 PostgreSQL、Redis 和 Java 服务上，用新账号保存随机周报偏好并在新对话召回，再让两个子任务分别读取只含随机回执的文章，核对各自结果与父任务汇总。最后只批准该测试的回环 MCP 连接，核对一次实际查询、零写入和授权撤销。此处的 MCP 服务由脚本提供，公开文档服务见[本机实测](#本机-agent-与随包-jvm)。只有最终 `report.json` 的 `passed` 为 `true` 才表示完整通过。
 
 改动工具发现时，用 `ToolSearchTest` 检查名称、中文用途和可见范围，用 `AgentHybridMemoryAcceptanceIT` 验证真实 pgvector 计算与候选隔离。后者使用本地可控的 Embedding 响应。
 

@@ -17,6 +17,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "agent-desktop" / "target"
+LAUNCHER = TARGET / "donts-agent.app/Contents/MacOS/donts-agent"
 PROVIDERS = {
     "openai": ("OPENAI_API_KEY", "gpt-6.2-sol"),
     "gemini": ("GEMINI_API_KEY", "gemini-4-hydrogen"),
@@ -43,20 +44,6 @@ def model_key(provider):
     raise RuntimeError("Provide " + name + " in the process environment or backend/agent-model.env")
 
 
-def command(args):
-    if args.mode == "native":
-        return [str(args.binary)]
-    java = Path(os.getenv("GRAALVM_HOME", os.getenv("JAVA_HOME", "/usr"))) / "bin" / "java"
-    cp = str(TARGET / "classes") + os.pathsep + (TARGET / "runtime-classpath").read_text().strip()
-    flags = []
-    if args.mode == "trace":
-        metadata = TARGET / "agent-metadata"
-        metadata.mkdir(exist_ok=True)
-        flags = ["-agentlib:native-image-agent=config-merge-dir=" + str(metadata)]
-    return [str(java), "--enable-native-access=ALL-UNNAMED", *flags, "-cp", cp,
-            "com.donts.backend.desktop.DesktopMain"]
-
-
 class Desktop:
     def __init__(self, args, data, key, *, launcher=None):
         self.counter = 0
@@ -64,7 +51,7 @@ class Desktop:
         self.lines = queue.Queue()
         self.data = data
         self.process = subprocess.Popen(
-            (launcher or command(args)) + ["--data-dir", str(data)],
+            (launcher or [LAUNCHER]) + ["--data-dir", str(data)],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             env={k: os.environ[k] for k in ("HOME", "TMPDIR", "LANG", "PATH", "USER") if k in os.environ})
         self.reader = threading.Thread(target=self.read, daemon=True)
@@ -89,7 +76,7 @@ class Desktop:
         diagnostic = self.process.stderr.read()
         self.reader.join(timeout=2)
         require(self.key not in diagnostic, "stderr confidentiality")
-        for file in self.data.iterdir():
+        for file in self.data.iterdir() if self.data.is_dir() else ():
             if file.is_file():
                 require(self.key not in file.read_bytes(), "private storage confidentiality")
         require(self.process.returncode == 0, "graceful exit")
@@ -267,14 +254,12 @@ def exercise_provider(args, provider):
                     raise RuntimeError("Invalid interactive answer") from None
                 require(sorted(counts) == [first, second], "grounded counts")
                 require(len(app.call("list")["conversations"]) == 2, "separate conversations")
-        print(provider + " " + args.mode + " acceptance passed", flush=True)
+        print(provider + " desktop acceptance passed", flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=["jvm", "native", "trace"], required=True)
     parser.add_argument("--provider", choices=list(PROVIDERS), required=True)
-    parser.add_argument("--binary", type=Path, default=TARGET / "donts-agent")
     parser.add_argument("--model")
     parser.add_argument("--edits", action="store_true")
     parser.add_argument("--shell", action="store_true")

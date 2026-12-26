@@ -6,7 +6,7 @@ import secrets
 import tempfile
 import uuid
 
-from test_desktop_agent import Desktop, PROVIDERS, TARGET, model_key, require
+from test_desktop_agent import Desktop, PROVIDERS, model_key, require
 
 
 def turn(args, key, text, *, project=None, identity=None, **options):
@@ -135,8 +135,6 @@ def mcp(args, root, key, *, start=Desktop):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=["native", "jvm", "trace"], default="native")
-    parser.add_argument("--binary", type=Path, default=TARGET / "donts-agent")
     parser.add_argument("--provider", choices=PROVIDERS, required=True)
     cases = {"memory": memory, "delegation": delegation, "mcp": mcp}
     parser.add_argument("--capability", choices=cases, required=True)
@@ -148,7 +146,7 @@ def main():
     key = model_key(args.provider)
     with tempfile.TemporaryDirectory(prefix="desktop-capability-") as folder:
         cases[args.capability](args, Path(folder).resolve(), key)
-    print(f"{args.mode} {args.provider} {args.capability} passed")
+    print(f"desktop {args.provider} {args.capability} passed")
 
 
 if __name__ == "__main__":
