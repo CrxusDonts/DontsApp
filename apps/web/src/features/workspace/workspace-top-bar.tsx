@@ -1,6 +1,6 @@
 import type { EditorDocument } from '@dontsapp/editor';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
-import { IconButton } from '@dontsapp/ui/kit/button';
+import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
 import { Tooltip } from '@dontsapp/ui/kit/tooltip';
@@ -9,6 +9,7 @@ import { lazy, type ReactNode, type RefObject, Suspense, useEffect, useRef } fro
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
 import type { DocumentApi } from '../documents/use-document';
 import type { ToolbarBinding } from '../editor/toolbars/format-toolbar';
+import { documentPageMenuItemClass } from '../shell/page-action-slot';
 import { FavoriteButton } from '../navigation/favorite-pages';
 import type { ShellLayoutAction } from '../shell/shell-layout-state';
 import { TopBar } from '../shell/top-bar';
@@ -235,15 +236,18 @@ export function WorkspaceTopBar({
                               disabled={documentLoading}
                             />
                           )}
-                          <IconButton
-                            label="页面详情"
-                            icon={<PanelRight size={17} aria-hidden="true" />}
+                          <Button
+                            variant="ghost"
+                            className={documentPageMenuItemClass}
                             onClick={() => {
                               moreFocusTransfer.current = true;
                               onMoreOpenChange(false);
                               dispatch({ type: 'togglePanel', panel: 'details' });
                             }}
-                          />
+                          >
+                            <PanelRight size={17} aria-hidden="true" />
+                            页面详情
+                          </Button>
                         </div>
                       }
                     />

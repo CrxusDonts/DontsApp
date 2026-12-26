@@ -203,6 +203,7 @@ class _DocumentSearchDialogState extends State<DocumentSearchDialog> {
       title: item.label,
       updatedAt: item.updatedAt,
       summary: item.snippet,
+      query: _search.query,
     );
   }
 

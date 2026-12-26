@@ -86,7 +86,7 @@ function ModelPicker({
           disabled={disabled}
           aria-busy={pending || undefined}
           className={cn(
-            "relative flex h-7 min-w-0 items-center gap-1 rounded-full bg-da-well px-2.5 text-xs text-foreground outline-none transition-colors hover:bg-da-hover focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:bg-da-hover data-[state=open]:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
+            'relative flex h-7 min-w-0 items-center gap-1 rounded-full bg-da-well px-2.5 text-xs text-foreground outline-none transition-colors hover:bg-da-hover focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:bg-da-hover data-[state=open]:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11',
             className,
           )}
         >

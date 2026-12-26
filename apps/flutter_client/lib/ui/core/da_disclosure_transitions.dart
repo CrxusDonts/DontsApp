@@ -397,7 +397,9 @@ class DaPanelDragHandle extends StatelessWidget {
 
     void end(DragEndDetails details) {
       final rawVelocity = details.primaryVelocity ?? 0.0;
-      final normalizedVelocity = extent > 0 ? (-sign * rawVelocity) / extent : 0.0;
+      final normalizedVelocity = extent > 0
+          ? (-sign * rawVelocity) / extent
+          : 0.0;
       final distance = extent * (1 - panel.progress);
       final threshold = dismissDistance ?? (extent * 0.18).clamp(72.0, 140.0);
       final dismiss =
@@ -511,4 +513,19 @@ class _DaAnimatedSideCardState extends State<DaAnimatedSideCard> {
       },
     );
   }
+}
+
+/// Stop interacting at the start of exit, independently of visual opacity.
+class DaInactive extends StatelessWidget {
+  const DaInactive({super.key, required this.inactive, required this.child});
+  final bool inactive;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: inactive,
+    child: ExcludeSemantics(
+      excluding: inactive,
+      child: ExcludeFocus(excluding: inactive, child: child),
+    ),
+  );
 }

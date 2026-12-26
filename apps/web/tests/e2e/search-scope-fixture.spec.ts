@@ -115,9 +115,12 @@ test('touch users can clear a narrow search without hitting close', async ({ bro
     const clear = dialog.getByRole('button', { name: '清空搜索词' });
     const close = dialog.getByRole('button', { name: '关闭', exact: true });
     await expect(clear).toHaveText('清空');
-    await dialog.evaluate(async el => {
-      await Promise.all(el.getAnimations().map(a => a.finished));
-    });
+    await expect
+      .poll(async () => {
+        const boxes = await Promise.all([clear.boundingBox(), close.boundingBox()]);
+        return Math.min(...boxes.flatMap(box => (box ? [box.width, box.height] : [0])));
+      })
+      .toBeGreaterThanOrEqual(44);
     const a = (await clear.boundingBox())!;
     const b = (await close.boundingBox())!;
     expect(Math.min(a.width, b.width, a.height, b.height)).toBeGreaterThanOrEqual(44);

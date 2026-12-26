@@ -161,6 +161,100 @@ void main() {
   setUp(() => DaMotion.disableContinuousAnimations = true);
   tearDown(() => DaMotion.disableContinuousAnimations = false);
 
+  for (final width in [375, 1280]) {
+    testWidgets('full capture protects each edited field at $width', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width.toDouble(), 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final key = GlobalKey<CapturesScreenState>();
+      await tester.pumpWidget(
+        _wrapScreen(
+          CapturesScreen(
+            key: key,
+            api: _MockCapturesApi(),
+            isMobile: width == 375,
+            onOpenDocument: (_) {},
+            onOpenAgent: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      key.currentState!.createDialog();
+      await tester.pumpAndSettle();
+      Future<void> cancel() async {
+        if (width == 375) {
+          await tester.binding.handlePopRoute();
+        } else {
+          await tester.tap(find.text('取消').last);
+        }
+        await tester.pumpAndSettle();
+      }
+
+      for (final label in ['自定义标题', '文字', '链接（可选）', '首条追记', '添加表单标签']) {
+        final field = find.byWidgetPredicate(
+          (w) => w is TextField && w.decoration?.labelText == label,
+        );
+        await tester.enterText(field, '保留输入');
+        await cancel();
+        await tester.tap(find.text('继续编辑'));
+        await tester.pumpAndSettle();
+        expect(tester.widget<TextField>(field).controller!.text, '保留输入');
+        await tester.enterText(field, '');
+      }
+      await cancel();
+      expect(find.text('收集内容尚未保存'), findsNothing);
+      expect(find.text('自定义标题'), findsNothing);
+    });
+  }
+  for (final width in [320, 360, 390]) {
+    testWidgets('card actions stay accessible at $width with text scaling', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width.toDouble(), 320);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      for (final scale in [1.0, 1.3, 1.6]) {
+        for (final busy in [false, true]) {
+          await tester.pumpWidget(
+            _wrapScreen(
+              Builder(
+                builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(scale)),
+                  child: Center(
+                    child: CaptureDetailBottomBar(
+                      trashed: false,
+                      pinned: false,
+                      archived: false,
+                      busy: busy,
+                      onOpenAgent: () {},
+                      promoting: busy,
+                      onPromote: () {},
+                      onCardAction: (_) {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          final more = find.byKey(
+            const ValueKey('capture-detail-more-actions'),
+          );
+          final rect = tester.getRect(more);
+          expect(rect.left, greaterThanOrEqualTo(0));
+          expect(rect.right, lessThanOrEqualTo(width));
+          expect(tester.takeException(), isNull);
+          if (!busy) expect(more.hitTestable(), findsOneWidget);
+        }
+      }
+    });
+  }
+
   testWidgets(
     'cover phone (424x622) collapses header to 2 rows (~88dp), supports mobileTopBar & onOpenQuickCapture, hides FAB in multi-select and detail',
     (tester) async {
@@ -318,7 +412,7 @@ void main() {
   testWidgets(
     'mobile filter bottom sheet applies keyword, kind, and tag filters, shows amber dot and removable chips, and resets cleanly',
     (tester) async {
-      tester.view.physicalSize = const Size(424, 622);
+      tester.view.physicalSize = const Size(320, 680);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -398,6 +492,7 @@ void main() {
       );
 
       // Removing keyword chip clears q while keeping kind and tag.
+      expect(find.byTooltip('清除关键词筛选').hitTestable(), findsOneWidget);
       await tester.tap(find.byTooltip('清除关键词筛选'));
       await tester.pumpAndSettle();
       expect(

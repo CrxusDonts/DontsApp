@@ -461,7 +461,7 @@ it('scrolls only the tree container to a current row below its viewport', async 
   editor.focus();
   const documentScroll = window.scrollY;
   view.rerender(tree('beta'));
-  await waitFor(() => expect(scroll.scrollTop).toBe(196));
+  await waitFor(() => expect(scroll.scrollTop).toBe(196 + 8));
   expect(window.scrollY).toBe(documentScroll);
   expect(editor).toHaveFocus();
 });

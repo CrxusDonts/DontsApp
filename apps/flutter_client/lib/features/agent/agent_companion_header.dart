@@ -96,8 +96,7 @@ extension _CompanionHeader on _AgentConversationHeaderState {
                                           20,
                                         ))
                                           AgentMenuOption(
-                                            label:
-                                                '${conv['title'] ?? '未命名会话'}',
+                                            label: agentConversationTitle(conv),
                                             selected:
                                                 conv['id'] ==
                                                 widget

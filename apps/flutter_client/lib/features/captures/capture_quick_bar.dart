@@ -189,7 +189,7 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                         hintStyle: da.uiTextStyle(
                           fontSize: 14.5,
                           height: 1.65,
-                          color: da.ink3,
+                          color: da.ink2,
                         ),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
@@ -252,7 +252,7 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                           labelText: '添加收集标签',
                           labelStyle: da.uiTextStyle(
                             fontSize: 12,
-                            color: da.ink3,
+                            color: da.ink2,
                           ),
                           floatingLabelBehavior: FloatingLabelBehavior.never,
                           isDense: true,
@@ -404,7 +404,7 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                                             '快速收集',
                                             style: da.uiTextStyle(
                                               fontSize: 11.5,
-                                              color: da.ink3,
+                                              color: da.ink2,
                                             ),
                                           ),
                                           const SizedBox(width: 8),
@@ -416,7 +416,7 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                                               overflow: TextOverflow.ellipsis,
                                               style: da.uiTextStyle(
                                                 fontSize: 11.5,
-                                                color: da.ink3,
+                                                color: da.ink2,
                                               ),
                                             ),
                                           ),
@@ -425,13 +425,22 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                                     : const SizedBox.shrink(),
                               ),
                               const SizedBox(width: 8),
-                              CaptureActionButton(
-                                label: '保存',
-                                busyLabel: '正在保存',
-                                primary: true,
-                                busy: widget.saving,
-                                compact: true,
-                                onPressed: _locked ? null : widget.onSubmit,
+                              ValueListenableBuilder<TextEditingValue>(
+                                valueListenable: widget.textController,
+                                builder: (context, value, child) =>
+                                    CaptureActionButton(
+                                      label: '保存',
+                                      busyLabel: '正在保存',
+                                      primary: true,
+                                      busy: widget.saving,
+                                      compact: true,
+                                      onPressed:
+                                          _locked ||
+                                              (value.text.trim().isEmpty &&
+                                                  widget.files.isEmpty)
+                                          ? null
+                                          : widget.onSubmit,
+                                    ),
                               ),
                             ],
                           );

@@ -50,7 +50,8 @@ export function ModelProviderGroup({
   );
   return (
     <SettingsGroup
-      title={`${provider.name} · ${provider.baseUrl}`}
+      title={provider.name}
+      subtitle={provider.baseUrl}
       description={`${provider.apiStyle === 'gemini' ? 'Gemini' : 'Responses'}${provider.useProxy ? ' · 出站代理' : ''}`}
       badge={
         <div className="flex flex-wrap items-center gap-1.5">

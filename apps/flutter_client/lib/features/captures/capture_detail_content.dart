@@ -11,6 +11,65 @@ import 'capture_images.dart';
 import 'capture_markdown.dart';
 import 'capture_widgets.dart';
 
+class CaptureNoteReader extends StatefulWidget {
+  const CaptureNoteReader({
+    super.key,
+    required this.card,
+    required this.onOpenLink,
+    required this.onCopyCodeBlock,
+  });
+
+  final Map<String, dynamic> card;
+  final ValueChanged<Uri> onOpenLink;
+  final ValueChanged<String> onCopyCodeBlock;
+
+  @override
+  State<CaptureNoteReader> createState() => _CaptureNoteReaderState();
+}
+
+class _CaptureNoteReaderState extends State<CaptureNoteReader> {
+  bool? _formatted;
+
+  @override
+  Widget build(BuildContext context) {
+    final raw = widget.card['rawText'] as String;
+    final original = CaptureDetailRawBody(card: widget.card);
+    if (widget.card['kind'] != 'note') return original;
+    final blocks = captureHasMarkdownBlocks(raw);
+    if (!blocks &&
+        !RegExp(
+          r'(^#{1,6} |\*\*[^\n]+?\*\*|\]\(https?://)',
+          multiLine: true,
+        ).hasMatch(raw)) {
+      return original;
+    }
+    final formatted = _formatted ?? blocks;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DaSegmentedControl<bool>(
+          semanticLabel: '正文显示方式',
+          value: formatted,
+          options: const [
+            DaSegmentedOption(value: true, label: '排版阅读'),
+            DaSegmentedOption(value: false, label: '原文'),
+          ],
+          onChanged: (value) => setState(() => _formatted = value),
+        ),
+        const SizedBox(height: 12),
+        if (formatted)
+          CaptureDetailMarkdownReader(
+            markdown: raw,
+            onOpenLink: widget.onOpenLink,
+            onCopyCodeBlock: widget.onCopyCodeBlock,
+          )
+        else
+          original,
+      ],
+    );
+  }
+}
+
 /// Raw note or quote text block rendered in [CaptureDetailPane].
 class CaptureDetailRawBody extends StatelessWidget {
   const CaptureDetailRawBody({super.key, required this.card});

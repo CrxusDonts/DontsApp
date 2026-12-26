@@ -9,6 +9,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../data/api_client.dart';
 import '../data/asset_service.dart';
 import '../features/captures/capture_create_form.dart';
+import '../features/captures/capture_draft_guard.dart';
 import '../features/captures/capture_models.dart';
 import '../features/captures/capture_repository.dart';
 import '../features/captures/capture_tags.dart';
@@ -20,10 +21,7 @@ import 'workspace_theme.dart';
 
 /// Result returned when [WorkspaceQuickCaptureSheet] successfully creates a
 /// capture card.
-typedef WorkspaceQuickCaptureResult = ({
-  String captureId,
-  bool openInAgent,
-});
+typedef WorkspaceQuickCaptureResult = ({String captureId, bool openInAgent});
 
 /// Opens the shared shell Quick Capture Bottom Sheet from any primary route
 /// (Agent, Captures, Documents, FoldableWide Rail, or quick capture shortcut).
@@ -39,6 +37,7 @@ Future<WorkspaceQuickCaptureResult?> showWorkspaceQuickCaptureSheet({
 }) {
   return showDaBottomSheet<WorkspaceQuickCaptureResult>(
     context: context,
+    enableDrag: false,
     builder: (sheetContext) => ensureDaShadTheme(
       sheetContext,
       child: WorkspaceQuickCaptureSheet(
@@ -60,7 +59,7 @@ Future<WorkspaceQuickCaptureResult?> showWorkspaceQuickCaptureSheet({
 /// - Supports pasting clipboard text or images, picking files/images, and tags
 /// - Primary「保存」returns `(captureId, openInAgent: false)` so the caller
 ///   stays on the current route, updates capture count, and shows a toast with「查看」
-/// - Secondary「保存并让 Agent 整理」returns `(captureId, openInAgent: true)` so
+/// - Secondary「保存并打开 Agent」returns `(captureId, openInAgent: true)` so
 ///   the caller opens `/agent?capture=<id>` (or companion Agent in wide mode)
 ///   WITHOUT auto-sending any LLM request.
 class WorkspaceQuickCaptureSheet extends StatefulWidget {
@@ -349,8 +348,13 @@ class _WorkspaceQuickCaptureSheetState
     final viewport = MediaQuery.sizeOf(context);
     final tags = _tags;
 
-    return PopScope(
-      canPop: !_saving,
+    return CaptureDraftGuard(
+      busy: _saving || _reading,
+      changed: () =>
+          _text.text.trim().isNotEmpty ||
+          _tagInput.text.trim().isNotEmpty ||
+          _manualTags.isNotEmpty ||
+          _files.isNotEmpty,
       child: SafeArea(
         top: false,
         child: Padding(
@@ -365,32 +369,33 @@ class _WorkspaceQuickCaptureSheetState
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  const DaSheetGrabber(),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          '随手记卡片',
-                          style: da.uiTextStyle(
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.w700,
-                            color: da.ink,
+                  CaptureSheetGrabber(
+                    header: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            '随手记卡片',
+                            style: da.uiTextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w700,
+                              color: da.ink,
+                            ),
                           ),
                         ),
-                      ),
-                      DaGlassCircleButton(
-                        key: const ValueKey('quick-capture-close'),
-                        tooltip: '关闭',
-                        icon: LucideIcons.x,
-                        size: 34,
-                        iconSize: 16,
-                        enableBlur: false,
-                        showShadow: false,
-                        onPressed: _saving
-                            ? null
-                            : () => Navigator.of(context).pop(),
-                      ),
-                    ],
+                        DaGlassCircleButton(
+                          key: const ValueKey('quick-capture-close'),
+                          tooltip: '关闭',
+                          icon: LucideIcons.x,
+                          size: 34,
+                          iconSize: 16,
+                          enableBlur: false,
+                          showShadow: false,
+                          onPressed: _saving
+                              ? null
+                              : () => Navigator.of(context).maybePop(),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 10),
                   DecoratedBox(
@@ -415,7 +420,7 @@ class _WorkspaceQuickCaptureSheetState
                       ),
                       decoration: InputDecoration(
                         hintText: '写下想法、摘录或粘贴链接，支持 #标签…',
-                        hintStyle: da.uiTextStyle(fontSize: 15, color: da.ink3),
+                        hintStyle: da.uiTextStyle(fontSize: 15, color: da.ink2),
                         border: InputBorder.none,
                         contentPadding: const EdgeInsets.all(14),
                       ),
@@ -451,39 +456,53 @@ class _WorkspaceQuickCaptureSheetState
                       ),
                     ],
                   ),
-                  if (_showTagField) ...<Widget>[
-                    const SizedBox(height: 8),
-                    QuickCaptureTagInputRow(
-                      controller: _tagInput,
-                      enabled: !_saving,
-                      onSubmit: _addTag,
-                    ),
-                  ],
-                  if (tags.isNotEmpty || _files.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: <Widget>[
-                        for (final tag in tags)
-                          CaptureTagChip(
-                            label: tag,
-                            active: true,
-                            deleteTooltip: '移除标签：$tag',
-                            onDelete: _saving ? null : () => _removeTag(tag),
+                  DaAnimatedSize(
+                    duration: DaMotion.snappyDuration,
+                    curve: DaMotion.snappyCurve,
+                    alignment: Alignment.topCenter,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_showTagField) ...<Widget>[
+                          const SizedBox(height: 8),
+                          QuickCaptureTagInputRow(
+                            controller: _tagInput,
+                            enabled: !_saving,
+                            onSubmit: _addTag,
                           ),
-                        for (final file in _files)
-                          CaptureTagChip(
-                            label: file.file.name,
-                            prefix: '',
-                            deleteTooltip: '移除附件 ${file.file.name}',
-                            onDelete: _saving
-                                ? null
-                                : () => setState(() => _files.remove(file)),
+                        ],
+                        if (tags.isNotEmpty || _files.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: <Widget>[
+                              for (final tag in tags)
+                                CaptureTagChip(
+                                  label: tag,
+                                  active: true,
+                                  deleteTooltip: '移除标签：$tag',
+                                  onDelete: _saving
+                                      ? null
+                                      : () => _removeTag(tag),
+                                ),
+                              for (final file in _files)
+                                CaptureTagChip(
+                                  label: file.file.name,
+                                  prefix: '',
+                                  deleteTooltip: '移除附件 ${file.file.name}',
+                                  onDelete: _saving
+                                      ? null
+                                      : () =>
+                                            setState(() => _files.remove(file)),
+                                ),
+                            ],
                           ),
+                        ],
                       ],
                     ),
-                  ],
+                  ),
                   if (_error != null) ...<Widget>[
                     const SizedBox(height: 10),
                     DaBanner(
@@ -505,7 +524,7 @@ class _WorkspaceQuickCaptureSheetState
                           key: const ValueKey('quick-capture-save-and-agent'),
                           label: _saving && _savingForAgent
                               ? '保存中…'
-                              : '保存并让 Agent 整理',
+                              : '保存并打开 Agent',
                           icon: LucideIcons.sparkles,
                           primary: false,
                           enabled: _canSubmit,

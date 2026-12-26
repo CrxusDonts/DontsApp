@@ -1,5 +1,5 @@
 import { Button } from '@dontsapp/ui/kit/button';
-import { DialogFooter } from '@dontsapp/ui/kit/dialog';
+import { DialogClose, DialogFooter } from '@dontsapp/ui/kit/dialog';
 import { Input } from '@dontsapp/ui/kit/input';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
@@ -112,12 +112,15 @@ export function SubscriptionManagement({
     <SubscriptionDialog
       title={title}
       busy={busy}
-      onClose={edit ? () => choose() : onClose}
+      onClose={onClose}
+      onBack={edit ? () => choose() : undefined}
       footer={
         edit ? undefined : (
-          <Button variant="secondary" disabled={busy} onClick={onClose}>
-            关闭
-          </Button>
+          <DialogClose asChild>
+            <Button variant="secondary" disabled={busy}>
+              关闭
+            </Button>
+          </DialogClose>
         )
       }
     >

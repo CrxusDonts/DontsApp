@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react';
-
 export interface DialogOrigin {
   anchor: 'top' | 'center';
   x: number;
@@ -37,17 +35,19 @@ export function measureDialogOrigin(
   };
 }
 
-export function dialogOriginStyle(origin: DialogOrigin): CSSProperties {
-  // Reveal a reader from its top edge so the first frame never shows a random
-  // middle paragraph. Images keep their center aligned with the thumbnail.
-  const horizontal = `max(0px, 50% - ${origin.width / 2}px)`;
-  const vertical = `max(0px, 50% - ${origin.height / 2}px)`;
+export function dialogOriginStyle(origin: DialogOrigin) {
+  // Clip the destination-sized text instead of scaling or reflowing it.
+  const t = 'clamp(0, var(--da-closed, 0), 1)';
+  const x = `max(0px, calc((50% - ${origin.width / 2}px) * ${t}))`;
+  const y = `max(0px, calc((50% - ${origin.height / 2}px) * ${t}))`;
   const top = origin.anchor === 'top';
-  const offset = top ? `calc(${origin.y}px + ${vertical})` : `${origin.y}px`;
-  const inset = top ? `0 ${horizontal} max(0px, 100% - ${origin.height}px)` : `${vertical} ${horizontal}`;
+  const dest = 'var(--da-destination-radius, var(--da-radius-hero-panel))';
+  const radius = origin.radius
+    .split(' ')
+    .map(r => `calc(${dest} + (${r} - ${dest}) * ${t})`)
+    .join(' ');
   return {
-    '--da-source-offset': `translate(${origin.x}px, ${offset})`,
-    '--da-source-clip': `inset(${inset} round ${origin.radius})`,
-    '--da-source-opacity': top ? 0 : 1,
-  } as CSSProperties;
+    translate: top ? `0 ${y}` : 'none',
+    clipPath: `inset(${top ? '0px' : y} ${x} ${top ? `calc(2 * ${y})` : y} ${x} round ${radius})`,
+  };
 }

@@ -10,7 +10,7 @@ for (const scenario of [
     await page.setViewportSize({ width: scenario.width, height: 800 });
     await page.goto('/tests/e2e/fixtures/review-panel.html' + (scenario.embedded ? '?embedded' : ''));
     await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), scenario.theme);
-    const trigger = page.getByRole('button', { name: '查看并确认' });
+    const trigger = page.getByRole('button', { name: '查看差异' });
     await trigger.click();
     await expect(page.getByRole('region', { name: '审阅文章' })).toBeVisible();
     if (scenario.embedded) await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -40,7 +40,7 @@ test('embedded parent sheet keeps review open until its nested menu closes and c
   await page.goto('/tests/e2e/fixtures/review-panel.html?embedded&nested');
   const parent = page.getByRole('dialog', { name: 'Agent 父面板' });
   await expect(parent).toBeVisible();
-  const trigger = page.getByRole('button', { name: '查看并确认' });
+  const trigger = page.getByRole('button', { name: '查看差异' });
   await trigger.click();
   const review = page.getByRole('region', { name: '审阅文章' });
   await expect(review).toBeVisible();

@@ -196,6 +196,10 @@ for (const width of [1280, 390]) {
       // Return to an already loaded card while its background read is still pending.
       await (await cardNavigation(page, pane, width, '上一张卡片')).click();
       await expect(title).toHaveValue('第一张收藏');
+      // 连续切卡会沿用正在播放的过渡。先等上一轮完成，再单独测量命中缓存的这一轮。
+      await pane.locator('[data-capture-reader]').evaluate(async reader => {
+        await Promise.all(reader.getAnimations().map(animation => animation.finished));
+      });
       const refresh = deferred<void>();
       await page.route('**/api/v1/captures/card-1', async route => {
         await refresh.promise;
@@ -227,14 +231,16 @@ for (const width of [1280, 390]) {
       await pane.getByRole('button', { name: width < 1024 ? '返回' : '关闭', exact: true }).click();
       if (width < 1024) {
         await pane.evaluate(el => {
-          el.addEventListener('animationstart', () => {
+          const observer = new MutationObserver(() => {
             if (el.getAttribute('data-state') === 'closed') {
+              observer.disconnect();
               document.documentElement.dataset.readerExit = JSON.stringify({
                 inert: (el as HTMLElement).inert,
                 title: el.querySelector<HTMLInputElement>('[aria-label="卡片标题"]')?.value,
               });
             }
           });
+          observer.observe(el, { attributes: true, attributeFilter: ['data-state'] });
         });
       }
       saveTitle.resolve();
@@ -272,3 +278,45 @@ for (const width of [1280, 390]) {
     }
   });
 }
+
+test.describe('touch reader re-entry', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const cached of [false, true]) {
+    test(
+      'a tap during exit keeps the new card open without saving an untouched title, cached=' + cached,
+      async ({ page }) => {
+        const { first, second, saveTitle } = await prepareCaptures(page, 390);
+        first.resolve();
+        second.resolve();
+        saveTitle.resolve();
+        const writes: string[] = [];
+        page.on('request', request => {
+          if (request.method() === 'PATCH') writes.push(request.url());
+        });
+        await page.goto('/captures');
+        const card = (name: string) => page.getByRole('button', { name: '打开收集：' + name });
+        const pane = page.locator('[data-slot="dialog-content"]');
+        const title = pane.getByRole('textbox', { name: '卡片标题' });
+        if (cached) {
+          await card('第二张收藏').tap();
+          await expect(title).toHaveValue('第二张收藏');
+          await page.keyboard.press('Escape');
+          await expect(pane).toHaveCount(0);
+        }
+        const next = (await card('第二张收藏').boundingBox())!;
+        await card('第一张收藏').tap();
+        await expect(pane.locator('[data-slot="dialog-surface"]')).toHaveCSS('transform', 'none');
+        await pane.getByRole('button', { name: '返回', exact: true }).tap();
+        await expect(pane).toHaveAttribute('inert', '');
+        await page.touchscreen.tap(next.x + 40, next.y + next.height / 2);
+        await expect(title).toHaveValue('第二张收藏');
+        await expect(pane).toHaveAttribute('data-state', 'open');
+        await expect(pane.locator('[data-slot="dialog-surface"]')).toHaveCSS('transform', 'none');
+        await expect(pane.getByRole('button', { name: '返回', exact: true })).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(pane).toHaveCount(0);
+        expect(writes).toEqual([]);
+      },
+    );
+  }
+});

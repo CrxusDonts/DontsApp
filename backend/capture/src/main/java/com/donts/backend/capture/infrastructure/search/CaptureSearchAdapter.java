@@ -16,6 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -70,6 +72,10 @@ public class CaptureSearchAdapter implements CaptureSearchApi {
       return List.of();
     }
     String lowerQuery = normalizedQuery.toLowerCase(Locale.ROOT);
+    Pattern match =
+        Pattern.compile(
+            lowerQuery.replaceAll("\\s+", " "),
+            Pattern.LITERAL | Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     List<SearchHit> hits = new ArrayList<>(rows.size());
     for (CaptureSearchRow row : rows) {
       SearchHit.SearchHitBuilder builder = SearchHit.builder();
@@ -77,7 +83,7 @@ public class CaptureSearchAdapter implements CaptureSearchApi {
       builder.revision(row.getRevision());
       builder.kind(row.getKind());
       builder.title(resolveDisplayTitle(row));
-      builder.snippet(resolveSnippet(row, lowerQuery));
+      builder.snippet(resolveSnippet(row, lowerQuery, match));
       builder.sourceUrl(stripQueryAndFragment(row.getSourceUrl()));
       builder.matchedBy(row.getMatchedBy());
       builder.score(row.getScore());
@@ -119,7 +125,7 @@ public class CaptureSearchAdapter implements CaptureSearchApi {
     return Capture.UNTITLED_DISPLAY_TITLE;
   }
 
-  private static String resolveSnippet(CaptureSearchRow row, String lowerQuery) {
+  private static String resolveSnippet(CaptureSearchRow row, String lowerQuery, Pattern match) {
     String candidate =
         switch (row.getScore()) {
           case 3 -> firstMatching(lowerQuery, row.getTitle(), row.getSnapshotTitle());
@@ -139,7 +145,36 @@ public class CaptureSearchAdapter implements CaptureSearchApi {
                   row.getSourceHostname());
         };
     String normalized = candidate == null ? "" : candidate.replaceAll("\\s+", " ").strip();
-    return CaptureValidation.truncateCodePoints(normalized, MAX_SNIPPET_CODE_POINTS);
+    String label = sourceLabel(row, candidate);
+    Matcher matcher = match.matcher(normalized);
+    if (matcher.find()) {
+      int before = normalized.codePointCount(0, matcher.start());
+      int length = normalized.codePointCount(matcher.start(), matcher.end());
+      int available = MAX_SNIPPET_CODE_POINTS - label.length() - length;
+      if (available < 0) {
+        label = "";
+        available = MAX_SNIPPET_CODE_POINTS - length;
+      }
+      int context = Math.min(12, Math.max(0, available - 1));
+      if (before > context) {
+        int start = normalized.offsetByCodePoints(matcher.start(), -context);
+        normalized = (available > 0 ? "…" : "") + normalized.substring(start);
+      }
+    }
+    return CaptureValidation.truncateCodePoints(label + normalized, MAX_SNIPPET_CODE_POINTS);
+  }
+
+  private static String sourceLabel(CaptureSearchRow row, String candidate) {
+    if (row.getScore() != 2 || candidate == null) {
+      return "";
+    }
+    if (candidate.equals(row.getMatchedEntry())) {
+      return "追记 · ";
+    }
+    if (candidate.equals(row.getMatchedTag())) {
+      return "标签 · ";
+    }
+    return candidate.equals(row.getImageCaption()) ? "图片说明 · " : "摘要 · ";
   }
 
   private static String sanitizeRawCandidate(CaptureSearchRow row) {

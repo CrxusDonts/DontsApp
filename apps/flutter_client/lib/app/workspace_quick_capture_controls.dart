@@ -176,7 +176,7 @@ class QuickCaptureTagInputRow extends StatelessWidget {
             decoration: InputDecoration(
               isDense: true,
               hintText: '输入标签后回车',
-              hintStyle: da.uiTextStyle(fontSize: 13.5, color: da.ink3),
+              hintStyle: da.uiTextStyle(fontSize: 13.5, color: da.ink2),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 9,

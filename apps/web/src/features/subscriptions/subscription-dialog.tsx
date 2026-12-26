@@ -1,5 +1,6 @@
 import {
   Dialog,
+  useModalReturnFocus,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -7,7 +8,7 @@ import {
   DialogTitle,
 } from '@dontsapp/ui/kit/dialog';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@dontsapp/ui/kit/sheet';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 
 export const UNGROUPED_OPTION = '__ungrouped__';
@@ -18,6 +19,7 @@ export function SubscriptionDialog({
   children,
   footer,
   onClose,
+  onBack,
   busy = false,
 }: {
   title: string;
@@ -25,14 +27,24 @@ export function SubscriptionDialog({
   children: ReactNode;
   footer?: ReactNode;
   onClose: () => void;
+  onBack?: (() => void) | undefined;
   busy?: boolean;
 }) {
   const desktop = useMediaQuery('(min-width: 768px)', true);
-  const previousFocus = useRef(globalThis.document?.activeElement);
+  const focus = useModalReturnFocus('[data-subscription-menu]');
+  const [open, setOpen] = useState(true);
+  const closing = useRef(false);
+  const changeOpen = (next: boolean) => {
+    if (next || busy || closing.current) return;
+    if (onBack) return onBack();
+    closing.current = true;
+    setOpen(false);
+  };
   const restoreFocus = (event: Event) => {
-    if (previousFocus.current instanceof HTMLElement && previousFocus.current.isConnected) {
-      event.preventDefault();
-      previousFocus.current.focus({ preventScroll: true });
+    focus.restore(event);
+    if (closing.current) {
+      closing.current = false;
+      onClose();
     }
   };
   const sharedProps = {
@@ -44,17 +56,13 @@ export function SubscriptionDialog({
     onEscapeKeyDown: (event: KeyboardEvent) => {
       if (busy) event.preventDefault();
     },
+    onOpenAutoFocus: focus.remember,
     onCloseAutoFocus: restoreFocus,
   };
 
   if (!desktop) {
     return (
-      <Sheet
-        open
-        onOpenChange={open => {
-          if (!open && !busy) onClose();
-        }}
-      >
+      <Sheet open={open} onOpenChange={changeOpen}>
         <SheetContent
           side="bottom"
           className="max-h-[min(85dvh,46rem)] pb-[max(1.5rem,env(safe-area-inset-bottom))]"
@@ -72,12 +80,7 @@ export function SubscriptionDialog({
   }
 
   return (
-    <Dialog
-      open
-      onOpenChange={open => {
-        if (!open && !busy) onClose();
-      }}
-    >
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent {...sharedProps}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

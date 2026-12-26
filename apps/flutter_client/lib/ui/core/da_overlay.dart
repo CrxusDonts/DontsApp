@@ -107,8 +107,42 @@ Future<T?> showDaBottomSheet<T>({
       ),
       side: BorderSide(color: daOverlayRimColor(da), width: 0.5),
     ),
-    builder: builder,
+    builder: (context) => _SheetMotion(child: Builder(builder: builder)),
   );
+}
+
+/// A sheet route normally snapshots the preference once at push. Its own
+/// controller remains owned by Flutter, including any interactive drag.
+class _SheetMotion extends StatefulWidget {
+  const _SheetMotion({required this.child});
+  final Widget child;
+
+  @override
+  State<_SheetMotion> createState() => _SheetMotionState();
+}
+
+class _SheetMotionState extends State<_SheetMotion> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduced = DaMotion.isReduced(context);
+    final controller = context
+        .findAncestorWidgetOfExactType<BottomSheet>()
+        ?.animationController;
+    if (controller == null) return;
+    controller.duration = reduced ? Duration.zero : DaMotion.fluidDuration;
+    controller.reverseDuration = reduced ? Duration.zero : DaMotion.fadeOverlay;
+    if (!reduced || !controller.isAnimating) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !controller.isAnimating || !DaMotion.isReduced(context)) {
+        return;
+      }
+      controller.value = controller.status == AnimationStatus.reverse ? 0 : 1;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Opens a modal dialog with the Native [DaTokens.scrim] backdrop and crisp
@@ -179,6 +213,7 @@ class _DaDialogRoute<T> extends RawDialogRoute<T> {
     // Keep the subtree mounted if the system preference changes mid-flight.
     // The next dialog will read the current preference on open.
     _skipMotion = _skipMotion || DaMotion.isReduced(context);
+    if (_skipMotion) controller?.reverseDuration = Duration.zero;
     final progress = _skipMotion
         ? kAlwaysCompleteAnimation
         : _progress ??= CurvedAnimation(

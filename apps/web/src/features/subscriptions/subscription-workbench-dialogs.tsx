@@ -1,4 +1,5 @@
 import { Button } from '@dontsapp/ui/kit/button';
+import { DialogClose } from '@dontsapp/ui/kit/dialog';
 import { Input } from '@dontsapp/ui/kit/input';
 import { type SubmitEvent, useState } from 'react';
 import { Field } from '../../ui/field';
@@ -164,9 +165,9 @@ export function SubscriptionWorkbenchDialogs({
         onClose={() => onSetDialog(undefined)}
         footer={
           <>
-            <Button disabled={batchBusy} onClick={() => onSetDialog(undefined)}>
-              取消
-            </Button>
+            <DialogClose asChild>
+              <Button disabled={batchBusy}>取消</Button>
+            </DialogClose>
             {batch ? (
               <Button variant="primary" disabled={!batch.count} busy={batchBusy} onClick={() => void onApplyBatch()}>
                 标为已读
@@ -211,9 +212,11 @@ export function SubscriptionWorkbenchDialogs({
           </Field>
           {quickError && <InlineNotice tone="error">{quickError}</InlineNotice>}
           <div className="flex justify-end gap-2">
-            <Button type="button" disabled={quickBusy} onClick={() => onSetDialog(undefined)}>
-              取消
-            </Button>
+            <DialogClose asChild>
+              <Button type="button" disabled={quickBusy}>
+                取消
+              </Button>
+            </DialogClose>
             <Button type="submit" variant="primary" disabled={!quickInput.trim()} busy={quickBusy}>
               保存
             </Button>
@@ -241,9 +244,11 @@ export function SubscriptionWorkbenchDialogs({
           </Field>
           {quickError && <InlineNotice tone="error">{quickError}</InlineNotice>}
           <div className="flex justify-end gap-2">
-            <Button type="button" disabled={quickBusy} onClick={() => onSetDialog(undefined)}>
-              取消
-            </Button>
+            <DialogClose asChild>
+              <Button type="button" disabled={quickBusy}>
+                取消
+              </Button>
+            </DialogClose>
             <Button type="submit" variant="primary" busy={quickBusy}>
               保存
             </Button>
@@ -261,9 +266,9 @@ export function SubscriptionWorkbenchDialogs({
         onClose={() => onSetDialog(undefined)}
         footer={
           <>
-            <Button disabled={quickBusy} onClick={() => onSetDialog(undefined)}>
-              取消
-            </Button>
+            <DialogClose asChild>
+              <Button disabled={quickBusy}>取消</Button>
+            </DialogClose>
             <Button
               variant="danger"
               busy={quickBusy}
@@ -294,9 +299,9 @@ export function SubscriptionWorkbenchDialogs({
       onClose={() => onSetDialog(undefined)}
       footer={
         <>
-          <Button disabled={quickBusy} onClick={() => onSetDialog(undefined)}>
-            取消
-          </Button>
+          <DialogClose asChild>
+            <Button disabled={quickBusy}>取消</Button>
+          </DialogClose>
           <Button
             variant="danger"
             busy={quickBusy}

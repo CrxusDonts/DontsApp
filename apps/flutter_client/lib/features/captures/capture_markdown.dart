@@ -54,6 +54,38 @@ String captureDisplayTitle(Map<String, dynamic> card) {
       '无标题卡片';
 }
 
+/// Keep stored content untouched. Only skip the first line in derived previews
+/// when it supplied the automatic title.
+String capturePreviewText(Map<String, dynamic> card) {
+  final raw = daNonEmptyString(card['rawText']) ?? '';
+  if (daNonEmptyString(card['title']) != null) return raw;
+  final end = raw.indexOf(RegExp(r'[\r\n]'));
+  if (end < 0 || raw.substring(0, end).trim() != captureDisplayTitle(card)) {
+    return raw;
+  }
+  return raw.substring(end).trimLeft();
+}
+
+/// Old notes do not carry format metadata. Require paired fences or a table
+/// header and separator before defaulting to formatted reading.
+bool captureHasMarkdownBlocks(String text) {
+  String? fence;
+  String previous = '';
+  final separator = RegExp(r'^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?$');
+  for (final line in text.split('\n')) {
+    final trimmed = line.trim();
+    if (fence != null) {
+      if (trimmed == fence) return true;
+    } else if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+      fence = trimmed.substring(0, 3);
+    } else if (previous.contains('|') && separator.hasMatch(trimmed)) {
+      return true;
+    }
+    previous = trimmed;
+  }
+  return false;
+}
+
 String? captureBookmarkDescription(Map<String, dynamic> card) {
   final description = daNonEmptyString(
     (card['snapshot'] as Map?)?['description'],

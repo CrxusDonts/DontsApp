@@ -62,10 +62,14 @@ function useWideSplitBreakpoint(): boolean {
 /** 列表列数变化可能将卡片移到新父节点，按 id 定位焦点与共享转场几何源。 */
 function useCaptureMotion(activeId: string | null, split: boolean) {
   const root = useRef<HTMLDivElement>(null);
+  // Start a fresh dialog only on entry from the wall. In-reader turns keep
+  // the same surface. An exiting Radix layer can still receive the next tap.
+  const [readerSession, setReaderSession] = useState(0);
   const [origin, setOrigin] = useState<DialogOrigin>();
   const pendingFocus = useRef<string | null>(null);
   const openedHere = useRef(false);
   const prepare = useCallback((id: string, inline: boolean) => {
+    if (!inline) setReaderSession(previous => previous + 1);
     pendingFocus.current = null;
     openedHere.current = true;
     setOrigin(inline ? undefined : measureDialogOrigin(findCaptureCard(root.current, id), 'top'));
@@ -117,7 +121,7 @@ function useCaptureMotion(activeId: string | null, split: boolean) {
     }
   }, [activeId, split, restore]);
 
-  return { root, prepare, leave, restore, origin, splitId, clearSplit };
+  return { root, prepare, leave, restore, origin, readerSession, splitId, clearSplit };
 }
 
 export function CaptureWorkbench({
@@ -171,7 +175,10 @@ export function CaptureWorkbench({
   const inline = showInlineSplitHost && !dialogExpanded;
   const useInlineSplitPane = Boolean(activeId && inline);
   const useDialogDetail = Boolean(activeId && !inline);
-  const { root, prepare, leave, restore, origin, splitId, clearSplit } = useCaptureMotion(activeId, useInlineSplitPane);
+  const { root, prepare, leave, restore, origin, readerSession, splitId, clearSplit } = useCaptureMotion(
+    activeId,
+    useInlineSplitPane,
+  );
   useEffect(() => {
     if (!showInlineSplitHost && splitId) clearSplit();
   }, [showInlineSplitHost, splitId, clearSplit]);
@@ -477,6 +484,7 @@ export function CaptureWorkbench({
 
       {/* 窄屏、紧凑嵌入式工作台或手动弹窗展开时使用双栏灯箱阅读详情 */}
       <CaptureDetailDialog
+        key={readerSession}
         api={api}
         captureId={useDialogDetail ? activeId : null}
         origin={origin}

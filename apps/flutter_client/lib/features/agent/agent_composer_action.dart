@@ -52,6 +52,11 @@ class AgentComposerAction extends StatelessWidget {
     final loading =
         !stop &&
         (preparingSend || busy && !canSubmit || command != null && compacting);
+    final label = stop
+        ? stopLabel
+        : command != null
+        ? '压缩上下文'
+        : sendLabel;
     final size = mobile ? 36.0 : 32.0;
     return SizedBox.square(
       dimension: size,
@@ -94,6 +99,7 @@ class AgentComposerAction extends StatelessWidget {
                     ? LucideIcons.listEnd
                     : LucideIcons.arrowUp,
                 size: stop ? 14 : 18,
+                semanticLabel: label,
               ),
       ),
     );

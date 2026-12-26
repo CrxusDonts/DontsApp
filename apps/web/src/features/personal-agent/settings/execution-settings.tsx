@@ -151,7 +151,7 @@ function ScopedExecutionSettings({ api, scope }: { api: ExecutionSettingsApi; sc
         }
       >
         <DisclosureBody open={open}>
-          <div className="space-y-3">
+          <div className="@container/limits space-y-3">
             {!data && !message && <SettingsListSkeleton label="正在读取执行限制" />}
             {message && (
               <p role="alert" className="text-xs text-da-danger">
@@ -166,7 +166,10 @@ function ScopedExecutionSettings({ api, scope }: { api: ExecutionSettingsApi; sc
             {data && draft && (
               <>
                 {fields.map(({ key: field, label, unit, min }) => (
-                  <div key={field} className="flex flex-wrap items-center justify-between gap-2">
+                  <div
+                    key={field}
+                    className="grid grid-cols-1 items-center gap-2 @min-[22rem]/limits:grid-cols-[1fr_8rem]"
+                  >
                     <label htmlFor={`execution-${field}`} className="text-[13px]">
                       {label}
                       <span className="block text-xs text-da-fg-muted">
@@ -185,7 +188,7 @@ function ScopedExecutionSettings({ api, scope }: { api: ExecutionSettingsApi; sc
                       value={draft[field]}
                       disabled={busy || !!pending}
                       onChange={event => setDraft({ ...draft, [field]: event.target.value })}
-                      className="w-32 max-w-full"
+                      className="w-full min-w-0"
                     />
                   </div>
                 ))}

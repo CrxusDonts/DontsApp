@@ -58,8 +58,7 @@ class AgentMobileConversationHeader extends StatelessWidget {
 
   String get _title {
     if (_isDraft) return '新对话';
-    final raw = '${snapshot?.conversation['title'] ?? ''}'.trim();
-    return raw.isEmpty ? '新对话' : raw;
+    return agentConversationTitle(snapshot?.conversation);
   }
 
   Future<void> _openTitleSheet(BuildContext context) async {
@@ -270,8 +269,7 @@ class AgentFoldableConversationHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final rawTitle = '${snapshot?.conversation['title'] ?? ''}'.trim();
-    final title = rawTitle.isEmpty ? '新对话' : rawTitle;
+    final title = agentConversationTitle(snapshot?.conversation);
     return Container(
       key: const ValueKey('agent-foldable-conversation-header'),
       height: 48,

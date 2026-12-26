@@ -47,7 +47,7 @@ class CaptureCardViewData {
       _ => <CaptureImageAsset>[],
     };
     final title = captureDisplayTitle(item);
-    final raw = (item['rawText'] as String? ?? '').trim();
+    final raw = capturePreviewText(item);
     final source = daParseSafeExternalUri(item['sourceUrl']);
     final site = captureSourceHost(item);
     final snapshot = item['snapshot'] as Map?;

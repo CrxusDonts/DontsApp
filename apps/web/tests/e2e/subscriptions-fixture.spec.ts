@@ -23,6 +23,16 @@ async function screenshot(page: Page, info: TestInfo, name: string) {
 
 const reader = (page: Page) => page.getByRole('region', { name: '订阅阅读器' });
 const list = (page: Page) => page.getByRole('region', { name: '订阅文章' });
+// Scrolling the load button into view can itself fetch (and replace) that
+// page before a click lands. Exercise the same near-end trigger as a reader.
+async function scrollToNextPage(page: Page) {
+  await list(page)
+    .locator('[data-subscription-scroll="list"]')
+    .evaluate(element => {
+      element.scrollTop = element.scrollHeight;
+    });
+}
+
 const subscribe = (page: Page) => list(page).getByRole('button', { name: '添加订阅', exact: true });
 const listMenu = (page: Page) => list(page).getByRole('button', { name: '订阅列表操作' });
 
@@ -134,10 +144,10 @@ test('narrow Web keeps the visible row across pages, gates failed detail, and br
   await expect(page.getByRole('button', { name: '搜索', exact: true })).toBeVisible();
   await expect(reader(page)).toHaveCount(0);
   await screenshot(page, info, '窄屏深色列表');
-  await list(page).getByRole('button', { name: '加载更多' }).click();
+  await scrollToNextPage(page);
   const row = list(page).getByRole('button', { name: '工程观察 15，未读' });
   await expect(row).toBeVisible();
-  await list(page).getByRole('button', { name: '加载更多' }).click();
+  await scrollToNextPage(page);
   await expect(list(page).getByRole('button', { name: '工程观察 21，未读' })).toBeAttached();
   const scroll = list(page).locator('[data-subscription-scroll="list"]');
   await scroll.evaluate(element => {
@@ -292,6 +302,8 @@ test('moving a source preserves a concurrent unsubscribe', async ({ page }) => {
 
 test('unread continues through backfilled boundaries without skips or duplicates', async ({ page }) => {
   const fixture = await setupSubscriptionFixture(page, { width: 1280 });
+  // Keep row 9 visible without triggering a prefetch before the simulated arrival.
+  await page.setViewportSize({ width: 1280, height: 1600 });
   await page.goto('/subscriptions');
   await list(page).getByRole('button', { name: '工程观察 09，未读' }).click();
   await expect(reader(page).getByRole('heading', { name: '工程观察 09' })).toBeVisible();
@@ -319,7 +331,7 @@ test('opening a backfilled row starts a sequence with both neighbors', async ({ 
   await list(page)
     .getByRole('button', { name: firstTitle + '，未读' })
     .click();
-  await list(page).getByRole('button', { name: '加载更多' }).click();
+  await scrollToNextPage(page);
   await list(page).getByRole('button', { name: '工程观察 10，未读' }).click();
   await expect(reader(page).getByRole('heading', { name: '工程观察 10' })).toBeVisible();
   await expect(list(page).getByRole('button', { name: '工程观察 11，未读' })).toBeVisible();
@@ -519,3 +531,18 @@ test('supports keyword search, M read shortcut, source rename, and OPML import i
   await management.getByRole('button', { name: '开始导入' }).click();
   await expect(management.getByText(/新增 1 个/)).toBeVisible();
 });
+
+for (const width of [390, 1280]) {
+  test('management exits inert and restores the persistent trigger at ' + width, async ({ page }) => {
+    await setupSubscriptionFixture(page, { width });
+    await page.goto('/subscriptions');
+    await listMenu(page).click();
+    await page.getByRole('menuitem', { name: '管理订阅' }).click();
+    const dialog = page.getByRole('dialog', { name: '管理订阅' });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveAttribute('inert', '');
+    await expect(dialog).toHaveCount(0);
+    await expect(listMenu(page)).toBeFocused();
+  });
+}

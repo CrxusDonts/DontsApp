@@ -112,8 +112,11 @@ export function SortablePageTree({
       if (!row || !scroll) return;
       const bounds = row.getBoundingClientRect();
       const viewport = scroll.getBoundingClientRect();
-      if (bounds.top < viewport.top) scroll.scrollTop += bounds.top - viewport.top;
-      else if (bounds.bottom > viewport.bottom) scroll.scrollTop += bounds.bottom - viewport.bottom;
+      // Leave room for the row's entrance translation and focus outline.
+      const inset = Math.min(8, Math.max(0, (viewport.height - bounds.height) / 2));
+      if (bounds.top < viewport.top + inset) scroll.scrollTop += Math.floor(bounds.top - viewport.top - inset);
+      else if (bounds.bottom > viewport.bottom - inset)
+        scroll.scrollTop += Math.ceil(bounds.bottom - viewport.bottom + inset);
       located.current = locationKey;
       row.classList.add('page-target-flash');
       timer = setTimeout(() => row?.classList.remove('page-target-flash'), 1200);

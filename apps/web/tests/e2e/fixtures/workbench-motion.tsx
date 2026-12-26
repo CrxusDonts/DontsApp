@@ -36,7 +36,11 @@ const unavailable = async (): Promise<never> => {
 };
 const api: CaptureApi = {
   create: unavailable,
-  patch: unavailable,
+  patch: async (id, input) => {
+    // Record attempted writes even if a transient reader is immediately removed.
+    document.documentElement.dataset.attemptedPatch = JSON.stringify({ id, input });
+    return unavailable();
+  },
   addTag: unavailable,
   removeTag: unavailable,
   addEntry: unavailable,

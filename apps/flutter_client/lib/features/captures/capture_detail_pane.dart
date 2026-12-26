@@ -246,7 +246,12 @@ class _CaptureDetailPaneState extends State<CaptureDetailPane> {
                     ),
                     const SizedBox(height: 16),
                   ] else if ('${d['rawText'] ?? ''}'.trim().isNotEmpty) ...[
-                    CaptureDetailRawBody(card: d),
+                    CaptureNoteReader(
+                      key: ValueKey(d['id']),
+                      card: d,
+                      onOpenLink: widget.onOpenLink,
+                      onCopyCodeBlock: widget.onCopyCodeBlock,
+                    ),
                     const SizedBox(height: 14),
                   ],
                   if (snapshot?['readableMarkdown'] case final String markdown

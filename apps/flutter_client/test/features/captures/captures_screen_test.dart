@@ -1584,6 +1584,7 @@ void main() {
               )
             : find.text('保存');
         await tester.enterText(input, '保留这条');
+        await tester.pump();
         await tester.tap(save);
         await tester.pumpAndSettle();
         expect(tester.widget<TextField>(input).controller!.text, '保留这条');

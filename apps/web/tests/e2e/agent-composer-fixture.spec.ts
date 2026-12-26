@@ -48,3 +48,36 @@ test('composition keeps the draft, Shift+Enter inserts a line and Enter queues o
   await expect(input).toHaveValue('');
   await expect(input).toBeFocused();
 });
+
+test.describe('touch targets during a run', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 320, height: 640 } });
+  test('opposite edges of stop and queue invoke only the intended action', async ({ page }) => {
+    await page.goto('/tests/e2e/fixtures/agent-composer.html');
+    await page.getByRole('button', { name: '附加当前文章' }).tap();
+    await page.locator('textarea').fill('下一条');
+    const stop = page.getByRole('button', { name: '停止', exact: true });
+    const queue = page.getByRole('button', { name: '排队为新任务' });
+    for (const item of [
+      stop,
+      queue,
+      page.getByRole('button', { name: '选择会话模型' }),
+      page.getByRole('link', { name: /查看当前文章/ }),
+    ]) {
+      await expect
+        .poll(async () => {
+          const box = await item.boundingBox();
+          return box && Math.min(box.width, box.height);
+        })
+        .toBeGreaterThanOrEqual(44);
+    }
+    const a = (await stop.boundingBox())!;
+    const b = (await queue.boundingBox())!;
+    expect(a.x + a.width).toBeLessThan(b.x);
+    expect(b.x + b.width).toBeLessThanOrEqual(320);
+    await stop.tap({ position: { x: a.width - 2, y: 22 } });
+    await expect(page.locator('output')).toHaveText('停止');
+    await expect(page.locator('textarea')).toHaveValue('下一条');
+    await queue.tap({ position: { x: 2, y: 22 } });
+    await expect(page.locator('output')).toHaveText('new_task 下一条');
+  });
+});

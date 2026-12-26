@@ -114,7 +114,7 @@ class AgentSoftIconButton extends StatelessWidget {
           disabledForegroundColor: da.ink3,
           focusColor: da.well,
         ),
-        icon: Icon(icon, size: iconSize),
+        icon: Icon(icon, size: iconSize, semanticLabel: tooltip),
       ),
     );
   }

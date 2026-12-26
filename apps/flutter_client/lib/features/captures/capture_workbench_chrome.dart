@@ -304,6 +304,7 @@ class CaptureWorkbenchOverlays extends StatelessWidget {
     required this.busy,
     required this.showMobileFab,
     required this.activeToast,
+    required this.detailVisible,
     required this.onOrganizeWithAgent,
     required this.onArchiveSelected,
     required this.onTrashSelected,
@@ -319,6 +320,7 @@ class CaptureWorkbenchOverlays extends StatelessWidget {
   final bool busy;
   final bool showMobileFab;
   final CaptureToastNotice? activeToast;
+  final bool detailVisible;
   final VoidCallback onOrganizeWithAgent;
   final VoidCallback onArchiveSelected;
   final VoidCallback onTrashSelected;
@@ -333,27 +335,32 @@ class CaptureWorkbenchOverlays extends StatelessWidget {
     return Stack(
       children: [
         child,
-        Positioned(
+        AnimatedPositioned(
+          duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+          curve: DaMotion.snappyCurve,
           left: 16,
           right: 16,
           bottom: (activeToast != null ? 68 : 16) + safeBottom,
           child: Center(
-            child: AnimatedSwitcher(
-              duration: DaMotion.fadeOverlayOf(context),
-              switchInCurve: DaMotion.snappyCurve,
-              switchOutCurve: DaMotion.tactileCurve,
-              child: selectedCount == 0
-                  ? const SizedBox.shrink()
-                  : CaptureBatchBar(
-                      selectedCount: selectedCount,
-                      trashedView: trashedView,
-                      busy: busy,
-                      onOrganizeWithAgent: onOrganizeWithAgent,
-                      onArchiveSelected: onArchiveSelected,
-                      onTrashSelected: onTrashSelected,
-                      onRestoreSelected: onRestoreSelected,
-                      onClear: onClearSelection,
-                    ),
+            child: DaInactive(
+              inactive: selectedCount == 0,
+              child: AnimatedSwitcher(
+                duration: DaMotion.fadeOverlayOf(context),
+                switchInCurve: DaMotion.snappyCurve,
+                switchOutCurve: DaMotion.tactileCurve,
+                child: selectedCount == 0
+                    ? const SizedBox.shrink()
+                    : CaptureBatchBar(
+                        selectedCount: selectedCount,
+                        trashedView: trashedView,
+                        busy: busy,
+                        onOrganizeWithAgent: onOrganizeWithAgent,
+                        onArchiveSelected: onArchiveSelected,
+                        onTrashSelected: onTrashSelected,
+                        onRestoreSelected: onRestoreSelected,
+                        onClear: onClearSelection,
+                      ),
+              ),
             ),
           ),
         ),
@@ -374,7 +381,9 @@ class CaptureWorkbenchOverlays extends StatelessWidget {
         Positioned(
           left: 16,
           right: 16,
-          bottom: 16 + safeBottom,
+          // A detail footer can span two 44 dp rows. Keep even dismissible
+          // notices clear of its actions while the user corrects an input.
+          bottom: (detailVisible ? 120 : 16) + safeBottom,
           child: IgnorePointer(
             ignoring: activeToast == null,
             child: Center(

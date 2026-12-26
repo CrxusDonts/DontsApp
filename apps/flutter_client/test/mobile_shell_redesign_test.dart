@@ -599,13 +599,54 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('sketch.png'), findsOneWidget);
 
+        final sheet = find.byType(WorkspaceQuickCaptureSheet);
+        final top = tester.getTopLeft(sheet).dy;
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.text('随手记卡片')),
+        );
+        for (var i = 0; i < 8; i++) {
+          await gesture.moveBy(const Offset(0, 16));
+          await tester.pump(const Duration(milliseconds: 38));
+        }
+        expect(tester.getTopLeft(sheet).dy, closeTo(top + 128, 1));
+        await gesture.up();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('继续编辑'));
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(sheet).dy, closeTo(top, 1));
+        for (final mode in ['back', 'outside', 'drag', 'close']) {
+          switch (mode) {
+            case 'back':
+              await tester.binding.handlePopRoute();
+            case 'outside':
+              await tester.tapAt(const Offset(12, 12));
+            case 'drag':
+              await tester.flingFrom(
+                tester.getTopLeft(sheet) + const Offset(200, 12),
+                const Offset(0, 450),
+                1400,
+              );
+            case 'close':
+              await tester.tap(
+                find.byKey(const ValueKey('quick-capture-close')),
+              );
+          }
+          await tester.pumpAndSettle();
+          expect(find.text('收集内容尚未保存'), findsOneWidget, reason: mode);
+          await tester.tap(find.text('继续编辑'));
+          await tester.pumpAndSettle();
+          expect(results, isEmpty);
+          expect(find.text('sketch.png'), findsOneWidget);
+          expect(find.text('记录一条架构灵感 #折叠屏'), findsOneWidget);
+          expect(find.byTooltip('移除标签：折叠屏'), findsOneWidget);
+        }
         await tester.tap(find.byKey(const ValueKey('quick-capture-save')));
         await tester.pumpAndSettle();
         expect(results.length, 1);
         expect(results.last?.openInAgent, isFalse);
         expect(results.last?.captureId, '11111111-1111-4111-8111-111111111111');
 
-        // 2. Secondary Save & Organize with Agent.
+        // 2. Save and open Agent without sending.
         await tester.tap(find.text('open-capture'));
         await tester.pumpAndSettle();
         await tester.enterText(
@@ -619,6 +660,27 @@ void main() {
         await tester.pumpAndSettle();
         expect(results.length, 2);
         expect(results.last?.openInAgent, isTrue);
+
+        // An attachment alone needs confirmation. An untouched sheet does not.
+        await tester.tap(find.text('open-capture'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('quick-capture-pick-files')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('quick-capture-close')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('放弃并离开'));
+        await tester.pumpAndSettle();
+        expect(results.length, 3);
+        expect(results.last, isNull);
+        await tester.tap(find.text('open-capture'));
+        await tester.pumpAndSettle();
+        expect(find.text('sketch.png'), findsNothing);
+        await tester.tapAt(const Offset(12, 12));
+        await tester.pumpAndSettle();
+        expect(results.length, 4);
+        expect(results.last, isNull);
       },
     );
   });

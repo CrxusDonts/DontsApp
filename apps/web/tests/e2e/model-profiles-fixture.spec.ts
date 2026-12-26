@@ -159,3 +159,15 @@ test.describe('narrow touch composer', () => {
     await expect(page.getByLabel('技能请求次数')).toHaveText('1');
   });
 });
+
+test('provider endpoint stays readable above actions in a narrow container', async ({ page }) => {
+  await page.goto('/tests/e2e/fixtures/model-profiles.html');
+  const group = page.getByRole('group', { name: '服务商 A · https://example.test/v1' });
+  const add = group.getByRole('button', { name: '添加模型' });
+  for (const width of [320, 375, 390, 430]) {
+    await page.setViewportSize({ width, height: 812 });
+    const title = (await group.getByRole('heading').boundingBox())!;
+    expect(title.y + title.height).toBeLessThanOrEqual((await add.boundingBox())!.y);
+    expect(title.x + title.width).toBeLessThanOrEqual(width);
+  }
+});

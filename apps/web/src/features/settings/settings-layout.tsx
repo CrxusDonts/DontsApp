@@ -14,7 +14,7 @@ export function SettingsSectionHeader({
 }) {
   return (
     <header className="mb-6 flex flex-wrap items-start justify-between gap-3 pb-1">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_14rem]">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="m-0 font-da-ui text-[28px] font-bold tracking-[-0.02em] leading-[1.15] text-balance text-da-ink max-md:text-[34px]">
             {title}
@@ -30,6 +30,7 @@ export function SettingsSectionHeader({
 
 export function SettingsGroup({
   title,
+  subtitle,
   description,
   icon,
   badge,
@@ -39,6 +40,7 @@ export function SettingsGroup({
   children,
 }: {
   title?: string | undefined;
+  subtitle?: string | undefined;
   description?: string | undefined;
   icon?: ReactNode | undefined;
   badge?: ReactNode | undefined;
@@ -51,14 +53,14 @@ export function SettingsGroup({
   const descId = useId();
   return (
     <div
-      className={cn('mb-6 min-w-0', className)}
+      className={cn('@container/settings mb-6 min-w-0', className)}
       role={title ? 'group' : undefined}
       aria-labelledby={title ? id : undefined}
       aria-describedby={description ? descId : undefined}
     >
       {(title || description || actions || badge) && (
         <div className="mb-2.5 flex min-h-7 flex-wrap items-start justify-between gap-x-3 gap-y-1.5 px-[18px]">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-[1_1_14rem]">
             {(title || icon || badge) && (
               <div className="flex flex-wrap items-center gap-2">
                 {icon && (
@@ -67,20 +69,32 @@ export function SettingsGroup({
                   </span>
                 )}
                 {title && (
-                  <h2 id={id} className="m-0 text-[15px] font-semibold leading-5 text-balance text-da-ink-2">
+                  <h2
+                    id={id}
+                    aria-label={subtitle ? `${title} · ${subtitle}` : undefined}
+                    className="m-0 [overflow-wrap:anywhere] text-[15px] font-semibold leading-5 text-balance text-da-ink-2"
+                  >
                     {title}
+                    {subtitle && <span className="block text-[12.5px] font-normal">{subtitle}</span>}
                   </h2>
                 )}
                 {badge}
               </div>
             )}
             {description && (
-              <p id={descId} className="mt-1 mb-0 text-[12.5px] leading-relaxed text-pretty text-da-ink-2">
+              <p
+                id={descId}
+                className="mt-1 mb-0 [overflow-wrap:anywhere] text-[12.5px] leading-relaxed text-pretty text-da-ink-2"
+              >
                 {description}
               </p>
             )}
           </div>
-          {actions && <div className="flex shrink-0 flex-wrap items-center gap-1.5">{actions}</div>}
+          {actions && (
+            <div className="flex max-w-full flex-wrap items-center gap-1.5 @max-[30rem]/settings:basis-full">
+              {actions}
+            </div>
+          )}
         </div>
       )}
       <div className="da-glass-panel flex flex-1 flex-col overflow-hidden rounded-da-panel">
@@ -114,7 +128,7 @@ export function SettingsRow({
       className="relative min-h-[54px] px-[18px] py-3.5 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-da-hairline last:after:hidden"
     >
       <div className={cn('flex flex-wrap justify-between gap-3', description ? 'items-start' : 'items-center')}>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_14rem]">
           {htmlFor ? (
             <label
               htmlFor={htmlFor}

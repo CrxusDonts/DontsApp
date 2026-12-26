@@ -83,6 +83,30 @@ class CaptureSearchFlowTest {
   }
 
   @Test
+  void returnsTheActualMatchInLongUnicodeTextAndIdentifiesTheSource() {
+    CaptureSearchMapper mapper = mock(CaptureSearchMapper.class);
+    CaptureSearchAdapter adapter = new CaptureSearchAdapter(mapper);
+    CaptureSearchRow note = new CaptureSearchRow();
+    note.setScore(1);
+    note.setRawText("📝".repeat(280) + "\nStationery" + "正文".repeat(200));
+    CaptureSearchRow tag = new CaptureSearchRow();
+    tag.setScore(2);
+    tag.setMatchedTag("stationery");
+    CaptureSearchRow summary = new CaptureSearchRow();
+    summary.setScore(2);
+    summary.setEnrichmentSummary("摘要".repeat(130) + "stationery");
+    when(mapper.search(any(), any(), any(), any(), any(), any(), any(), eq(20)))
+        .thenReturn(List.of(note, tag, summary));
+
+    List<SearchHit> hits = adapter.search("owner-1", "stationery", null, null, 20);
+    String snippet = hits.getFirst().snippet();
+    assertThat(snippet).startsWith("…📝").contains("Stationery").doesNotContain("�");
+    assertThat(snippet.codePointCount(0, snippet.length())).isEqualTo(180);
+    assertThat(hits.get(1).snippet()).isEqualTo("标签 · stationery");
+    assertThat(hits.get(2).snippet()).startsWith("摘要 · …").endsWith("stationery");
+  }
+
+  @Test
   void rejectsInvalidQueriesAndBindsAllFiveCaptureTablesInMyBatisSql() {
     CaptureSearchMapper mapper = mock(CaptureSearchMapper.class);
     CaptureSearchAdapter adapter = new CaptureSearchAdapter(mapper);

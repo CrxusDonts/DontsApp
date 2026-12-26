@@ -1,10 +1,12 @@
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 
+import 'capture_draft_guard.dart';
 import 'capture_models.dart';
 import 'capture_repository.dart';
 import 'capture_tags.dart';
@@ -66,6 +68,14 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
   late final _files = [...widget.files];
   bool _saving = false;
   String? _problem;
+
+  bool _changed() =>
+      _text.text != widget.text ||
+      _tag.text != widget.tagInput ||
+      [_title, _url, _entry].any((field) => field.text.trim().isNotEmpty) ||
+      !listEquals(_manualTags, widget.manualTags) ||
+      !setEquals(_dismissedTags, widget.dismissedTags) ||
+      !listEquals(_files, widget.files);
 
   List<String> _tags() => mergeCaptureTags(
     extractInlineTags(_text.text),
@@ -152,8 +162,7 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
     final validation = captureLengthError(raw, title: title, entry: entry);
     if (validation != null ||
         (source.isNotEmpty &&
-            (source.length > 4096 ||
-                daParseSafeExternalUri(source) == null))) {
+            (source.length > 4096 || daParseSafeExternalUri(source) == null))) {
       setState(() => _problem = validation ?? '请输入有效的 HTTP 或 HTTPS 链接。');
       return;
     }
@@ -333,8 +342,9 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
     if (widget.asBottomSheet) {
       final viewInsets = MediaQuery.viewInsetsOf(context);
       final viewport = MediaQuery.sizeOf(context);
-      return PopScope(
-        canPop: !_saving,
+      return CaptureDraftGuard(
+        busy: _saving,
+        changed: _changed,
         child: SafeArea(
           top: false,
           child: Padding(
@@ -347,38 +357,39 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const DaSheetGrabber(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 2, 14, 10),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '快速收集',
-                            style: da.uiTextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                              color: da.ink,
+                  CaptureSheetGrabber(
+                    header: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 2, 14, 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '快速收集',
+                              style: da.uiTextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: da.ink,
+                              ),
                             ),
                           ),
-                        ),
-                        CaptureActionButton(
-                          label: '取消',
-                          compact: true,
-                          onPressed: _saving
-                              ? null
-                              : () => Navigator.pop(context),
-                        ),
-                        const SizedBox(width: 8),
-                        CaptureActionButton(
-                          label: '保存',
-                          busyLabel: '保存中',
-                          primary: true,
-                          busy: _saving,
-                          compact: true,
-                          onPressed: _saving ? null : _save,
-                        ),
-                      ],
+                          CaptureActionButton(
+                            label: '取消',
+                            compact: true,
+                            onPressed: _saving
+                                ? null
+                                : () => Navigator.maybePop(context),
+                          ),
+                          const SizedBox(width: 8),
+                          CaptureActionButton(
+                            label: '保存',
+                            busyLabel: '保存中',
+                            primary: true,
+                            busy: _saving,
+                            compact: true,
+                            onPressed: _saving ? null : _save,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   Divider(height: 0.5, thickness: 0.5, color: da.hairline),
@@ -396,33 +407,37 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
       );
     }
 
-    return AlertDialog(
-      backgroundColor: da.readingSurfaceSolid,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: da.borderRadiusHeroPanel,
-        side: BorderSide(color: da.rimFlat, width: 0.5),
+    return CaptureDraftGuard(
+      busy: _saving,
+      changed: _changed,
+      child: AlertDialog(
+        backgroundColor: da.readingSurfaceSolid,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: da.borderRadiusHeroPanel,
+          side: BorderSide(color: da.rimFlat, width: 0.5),
+        ),
+        title: Text(
+          '快速收集',
+          style: da.uiTextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: da.ink,
+          ),
+        ),
+        scrollable: true,
+        content: SizedBox(width: 520, child: fields),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.maybePop(context),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: DaBusyLabel(busy: _saving, label: '保存', busyLabel: '保存中'),
+          ),
+        ],
       ),
-      title: Text(
-        '快速收集',
-        style: da.uiTextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w700,
-          color: da.ink,
-        ),
-      ),
-      scrollable: true,
-      content: SizedBox(width: 520, child: fields),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context),
-          child: const Text('取消'),
-        ),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          child: DaBusyLabel(busy: _saving, label: '保存', busyLabel: '保存中'),
-        ),
-      ],
     );
   }
 }

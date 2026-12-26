@@ -9,7 +9,7 @@ const item = {
   taskId: 'fixture',
   callId: 'call',
   kind: 'tool' as const,
-  name: 'read_document',
+  name: 'read_doc',
   status: 'completed' as const,
   preview: '已读取合成材料',
   outputPreview: '',

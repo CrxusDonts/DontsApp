@@ -14,6 +14,11 @@ String? daNonEmptyString(Object? raw) {
   return trimmed.isEmpty ? null : trimmed;
 }
 
+String daFormatChineseDate(DateTime date) {
+  final local = date.toLocal();
+  return '${local.year}年${local.month}月${local.day}日';
+}
+
 /// Formats an ISO-8601 timestamp into a local Chinese datetime string
 /// (`2026年11月24日 14:30`). Returns `''` when blank and falls back to the raw
 /// trimmed string if unparseable.
@@ -24,7 +29,7 @@ String daFormatChineseDateTime(Object? raw) {
   final parsed = DateTime.tryParse(text);
   if (parsed == null) return text;
   final local = parsed.toLocal();
-  return '${local.year}年${local.month}月${local.day}日 '
+  return '${daFormatChineseDate(local)} '
       '${daPad2(local.hour)}:${daPad2(local.minute)}';
 }
 

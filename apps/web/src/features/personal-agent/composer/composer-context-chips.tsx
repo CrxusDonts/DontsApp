@@ -37,11 +37,11 @@ function ComposerAttachmentChip({
       initial={reduced ? false : { opacity: 0, scale: 0.94 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={reduced ? { duration: 0 } : DA_SPRINGS.fluid}
-      className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink"
+      className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink"
     >
       <Icon aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
       <AgentInternalLink
-        className="max-w-44 truncate text-da-ink no-underline hover:underline"
+        className="max-w-44 pointer-coarse:leading-[44px] pointer-coarse:min-h-11 pointer-coarse:min-w-11 truncate text-da-ink no-underline hover:underline"
         href={`/${kind === 'page' ? 'documents' : 'captures'}/${encodeURIComponent(item.id)}`}
         aria-label={`查看当前${kind === 'page' ? '文章' : '收集项'} ${item.title}`}
       >
@@ -226,10 +226,10 @@ export function ComposerContextArea({
         <LayoutGroup id={chipGroupId}>
           <div aria-label="已附加上下文" className="flex flex-wrap gap-1.5 px-2 pt-1 pb-0.5">
             {outputContext && (
-              <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink">
+              <span className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink">
                 <Layers aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
                 <span
-                  className="min-w-0 max-w-44 truncate"
+                  className="min-w-0 max-w-44 pointer-coarse:leading-[44px] pointer-coarse:min-h-11 pointer-coarse:min-w-11 truncate"
                   title={outputContext.ref.relativePath ?? outputContext.title}
                 >
                   {outputContext.title}
@@ -249,7 +249,7 @@ export function ComposerContextArea({
               </span>
             )}
             {documentDraft && (
-              <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg">
+              <span className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-full bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg">
                 <FileText aria-hidden className="size-3.5 shrink-0" />
                 {documentDraft.request.kind === 'insert' ? (
                   <>
@@ -257,7 +257,7 @@ export function ComposerContextArea({
                       type="button"
                       aria-label={`重新选择目标文章 ${documentDraft.title}`}
                       title={documentDraft.title}
-                      className="min-w-0 max-w-44 cursor-pointer truncate hover:underline disabled:cursor-default"
+                      className="min-w-0 max-w-44 pointer-coarse:min-h-11 cursor-pointer truncate hover:underline disabled:cursor-default"
                       disabled={frozenInput || !outputContext || !canSelectArticleTarget}
                       onClick={() => {
                         if (outputContext) onOpenArticleTargetPicker(outputContext);
@@ -288,7 +288,7 @@ export function ComposerContextArea({
             {targetRef && (
               <span
                 data-slot="composer-target-ref-chip"
-                className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg"
+                className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-full bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg"
               >
                 {isRework ? (
                   <RotateCcw aria-hidden className="size-3.5 shrink-0" />
@@ -331,7 +331,7 @@ export function ComposerContextArea({
               />
             ))}
             {selection && (
-              <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink">
+              <span className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink">
                 <TextQuote aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
                 <span className="min-w-0 truncate">
                   选区 · {Array.from(selection.text).slice(0, 40).join('')}
@@ -362,7 +362,7 @@ export function ComposerContextArea({
             {selectedSkills.map(skill => (
               <span
                 key={`skill:${skill.id}`}
-                className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg"
+                className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-full bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg"
               >
                 <Sparkles aria-hidden className="size-3.5 shrink-0" />
                 <span className="min-w-0 max-w-44 truncate">{skill.name}</span>

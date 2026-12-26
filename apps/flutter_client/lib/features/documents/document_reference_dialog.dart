@@ -232,7 +232,7 @@ class _DocumentReferenceDialogState extends State<DocumentReferenceDialog> {
                               [
                                 '$_characters 字',
                                 if (updated != null)
-                                  '更新于 ${MaterialLocalizations.of(context).formatShortDate(updated)}',
+                                  '更新于 ${daFormatChineseDate(updated)}',
                               ].join(' · '),
                               style: da.tabularTextStyle(
                                 fontSize: 12,

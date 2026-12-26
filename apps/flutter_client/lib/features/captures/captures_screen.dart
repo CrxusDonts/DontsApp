@@ -511,6 +511,7 @@ class CapturesScreenState extends State<CapturesScreen> {
           busy: busy,
           showMobileFab: showMobileQuickCaptureFab,
           activeToast: _activeToast,
+          detailVisible: _selectedId != null,
           onOrganizeWithAgent: _organizeSelectedWithAgent,
           onArchiveSelected: () => _runBatchAction(CaptureCardAction.archive),
           onTrashSelected: () => _runBatchAction(CaptureCardAction.trash),

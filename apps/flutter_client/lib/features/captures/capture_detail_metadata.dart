@@ -197,10 +197,17 @@ class CaptureDetailMetadataCard extends StatelessWidget {
                       ),
                       if (!trashed)
                         CaptureActionButton(
-                          label: '生成摘要',
+                          label: switch (enrichment?['status']) {
+                            'pending' => '生成中',
+                            'failed' => '重试生成',
+                            _ when summary != null => '重新生成摘要',
+                            _ => '生成摘要',
+                          },
                           icon: LucideIcons.sparkles,
                           compact: true,
-                          onPressed: busy ? null : onReEnrich,
+                          onPressed: busy || enrichment?['status'] == 'pending'
+                              ? null
+                              : onReEnrich,
                         ),
                     ],
                   ),

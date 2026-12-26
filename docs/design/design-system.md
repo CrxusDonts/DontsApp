@@ -130,7 +130,7 @@ Web 与浏览器扩展的单一事实源为 [theme.css](../../packages/ui/src/ki
   - 系统开启减少动效时，页面、浮层、折叠区和共享元素直接到达目标状态。保留选中、焦点、加载与错误提示。Flutter 原生编辑视图始终绕过透明度、缩放和动态裁切。
   - 尊重 `prefers-reduced-transparency`（所有玻璃与实感面退回 `--da-glass-solid` / `--da-glass-clear-solid` / `--da-reading-surface-solid` + `--da-hairline` 并关闭模糊）。
   - 尊重 `forced-colors`（大气与光盘隐藏，面板回退 `Canvas` + `1px solid CanvasText` 轮廓）与 Flutter `MediaQuery.highContrastOf`（退回平铺 `canvas` 与实色高对比边线）。
-  - 粗指针下使用 `pointer-coarse:min-h-11`（图标按钮加 `pointer-coarse:min-w-11`）保证至少 44px 触控目标；图标按钮通过 `label` 提供可访问名称并由调用方包裹 `Tooltip`。
+  - 粗指针下使用 `pointer-coarse:min-h-11`（图标按钮加 `pointer-coarse:min-w-11`）保证至少 44px 触控目标。按钮和标签页使用实际布局尺寸，避免相邻控件通过伪元素扩大后互相覆盖；图标按钮通过 `label` 提供可访问名称并由调用方包裹 `Tooltip`。
   - 主题由根元素 `data-theme` 控制；画廊临时切换卸载时调用 `applyTheme()` 恢复账号/本地偏好，不启用 Tailwind Preflight。
 
 ## 交互动效
@@ -142,12 +142,14 @@ Web 与浏览器扩展的单一事实源为 [theme.css](../../packages/ui/src/ki
 | 打开卡片和大图 | 位置、可见范围与圆角经 `fluid` 弹簧同步过渡（支持中途按 Esc 从当前中间态反向缩回原位）。文字按目标宽度排版。Web 图片在适应窗口时沿原路径返回，手动缩放后原位关闭。详见[收集箱阅读](../capture-cards.md#详情阅读ai-理解与追记)。 |
 | 切换导航、标签或分段控件 | 共享 `layoutId` / `DaSlidingTrack` `well` 胶囊或下划线经 `snappy` 弹簧滑向新项（同屏多实例使用 `useId()` 隔离），键盘焦点立即跟随。 |
 | 展开一组内容 | `DisclosureBody` / `DaAnimatedDisclosure` 经 `fluid` 弹簧从当前高度展开或收起，折叠箭头统一 `snappy` 旋转（`DaDisclosureChevron`）；收起时立即设 `inert` 退出键盘导航。展开期间若异步内容就绪，按新高度无缝接管。 |
-| 打开菜单、对话框或抽屉 | 菜单、Tooltip、Command 高亮条与普通对话框以 `snappy` 弹簧进入、`110ms` 快速淡出；底部 `Sheet` 支持垂直拖拽跟随与速度阈值甩动关闭。Agent 复用相同的浮层，内容无需再次入场。 |
+| 打开菜单、对话框或抽屉 | 菜单、Tooltip、Command 高亮条与普通对话框以 `snappy` 弹簧进入。普通对话框在 `140ms` 内淡出。底部 `Sheet` 的把手负责拖动与甩动关闭，内容区保留滚动。Agent 复用相同的浮层，内容无需再次入场。 |
 
 - **滚动数字与图表擦洗**：Hero 主数字、统计瓦片与 KPI（Web `Figure` / `StatTile` / `RollingNumber` 基于 `@number-flow/react`；Flutter `DaRollingNumber` / `DaFigure(animate: true)`）在数值变化时逐位垂直滚轮过渡，位数增减时宽度平滑过渡且加载骨架期不闪 0；工作区活跃度曲线支持 `fluid` 弹簧入场描绘、`snappy` 弹簧 now marker 沿曲线滑移（伴 `2s` `da-now-glow` 呼吸），并支持指针/触摸水平擦洗各天节点同步日期详情（完整保留键盘左右方向键）。
 - **列表、瀑布流与树重排**：收集箱瀑布流（`<LayoutGroup>` + 每卡唯一 `layoutId` + `layout="position"`）与 Flutter `DaReflowGrid` / `DaReflowColumn` 在筛选、置顶/归档及瀑布流/列表视图切换时连续补位；全部页面列表/网格与页面树同级插入删除使用 `fluid` 弹簧 `layout="position"` 重排（`@dnd-kit/sortable` `isDragging` 期间自动禁用 `layout` 动画让位给指针）。
 
-正文输入、后台刷新和流式回答不重播入场。Web 恢复历史对话时整段消息直接可读，主动发送时只有新气泡轻柔到达。快捷操作不等动画结束，正在退出的内容立即设 `inert` 停止接收输入。系统中途开启减少动效时，退出中的浮层立即结算并归还焦点。
+正文输入、后台刷新和流式回答不重播入场。Web 恢复历史对话时整段消息直接可读，主动发送时只有新气泡轻柔到达。快捷操作不等动画结束，正在退出的内容立即设 `inert` 停止接收输入。系统中途开启减少动效时，正在进入的浮层直接到位，退出中的浮层立即结算。关闭时焦点回到入口，用户已点到其他控件时保留新焦点。面板的卸载跟随自身动画，即使遮罩先淡出也要让面板完整退场。
+
+原生端短按时先显示按压反馈，滚动或取消手势会撤销反馈，松手确认点击后才执行操作。收起时用 `DaInactive` 同步移除点击、键盘和辅助功能入口。可用[交互反馈测试](../../apps/flutter_client/test/interaction_feedback_test.dart)检查短按、焦点、退场和减动效。
 
 可以用[工作台转场测试](../../apps/web/tests/e2e/workbench-motion.spec.ts)核对卡片、图片和 Agent 浮层，用[长文测试](../../apps/web/tests/e2e/workspace-reading-motion.spec.ts)核对侧栏开合时的文字宽度和选区，用[客户端收集箱测试](../../apps/flutter_client/test/features/captures/capture_motion_test.dart)核对快速返回和减少动效。
 
@@ -257,6 +259,8 @@ Web 使用 `@dontsapp/ui/kit/spinner`，Flutter 使用 `DaSpinner`：轨道为�
 | 下划线、删除线、行内代码、高亮、颜色、对齐、清除格式 | “更多格式” |
 | 表格、图片、附件、HTML、Draw.io、Mermaid、分栏、折叠、提示块、分隔线 | 行首 `/` 插入菜单 |
 | 表格增删、合并与单元格样式 | 表格工具条 |
+| 复制、转换或删除整块 | Web 窄屏或触屏点段落，再点「块操作」。桌面悬停显示拖柄。按 Esc 从菜单回到按钮 |
+| 页面目录、引用与历史 | 窄屏打开顶栏「更多」中的「页面详情」。退出时释放遮罩和焦点限制 |
 | 取消折叠并保留正文 | 折叠块的块操作菜单 |
 | 查找与替换 | 编辑器内 ⌘/Ctrl+F；顶栏“更多” |
 | 发布、导出、移动、复制链接、历史 | 顶栏“更多” |
@@ -271,10 +275,12 @@ Web 使用 `@dontsapp/ui/kit/spinner`，Flutter 使用 `DaSpinner`：轨道为�
 
 - [Web 组件](../../apps/web/src/features/personal-agent/designme/theme.css)与 [Flutter 组件](../../apps/flutter_client/lib/features/agent/agent_soft_theme.dart)沿用工作区主题。左侧历史、顶部栏、右侧概览和文章内侧栏延续原来页面的背景与面板。发送、选中和焦点使用品牌琥珀色。警告、失败与成功同时用文字或图标说明。
 - 系统字体用于界面与对话，等宽字体用于时间、用量与代码。输入栏保留大圆角和玻璃表面。DesignMe Soft 的层次主要体现在紧凑工具行、分组进度、折叠内容和行内操作。减少透明度、深色模式、减少动效均跟随工作区。
-- 输入区集中展示附件、模型、审批模式和上下文用量。任务运行时可以停止，也可以排队新消息。回答正文直接排在对话流里，执行步骤和引用可按需展开。已完成的步骤减少动态提示，系统开启减少动效时保持静止。
+- 输入区集中展示附件、模型、审批模式和上下文用量。任务运行时可以停止，也可以排队新消息。Web 停止键用中性底色，排队键保留主色。原生按钮按当前动作提供辅助功能名称。首轮暂停或取消后，页头与侧栏共用同一会话的临时标题。回答正文直接排在对话流里，执行步骤和引用可按需展开。已完成的步骤减少动态提示，系统开启减少动效时保持静止。
 - 宽屏可以并排看概览、产物或审批内容，窄屏使用抽屉或独立面板。工具详情、子任务、来源、文件和提案保留各自的标识。对照示例见[Agent 工作区](../agent-frontend.md)。
 
 ### 设置、站内博客管理与登录
+
+- 模型服务商的端点单独换行，窄容器内把操作移到地址下方。执行限制按整组可用宽度切换单列和双列，四个输入框保持对齐。
 
 - **设置页**：透明根壳位于 `quiet` 大气之上，桌面保留 `190px` 宽悬浮 `26px` 玻璃分类导航（≤840px 切换为胶囊 Select），右侧最大宽 `640px` 独立滚动；`SettingsGroup` 采用 `26px` 玻璃面板配上方 `15px/600` `ink-2` 分组标，`SettingsRow` 为 `54px` 最小高与 `0.5px` 内缩发丝线。主题缩略图反映 Native 明暗外观；`font-da-serif` 仅保留在“文章字体”的实时阅读字样示例内。
 - **站内博客管理（`/publishing`）**：透明顶栏、琥珀 `underline` Tabs、`26px` 玻璃表单与文章/标签分组列表、`28px` `da-reading-sheet`（Flutter 为免模糊 `readingSurfaceSolid`）预览框、`da-glass-chrome` 吸底操作条与 Glow 发布主按钮；预览确认与未保存状态（琥珀文字）契约不变。

@@ -373,26 +373,29 @@ class AgentThreadJumpToLatestSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: DaMotion.resolve(context, DaMotion.snappyDuration),
-      reverseDuration: DaMotion.fadeFastOf(context),
-      switchInCurve: DaMotion.snappyCurve,
-      switchOutCurve: DaMotion.tactileCurve,
-      transitionBuilder: (child, animation) => FadeTransition(
-        opacity: animation,
-        child: SlideTransition(
-          position: animation.drive(
-            Tween<Offset>(begin: const Offset(0, 0.25), end: Offset.zero),
-          ),
-          child: ScaleTransition(
-            scale: animation.drive(Tween<double>(begin: 0.92, end: 1.0)),
-            child: child,
+    return DaInactive(
+      inactive: !visible,
+      child: AnimatedSwitcher(
+        duration: DaMotion.resolve(context, DaMotion.snappyDuration),
+        reverseDuration: DaMotion.fadeFastOf(context),
+        switchInCurve: DaMotion.snappyCurve,
+        switchOutCurve: DaMotion.tactileCurve,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: animation.drive(
+              Tween<Offset>(begin: const Offset(0, 0.25), end: Offset.zero),
+            ),
+            child: ScaleTransition(
+              scale: animation.drive(Tween<double>(begin: 0.92, end: 1.0)),
+              child: child,
+            ),
           ),
         ),
+        child: visible
+            ? AgentThreadJumpToLatestPill(onPressed: onPressed)
+            : const SizedBox.shrink(),
       ),
-      child: visible
-          ? AgentThreadJumpToLatestPill(onPressed: onPressed)
-          : const SizedBox.shrink(),
     );
   }
 }

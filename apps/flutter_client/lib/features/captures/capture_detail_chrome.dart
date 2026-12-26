@@ -355,7 +355,11 @@ class CaptureDetailBottomBar extends StatelessWidget {
         border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
       ),
       child: trashed
-          ? Row(
+          ? Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
+              runSpacing: 6,
               children: [
                 CaptureActionButton(
                   label: '恢复',
@@ -364,7 +368,6 @@ class CaptureDetailBottomBar extends StatelessWidget {
                       ? null
                       : () => onCardAction(CaptureCardAction.restore),
                 ),
-                const Spacer(),
                 CaptureActionButton(
                   label: '永久删除',
                   icon: LucideIcons.trash2,
@@ -377,30 +380,54 @@ class CaptureDetailBottomBar extends StatelessWidget {
             )
           : Row(
               children: [
-                CaptureActionButton(
-                  label: '用 Agent 整理',
-                  icon: LucideIcons.sparkles,
-                  primary: true,
-                  compact: true,
-                  onPressed: busy ? null : onOpenAgent,
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final size = MediaQuery.textScalerOf(context).scale(12);
+                      final width = constraints.maxWidth;
+                      final showIcons = width >= 90 + 12 * size;
+                      final shortAgent = width < 26 + 10 * size;
+                      return Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          SizedBox(
+                            height: 44,
+                            child: Tooltip(
+                              message: '用 Agent 整理',
+                              child: CaptureActionButton(
+                                label: shortAgent ? 'Agent' : '用 Agent 整理',
+                                icon: showIcons ? LucideIcons.sparkles : null,
+                                primary: true,
+                                compact: true,
+                                onPressed: busy ? null : onOpenAgent,
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            height: 44,
+                            child: CaptureActionButton(
+                              label: '转为文章',
+                              busy: promoting,
+                              busyLabel: '正在转为文章',
+                              icon: showIcons ? LucideIcons.fileOutput : null,
+                              compact: true,
+                              onPressed: busy ? null : onPromote,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
-                const Spacer(),
-                CaptureActionButton(
-                  label: '转为文章',
-                  busy: promoting,
-                  busyLabel: '正在转为文章',
-                  icon: LucideIcons.fileOutput,
-                  compact: true,
-                  onPressed: busy ? null : onPromote,
-                ),
-                const SizedBox(width: 4),
                 IconButton(
                   onPressed: busy
                       ? null
                       : () => onCardAction(CaptureCardAction.archive),
                   style: IconButton.styleFrom(
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    minimumSize: const Size(30, 30),
+                    minimumSize: const Size(44, 44),
                     padding: EdgeInsets.zero,
                   ),
                   icon: Icon(
@@ -409,7 +436,7 @@ class CaptureDetailBottomBar extends StatelessWidget {
                     color: da.fgMuted,
                   ),
                   tooltip: archived ? '取消归档' : '归档',
-                  visualDensity: VisualDensity.compact,
+                  visualDensity: VisualDensity.standard,
                 ),
                 DaPopupMenuButton<CaptureCardAction>(
                   key: const ValueKey('capture-detail-more-actions'),
@@ -418,7 +445,7 @@ class CaptureDetailBottomBar extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   style: IconButton.styleFrom(
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    minimumSize: const Size(30, 30),
+                    minimumSize: const Size(44, 44),
                     padding: EdgeInsets.zero,
                   ),
                   icon: Icon(LucideIcons.ellipsis, size: 16, color: da.ink2),

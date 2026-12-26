@@ -29,7 +29,23 @@ export function useCaptureDetailMutations({
   onPollsReset?: (() => void) | undefined;
 }) {
   const client = useQueryClient();
-  const [titleDraft, setTitleDraft] = useState('');
+  // Synchronizing query data never authorizes a write. Only a user edit to
+  // the currently displayed card can do that, even during a cached turn.
+  const [titleField, setTitleField] = useState<{ id: string; value: string }>();
+  const edit = useRef<{ id: string; original: string; revision: number } | null>(null);
+  const titleDraft = titleField && titleField.id === captureId ? titleField.value : (detail?.title ?? '');
+  function syncTitle(value: string) {
+    edit.current = null;
+    if (captureId) setTitleField({ id: captureId, value });
+  }
+  function setTitleDraft(value: string) {
+    if (!detail || detail.id !== captureId) return;
+    if (edit.current?.id !== captureId) {
+      edit.current = { id: detail.id, original: (detail.title ?? '').trim(), revision: detail.revision };
+    }
+    titleDraftRef.current = value;
+    setTitleField({ id: detail.id, value });
+  }
   const [titleStatus, setTitleStatus] = useState<TitleSaveStatus>('idle');
   const [newTagInput, setNewTagInput] = useState('');
   const [tagBusy, setTagBusy] = useState(false);
@@ -109,18 +125,22 @@ export function useCaptureDetailMutations({
   }
 
   function isTitleDirty(): boolean {
-    if (!captureId) return false;
+    if (!captureId || edit.current?.id !== captureId) return false;
     const current = latestDetailFor(captureId);
     if (!current || current.trashedAt !== null) return false;
     return titleDraftRef.current.trim() !== (current.title ?? '').trim();
   }
 
   async function saveTitleIfDirty(): Promise<boolean> {
-    if (!captureId) return true;
+    const intent = edit.current;
+    if (!captureId || intent?.id !== captureId) return true;
     const current = latestDetailFor(captureId);
     if (!current || current.trashedAt !== null) return true;
     const trimmed = titleDraftRef.current.trim();
-    if (trimmed === (current.title ?? '').trim()) return true;
+    if (trimmed === (current.title ?? '').trim()) {
+      syncTitle(current.title ?? '');
+      return true;
+    }
 
     setTitleStatus('saving');
     setActionError(null);
@@ -135,12 +155,15 @@ export function useCaptureDetailMutations({
       try {
         const updated = await api.patch(latest.id, {
           ...(trimmed ? { title: trimmed } : { clearTitle: true }),
-          baseRevision: latest.revision,
+          baseRevision: latestTitle === intent.original ? latest.revision : intent.revision,
         });
         updateCaptureCaches(client, updated);
-        if (detailRef.current?.id === updated.id && titleDraftRef.current.trim() === trimmed) {
+        if (edit.current !== intent || detailRef.current?.id !== updated.id) return;
+        intent.original = (updated.title ?? '').trim();
+        intent.revision = updated.revision;
+        if (titleDraftRef.current.trim() === trimmed) {
           setActionError(null);
-          setTitleDraft(updated.title ?? '');
+          syncTitle(updated.title ?? '');
           setTitleStatus('saved');
         }
       } catch (error) {
@@ -458,6 +481,7 @@ export function useCaptureDetailMutations({
   return {
     promoting,
     titleDraft,
+    syncTitle,
     setTitleDraft,
     titleStatus,
     setTitleStatus,

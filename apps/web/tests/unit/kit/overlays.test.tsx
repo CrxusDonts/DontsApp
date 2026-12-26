@@ -106,7 +106,9 @@ describe('kit overlays', () => {
     expect(popover.className).toContain('rounded-da-panel');
   });
 
-  it('closes bottom Sheet when dragged past threshold with drag="y"', async () => {
+  it.each([false, true])('only a grabber drag closes a bottom Sheet (reduced motion %s)', async reduced => {
+    const media = Object.assign(new EventTarget(), { matches: reduced });
+    vi.stubGlobal('matchMedia', () => media);
     function BottomSheetHarness() {
       const [open, setOpen] = useState(true);
       return (
@@ -126,27 +128,31 @@ describe('kit overlays', () => {
     const sheet = await screen.findByRole('dialog', { name: '快捷操作' });
     expect(sheet.querySelector('[data-slot="sheet-grabber"]')).toBeInTheDocument();
 
-    await act(async () => {
-      const dispatchPointer = (target: EventTarget, type: string, y: number) => {
-        const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
-          pointerId: 1,
-          pointerType: 'mouse',
-          button: 0,
-          isPrimary: true,
-          clientX: 100,
-          clientY: y,
-          pageX: 100,
-          pageY: y,
-        });
-        target.dispatchEvent(event);
-      };
-      dispatchPointer(sheet, 'pointerdown', 100);
-      await new Promise(resolve => setTimeout(resolve, 20));
-      dispatchPointer(window, 'pointermove', 260);
-      await new Promise(resolve => setTimeout(resolve, 20));
-      dispatchPointer(window, 'pointerup', 260);
-    });
+    const drag = (start: Element) =>
+      act(async () => {
+        const dispatchPointer = (target: EventTarget, type: string, y: number) => {
+          const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+            pointerId: 1,
+            pointerType: 'mouse',
+            button: 0,
+            isPrimary: true,
+            clientX: 100,
+            clientY: y,
+            pageX: 100,
+            pageY: y,
+          });
+          target.dispatchEvent(event);
+        };
+        dispatchPointer(start, 'pointerdown', 100);
+        await new Promise(resolve => setTimeout(resolve, 20));
+        dispatchPointer(window, 'pointermove', 260);
+        await new Promise(resolve => setTimeout(resolve, 20));
+        dispatchPointer(window, 'pointerup', 260);
+      });
 
+    await drag(screen.getByText('内容'));
+    expect(sheet).toHaveAttribute('data-state', 'open');
+    await drag(sheet.querySelector('[data-slot="sheet-grabber"]')!);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 

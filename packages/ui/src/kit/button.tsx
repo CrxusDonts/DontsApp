@@ -28,8 +28,8 @@ export const buttonVariants = cva(
           'bg-da-danger-solid font-semibold text-da-on-danger hover:bg-da-danger-solid/90 forced-colors:border-ButtonText',
       },
       size: {
-        sm: "relative h-7 px-3 text-[12px] pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
-        md: 'h-8 px-3.5 text-[13px] pointer-coarse:min-h-9',
+        sm: 'relative h-7 px-3 text-[12px] pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+        md: 'h-8 px-3.5 text-[13px] pointer-coarse:min-h-11 pointer-coarse:min-w-11',
         lg: 'h-10 px-5 text-[14px]',
         xl: 'h-[50px] px-6 text-[16px] sm:text-[17px]',
       },

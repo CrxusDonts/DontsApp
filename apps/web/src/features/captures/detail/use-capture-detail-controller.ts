@@ -107,7 +107,7 @@ export function useCaptureDetailController({
     if (!detail) return;
     if (syncedTitleIdRef.current !== detail.id || !titleFocusedRef.current) {
       syncedTitleIdRef.current = detail.id;
-      mutations.setTitleDraft(detail.title ?? '');
+      mutations.syncTitle(detail.title ?? '');
     }
   }, [detail?.id, detail?.title]);
 

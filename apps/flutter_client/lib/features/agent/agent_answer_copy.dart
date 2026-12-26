@@ -76,11 +76,16 @@ class _AgentCopyButtonState extends State<AgentCopyButton> {
         : _hovered
         ? da.fg
         : da.fgMuted;
+    final label = _copied ? '已复制${widget.label}' : '复制${widget.label}';
     return Semantics(
       button: true,
+      label: label,
+      enabled: true,
+      onTap: _copy,
+      excludeSemantics: true,
       liveRegion: _copied,
       child: Tooltip(
-        message: _copied ? '已复制${widget.label}' : '复制${widget.label}',
+        message: label,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           onEnter: (_) => setState(() => _hovered = true),

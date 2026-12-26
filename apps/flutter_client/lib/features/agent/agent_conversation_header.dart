@@ -196,17 +196,25 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
     ),
   );
 
-  String get _displayTitle {
-    final loadingId = widget.loadingConversationId;
-    if (loadingId != null) {
-      for (final item in widget.conversations) {
-        if (item['id'] == loadingId) {
-          final title = '${item['title'] ?? ''}'.trim();
-          if (title.isNotEmpty) return title;
-        }
-      }
+  String get _displayTitle =>
+      widget.snapshot == null && widget.loadingConversationId == null
+      ? 'Agent'
+      : agentConversationTitle(
+          widget.snapshot?.conversation,
+          history: widget.conversations,
+          loadingId: widget.loadingConversationId,
+        );
+
+  AgentSnapshot? get _headerSnapshot {
+    final snapshot = widget.snapshot;
+    if (snapshot == null || widget.loadingConversationId != null) {
+      return snapshot;
     }
-    return '${widget.snapshot?.conversation['title'] ?? 'Agent'}';
+    final title = _displayTitle;
+    if (title == snapshot.conversation['title']) return snapshot;
+    return snapshot.copyWith(
+      conversation: {...snapshot.conversation, 'title': title},
+    );
   }
 
   @override
@@ -222,7 +230,7 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
       final hasActivity =
           summary.totalPendingCount > 0 || summary.runningActivityCount > 0;
       return AgentMobileConversationHeader(
-        snapshot: widget.snapshot,
+        snapshot: _headerSnapshot,
         summary: summary,
         overviewHub: _buildOverviewHub(
           summary,
@@ -246,7 +254,7 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
       final hasActivity =
           summary.totalPendingCount > 0 || summary.runningActivityCount > 0;
       return AgentFoldableConversationHeader(
-        snapshot: widget.snapshot,
+        snapshot: _headerSnapshot,
         sidebarVisible: widget.sidebarVisible,
         overviewHub: _buildOverviewHub(
           summary,

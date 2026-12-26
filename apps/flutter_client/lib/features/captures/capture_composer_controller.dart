@@ -383,6 +383,7 @@ class CaptureComposerController extends ChangeNotifier {
     );
     if (compact) {
       await showDaBottomSheet<void>(
+        enableDrag: false,
         context: context,
         builder: (sheetContext) => ensureDaShadTheme(
           sheetContext,

@@ -67,34 +67,40 @@ class AnswerActionPill extends StatelessWidget {
         : hovered
         ? da.fg
         : da.fgMuted;
-    return DaAnimatedSurface(
-      duration: DaMotion.fadeFastOf(context),
-      curve: DaMotion.tactileCurve,
-      height: height,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: hovered && enabled ? da.hover : Colors.transparent,
-        borderRadius: da.borderRadiusRibbon,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          if (busy)
-            DaSpinner(size: 13, color: da.amber, label: '正在处理')
-          else
-            Icon(icon, size: 14, color: fg),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: da.uiTextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: fg,
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: busy ? '$label，正在处理' : label,
+      excludeSemantics: true,
+      child: DaAnimatedSurface(
+        duration: DaMotion.fadeFastOf(context),
+        curve: DaMotion.tactileCurve,
+        height: height,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: hovered && enabled ? da.hover : Colors.transparent,
+          borderRadius: da.borderRadiusRibbon,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (busy)
+              DaSpinner(size: 13, color: da.amber, label: '正在处理')
+            else
+              Icon(icon, size: 14, color: fg),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: da.uiTextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: fg,
+              ),
             ),
-          ),
-          const SizedBox(width: 2),
-          Icon(LucideIcons.chevronDown, size: 12, color: fg),
-        ],
+            const SizedBox(width: 2),
+            Icon(LucideIcons.chevronDown, size: 12, color: fg),
+          ],
+        ),
       ),
     );
   }

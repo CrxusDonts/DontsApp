@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../ui/core/ui_core.dart';
+import 'search_snippet.dart';
 import 'workspace_search_controller.dart';
 import 'workspace_shell.dart';
 
@@ -158,28 +159,6 @@ class DocumentSearchResultsList extends StatelessWidget {
   }
 }
 
-TextSpan _snippetSpan(String text, String query, Color highlight) {
-  if (query.isEmpty) return TextSpan(text: text);
-  final match = RegExp(
-    RegExp.escape(query),
-    caseSensitive: false,
-    unicode: true,
-  ).firstMatch(text);
-  if (match == null) return TextSpan(text: text);
-  final prefix = text.substring(0, match.start);
-  final context = prefix.characters.takeLast(12).toString();
-  return TextSpan(
-    children: [
-      TextSpan(text: prefix == context ? prefix : '…$context'),
-      TextSpan(
-        text: match.group(0),
-        style: TextStyle(backgroundColor: highlight.withValues(alpha: 0.2)),
-      ),
-      TextSpan(text: text.substring(match.end)),
-    ],
-  );
-}
-
 class CommandPaletteRow extends StatefulWidget {
   const CommandPaletteRow({
     super.key,
@@ -264,7 +243,7 @@ class _CommandPaletteRowState extends State<CommandPaletteRow> {
                       Padding(
                         padding: const EdgeInsets.only(top: 1),
                         child: Text.rich(
-                          _snippetSpan(snippet, widget.query, da.amber),
+                          searchSnippetSpan(snippet, widget.query, da.amber),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: da.uiTextStyle(

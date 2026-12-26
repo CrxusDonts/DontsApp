@@ -38,102 +38,117 @@ class CaptureFilterToolbar extends StatelessWidget {
       final activeQuery = inbox.appliedSearch;
       final activeTag = inbox.tagFilter.text.trim();
       final activeKind = inbox.kind;
-      final hasActiveFilter = inbox.hasActiveFilter;
+      final count = [
+        activeQuery,
+        activeKind,
+        activeTag,
+      ].where((v) => v.isNotEmpty).length;
       final horizontalPad = viewportMode == CaptureViewportMode.foldableWide
           ? const EdgeInsets.fromLTRB(12, 2, 10, 2)
           : const EdgeInsets.fromLTRB(16, 2, 12, 2);
 
-      return SizedBox(
-        key: const ValueKey('capture-mobile-filter-row'),
-        height: 40,
-        child: Padding(
-          padding: horizontalPad,
-          child: Row(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final (value, label) in mobileViews) ...[
-                        _MobileViewPill(
-                          key: ValueKey('capture-mobile-view-$value'),
-                          label: label,
-                          active: inbox.view == value,
-                          onTap: () => inbox.setFilters(
-                            view: value,
-                            clearSelection: true,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        if (value == 'random' && inbox.view == 'random') ...[
-                          _MobileRandomRefreshPill(
-                            loading: inbox.loading,
-                            onTap: () => inbox.applySearch(refresh: true),
-                          ),
-                          const SizedBox(width: 6),
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            key: const ValueKey('capture-mobile-filter-row'),
+            height: 40,
+            child: Padding(
+              padding: horizontalPad,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final (value, label) in mobileViews) ...[
+                            _MobileViewPill(
+                              key: ValueKey('capture-mobile-view-$value'),
+                              label: label,
+                              active: inbox.view == value,
+                              onTap: () => inbox.setFilters(
+                                view: value,
+                                clearSelection: true,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            if (value == 'random' &&
+                                inbox.view == 'random') ...[
+                              _MobileRandomRefreshPill(
+                                loading: inbox.loading,
+                                onTap: () => inbox.applySearch(refresh: true),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                          ],
+                          if (inbox.view == 'trashed') ...[
+                            CaptureTagChip(
+                              label: '回收站',
+                              prefix: '',
+                              active: true,
+                              deleteTooltip: '退出回收站视图',
+                              onDelete: () => inbox.setFilters(
+                                view: 'all',
+                                clearSelection: true,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
                         ],
-                      ],
-                      if (inbox.view == 'trashed') ...[
-                        CaptureTagChip(
-                          label: '回收站',
-                          prefix: '',
-                          active: true,
-                          deleteTooltip: '退出回收站视图',
-                          onDelete: () => inbox.setFilters(
-                            view: 'all',
-                            clearSelection: true,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      if (activeQuery.isNotEmpty) ...[
-                        CaptureTagChip(
-                          key: const ValueKey(
-                            'capture-mobile-active-query-chip',
-                          ),
-                          label: _truncateQuery(activeQuery),
-                          prefix: '',
-                          active: true,
-                          deleteTooltip: '清除关键词筛选',
-                          onDelete: () =>
-                              inbox.clearSearch(requestFocus: false),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      if (activeKind.isNotEmpty) ...[
-                        CaptureTagChip(
-                          key: const ValueKey(
-                            'capture-mobile-active-kind-chip',
-                          ),
-                          label: captureFilterKindLabel(activeKind),
-                          prefix: '',
-                          active: true,
-                          deleteTooltip: '清除类型筛选',
-                          onDelete: () => inbox.setFilters(kind: ''),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      if (activeTag.isNotEmpty)
-                        CaptureTagChip(
-                          key: const ValueKey('capture-mobile-active-tag-chip'),
-                          label: activeTag,
-                          active: true,
-                          deleteTooltip: '清除标签筛选',
-                          onDelete: () => inbox.setFilters(tag: ''),
-                        ),
-                    ],
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 6),
+                  _MobileFilterTriggerButton(
+                    count: count,
+                    onPressed: onOpenMobileFilterSheet,
+                  ),
+                ],
               ),
-              const SizedBox(width: 6),
-              _MobileFilterTriggerButton(
-                hasActiveFilter: hasActiveFilter,
-                onPressed: onOpenMobileFilterSheet,
-              ),
-            ],
+            ),
           ),
-        ),
+          if (count > 0)
+            Padding(
+              padding: horizontalPad,
+              child: Wrap(
+                runSpacing: 4,
+                children: [
+                  if (activeQuery.isNotEmpty) ...[
+                    CaptureTagChip(
+                      key: const ValueKey('capture-mobile-active-query-chip'),
+                      label: _truncateQuery(activeQuery),
+                      prefix: '',
+                      active: true,
+                      deleteTooltip: '清除关键词筛选',
+                      onDelete: () => inbox.clearSearch(requestFocus: false),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  if (activeKind.isNotEmpty) ...[
+                    CaptureTagChip(
+                      key: const ValueKey('capture-mobile-active-kind-chip'),
+                      label: captureFilterKindLabel(activeKind),
+                      prefix: '',
+                      active: true,
+                      deleteTooltip: '清除类型筛选',
+                      onDelete: () => inbox.setFilters(kind: ''),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  if (activeTag.isNotEmpty)
+                    CaptureTagChip(
+                      key: const ValueKey('capture-mobile-active-tag-chip'),
+                      label: activeTag,
+                      active: true,
+                      deleteTooltip: '清除标签筛选',
+                      onDelete: () => inbox.setFilters(tag: ''),
+                    ),
+                ],
+              ),
+            ),
+        ],
       );
     }
 
@@ -340,11 +355,12 @@ class _MobileRandomRefreshPill extends StatelessWidget {
 
 class _MobileFilterTriggerButton extends StatelessWidget {
   const _MobileFilterTriggerButton({
-    required this.hasActiveFilter,
+    required this.count,
     required this.onPressed,
   });
 
-  final bool hasActiveFilter;
+  final int count;
+  bool get hasActiveFilter => count > 0;
   final VoidCallback? onPressed;
 
   @override
@@ -354,7 +370,7 @@ class _MobileFilterTriggerButton extends StatelessWidget {
       message: '筛选',
       child: Semantics(
         button: true,
-        label: hasActiveFilter ? '筛选（已启用筛选条件）' : '筛选',
+        label: hasActiveFilter ? '筛选（已启用 $count 项）' : '筛选',
         child: GestureDetector(
           key: const ValueKey('capture-mobile-filter-button'),
           behavior: HitTestBehavior.opaque,
@@ -388,16 +404,27 @@ class _MobileFilterTriggerButton extends StatelessWidget {
                 ),
                 if (hasActiveFilter)
                   Positioned(
-                    top: 3,
-                    right: 3,
+                    top: -2,
+                    right: -2,
                     child: Container(
                       key: const ValueKey('capture-mobile-filter-active-dot'),
-                      width: 7,
-                      height: 7,
+                      width: 16,
+                      height: 16,
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: da.amber,
                         shape: BoxShape.circle,
                         border: Border.all(color: da.canvas, width: 1),
+                      ),
+                      child: ExcludeSemantics(
+                        child: Text(
+                          '$count',
+                          style: da.uiTextStyle(
+                            fontSize: 10,
+                            height: 1,
+                            color: da.onGlow,
+                          ),
+                        ),
                       ),
                     ),
                   ),

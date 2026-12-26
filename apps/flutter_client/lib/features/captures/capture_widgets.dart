@@ -70,6 +70,7 @@ class _CaptureActionButtonState extends State<CaptureActionButton> {
     return Semantics(
       button: true,
       enabled: enabled,
+      onTap: enabled ? widget.onPressed : null,
       label: widget.busy ? (widget.busyLabel ?? widget.label) : widget.label,
       excludeSemantics: true,
       liveRegion: widget.busy,

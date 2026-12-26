@@ -1,8 +1,9 @@
 import { X } from 'lucide-react';
-import { AnimatePresence, motion, type PanInfo } from 'motion/react';
+import { AnimatePresence, motion, type PanInfo, useDragControls, useMotionValue } from 'motion/react';
 import { Dialog as SheetPrimitive } from 'radix-ui';
 import * as React from 'react';
 import { IconButton } from './button';
+import { useModalPresence } from './modal-presence';
 import { cn } from './cn';
 import { DialogOverlay } from './dialog';
 import { DA_DURATIONS, DA_SPRINGS, useControllableOpen, usePrefersReducedMotion } from './motion';
@@ -75,10 +76,14 @@ function SheetPortalBody({
   const reduced = usePrefersReducedMotion();
   const contentRef = React.useRef<HTMLDivElement>(null);
 
-  const canDragBottom = side === 'bottom' && !reduced;
+  const dragControls = useDragControls();
+  const dragY = useMotionValue(0);
   const hidden = hiddenOffsets[side];
 
-  const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+  const handleDragEnd = (event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    // Preserve direct manipulation when motion is reduced, without inertia.
+    if (reduced) dragY.jump(0);
+    if (event.type === 'pointercancel') return;
     const height = contentRef.current?.getBoundingClientRect().height ?? 0;
     if (info.offset.y > 96 || (height > 0 && info.offset.y > height * 0.35) || info.velocity.y > 400) {
       close();
@@ -105,9 +110,12 @@ function SheetPortalBody({
                 },
               })}
           transition={reduced ? { duration: 0 } : DA_SPRINGS.fluid}
-          {...(canDragBottom
+          {...(side === 'bottom'
             ? {
                 drag: 'y' as const,
+                dragControls,
+                dragListener: false,
+                style: { y: dragY },
                 dragConstraints: { top: 0 },
                 dragElastic: { top: 0.08, bottom: 0.4 },
                 dragSnapToOrigin: true,
@@ -125,7 +133,10 @@ function SheetPortalBody({
             <span
               aria-hidden="true"
               data-slot="sheet-grabber"
-              className="mx-auto -mt-0.5 mb-0.5 block h-[5px] w-9 shrink-0 touch-none rounded-full bg-da-ink-3/70"
+              onPointerDown={event => {
+                if (event.isPrimary && event.button === 0) dragControls.start(event);
+              }}
+              className="relative mx-auto -mt-0.5 mb-0.5 block h-[5px] w-9 shrink-0 touch-none rounded-full bg-da-ink-3/70 after:absolute after:-inset-x-6 after:-inset-y-3 after:touch-none"
             />
           ) : null}
           {children}
@@ -153,11 +164,12 @@ export function SheetContent(
   },
 ) {
   const { open } = React.useContext(SheetContext);
-  const reduced = usePrefersReducedMotion();
+  const { mounted, onExitComplete } = useModalPresence(open);
+  if (!mounted) return null;
 
-  if (reduced && !open) return null;
-
-  return <AnimatePresence>{open ? <SheetPortalBody {...props} /> : null}</AnimatePresence>;
+  return (
+    <AnimatePresence onExitComplete={onExitComplete}>{open ? <SheetPortalBody {...props} /> : null}</AnimatePresence>
+  );
 }
 
 export function SheetTitle({ className, ...props }: React.ComponentProps<typeof SheetPrimitive.Title>) {

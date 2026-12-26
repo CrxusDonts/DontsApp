@@ -8,6 +8,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../data/api_client.dart';
 import '../features/documents/document_reference.dart';
 import '../ui/core/ui_core.dart';
+import 'search_snippet.dart';
 import 'workspace_search_controller.dart';
 
 class SearchDocumentSummary extends StatefulWidget {
@@ -157,6 +158,7 @@ class SearchSummary extends StatelessWidget {
     this.characterCount,
     this.updatedAt,
     this.summary,
+    this.query = '',
     this.hasBlockMatch = false,
     this.action,
   });
@@ -167,6 +169,7 @@ class SearchSummary extends StatelessWidget {
   final int? characterCount;
   final DateTime? updatedAt;
   final String? summary;
+  final String query;
   final bool hasBlockMatch;
   final Widget? action;
 
@@ -175,8 +178,7 @@ class SearchSummary extends StatelessWidget {
     final da = context.da;
     final metadata = [
       if (characterCount case final count?) '$count 字',
-      if (updatedAt case final date?)
-        '更新于 ${MaterialLocalizations.of(context).formatShortDate(date)}',
+      if (updatedAt case final date?) '更新于 ${daFormatChineseDate(date)}',
     ];
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -229,8 +231,8 @@ class SearchSummary extends StatelessWidget {
           if (summary case final text?)
             Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: Text(
-                text,
+              child: Text.rich(
+                searchSnippetSpan(text, query, da.amber),
                 maxLines: 8,
                 overflow: TextOverflow.ellipsis,
                 style: da.uiTextStyle(

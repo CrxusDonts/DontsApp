@@ -147,7 +147,7 @@ export function ComposerToolbar({
           </Button>
         )}
       </div>
-      <div className="ml-auto flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-1">
+      <div className="ml-auto flex min-w-0 flex-1 pointer-coarse:flex-wrap flex-nowrap items-center justify-end gap-1">
         {canSupplement && (
           <Button
             type="button"
@@ -187,7 +187,7 @@ export function ComposerToolbar({
                 aria-label="配置模型服务"
                 title="配置模型服务"
                 className={cn(
-                  "relative inline-flex h-7 min-w-0 shrink max-w-36 items-center truncate rounded-full bg-transparent px-2 text-xs text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
+                  'relative inline-flex h-7 min-w-0 shrink max-w-36 items-center truncate rounded-full bg-transparent px-2 text-xs text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11',
                   narrowCompact
                     ? '@max-[420px]:max-w-[92px] @max-[360px]:max-w-[76px]'
                     : '@max-[420px]:max-w-[120px] @max-[360px]:max-w-[100px]',

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kPrimaryButton, kTouchSlop;
 import 'package:flutter/widgets.dart';
 
 import 'da_motion_tokens.dart';
@@ -47,6 +48,15 @@ class DaPressFeedback extends StatefulWidget {
 
 class _DaPressFeedbackState extends State<DaPressFeedback> {
   bool _pressed = false;
+  int? _pointer;
+  Offset? _start;
+
+  void _release(int pointer) {
+    if (_pointer != pointer) return;
+    _pointer = null;
+    _start = null;
+    _setPressed(false);
+  }
 
   bool get _interactive =>
       widget.enabled && (widget.onTap != null || widget.onLongPress != null);
@@ -61,6 +71,7 @@ class _DaPressFeedbackState extends State<DaPressFeedback> {
   void didUpdateWidget(DaPressFeedback oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!_interactive && _pressed) {
+      _pointer = null;
       _setPressed(false);
     }
   }
@@ -104,14 +115,30 @@ class _DaPressFeedbackState extends State<DaPressFeedback> {
         _setPressed(false);
       },
       child: active
-          ? GestureDetector(
-              behavior: widget.behavior,
-              onTapDown: (_) => _setPressed(true),
-              onTapUp: (_) => _setPressed(false),
-              onTapCancel: () => _setPressed(false),
-              onTap: widget.onTap,
-              onLongPress: widget.onLongPress,
-              child: content,
+          ? Listener(
+              // Start visual feedback before the tap vs. scroll arena resolves.
+              // Only GestureDetector can actually commit the action.
+              onPointerDown: (e) {
+                if (_pointer != null || e.buttons != kPrimaryButton) return;
+                _pointer = e.pointer;
+                _start = e.position;
+                _setPressed(true);
+              },
+              onPointerMove: (e) {
+                if (_start != null &&
+                    (e.position - _start!).distance > kTouchSlop) {
+                  _release(e.pointer);
+                }
+              },
+              onPointerUp: (e) => _release(e.pointer),
+              onPointerCancel: (e) => _release(e.pointer),
+              child: GestureDetector(
+                behavior: widget.behavior,
+                onTapCancel: () => _setPressed(false),
+                onTap: widget.onTap,
+                onLongPress: widget.onLongPress,
+                child: content,
+              ),
             )
           : content,
     );

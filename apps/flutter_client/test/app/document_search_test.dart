@@ -266,7 +266,7 @@ void main() {
     expect(queries, [
       {'q': '读书笔记', 'scope': 'all'},
     ]);
-    expect(find.text('…🧑🏽‍💻甲乙丙丁戊己庚辛壬癸和读书笔记'), findsOneWidget);
+    expect(find.text('…🧑🏽‍💻甲乙丙丁戊己庚辛壬癸和读书笔记'), findsNWidgets(2));
     await tester.tap(
       find.byKey(const ValueKey('search-item-capture-found-capture-')),
     );

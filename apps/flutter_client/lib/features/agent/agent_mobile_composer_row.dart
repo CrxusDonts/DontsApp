@@ -226,7 +226,11 @@ class AgentMobileComposerRow extends StatelessWidget {
                 shape: const CircleBorder(),
               ),
               onPressed: onOpenSheet,
-              icon: const Icon(LucideIcons.plus, size: 18),
+              icon: const Icon(
+                LucideIcons.plus,
+                size: 18,
+                semanticLabel: '更多选项与上下文',
+              ),
             ),
           ),
           if (inlineModelControl != null) ...<Widget>[

@@ -36,7 +36,7 @@ function Composer({
   const reduced = usePrefersReducedMotion();
   const SendIcon = busy ? ListPlus : ArrowUpIcon;
   const action =
-    "relative grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-da-glow text-da-on-glow outline-none transition-[background-color,color,opacity] duration-(--da-dur-fast) ease-out hover:bg-da-glow-hover focus-visible:ring-3 focus-visible:ring-da-ring disabled:cursor-default disabled:bg-da-well disabled:text-da-ink-3 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']";
+    'relative grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border-0 outline-none transition-[background-color,color,opacity] duration-(--da-dur-fast) ease-out focus-visible:ring-3 focus-visible:ring-da-ring disabled:cursor-default disabled:bg-da-well disabled:text-da-ink-3 pointer-coarse:min-h-11 pointer-coarse:min-w-11';
 
   return (
     <form
@@ -68,7 +68,7 @@ function Composer({
           }
         }}
       />
-      <div className="flex min-w-0 items-center gap-1.5 @max-[380px]:gap-1">
+      <div className="flex min-w-0 items-center justify-end gap-1.5 @max-[380px]:gap-1 pointer-coarse:gap-2">
         {toolbar}
         {busy && onStop && (
           <motion.button
@@ -79,7 +79,7 @@ function Composer({
             disabled={stopDisabled}
             {...(stopDisabled || reduced ? {} : { whileTap: { scale: 0.97, opacity: 0.7 } })}
             transition={DA_SPRINGS.tactile}
-            className={action}
+            className={cn(action, 'bg-da-well text-da-ink hover:bg-da-hover')}
           >
             <SquareIcon aria-hidden className="size-3 fill-current" />
           </motion.button>
@@ -92,7 +92,7 @@ function Composer({
             title={sendLabel}
             {...(!canSend || reduced ? {} : { whileTap: { scale: 0.97, opacity: 0.7 } })}
             transition={DA_SPRINGS.tactile}
-            className={action}
+            className={cn(action, 'bg-da-glow text-da-on-glow hover:bg-da-glow-hover')}
           >
             <SendIcon aria-hidden className="size-[18px]" />
           </motion.button>

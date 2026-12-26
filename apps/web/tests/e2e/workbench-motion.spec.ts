@@ -201,7 +201,8 @@ for (const [name, slot] of [
   test(name + ' uses one interruptible surface entrance', async ({ page }) => {
     await page.goto(fixture);
     const trigger = page.getByRole('button', { name, exact: true });
-    await trigger.click();
+    await trigger.focus();
+    await page.keyboard.press('Enter');
     const outer = page.locator('[data-slot="' + slot + '"]');
     const surface = slot === 'sheet-content' ? outer : outer.locator('[data-slot="dialog-surface"]');
 
@@ -230,5 +231,41 @@ for (const [name, slot] of [
       expect(exitSamples.at(-1)!.opacity).toBeLessThanOrEqual(start.opacity + 0.05);
     }
     await expect(outer).toHaveCount(0);
+    await expect(trigger).toBeFocused();
   });
 }
+
+test('switching to reduced motion during entry settles the full reader geometry', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(fixture);
+  await page.locator(card(2)).click();
+  const surface = page.locator('[data-slot=dialog-surface]');
+  await expect(surface).toBeVisible();
+  await expect(surface).not.toHaveCSS('clip-path', 'none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(surface).toHaveCSS('transform', 'none');
+  await expect(surface).toHaveCSS('clip-path', 'none');
+  await expect
+    .poll(async () => Object.values((await surface.boundingBox())!).map(Math.round))
+    .toEqual([0, 0, 390, 844]);
+});
+
+test.describe('immediate capture responses', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  test('reopening another card while the old surface fades never submits the previous title', async ({ page }) => {
+    await page.goto(fixture);
+    const next = (await page.locator(card(3)).boundingBox())!;
+    await page.locator(card(2)).tap();
+    const surface = page.locator('[data-slot=dialog-surface]');
+    await expect(surface).toHaveCSS('transform', 'none');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-slot=dialog-content]')).toHaveAttribute('inert', '');
+    await page.touchscreen.tap(next.x + 40, next.y + next.height / 2);
+    await expect(page.getByRole('textbox', { name: '卡片标题' })).toHaveValue('笔记 3');
+    await expect(surface).toHaveCSS('transform', 'none');
+    await expect(page.getByRole('button', { name: '返回', exact: true })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(surface).toHaveCount(0);
+    expect(await page.locator('html').getAttribute('data-attempted-patch')).toBeNull();
+  });
+});

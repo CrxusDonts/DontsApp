@@ -8,6 +8,29 @@ export 'agent_protocol_events.dart';
 AgentSnapshot applyAgentEvent(AgentSnapshot snapshot, AgentEvent event) =>
     snapshot.apply(event);
 
+/// The history list may already have a provisional title while the first
+/// snapshot is still a draft, including when the first run was cancelled.
+String agentConversationTitle(
+  Map<String, dynamic>? conversation, {
+  Iterable<Map<String, dynamic>> history = const [],
+  String? loadingId,
+}) {
+  final id = loadingId ?? conversation?['id'];
+  final current = daNonEmptyString(conversation?['title']);
+  if (id != null) {
+    final row = history.where((item) => item['id'] == id).firstOrNull;
+    final listed = daNonEmptyString(row?['title']);
+    if (listed != null &&
+        (loadingId != null ||
+            current == null ||
+            current == '新对话' ||
+            current == '新会话')) {
+      return listed;
+    }
+  }
+  return current ?? '新对话';
+}
+
 const Object _agentSnapshotUnset = Object();
 
 class AgentSnapshot {
@@ -84,9 +107,7 @@ class AgentSnapshot {
   }
 
   AgentSnapshot withConversation(Map<String, dynamic> summary) =>
-      identical(summary, conversation)
-      ? this
-      : copyWith(conversation: summary);
+      identical(summary, conversation) ? this : copyWith(conversation: summary);
 
   AgentSnapshot withMemoryRevoked(String memoryId) {
     if (memoryId.isEmpty || memoryUpdates.isEmpty) return this;

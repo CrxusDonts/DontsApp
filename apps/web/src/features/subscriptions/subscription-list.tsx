@@ -182,7 +182,12 @@ export function SubscriptionList(props: ListProps) {
             <Tooltip content="订阅列表操作">
               <span className="inline-flex">
                 <DropdownMenuTrigger asChild>
-                  <IconButton size="lg" label="订阅列表操作" icon={<Ellipsis size={18} aria-hidden="true" />} />
+                  <IconButton
+                    data-subscription-menu=""
+                    size="lg"
+                    label="订阅列表操作"
+                    icon={<Ellipsis size={18} aria-hidden="true" />}
+                  />
                 </DropdownMenuTrigger>
               </span>
             </Tooltip>

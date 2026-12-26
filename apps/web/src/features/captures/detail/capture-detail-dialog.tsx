@@ -138,7 +138,7 @@ export function CaptureDetailDialog({
       <Dialog
         open={open}
         onOpenChange={next => {
-          if (!next && !confirmPermanentDelete) requestClose();
+          if (open && !next && !confirmPermanentDelete) requestClose();
         }}
       >
         <DialogContent

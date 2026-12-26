@@ -3,10 +3,12 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import * as React from 'react';
 import { IconButton } from './button';
+import { useModalPresence } from './modal-presence';
 import { cn } from './cn';
 import { type DialogOrigin, dialogOriginStyle } from './dialog-origin';
 import { DA_DURATIONS, DA_SPRINGS, useControllableOpen, usePrefersReducedMotion } from './motion';
 
+export { useModalReturnFocus } from './modal-presence';
 export { type DialogOrigin, measureDialogOrigin } from './dialog-origin';
 
 type DialogContextValue = { open: boolean };
@@ -62,7 +64,10 @@ export function DialogOverlay({
         animate={{ opacity: 1 }}
         {...(reduced ? {} : { exit: { opacity: 0 } })}
         transition={reduced ? { duration: 0 } : { duration: DA_DURATIONS.overlay, ease: 'easeOut' }}
-        className={cn('da-modal-scrim fixed inset-0 z-50 bg-(--da-scrim) backdrop-blur-(--da-blur-scrim)', className)}
+        className={cn(
+          'da-modal-scrim data-[state=closed]:pointer-events-none! fixed inset-0 z-50 bg-(--da-scrim) backdrop-blur-(--da-blur-scrim)',
+          className,
+        )}
       />
     </DialogPrimitive.Overlay>
   );
@@ -111,34 +116,17 @@ function DialogPortalBody({
   const { open } = React.useContext(DialogContext);
   const reduced = usePrefersReducedMotion();
   const { outer, surface } = splitDialogClassName(className);
-  const viewportWidth = typeof window !== 'undefined' && window.innerWidth > 0 ? window.innerWidth : 1024;
-  const sharedScale = sharedOrigin
-    ? Math.min(0.95, Math.max(0.25, sharedOrigin.width / Math.min(viewportWidth * 0.8, 760)))
-    : 0.96;
-
+  const destination = { x: 0, y: 0, scale: 1, opacity: 1, '--da-closed': 0 };
+  const source = sharedOrigin && {
+    x: sharedOrigin.x,
+    y: sharedOrigin.y,
+    opacity: sharedOrigin.anchor === 'top' ? 0.65 : 0.85,
+    '--da-closed': 1,
+  };
   const surfaceMotionProps = reduced
-    ? {
-        initial: false as const,
-        animate: { opacity: 1 },
-        transition: { duration: 0 },
-      }
-    : sharedOrigin
-      ? {
-          initial: {
-            x: sharedOrigin.x,
-            y: sharedOrigin.y,
-            scale: sharedScale,
-            opacity: sharedOrigin.anchor === 'top' ? 0 : 0.85,
-          },
-          animate: { x: 0, y: 0, scale: 1, opacity: 1 },
-          exit: {
-            x: sharedOrigin.x,
-            y: sharedOrigin.y,
-            scale: sharedScale,
-            opacity: sharedOrigin.anchor === 'top' ? 0 : 0.85,
-          },
-          transition: DA_SPRINGS.fluid,
-        }
+    ? { initial: false as const, animate: destination, transition: { duration: 0 } }
+    : source
+      ? { initial: source, animate: destination, exit: source, transition: DA_SPRINGS.fluid }
       : {
           initial: { opacity: 0, scale: 0.96, y: 6 },
           animate: { opacity: 1, scale: 1, y: 0 },
@@ -160,7 +148,7 @@ function DialogPortalBody({
         data-slot="dialog-content"
         data-shared-surface={sharedOrigin ? true : undefined}
         inert={!open || inert || undefined}
-        style={sharedOrigin ? { ...style, ...dialogOriginStyle(sharedOrigin) } : style}
+        style={style}
         className={cn(
           'fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] -translate-x-1/2 -translate-y-1/2 outline-none',
           sizes[size],
@@ -171,6 +159,7 @@ function DialogPortalBody({
       >
         <motion.div
           data-slot="dialog-surface"
+          style={sharedOrigin && !reduced ? dialogOriginStyle(sharedOrigin) : {}}
           {...surfaceMotionProps}
           className={cn(
             'da-reading-sheet [--da-elevation:var(--da-shadow-overlay)] relative grid w-full max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto rounded-da-hero-panel p-6 font-da-ui text-[13px] text-da-ink outline-none',
@@ -203,11 +192,12 @@ export function DialogContent(
   },
 ) {
   const { open } = React.useContext(DialogContext);
-  const reduced = usePrefersReducedMotion();
+  const { mounted, onExitComplete } = useModalPresence(open);
+  if (!mounted) return null;
 
-  if (reduced && !open) return null;
-
-  return <AnimatePresence>{open ? <DialogPortalBody {...props} /> : null}</AnimatePresence>;
+  return (
+    <AnimatePresence onExitComplete={onExitComplete}>{open ? <DialogPortalBody {...props} /> : null}</AnimatePresence>
+  );
 }
 
 export function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {

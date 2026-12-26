@@ -12,6 +12,8 @@
 - **Flutter** 从 [Agent 首页](../apps/flutter_client/lib/features/agent/agent_home.dart)发起对话。桌面可并排阅读，窄屏用自适应面板逐层查看材料、执行详情和设置。Android 首屏与导航见 [Android 客户端](android.md)。
 - **跨端定位**使用会话、任务和提案 ID。Web 支持 `/agent?c=<conversationId>&task=<taskId>&proposal=<proposalId>`。定时任务的单次运行同样可以回到原会话。定位到提案后仍由用户决定是否确认。
 
+在窄屏 Web 的「概览」里，直接滑动内容查看子智能体。要关闭面板，请向下拖顶部把手。开启减少动态效果后仍可拖动。在桌面原生端，用 Tab 移到「对话操作」会显示菜单按钮，按 Enter 打开菜单。
+
 首页的「继续最近对话」优先列出有待处理事项的会话。点有待确认提案的一行，可以直接回到相应任务核对内容。普通会话回到对话本身。两端共用 [DesignMe Soft 的交互设计](../apps/web/src/features/personal-agent/designme/UPSTREAM.md)，字体、颜色与浮层见[设计系统](design/design-system.md#agent-与-designme-soft)。
 
 ## 从输入到回执

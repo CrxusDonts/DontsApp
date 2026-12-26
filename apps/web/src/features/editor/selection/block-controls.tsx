@@ -26,6 +26,7 @@ import { copyText } from '../../../ui/copy-text';
 import { getErrorMessage } from '../../../ui/error-message';
 import { blockMenuIndex } from '../menus/block-menu-keyboard';
 import { AskAgentContext } from './ask-agent-context';
+import { blockAtPosition, useTapBlockControls } from './tap-block-controls';
 import { useBlockDrag } from './block-drag';
 
 type ProseMirrorNode = Editor['state']['doc'];
@@ -98,14 +99,7 @@ function currentBlockTarget(editor: Editor): BlockTarget | null {
     return { node: selectedNode, pos: selection.from };
   }
 
-  const { $from } = selection;
-  for (let depth = $from.depth; depth > 0; depth -= 1) {
-    const node = $from.node(depth);
-    if (node.attrs.blockId !== undefined) {
-      return { node, pos: $from.before(depth) };
-    }
-  }
-  return null;
+  return blockAtPosition(selection.$from);
 }
 
 function currentTarget(editor: Editor, target: BlockTarget | null): BlockTarget | null {
@@ -224,8 +218,8 @@ export function BlockActionsMenu({
     >
       <motion.div
         data-slot="block-menu-surface"
-        initial={reduced ? false : { opacity: 0, scale: 0.97 }}
-        animate={{ opacity: 1, scale: 1 }}
+        initial={reduced ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
         transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
         className="[&>button]:h-auto [&>button]:min-h-9 max-md:[&>button]:min-h-11 [&>button]:w-full [&>button]:justify-start [&>button]:rounded-da-ribbon [&>button]:bg-transparent [&>button]:px-2.5 [&>button]:py-1.5 [&>button]:text-left [&>button]:text-[13px] [&>button:hover]:bg-da-well [&>button:focus-visible]:bg-da-well"
       >
@@ -333,13 +327,22 @@ export function BlockControls({ editor, documentId, isComposing }: BlockControls
   const mobile = useMediaQuery('(max-width: 767px)', false);
   const coarsePointer = useMediaQuery('(pointer: coarse)', false);
   const reduced = usePrefersReducedMotion();
-  const disableFloatingControls = mobile || coarsePointer;
+  const tapControls = mobile || coarsePointer;
 
   const closeMenu = useCallback(() => {
     if (menuOpen) editor.view.dispatch(editor.state.tr.setMeta('lockDragHandle', false));
     setMenuOpen(false);
     setMenuTarget(null);
   }, [editor, menuOpen]);
+
+  const { anchor, floating } = useTapBlockControls({
+    editor,
+    enabled: tapControls,
+    isComposing,
+    menuOpen,
+    closeMenu,
+    targetRef,
+  });
 
   const selectRange = () => {
     const target = currentTarget(editor, targetRef.current);
@@ -442,7 +445,11 @@ export function BlockControls({ editor, documentId, isComposing }: BlockControls
 
   const controls = (
     <div
-      className="block-controls relative flex gap-px pr-1 [translate:calc(-1*var(--block-control-gutter,12px))_0]"
+      className={
+        tapControls
+          ? 'block-controls da-glass-chrome rounded-full [&>button]:size-11 [&>button]:cursor-pointer [&>button]:text-da-ink [&>.block-add]:hidden'
+          : 'block-controls relative flex gap-px pr-1 [translate:calc(-1*var(--block-control-gutter,12px))_0]'
+      }
       style={{ '--block-control-gutter': `${controlGutter}px` } as React.CSSProperties}
     >
       <button
@@ -459,7 +466,7 @@ export function BlockControls({ editor, documentId, isComposing }: BlockControls
         className="block-control-button block-grip cursor-grab [[data-dragging=true]_&]:cursor-grabbing inline-grid size-6 place-items-center rounded-full border-0 bg-transparent text-da-ink-3 transition-[color,background-color,transform] duration-(--da-dur-fast) hover:bg-da-well hover:text-da-ink aria-expanded:bg-da-well aria-expanded:text-da-amber motion-safe:active:scale-95"
         type="button"
         aria-label="块操作"
-        title="块操作；拖动可移动块"
+        title={tapControls ? '块操作' : '块操作；拖动可移动块'}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         onClick={toggleMenu}
@@ -515,7 +522,15 @@ export function BlockControls({ editor, documentId, isComposing }: BlockControls
         : null}
     </div>
   );
-  if (disableFloatingControls) return null;
+  if (tapControls)
+    return anchor
+      ? createPortal(
+          <div ref={floating} className="invisible fixed z-25 w-max">
+            {controls}
+          </div>,
+          document.body,
+        )
+      : null;
   return (
     <DragHandle
       editor={editor}

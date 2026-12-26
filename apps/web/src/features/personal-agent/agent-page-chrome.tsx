@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@dontsapp/ui/kit/dropdown-menu';
+import { useModalReturnFocus } from '@dontsapp/ui/kit/dialog';
 import { Sheet, SheetContent, SheetTitle } from '@dontsapp/ui/kit/sheet';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import {
@@ -366,6 +367,7 @@ export function AgentWorkspaceSheet({
   onApplyStarter: (starter: ExternalStarterPayload) => void;
   children: ReactNode;
 }) {
+  const focus = useModalReturnFocus('[data-slot="agent-overview-trigger"]');
   return (
     <Sheet
       open={open}
@@ -378,13 +380,14 @@ export function AgentWorkspaceSheet({
         side="right"
         aria-describedby={undefined}
         className="designme-agent w-full max-w-none sm:max-w-[640px] gap-0 p-0 pb-[env(safe-area-inset-bottom)] "
+        onOpenAutoFocus={focus.remember}
         onCloseAutoFocus={event => {
           const starter = workspaceStarterAfterClose.current;
           workspaceStarterAfterClose.current = undefined;
           if (starter?.scope === workspaceActionScope) {
             event.preventDefault();
             onApplyStarter(starter);
-          }
+          } else focus.restore(event);
         }}
         onEscapeKeyDown={event => {
           if (isImeComposing(event)) {

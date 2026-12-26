@@ -172,6 +172,7 @@ class AgentConversationTile extends StatefulWidget {
 }
 
 class _AgentConversationTileState extends State<AgentConversationTile> {
+  bool _menuFocused = false;
   bool _hovered = false;
 
   @override
@@ -302,7 +303,7 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                         children: <Widget>[
                           Expanded(
                             child: Text(
-                              '${widget.conversation['title'] ?? '新会话'}',
+                              agentConversationTitle(widget.conversation),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: da.uiTextStyle(
@@ -320,40 +321,51 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                           ],
                           if (widget.onDelete case final onDelete?) ...<Widget>[
                             const SizedBox(width: 2),
-                            AnimatedOpacity(
-                              opacity: (_hovered || selected || widget.touch)
-                                  ? 1.0
-                                  : 0.0,
-                              duration: DaMotion.fadeFastOf(context),
-                              curve: DaMotion.snappyCurve,
-                              child: DaPopupMenuButton<String>(
-                                key: ValueKey(
-                                  'agent-conversation-menu-${widget.conversation['id']}',
-                                ),
-                                tooltip: '对话操作',
-                                padding: EdgeInsets.zero,
-                                borderRadius: da.borderRadiusRibbon,
-                                onSelected: (value) {
-                                  if (value == 'delete') onDelete();
-                                },
-                                itemBuilder: (menuContext) =>
-                                    <PopupMenuEntry<String>>[
-                                      daPopupMenuItem<String>(
-                                        menuContext,
-                                        value: 'delete',
-                                        icon: LucideIcons.trash2,
-                                        label: '删除对话',
-                                        destructive: true,
+                            Focus(
+                              canRequestFocus: false,
+                              onFocusChange: (v) =>
+                                  setState(() => _menuFocused = v),
+                              child: AnimatedOpacity(
+                                opacity:
+                                    (_menuFocused ||
+                                        _hovered ||
+                                        selected ||
+                                        widget.touch)
+                                    ? 1.0
+                                    : 0.0,
+                                duration: _menuFocused
+                                    ? Duration.zero
+                                    : DaMotion.fadeFastOf(context),
+                                curve: DaMotion.snappyCurve,
+                                child: DaPopupMenuButton<String>(
+                                  key: ValueKey(
+                                    'agent-conversation-menu-${widget.conversation['id']}',
+                                  ),
+                                  tooltip: '对话操作',
+                                  padding: EdgeInsets.zero,
+                                  borderRadius: da.borderRadiusRibbon,
+                                  onSelected: (value) {
+                                    if (value == 'delete') onDelete();
+                                  },
+                                  itemBuilder: (menuContext) =>
+                                      <PopupMenuEntry<String>>[
+                                        daPopupMenuItem<String>(
+                                          menuContext,
+                                          value: 'delete',
+                                          icon: LucideIcons.trash2,
+                                          label: '删除对话',
+                                          destructive: true,
+                                        ),
+                                      ],
+                                  child: SizedBox(
+                                    width: widget.touch ? 32 : 24,
+                                    height: widget.touch ? 32 : 24,
+                                    child: Center(
+                                      child: Icon(
+                                        LucideIcons.ellipsis,
+                                        size: widget.touch ? 16 : 14,
+                                        color: da.ink2,
                                       ),
-                                    ],
-                                child: SizedBox(
-                                  width: widget.touch ? 32 : 24,
-                                  height: widget.touch ? 32 : 24,
-                                  child: Center(
-                                    child: Icon(
-                                      LucideIcons.ellipsis,
-                                      size: widget.touch ? 16 : 14,
-                                      color: da.ink2,
                                     ),
                                   ),
                                 ),

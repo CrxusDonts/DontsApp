@@ -16,6 +16,7 @@ for (const width of [1440, 375]) {
     expect(await name.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
     const link = row.locator('.page-link');
     await link.hover({ trial: true });
+    if (width < 720) await expect(page.locator('[data-slot="sheet-content"]')).toHaveCSS('transform', 'none');
     const before = await name.boundingBox();
     await link.hover();
     const tooltip = page.getByRole('tooltip', { name: await name.innerText() });
@@ -187,7 +188,11 @@ test('narrow panels dismiss with Escape and outside clicks without losing editor
   await openDetails(page);
   await page.locator('[data-slot="sheet-overlay"]').click({ position: { x: 10, y: 250 } });
   await expect(page.getByRole('complementary', { name: '页面详情' })).toHaveCount(0);
-  await expect(page.getByRole('textbox', { name: '正文编辑器', exact: true })).toContainText('First paragraph');
+  await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCount(0);
+  const editor = page.getByRole('textbox', { name: '正文编辑器', exact: true });
+  await expect(editor).toContainText('First paragraph');
+  await editor.locator('p').first().click();
+  await expect(editor).toBeFocused();
 });
 
 test.describe('touch controls', () => {
@@ -201,6 +206,14 @@ test.describe('touch controls', () => {
     await expect(page.getByRole('menu', { name: '块操作菜单' })).toBeVisible();
     await page.getByRole('textbox', { name: '页面标题' }).tap();
     await expect(page.getByRole('menu', { name: '块操作菜单' })).toHaveCount(0);
+
+    const paragraphs = page.getByRole('textbox', { name: '正文编辑器', exact: true }).locator('p');
+    await paragraphs.last().tap();
+    await grip.tap();
+    await page.getByRole('menuitem', { name: '删除块', exact: true }).tap();
+    await expect(paragraphs).toHaveText(['First paragraph']);
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(paragraphs).toHaveText(['First paragraph', 'Last paragraph']);
   });
 });
 
@@ -231,7 +244,9 @@ for (const width of [1440, 375]) {
       expect(
         await backlinks.evaluate(el => {
           const range = document.createRange();
-          range.selectNodeContents(el);
+          // Count the text lines, excluding the layout span and animated indicator.
+          const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode()!;
+          range.selectNodeContents(text);
           return range.getClientRects().length;
         }),
       ).toBe(1);
