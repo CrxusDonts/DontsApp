@@ -82,6 +82,10 @@ class DesktopConversationTest {
       task = client.ok("send", params).get("taskId").asString();
       JsonNode done = client.event("done");
       assertThat(done.get("taskId").asString()).isEqualTo(task);
+      assertThat(done.at("/steps/0/tool").asString()).isEqualTo("read_file");
+      assertThat(done.at("/steps/0/status").asString()).isEqualTo("completed");
+      assertThat(done.at("/steps/0/path").asString()).isEqualTo("note.md");
+      assertThat(client.get().at("/messages/1/steps")).isEqualTo(done.get("steps"));
       assertThat(done.get("status").asString()).isEqualTo("completed");
       assertThat(client.frames)
           .anySatisfy(frame -> assertThat(frame.toString()).contains("delta", "蒲公英"));
@@ -118,7 +122,10 @@ class DesktopConversationTest {
         .doesNotContain("唯一代号是", SECRET);
     assertThat(tools)
         .allSatisfy(
-            names -> assertThat(names).containsExactlyInAnyOrder("list_files", "read_file"));
+            names ->
+                assertThat(names)
+                    .containsExactlyInAnyOrder(
+                        "list_files", "search_files", "read_file", "load_skill", "tool_search"));
   }
 
   @Test
@@ -126,9 +133,11 @@ class DesktopConversationTest {
     Path target = project.resolve("todo.txt");
     when(model.stream(anyList(), any(), any()))
         .thenReturn(
-            call("write_file", Map.of("path", "todo.txt", "content", "领取材料")), answer("已创建"),
+            call("write_file", Map.of("path", "todo.txt", "content", "领取材料")),
+            answer("已创建"),
+            call("read_file", Map.of("path", "todo.txt")),
             call("edit_file", Map.of("path", "todo.txt", "old_string", "领取", "new_string", "签收")),
-                answer("已拒绝"));
+            answer("已拒绝"));
     Map<String, Object> create = send("写入提醒", "edit");
     try (Client client = new Client(profile)) {
       client.ok("send", create);
@@ -155,7 +164,76 @@ class DesktopConversationTest {
       assertThat(client.get().at("/messages/3/effects/0/state").asString()).isEqualTo("denied");
       assertThat(target).hasContent("领取材料");
     }
-    verify(model, times(4)).stream(anyList(), any(), any());
+    verify(model, times(5)).stream(anyList(), any(), any());
+  }
+
+  @Test
+  void compareSearchResultsWithDiscoveredInteractiveToolAndReopenTheAnswer() throws Exception {
+    Files.writeString(project.resolve("counts.txt"), "分组总数 甲=15 乙=25");
+    List<List<String>> visible = new ArrayList<>();
+    when(model.stream(anyList(), any(), any()))
+        .thenAnswer(
+            invocation -> {
+              List<ToolSchema> tools = invocation.getArgument(1);
+              visible.add(tools.stream().map(ToolSchema::getName).toList());
+              return switch (visible.size()) {
+                case 1 -> call("search_files", Map.of("query", "分组总数"));
+                case 2 -> call("load_skill", Map.of("name", "interactive-visual"));
+                case 3 -> call("tool_search", Map.of("query", "show_interactive"));
+                case 4 ->
+                    call(
+                        "show_interactive",
+                        Map.of(
+                            "title",
+                            "分组总数",
+                            "prompt",
+                            "切换分组",
+                            "unit",
+                            "人",
+                            "options",
+                            List.of(group("甲", 15), group("乙", 25))));
+                default -> answer("乙组比甲组多 10 人。");
+              };
+            });
+    try (Client client = new Client(profile)) {
+      client.ok("send", send("搜分组总数，用交互演示比较", "read"));
+      JsonNode done = client.event("done");
+      assertThat(done.get("status").asString()).isEqualTo("completed");
+      assertThat(done.get("steps"))
+          .extracting(x -> x.get("tool").asString())
+          .containsExactly("search_files", "load_skill", "tool_search", "show_interactive");
+      assertThat(done.get("steps"))
+          .allSatisfy(x -> assertThat(x.get("status").asString()).isEqualTo("completed"));
+      assertThat(done.get("effects")).isEmpty();
+      assertThat(visible).hasSize(5);
+      assertThat(visible.subList(0, 3))
+          .allSatisfy(
+              names ->
+                  assertThat(names)
+                      .contains("tool_search", "load_skill")
+                      .doesNotContain("show_interactive", "mcp_call", "write_file"));
+      assertThat(visible.get(3)).contains("show_interactive");
+    }
+    try (Client client = new Client(profile)) {
+      JsonNode answer = client.get().at("/messages/1");
+      assertThat(answer.path("text").asString())
+          .contains("多 10 人", "dontsapp-interactive", "分组总数")
+          .doesNotContain("SKILL.md");
+      assertThat(answer.path("requests").asInt()).isEqualTo(5);
+      assertThat(answer.path("settled").asInt()).isEqualTo(5);
+    }
+  }
+
+  private static Map<String, Object> group(String name, int count) {
+    return Map.of(
+        "label",
+        name,
+        "summary",
+        name + "组有" + count + "人",
+        "reason",
+        "按分组统计",
+        "bars",
+        List.of(Map.of("label", "总数", "value", count)));
   }
 
   @Test
@@ -182,6 +260,43 @@ class DesktopConversationTest {
       assertThat(reopened.get().toString()).doesNotContain("awaiting_approval");
       assertThat(project.resolve("cancelled.txt")).doesNotExist();
     }
+  }
+
+  @Test
+  void unsupportedHistoryDoesNotBlockOtherConversationsOrAllowOverwrite() throws Exception {
+    when(model.stream(anyList(), any(), any())).thenReturn(answer("这是当前对话。"));
+    try (Client first = new Client(profile)) {
+      first.ok("send", send("开始", "read"));
+      first.event("done");
+    }
+    String future = UUID.randomUUID().toString();
+    String damaged = UUID.randomUUID().toString();
+    Path good = profile.resolve(id + ".json");
+    Path unsupported = profile.resolve(future + ".json");
+    String content =
+        Files.readString(good).replace(id, future).replace("\"version\":1", "\"version\":2");
+    Files.writeString(unsupported, content);
+    Files.writeString(profile.resolve(damaged + ".json"), "{");
+    try (Client client = new Client(profile)) {
+      JsonNode history = client.ok("list", Map.of()).path("conversations");
+      assertThat(history).hasSize(3);
+      assertThat(history)
+          .filteredOn(item -> item.path("unavailable").asBoolean(false))
+          .extracting(item -> item.get("id").asString())
+          .containsExactlyInAnyOrder(future, damaged);
+      for (String problem : List.of(future, damaged)) {
+        Map<String, Object> request = new HashMap<>(send("新消息", "read"));
+        request.put("conversationId", problem);
+        client.error("send", request, "storage_error");
+        client.error("delete", Map.of("conversationId", problem), "storage_error");
+      }
+      assertThat(client.get().at("/messages/1/text").asString()).contains("当前对话");
+      client.ok("delete", ref());
+      assertThat(client.ok("list", Map.of()).path("conversations")).hasSize(2);
+    }
+    assertThat(unsupported).hasContent(content);
+    assertThat(profile.resolve(damaged + ".json")).hasContent("{");
+    verify(model).stream(anyList(), any(), any());
   }
 
   @Test

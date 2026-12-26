@@ -34,11 +34,18 @@ public final class TaskToolCatalog {
   private static final Set<String> LOCAL_CHANGES =
       Set.of(AgentToolNames.WRITE_FILE, AgentToolNames.EDIT_FILE, AgentToolNames.EXECUTE);
 
+  /** 本机从已授权范围内读取的操作集合。 */
+  public static final Set<String> LOCAL_READS =
+      Set.of(
+          AgentToolNames.SEARCH_FILES,
+          AgentToolNames.LIST_FILES,
+          AgentToolNames.READ_FILE,
+          AgentToolNames.LOAD_SKILL,
+          AgentToolNames.TOOL_SEARCH,
+          AgentToolNames.SHOW_INTERACTIVE);
+
   /** 本机登记工具的上限，不从远端沙箱授权派生。 */
-  private static final Set<String> LOCAL_TOOLS =
-      AgentToolNames.union(
-          LOCAL_CHANGES,
-          Set.of(AgentToolNames.LIST_FILES, AgentToolNames.READ_FILE, AgentToolNames.LOAD_SKILL));
+  private static final Set<String> LOCAL_TOOLS = AgentToolNames.union(LOCAL_CHANGES, LOCAL_READS);
 
   private TaskToolCatalog() {}
 
@@ -55,6 +62,8 @@ public final class TaskToolCatalog {
     if (snapshot.readOnly() != confirms.isEmpty()
         || snapshot.sandboxEnabled()
         || !LOCAL_TOOLS.containsAll(names)
+        || (names.contains(AgentToolNames.SHOW_INTERACTIVE)
+            && !names.contains(AgentToolNames.TOOL_SEARCH))
         || !snapshot.askToolNames().equals(confirms)
         || snapshot.approvalMode() != ApprovalMode.DEFAULT
         || !snapshot.artifactKinds().isEmpty()
@@ -76,7 +85,7 @@ public final class TaskToolCatalog {
    * @return 属于平台注册原语返回 true
    */
   public static boolean allows(String name) {
-    return name != null && (AgentToolNames.LIST_FILES.equals(name) || ALL_TOOLS.contains(name));
+    return name != null && (LOCAL_TOOLS.contains(name) || ALL_TOOLS.contains(name));
   }
 
   /**

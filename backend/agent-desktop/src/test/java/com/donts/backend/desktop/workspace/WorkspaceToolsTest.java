@@ -11,6 +11,7 @@ import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.ToolCallParam;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -35,7 +36,9 @@ class WorkspaceToolsTest {
     Files.writeString(docs.resolve("README.md"), readme);
     AtomicBoolean active = new AtomicBoolean(true);
     List<AgentTool> tools = new WorkspaceTools(temp, active::get, null).tools();
-    assertThat(tools).extracting(AgentTool::getName).containsExactly("list_files", "read_file");
+    assertThat(tools)
+        .extracting(AgentTool::getName)
+        .containsExactly("list_files", "read_file", "search_files");
     assertThat(tools).allMatch(AgentTool::isReadOnly);
 
     JsonNode root = result(tools, "list_files", Map.of());
@@ -55,6 +58,8 @@ class WorkspaceToolsTest {
     assertThat(first.get("content").asString() + last.get("content").asString()).isEqualTo(readme);
 
     active.set(false);
+    assertThatThrownBy(() -> result(tools, "search_files", Map.of("query", "构建")))
+        .isInstanceOf(CancellationException.class);
     assertThatThrownBy(() -> result(tools, "read_file", path))
         .isInstanceOf(CancellationException.class);
   }
@@ -97,12 +102,80 @@ class WorkspaceToolsTest {
           .isEqualTo("invalid_text");
     }
 
+    JsonNode search = result(tools, "search_files", Map.of("query", "private"));
+    assertThat(search.get("matches").size()).isZero();
+    assertThat(search.get("skipped").asInt()).isEqualTo(8);
+    assertThat(
+            result(tools, "search_files", Map.of("query", "outside", "path", "dir"))
+                .get("status")
+                .asString())
+        .isEqualTo("denied");
+
     Files.move(project, temp.resolve("original"));
     Files.createDirectory(project);
     Files.writeString(project.resolve("README.md"), "unapproved");
     assertThat(new WorkspaceTools(project, () -> true, null).matchesRoot(grant)).isFalse();
     assertThat(result(tools, "read_file", Map.of("path", "README.md")).get("code").asString())
         .isEqualTo("workspace_changed");
+  }
+
+  @Test
+  void searchesProjectNamesAndSourceLinesThenNarrowsAnIncompleteScan() throws IOException {
+    Path docs = Files.createDirectory(temp.resolve("docs"));
+    Path src = Files.createDirectory(temp.resolve("src"));
+    Path generated = Files.createDirectories(temp.resolve("build/artifacts"));
+    Files.writeString(generated.resolve("output"), "match.*");
+    Files.writeString(temp.resolve("large.txt"), "match.*" + "x".repeat(256 * 1024));
+    Files.writeString(docs.resolve("guide.md"), "match-anything\r\n" + "match.*\r\n".repeat(42));
+    Files.writeString(src.resolve("match.*.txt"), "🚀".repeat(100) + "MATCH.*" + "上下文".repeat(80));
+    List<AgentTool> tools = new WorkspaceTools(temp, () -> true, null).tools();
+
+    JsonNode first = result(tools, "search_files", Map.of("query", "Match.*"));
+    assertThat(first.get("matches").size()).isEqualTo(40);
+    assertThat(first.get("matches").get(0).get("path").asString()).isEqualTo("docs/guide.md");
+    assertThat(first.get("matches").get(0).get("line").asInt()).isEqualTo(2);
+    assertThat(first.get("nextOffset").asInt()).isEqualTo(40);
+    assertThat(first.get("truncated").asBoolean()).isTrue();
+    assertThat(first.get("scanLimited").asBoolean()).isFalse();
+
+    JsonNode last =
+        result(
+            tools,
+            "search_files",
+            Map.of("query", "Match.*", "offset", first.get("nextOffset").asInt()));
+    JsonNode hits = last.get("matches");
+    assertThat(hits.size()).isEqualTo(4);
+    assertThat(hits.get(0).get("line").asInt()).isEqualTo(42);
+    assertThat(hits.get(2).get("kind").asString()).isEqualTo("name");
+    assertThat(hits.get(3).get("path").asString()).isEqualTo("src/match.*.txt");
+    assertThat(hits.get(3).get("snippet").asString())
+        .startsWith("…")
+        .contains("MATCH.*")
+        .endsWith("…")
+        .doesNotContain("�");
+    assertThat(last.get("scannedFiles").asInt()).isEqualTo(3);
+    assertThat(last.get("skipped").asInt()).isEqualTo(2);
+    assertThat(last.get("truncated").asBoolean()).isFalse();
+
+    Files.writeString(src.resolve("long.txt"), ("预算" + "线索".repeat(180) + "\n").repeat(40));
+    JsonNode bounded = result(tools, "search_files", Map.of("query", "预算", "path", "src"));
+    assertThat(bounded.get("nextOffset").asInt()).isBetween(1, 39);
+    assertThat(bounded.toString().getBytes(StandardCharsets.UTF_8))
+        .hasSizeLessThanOrEqualTo(16 * 1024);
+
+    Path modules = Files.createDirectory(temp.resolve("modules"));
+    for (int i = 0; i < 192; i++) {
+      Files.createDirectory(modules.resolve("empty-" + i));
+    }
+    Files.writeString(
+        Files.createDirectory(modules.resolve("web")).resolve("entry"), "unique clue");
+    JsonNode limited = result(tools, "search_files", Map.of("query", "clue", "path", "modules"));
+    assertThat(limited.get("scanLimited").asBoolean()).isTrue();
+    assertThat(limited.has("nextOffset")).isFalse();
+    JsonNode focused =
+        result(tools, "search_files", Map.of("query", "clue", "path", "modules/web"));
+    assertThat(focused.get("matches").get(0).get("path").asString()).isEqualTo("modules/web/entry");
+    assertThat(focused.get("scanLimited").asBoolean()).isFalse();
   }
 
   static Mono<ToolResultBlock> call(

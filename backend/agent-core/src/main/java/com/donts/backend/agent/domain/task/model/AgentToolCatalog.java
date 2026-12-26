@@ -85,10 +85,11 @@ public final class AgentToolCatalog {
 
   private static Map<String, AgentToolMetadata> buildEntries() {
     Map<String, AgentToolMetadata> map = new LinkedHashMap<>();
-    // 1. 可连续折叠的只读批处理工具（7 个）。
+    // 1. 可连续折叠的只读工具（本机检索单独显示）。
     register(map, AgentToolNames.READ_DOC, "读取文档", ToolCategory.READ, true);
     register(map, AgentToolNames.SEARCH, "检索知识与引用", ToolCategory.SEARCH, true);
     register(map, AgentToolNames.READ_REF, "读取引用材料", ToolCategory.READ, true);
+    register(map, AgentToolNames.SEARCH_FILES, "搜索项目", ToolCategory.SEARCH, false);
     register(map, AgentToolNames.LIST_FILES, "列出目录", ToolCategory.READ, false);
     register(map, AgentToolNames.READ_FILE, "读取代码文件", ToolCategory.READ, true);
     register(map, AgentToolNames.WEB_SEARCH, "搜索互联网", ToolCategory.SEARCH, true);

@@ -231,7 +231,11 @@ public final class ToolTracePreview {
     }
     String raw =
         switch (toolName) {
-          case AgentToolNames.WRITE_FILE, AgentToolNames.EDIT_FILE, AgentToolNames.READ_FILE ->
+          case AgentToolNames.LIST_FILES,
+              AgentToolNames.SEARCH_FILES,
+              AgentToolNames.WRITE_FILE,
+              AgentToolNames.EDIT_FILE,
+              AgentToolNames.READ_FILE ->
               firstText(
                   input,
                   FIELD_PATH,
@@ -277,7 +281,11 @@ public final class ToolTracePreview {
 
   private static String extractInput(String name, Map<?, ?> input) {
     return switch (name) {
-      case AgentToolNames.WRITE_FILE, AgentToolNames.EDIT_FILE, AgentToolNames.READ_FILE ->
+      case AgentToolNames.LIST_FILES,
+          AgentToolNames.SEARCH_FILES,
+          AgentToolNames.WRITE_FILE,
+          AgentToolNames.EDIT_FILE,
+          AgentToolNames.READ_FILE ->
           normalizeWorkspacePath(
               firstText(
                   input,

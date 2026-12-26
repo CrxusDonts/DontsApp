@@ -73,11 +73,23 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
   }
 
   /**
+   * @param tool 本机读工具名称
+   * @param path 受限相对路径，不保存查询或正文
+   * @param status 实际工具轨迹状态
+   */
+  record Step(String tool, String path, String status) {
+    Step close() {
+      return RUNNING.equals(status) ? new Step(tool, path, FAILED) : this;
+    }
+  }
+
+  /**
    * @param input 已确认的不可变输入
    * @param taskId 仅分配一次的任务标识
    * @param status 运行状态
    * @param answer 可见正文，含中断前保存的片段
    * @param code 终态错误码
+   * @param steps 已调用的只读工具，不含模型或读取结果
    * @param effects 逐次决策及执行状态，不含命令和正文
    * @param requests 已派发的模型请求数
    * @param usage 已确认的计量，缺少回执时不推测费用
@@ -90,10 +102,16 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       String status,
       String answer,
       String code,
+      List<Step> steps,
       List<Effect> effects,
       int requests,
       ModelTokenUsage usage,
       int settled) {
+    Turn {
+      steps = steps == null ? List.of() : List.copyOf(steps);
+      effects = List.copyOf(effects);
+    }
+
     boolean active() {
       return RUNNING.equals(status) || AWAITING.equals(status);
     }
@@ -117,7 +135,8 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
                         default -> effect;
                       })
               .toList();
-      return toBuilder().status(result).code(failure).effects(resolved).build();
+      List<Step> finished = steps.stream().map(Step::close).toList();
+      return toBuilder().status(result).code(failure).steps(finished).effects(resolved).build();
     }
 
     Map<String, Object> message(boolean user) {
@@ -130,12 +149,20 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
         if (code != null) {
           out.put("code", code);
         }
-        out.put("requests", requests);
-        out.put("settled", settled);
-        out.put("usage", usage);
-        out.put("effects", effects);
+        details(out);
       }
       return out;
+    }
+
+    void details(Map<String, Object> out) {
+      out.put("provider", input.provider());
+      out.put("model", input.model());
+      out.put("access", input.access());
+      out.put("requests", requests);
+      out.put("settled", settled);
+      out.put("usage", usage);
+      out.put("steps", steps);
+      out.put("effects", effects);
     }
   }
 

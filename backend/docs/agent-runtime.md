@@ -4,6 +4,12 @@
 
 从收到消息到写入文章，有三处边界值得先看。HTTP 请求负责受理，后台任务持有执行权，业务服务有权决定一次写入能否提交。追查一条请求时，先按会话和任务找到当前状态，再沿下面的调用关系定位到负责的代码。
 
+## 执行端与共享模块
+
+同一对话只由创建它的执行端受理。云端由下文的 Spring 应用持有，本机由 [DesktopHost](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopHost.java) 持有。两端都使用 [AgentScopeLoop](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java)、[RunToolRegistry](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/RunToolRegistry.java) 和同一套模型传输、工具发现、压缩与交互回答处理。依赖关系见 [Agent Core](designs/agent-core.md)。
+
+例如用户想比较项目中两个方案的实测耗时。本机可用 `search_files` 定位数据，加载 `interactive-visual`，通过 `tool_search` 找到 `show_interactive`。模型拿到成功的工具发现回执后才会看到展示工具的参数。文件里出现同名字符串不会增加权限。云端同样能生成交互演示，但读取材料限于那次云端会话获准使用的资源。
+
 ## 模块结构与 AgentScope 2.0.5 接入
 
 [agent 模块](../agent/src/main/java/com/donts/backend/agent/)和知识库、收集、博客一起运行在 Java 25 与 Spring Boot 应用里。API 和 SSE 在 `interfaces`，用例与端口在 `application`，任务状态与业务规则在 `domain`，框架、模型适配、持久化与调度在 `infrastructure`。

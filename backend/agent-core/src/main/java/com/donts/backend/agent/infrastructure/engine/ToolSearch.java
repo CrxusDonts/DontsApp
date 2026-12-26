@@ -5,7 +5,6 @@ import com.donts.backend.agent.application.execution.tool.ToolInputSchema;
 import com.donts.backend.agent.application.execution.tool.ToolSchemas;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
-import com.donts.backend.agent.infrastructure.engine.mcp.McpToolDirectory;
 import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.message.TextBlock;
 import io.agentscope.core.message.ToolResultBlock;
@@ -20,12 +19,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Scheduler;
 
 /** 统一发现入口。只展开已准入的定义，不转发操作、不改权限或注册表。 */
-@Component
 @RequiredArgsConstructor
 public class ToolSearch {
   /** 只从本工具的成功回执重建本任务已加载工具。 */
@@ -41,7 +38,7 @@ public class ToolSearch {
   private static final String KIND = "kind";
 
   /** 经授权的外部工具目录。 */
-  private final McpToolDirectory remote;
+  private final RemoteDirectory remote;
 
   /** 只对内置能力摘要做语义召回。 */
   private final ToolSemanticSearch semantic;
@@ -49,13 +46,24 @@ public class ToolSearch {
   /** 隔离数据库和向量服务的阻塞调用。 */
   private final Scheduler agentBlockingScheduler;
 
+  /** 只有外部服务宿主能提供经过授权过滤的目录。 */
+  @FunctionalInterface
+  public interface RemoteDirectory {
+    Map<String, Object> find(RunLease lease, String query, String connectionId, String kind);
+  }
+
+  /** 仅在本地匹配已准入的工具，不访问向量或连接服务。 */
+  public static ToolSearch local(Scheduler scheduler) {
+    return new ToolSearch(null, (owner, query, descriptions) -> Map.of(), scheduler);
+  }
+
   /** 根据本轮工具快照生成发现入口。只读任务不会暴露 MCP 选项。 */
   public Toolkit toolkit(RunLease lease, Set<String> admitted, boolean readOnly) {
     List<AgentTool> local =
         Arrays.stream(AgentTool.values())
             .filter(tool -> admitted.contains(tool.getCode()) && tool.getExposure().deferred())
             .toList();
-    boolean mcp = !readOnly && admitted.contains(AgentToolNames.MCP_CALL);
+    boolean mcp = remote != null && !readOnly && admitted.contains(AgentToolNames.MCP_CALL);
     String choices =
         local.stream()
             .map(tool -> tool.getCode() + "（" + tool.getExposure().summary() + "）")

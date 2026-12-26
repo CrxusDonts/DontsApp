@@ -5,12 +5,10 @@ import io.agentscope.core.skill.util.MarkdownSkillParser;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import org.springframework.stereotype.Component;
 
 /**
  * 基于 AgentScope 官方 MarkdownSkillParser 的技能 frontmatter 解析适配器。
  */
-@Component
 public class AgentScopeSkillMarkdownParser implements SkillMarkdownParser {
   @Override
   public ParsedFrontmatter parse(String markdown) {

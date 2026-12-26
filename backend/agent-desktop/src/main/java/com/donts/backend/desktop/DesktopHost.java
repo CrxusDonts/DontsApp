@@ -45,7 +45,7 @@ final class DesktopHost implements AutoCloseable {
   private static final String TASK_ID = "taskId";
 
   /** 未知结果或未来版本的会话不得静默改写。 */
-  private final ConversationFiles files;
+  private final DesktopStore files;
 
   /** 本机模型执行入口。 */
   private final DesktopEngine engine;
@@ -144,7 +144,7 @@ final class DesktopHost implements AutoCloseable {
       throw new DesktopFailure(DesktopFailure.BUSY);
     }
     String key = string(params, "apiKey", 8192);
-    if (!key.chars().allMatch(c -> c > 32 && c < 127)) {
+    if (key.equals(input.model()) || !key.chars().allMatch(c -> c > 32 && c < 127)) {
       throw new DesktopFailure(DesktopFailure.INVALID);
     }
     Grant grant = grant(workspace);
@@ -155,7 +155,7 @@ final class DesktopHost implements AutoCloseable {
     }
     Conversation admitted = before.admit(input);
     LocalRun current = new LocalRun(admitted, files, output);
-    files.save(admitted);
+    files.admit(admitted);
     runs.put(id, current);
     reply(request, Map.of(TASK_ID, current.lease().taskId()));
     executor.execute(() -> execute(current, admitted, key));

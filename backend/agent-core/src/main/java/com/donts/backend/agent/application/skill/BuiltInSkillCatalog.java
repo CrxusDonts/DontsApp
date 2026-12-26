@@ -15,15 +15,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import org.springframework.stereotype.Component;
 
 /**
  * 随包发布的只读内置 Agent Skills 目录；显式清单加载以保证 fat JAR 下完全确定性。
  */
-@Component
 public class BuiltInSkillCatalog {
   /** 内置技能稳定标识前缀。 */
   public static final String ID_PREFIX = "builtin:";
+
+  /** 技能主说明文件。 */
+  private static final String SKILL_MD = "SKILL.md";
 
   /** 显式注册的内置技能资源清单（按固定展示顺序）。 */
   private static final List<BuiltInSpec> MANIFEST =
@@ -89,6 +90,28 @@ public class BuiltInSkillCatalog {
     return Optional.ofNullable(entry.filesByPath().get(relativePath));
   }
 
+  /** 仅在已校验的内存清单中精确匹配路径，调用方提供的路径不会用于打开资源。 */
+  public Optional<String> readRuntimeFile(String id, String relativePath) {
+    if (SKILL_MD.equals(relativePath)) {
+      return findById(id).map(AgentSkillDetail::skillMd);
+    }
+    return findFile(id, relativePath).map(AgentSkillFile::content);
+  }
+
+  /** 主说明置前，附带文件沿用清单中的规范路径和顺序。 */
+  public List<String> listRuntimeFiles(String id) {
+    Optional<AgentSkillDetail> detail = findById(id);
+    if (detail.isEmpty()) {
+      return List.of();
+    }
+    List<String> paths = new ArrayList<>(1 + detail.get().files().size());
+    paths.add(SKILL_MD);
+    for (AgentSkillFileSummary file : detail.get().files()) {
+      paths.add(file.path());
+    }
+    return List.copyOf(paths);
+  }
+
   /** 返回指定内置技能的全部附带文件列表（不含 SKILL.md）。 */
   public List<AgentSkillFile> filesOf(String id) {
     if (id == null) {
@@ -108,7 +131,7 @@ public class BuiltInSkillCatalog {
 
   private static BuiltInEntry loadSkill(BuiltInSpec spec, SkillMarkdownParser parser) {
     String base = "/agent-skills/" + spec.name() + "/";
-    String skillMd = readResource(base + "SKILL.md");
+    String skillMd = readResource(base + SKILL_MD);
     List<AgentSkillFileInput> fileInputs = new ArrayList<>(spec.filePaths().size());
     for (String relPath : spec.filePaths()) {
       String content = readResource(base + relPath);

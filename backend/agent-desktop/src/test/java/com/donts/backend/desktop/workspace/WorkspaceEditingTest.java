@@ -36,8 +36,9 @@ class WorkspaceEditingTest {
             .tools();
     assertThat(tools)
         .extracting(AgentTool::getName)
-        .containsExactly("list_files", "read_file", "write_file", "edit_file");
-    Map<String, Object> write = Map.of("path", "notes.txt", "content", "标题🚀\n修订 A\n修订 B\n");
+        .containsExactly("list_files", "read_file", "search_files", "write_file", "edit_file");
+    String title = "标题🚀\\u{202E}\u202E\r\n";
+    Map<String, Object> write = Map.of("path", "notes.txt", "content", title + "修订 A\n修订 B\n");
     Path file = root.resolve("notes.txt");
     assertThat(result(tools, "write_file", "decline", write).get("status").asString())
         .isEqualTo("denied");
@@ -46,7 +47,9 @@ class WorkspaceEditingTest {
         .isEqualTo("ok");
     assertThat(result(tools, "write_file", write).get("code").asString())
         .isEqualTo("already_exists");
-    assertThat(approvals.getLast().preview()).contains("标题🚀");
+    assertThat(approvals.getLast().preview())
+        .contains("标题🚀\\\\u{202E}\\u{202E}\\u{D}\n修订 A")
+        .doesNotContain("\u202E", "\r");
     assertThat(approvals.getLast().digest()).hasSize(64);
     assertThat(approvals.getLast().toString()).doesNotContain("标题");
     assertThat(Files.readString(file)).isEqualTo(write.get("content"));
@@ -55,7 +58,7 @@ class WorkspaceEditingTest {
     Map<String, Object> ambiguous =
         Map.of("path", "notes.txt", "old_string", "修订", "new_string", "定稿");
     Map<String, Object> edit =
-        Map.of("path", "notes.txt", "old_string", "修订 B", "new_string", "定稿 B");
+        Map.of("path", "notes.txt", "old_string", "修订 B", "new_string", "定稿 B\u2066\u2028");
     assertThat(result(tools, "edit_file", ambiguous).get("code").asString())
         .isEqualTo("match_not_unique");
     assertThat(approvals).hasSize(2);
@@ -66,9 +69,15 @@ class WorkspaceEditingTest {
     JsonNode edited = result(tools, "edit_file", "edit", edit);
     assertThat(edited.get("status").asString()).isEqualTo("ok");
     assertThat(edited.get("sha256")).isNotEqualTo(read.get("sha256"));
-    assertThat(approvals.getLast().preview()).contains("- 修订 B", "+ 定稿 B");
+    assertThat(approvals.getLast().preview())
+        .contains("- 修订 B", "+ 定稿 B\\u{2066}\\u{2028}")
+        .doesNotContain("\u2066", "\u2028");
+    Map<String, Object> oversized = Map.of("path", "log.txt", "content", "\r".repeat(16_384));
+    assertThat(result(tools, "write_file", oversized).get("code").asString())
+        .isEqualTo("change_too_large");
+    assertThat(root.resolve("log.txt")).doesNotExist();
     assertThat(approvals).hasSize(3);
-    assertThat(Files.readString(file)).isEqualTo("协作者的内容\n定稿 B\n");
+    assertThat(Files.readString(file)).isEqualTo("协作者的内容\n定稿 B\u2066\u2028\n");
     assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(file)))
         .isEqualTo("rwxr-x---");
     assertThat(root)
@@ -93,8 +102,19 @@ class WorkspaceEditingTest {
     List<AgentTool> fast = new WorkspaceTools(project, () -> true, request -> true, false).tools();
     Map<String, Object> edit =
         Map.of("path", "docs/task", "old_string", "todo", "new_string", "done");
+    Map<String, Object> path = Map.of("path", "docs/task");
+    assertThat(
+            result(held, "read_file", Map.of("path", "docs/task", "offset", 4))
+                .get("content")
+                .asString())
+        .isEmpty();
+    assertThat(result(held, "edit_file", edit).get("code").asString()).isEqualTo("read_required");
+    assertThat(waiting.getCount()).isOne();
+    assertThat(result(held, "read_file", path).get("content").asString()).isEqualTo("todo");
     var first = call(held, "edit_file", "slow", edit).toFuture();
     assertThat(waiting.await(5, TimeUnit.SECONDS)).isTrue();
+    assertThat(result(fast, "edit_file", edit).get("code").asString()).isEqualTo("read_required");
+    assertThat(result(fast, "read_file", path).get("content").asString()).isEqualTo("todo");
     assertThat(result(fast, "edit_file", edit).get("status").asString()).isEqualTo("ok");
     proceed.countDown();
     assertThat(first.get(5, TimeUnit.SECONDS).getOutput().getFirst().toString())
@@ -116,6 +136,7 @@ class WorkspaceEditingTest {
     List<AgentTool> tools = new WorkspaceTools(project, () -> true, swap, false).tools();
     Map<String, Object> replacement =
         Map.of("path", "docs/task", "old_string", "done", "new_string", "replaced");
+    assertThat(result(tools, "read_file", path).get("content").asString()).isEqualTo("done");
     assertThat(result(tools, "edit_file", replacement).get("status").asString())
         .isEqualTo("denied");
     assertThat(Files.readString(secret)).isEqualTo("done");

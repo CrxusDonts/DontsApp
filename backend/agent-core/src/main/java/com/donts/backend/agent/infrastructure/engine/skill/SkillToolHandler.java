@@ -64,7 +64,7 @@ public final class SkillToolHandler extends ToolBase {
       boolean sandboxEnabled,
       SkillMount sandbox,
       Scheduler blocking) {
-    super(definition());
+    super(definition(sandboxEnabled));
     this.skills = skills;
     this.lease = lease;
     this.frozenByName = indexFrozen(frozenSkills);
@@ -73,16 +73,19 @@ public final class SkillToolHandler extends ToolBase {
     this.blocking = blocking;
   }
 
-  private static ToolBase.Builder definition() {
+  private static ToolBase.Builder definition(boolean sandboxEnabled) {
     Map<String, Object> properties = new LinkedHashMap<>();
     properties.put(
         FIELD_NAME, ToolSchemas.described(ToolSchemas.string(), "从 <available_skills> 中选择的技能名称"));
     properties.put(
         FIELD_PATH, ToolSchemas.described(ToolSchemas.string(), "可选：技能包内的相对文件路径，省略时默认读取 SKILL.md"));
+    String description = "按名称加载 <available_skills> 中已授权技能的 SKILL.md 指引或附带参考文件。";
+    if (sandboxEnabled) {
+      description += "技能附带文件会自动挂载到 " + SANDBOX_SKILL_PREFIX + "<name>。";
+    }
     return ToolBase.builder()
         .name(AgentToolNames.LOAD_SKILL)
-        .description(
-            "按名称加载 <available_skills> 中已授权技能的 SKILL.md 指引或附带参考文件；沙箱任务中会自动将该技能脚本目录挂载到 /home/user/workspace/skills/<name>。")
+        .description(description)
         .inputSchema(ToolSchemas.object(properties, List.of(FIELD_NAME)))
         .readOnly(true)
         .concurrencySafe(true);

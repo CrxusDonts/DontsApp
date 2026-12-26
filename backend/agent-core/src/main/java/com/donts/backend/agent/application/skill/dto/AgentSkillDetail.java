@@ -42,6 +42,19 @@ public record AgentSkillDetail(
     files = files == null ? List.of() : List.copyOf(files);
   }
 
+  /** 冻结本轮可见的技能摘要，正文在加载时按清单读取。 */
+  public FrozenSkill freeze(boolean pinned) {
+    return FrozenSkill.builder()
+        .id(id)
+        .name(name)
+        .description(description)
+        .builtin(builtin)
+        .revision(revision)
+        .hasFiles(!files.isEmpty())
+        .pinned(pinned)
+        .build();
+  }
+
   /** 投影为列表摘要视图。 */
   public AgentSkillSummary summary() {
     return AgentSkillSummary.builder()

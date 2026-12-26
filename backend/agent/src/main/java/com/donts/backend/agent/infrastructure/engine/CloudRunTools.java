@@ -14,7 +14,6 @@ import com.donts.backend.agent.infrastructure.engine.approval.UserInputTools;
 import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.agent.infrastructure.engine.observability.LangfuseAgentMiddleware;
-import com.donts.backend.agent.infrastructure.engine.skill.SkillToolHandler;
 import com.donts.backend.agent.infrastructure.sandbox.DemandSandbox;
 import io.agentscope.core.event.RequireExternalExecutionEvent;
 import io.agentscope.core.message.Msg;
@@ -59,20 +58,8 @@ final class CloudRunTools implements RunBindings {
     for (Toolkit source : collectToolSources(lease, control::keepRunning, snapshot, session)) {
       registry.addAvailable(source);
     }
-    if (snapshot.toolNames().contains(AgentToolNames.LOAD_SKILL)) {
-      if (tools.agentSkills() == null) {
-        throw new IllegalStateException("AgentSkills unavailable for task with frozen skills");
-      }
-      SkillToolHandler skillTool =
-          new SkillToolHandler(
-              tools.agentSkills(),
-              lease,
-              snapshot.skills(),
-              snapshot.sandboxEnabled(),
-              session,
-              ports.agentBlockingScheduler());
-      registry.add(skillTool);
-    }
+    registry.addDiscovery(
+        lease, tools.toolSearch(), tools.agentSkills(), session, ports.agentBlockingScheduler());
     if (snapshot.toolNames().contains(UserInputTools.ASK_USER)) {
       if (tools.userInputTools() == null) {
         throw new IllegalStateException("UserInputTools unavailable");
@@ -121,9 +108,6 @@ final class CloudRunTools implements RunBindings {
     if (tools.diagramRenderTool() != null
         && snapshot.toolNames().contains(AgentToolNames.RENDER_DIAGRAM)) {
       sources.add(tools.diagramRenderTool().toolkit(lease, active, session, vision));
-    }
-    if (tools.toolSearch() != null && snapshot.toolNames().contains(AgentToolNames.TOOL_SEARCH)) {
-      sources.add(tools.toolSearch().toolkit(lease, snapshot.toolNames(), snapshot.readOnly()));
     }
     if (tools.mcpCallTool() != null && snapshot.toolNames().contains(AgentToolNames.MCP_CALL)) {
       sources.add(tools.mcpCallTool().toolkit(lease, snapshot.approvalMode(), externalActions));

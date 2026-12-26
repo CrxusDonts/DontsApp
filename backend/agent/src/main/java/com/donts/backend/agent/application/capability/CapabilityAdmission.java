@@ -88,6 +88,9 @@ public class CapabilityAdmission implements TaskCapabilityAdmission {
             memoryEnabled,
             mcpEnabled,
             scheduled);
+    if (inputs != null && inputs.readOnly()) {
+      names.remove(AgentToolNames.SHOW_INTERACTIVE);
+    }
     Set<String> asks = AgentToolNames.approvalsFor(names);
 
     // 3. 写入不可变能力快照，确保恢复与引导期间不隐式扩权。

@@ -66,6 +66,7 @@ class SkillToolHandlerTest {
     SkillToolHandler handler =
         new SkillToolHandler(
             skills, LEASE, List.of(DIAGRAM_SKILL), false, sandbox, Schedulers.immediate());
+    assertThat(handler.getDescription()).doesNotContain("/home/user/workspace/skills/");
 
     ToolResultBlock result =
         handler.callAsync(callParam("call-1", Map.of("name", "diagram-design"))).block();
@@ -103,6 +104,7 @@ class SkillToolHandlerTest {
     SkillToolHandler handler =
         new SkillToolHandler(
             skills, LEASE, List.of(DIAGRAM_SKILL), true, sandbox, Schedulers.immediate());
+    assertThat(handler.getDescription()).contains("/home/user/workspace/skills/<name>");
 
     ToolResultBlock first =
         handler.callAsync(callParam("call-2", Map.of("name", "diagram-design"))).block();

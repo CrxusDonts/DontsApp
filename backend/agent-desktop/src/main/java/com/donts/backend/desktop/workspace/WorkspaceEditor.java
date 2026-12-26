@@ -16,6 +16,7 @@ import java.nio.file.SecureDirectoryStream;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFileAttributeView;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -122,7 +123,8 @@ final class WorkspaceEditor {
 
   private Map<String, Object> propose(String id, String tool, Change change, String preview)
       throws IOException, InterruptedException {
-    if (Utf8.encodedLength(preview) > MAX_CHANGE) {
+    String displayed = visiblePreview(preview);
+    if (Utf8.encodedLength(displayed) > MAX_CHANGE) {
       throw tooLarge();
     }
     String version =
@@ -130,8 +132,36 @@ final class WorkspaceEditor {
             + "/"
             + (change.original() == null ? "new" : change.original().version());
     WorkspaceRequest request =
-        effects.request(id, tool, change.path().toString(), preview, version);
+        effects.request(id, tool, change.path().toString(), displayed, version);
     return effects.run(request, () -> commit(change));
+  }
+
+  // 只转义审批卡片，不改变写入内容。显式标注转义模式，并区分原文中的反斜杠和实际控制符。
+  private static String visiblePreview(String preview) {
+    if (preview.codePoints().noneMatch(WorkspaceEditor::needsEscape)) {
+      return preview;
+    }
+    StringBuilder out = new StringBuilder("预览中控制字符显示为 \\u{码点}，反斜杠显示为 \\\\。写入时保留原文。\n");
+    for (int i = 0; i < preview.length(); ) {
+      int c = preview.codePointAt(i);
+      if (needsEscape(c)) {
+        out.append("\\u{").append(Integer.toHexString(c).toUpperCase(Locale.ROOT)).append('}');
+      } else if (c == '\\') {
+        out.append("\\\\");
+      } else {
+        out.appendCodePoint(c);
+      }
+      i += Character.charCount(c);
+    }
+    return out.toString();
+  }
+
+  private static boolean needsEscape(int c) {
+    return switch (Character.getType(c)) {
+      case Character.CONTROL -> c != '\n';
+      case Character.FORMAT, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR -> true;
+      default -> false;
+    };
   }
 
   private Map<String, Object> commit(Change change) throws IOException {

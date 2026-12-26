@@ -73,17 +73,7 @@ final class SkillRuntimeAccess {
       boolean enabled = preferences.getOrDefault(builtIn.id(), true);
       boolean pinned = pinnedIds.contains(builtIn.id());
       if (enabled || pinned) {
-        FrozenSkill frozen =
-            FrozenSkill.builder()
-                .id(builtIn.id())
-                .name(builtIn.name())
-                .description(builtIn.description())
-                .builtin(true)
-                .revision(builtIn.revision())
-                .hasFiles(!builtIn.files().isEmpty())
-                .pinned(pinned)
-                .build();
-        merged.put(builtIn.id(), frozen);
+        merged.put(builtIn.id(), builtIn.freeze(pinned));
       }
     }
 
@@ -127,14 +117,7 @@ final class SkillRuntimeAccess {
       return Optional.empty();
     }
     if (isBuiltIn(frozen)) {
-      Optional<AgentSkillDetail> builtIn = builtIns.findById(frozen.id());
-      if (builtIn.isEmpty()) {
-        return Optional.empty();
-      }
-      if (SKILL_MD.equals(relativePath)) {
-        return Optional.of(builtIn.get().skillMd());
-      }
-      return builtIns.findFile(frozen.id(), relativePath).map(AgentSkillFile::content);
+      return builtIns.readRuntimeFile(frozen.id(), relativePath);
     }
     Optional<StoredAgentSkill> storedOpt = store.findById(ownerId, frozen.id());
     if (storedOpt.isEmpty()) {
@@ -165,16 +148,7 @@ final class SkillRuntimeAccess {
       return List.of();
     }
     if (isBuiltIn(frozen)) {
-      Optional<AgentSkillDetail> builtIn = builtIns.findById(frozen.id());
-      if (builtIn.isEmpty()) {
-        return List.of();
-      }
-      List<String> paths = new ArrayList<>(1 + builtIn.get().files().size());
-      paths.add(SKILL_MD);
-      for (AgentSkillFileSummary file : builtIn.get().files()) {
-        paths.add(file.path());
-      }
-      return List.copyOf(paths);
+      return builtIns.listRuntimeFiles(frozen.id());
     }
     Optional<StoredAgentSkill> storedOpt = store.findById(ownerId, frozen.id());
     if (storedOpt.isEmpty()) {

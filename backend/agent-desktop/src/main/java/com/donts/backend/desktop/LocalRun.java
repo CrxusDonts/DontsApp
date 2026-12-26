@@ -1,5 +1,7 @@
 package com.donts.backend.desktop;
 
+import com.donts.backend.agent.application.capability.TaskToolCatalog;
+import com.donts.backend.agent.application.execution.dto.ExecutionItem;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
 import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
 import com.donts.backend.agent.application.execution.port.RunControl;
@@ -9,6 +11,7 @@ import com.donts.backend.agent.application.task.port.AnswerControl;
 import com.donts.backend.agent.application.task.port.StreamSink;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.desktop.Conversation.Effect;
+import com.donts.backend.desktop.Conversation.Step;
 import com.donts.backend.desktop.Conversation.Turn;
 import com.donts.backend.desktop.workspace.WorkspaceApproval;
 import com.donts.backend.desktop.workspace.WorkspaceRequest;
@@ -16,6 +19,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -40,7 +44,7 @@ final class LocalRun
   private final RunLease lease;
 
   /** 原子会话存储。 */
-  private final ConversationFiles files;
+  private final DesktopStore files;
 
   /** 进程事件输出。 */
   private final Consumer<Map<String, Object>> output;
@@ -50,6 +54,9 @@ final class LocalRun
 
   /** 正文按流追加，边界和审批前持久化。 */
   private final StringBuilder text = new StringBuilder();
+
+  /** 一条工具轨迹从运行中更新到终态，不保存工具参数和正文。 */
+  private final Map<String, Step> steps = new LinkedHashMap<>();
 
   /** 最近一次提交的同一会话。 */
   private Conversation saved;
@@ -78,8 +85,7 @@ final class LocalRun
   /** 审批标识字段。 */
   private static final String APPROVAL_ID = "approvalId";
 
-  LocalRun(
-      Conversation conversation, ConversationFiles files, Consumer<Map<String, Object>> output) {
+  LocalRun(Conversation conversation, DesktopStore files, Consumer<Map<String, Object>> output) {
     this.saved = conversation;
     this.files = files;
     this.output = output;
@@ -148,7 +154,10 @@ final class LocalRun
   }
 
   private Turn withText() {
-    return saved.last().toBuilder().answer(text.toString()).build();
+    return saved.last().toBuilder()
+        .answer(text.toString())
+        .steps(List.copyOf(steps.values()))
+        .build();
   }
 
   private void persist(Turn turn) {
@@ -211,8 +220,18 @@ final class LocalRun
 
   @Override
   public synchronized void toolExecution(RunLease current, ExecutionItemDetail detail) {
-    if ("tool".equals(detail.item().kind()) && keepRunning()) {
-      progress(current, detail.item().name());
+    ExecutionItem item = detail.item();
+    if (!"tool".equals(item.kind()) || !keepRunning()) {
+      return;
+    }
+    progress(current, item.name());
+    if (TaskToolCatalog.LOCAL_READS.contains(item.name())) {
+      String state =
+          switch (item.status()) {
+            case Conversation.COMPLETED, Conversation.RUNNING -> item.status();
+            default -> Conversation.FAILED;
+          };
+      steps.put(item.id(), new Step(item.name(), item.workspacePath(), state));
     }
   }
 
@@ -362,6 +381,7 @@ final class LocalRun
     }
     release.run();
     Map<String, Object> done = new HashMap<>();
+    result.details(done);
     done.put("status", result.status());
     if (result.code() != null) {
       done.putAll(DesktopFailure.error(result.code()));

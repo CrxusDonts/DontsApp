@@ -12,11 +12,13 @@ public final class ReadOnlyPolicy {
           AgentToolNames.SEARCH,
           AgentToolNames.READ_DOC,
           AgentToolNames.LIST_FILES,
+          AgentToolNames.SEARCH_FILES,
           AgentToolNames.READ_FILE,
           AgentToolNames.READ_REF,
           AgentToolNames.WEB_SEARCH,
           AgentToolNames.WEB_FETCH,
           AgentToolNames.TOOL_SEARCH,
+          AgentToolNames.SHOW_INTERACTIVE,
           AgentToolNames.LOAD_SKILL);
 
   /** 混合工具只开放列出的查询动作。 */

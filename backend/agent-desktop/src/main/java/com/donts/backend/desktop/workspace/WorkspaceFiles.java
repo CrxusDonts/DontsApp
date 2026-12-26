@@ -106,7 +106,11 @@ final class WorkspaceFiles {
 
   void verifyReadVersion(Path path, WorkspaceFile file) throws WorkspaceFailure {
     String previous = versions.get(path);
-    if (previous != null && !previous.equals(file.version())) {
+    if (previous == null) {
+      throw new WorkspaceFailure(
+          WorkspaceFailure.ERROR, "read_required", "请先在本轮通过 read_file 读取目标文件，再提交精确替换。");
+    }
+    if (!previous.equals(file.version())) {
       throw WorkspaceFailure.changed();
     }
   }
@@ -210,14 +214,25 @@ final class WorkspaceFiles {
   }
 
   List<String> list(Path path) throws IOException {
+    WorkspaceListing listing = listing(path, MAX_ENTRIES);
+    if (listing.limited()) {
+      throw new WorkspaceFailure("error", "too_many_entries", "目录超过一万项，请指定更具体的路径。");
+    }
+    return listing.entries();
+  }
+
+  WorkspaceListing listing(Path path, int limit) throws IOException {
     try (SecureDirectoryStream<Path> dir = directory(path)) {
       List<String> entries = new ArrayList<>();
       int visited = 0;
+      boolean limited = false;
       for (Path child : dir) {
         requireActive();
-        if (++visited > MAX_ENTRIES) {
-          throw new WorkspaceFailure("error", "too_many_entries", "目录超过一万项，请指定更具体的路径。");
+        if (visited == limit) {
+          limited = true;
+          break;
         }
+        visited++;
         Path name = child.getFileName();
         // 仅列出后续可访问的条目。并发删改不应泄露隐藏条目，也不必让整页失败。
         try {
@@ -234,7 +249,7 @@ final class WorkspaceFiles {
       }
       verifyDirectory(path, identity(dir));
       entries.sort(String::compareTo);
-      return entries;
+      return new WorkspaceListing(entries, visited, limited);
     }
   }
 
@@ -245,12 +260,16 @@ final class WorkspaceFiles {
   }
 
   WorkspaceFile read(SecureDirectoryStream<Path> parent, Path path) throws IOException {
+    return read(parent, path, MAX_BYTES);
+  }
+
+  WorkspaceFile read(SecureDirectoryStream<Path> parent, Path path, int limit) throws IOException {
     Path name = path.getFileName();
     BasicFileAttributes before = attributes(parent, name);
     if (!before.isRegularFile() || before.fileKey() == null || !singleLink(path)) {
       throw WorkspaceFailure.denied();
     }
-    if (before.size() > MAX_BYTES) {
+    if (before.size() > Math.min(MAX_BYTES, limit)) {
       throw WorkspaceFailure.invalidText();
     }
     // 额外读取一字节即可发现读取期间增长的文件，避免无界分配。
@@ -284,11 +303,14 @@ final class WorkspaceFiles {
   Map<String, Object> readPage(Path path, int offset) throws IOException {
     try (SecureDirectoryStream<Path> parent = directory(path.getParent())) {
       WorkspaceFile file = read(parent, path);
-      if (offset > 0) {
+      if (offset > 0 && versions.containsKey(path)) {
         verifyReadVersion(path, file);
       }
-      remember(path, file);
       BoundedToolOutput.TextSlice page = BoundedToolOutput.readText(file.content(), offset);
+      // 任意偏移可以作为首次读取，但越过文件末尾的空页不能为编辑建立版本。
+      if (offset == 0 || !page.text().isEmpty()) {
+        remember(path, file);
+      }
       Map<String, Object> result = new HashMap<>();
       result.put("path", path.toString());
       result.put("sha256", file.digest());

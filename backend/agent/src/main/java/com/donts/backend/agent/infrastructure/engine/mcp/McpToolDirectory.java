@@ -4,6 +4,7 @@ import com.donts.backend.agent.application.mcp.dto.McpToolCatalog;
 import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
+import com.donts.backend.agent.infrastructure.engine.ToolSearch;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +14,7 @@ import org.springframework.stereotype.Component;
 /** 只从当前租约内实时核验的授权范围选出原生 MCP 定义。 */
 @Component
 @RequiredArgsConstructor
-public class McpToolDirectory {
+public class McpToolDirectory implements ToolSearch.RemoteDirectory {
   /** 已连接服务与工具授权。 */
   private final McpConnectionStore connections;
 
@@ -21,6 +22,7 @@ public class McpToolDirectory {
   private final TaskFence fence;
 
   /** 返回连接概览和已授权工具。服务端目录与工具参数均不送入外部向量服务。 */
+  @Override
   public Map<String, Object> find(RunLease lease, String query, String connectionId, String kind) {
     return fence.fenced(
         lease,

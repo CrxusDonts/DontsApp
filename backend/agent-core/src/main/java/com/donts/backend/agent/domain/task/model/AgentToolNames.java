@@ -26,6 +26,9 @@ public final class AgentToolNames {
   /** 本机授权目录分页列举工具。 */
   public static final String LIST_FILES = "list_files";
 
+  /** 本机目录中的只读文本和文件名检索。 */
+  public static final String SEARCH_FILES = "search_files";
+
   /** 工作区读取工具。 */
   public static final String READ_FILE = "read_file";
 

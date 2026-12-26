@@ -33,7 +33,14 @@ public final class WorkspaceTools {
   /** 工作区内的相对路径参数名。 */
   private static final String PATH = "path";
 
-  /** 文本按 UTF-16 偏移、目录按条目索引续读。 */
+  /**
+   * 搜索字面量，禁止动态正则表达式。
+   */
+  private static final String QUERY = "query";
+
+  /**
+   * 文本按 UTF-16 偏移、目录或搜索按条目索引续读。
+   */
   private static final String OFFSET = "offset";
 
   /** 目录与文件共用的只读分页入参。 */
@@ -73,6 +80,22 @@ public final class WorkspaceTools {
                 files.readPage(
                     WorkspaceFiles.relative(args.get(PATH), false),
                     ToolInputSchema.integer(args, OFFSET, 0, 0, WorkspaceFiles.MAX_BYTES))));
+    Map<String, Object> searchFields = new HashMap<>(READ_FIELDS);
+    searchFields.put(QUERY, ToolSchemas.stringRange(1, WorkspaceSearch.MAX_QUERY));
+    available.add(
+        bind(
+            AgentToolNames.SEARCH_FILES,
+            "在本机目录（path 默认 .）递归搜索文件名和 UTF-8 文本。query 不区分大小写，按字面匹配，"
+                + "返回相对路径、行号和片段。按 nextOffset 续读，scanLimited 时请缩小目录范围。",
+            Map.copyOf(searchFields),
+            List.of(QUERY),
+            true,
+            (id, args) -> {
+              Path path = WorkspaceFiles.relative(args.getOrDefault(PATH, "."), true);
+              int offset = ToolInputSchema.integer(args, OFFSET, 0, 0, Integer.MAX_VALUE);
+              WorkspaceSearch search = new WorkspaceSearch(files, args.get(QUERY), offset);
+              return search.run(path);
+            }));
     if (approval != null) {
       WorkspaceEffects effects = new WorkspaceEffects(files, approval);
       WorkspaceEditor editor = new WorkspaceEditor(files, effects);

@@ -65,4 +65,5 @@ description: 让读者切换条件，比较流程、计算结果和原因。包�
 
 - 静态关系可用 Mermaid、`dontsapp-mindmap` 或表格。原生 JSON 图表 `dontsapp-chart` 最多 24 个数据项或分类、6 个系列，`dontsapp-metrics` 最多 12 项，`dontsapp-timeline` 最多 20 个节点，`dontsapp-tabs` 最多 8 栏。
 - 只有需要自由输入、连续计算或自绘交互，且用户要直接在聊天中操作时，才考虑单个 `dontsapp-widget` 自包含 HTML 块。先给出文字结论。设置清晰的默认值和可访问标签，切换后即时更新图形和数值。禁止外部网络、凭据、存储、导航和向宿主发命令。所有资源和脚本内联，使用透明背景、`--da-fg`、`--da-muted`、`--da-surface`、`--da-border`、`--da-accent` 和 `--da-font-sans` 并兼顾浅深色。避免重复外框、固定视口高度和嵌套滚动。目标高度不超过 420px，360px 宽时可换行。
-- 用户要下载作品、大量明细或多面板交互时，在可用沙箱中生成离线单文件 `outputs/<name>.html`。用 `execute` 检查结构与脚本，按需用 `render_diagram` 和 `read_file` 检查预览，调用 `publish_output` 后再提供摘要与入口。只报告实际验证过的交互。
+- 用户要下载作品、大量明细或多面板交互时，若有沙箱和 `publish_output`，在沙箱中生成离线单文件 `outputs/<name>.html`。用 `execute` 检查结构与脚本，按需用 `render_diagram` 和 `read_file` 检查预览，调用 `publish_output` 后再提供摘要与入口。
+- 用户明确要求保存到项目且当前允许编辑时，按项目文件的审批流程交付离线 HTML。没有文件交付工具时，直接在对话中演示或给出可复制的内容。只报告实际验证过的交互。

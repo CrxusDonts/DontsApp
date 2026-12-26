@@ -19,10 +19,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 /** 一份账号目录只允许一个 helper 持有写锁。会话、操作收据和审批状态同文件原子提交。 */
-final class ConversationFiles implements AutoCloseable {
+final class ConversationFiles implements DesktopStore {
   /** 本机的用户私有目录。 */
   private final Path directory;
 
@@ -37,6 +38,18 @@ final class ConversationFiles implements AutoCloseable {
 
   /** 避免加载意外大文件耗尽本机内存。 */
   private static final int MAX_BYTES = 16 * 1024 * 1024;
+
+  /** 给本轮回答、工具回执和审批状态预留的空间。 */
+  private static final int RECEIPT_RESERVE = 1024 * 1024;
+
+  /** 只缓存列表字段，不在内存里保留所有历史消息和操作。 */
+  private final Map<String, Entry> index = new ConcurrentHashMap<>();
+
+  /**
+   * @param updatedAt 按更新时间倒序显示
+   * @param summary 会话列表的非正文投影
+   */
+  private record Entry(long updatedAt, Map<String, Object> summary) {}
 
   ConversationFiles(Path root) throws IOException {
     if (!root.isAbsolute() || Files.isSymbolicLink(root) || root.getParent() == null) {
@@ -66,7 +79,8 @@ final class ConversationFiles implements AutoCloseable {
     }
   }
 
-  Path directory() {
+  @Override
+  public Path directory() {
     return directory;
   }
 
@@ -90,32 +104,51 @@ final class ConversationFiles implements AutoCloseable {
 
   private void recover() throws IOException {
     for (String id : ids()) {
-      Conversation conversation = require(id);
+      Conversation conversation;
+      try {
+        conversation = require(id);
+      } catch (DesktopFailure unreadable) {
+        // 损坏或新版本只影响这一条。保留原件，也不允许当作新会话覆盖。
+        long updated = modifiedAt(file(id));
+        index.put(
+            id,
+            new Entry(
+                updated,
+                Map.of("id", id, "title", "无法打开的会话", "updatedAt", updated, "unavailable", true)));
+        continue;
+      }
       if (conversation.last().active()) {
         save(
             conversation.update(
                 conversation.last().finish(Conversation.INTERRUPTED, Conversation.INTERRUPTED)));
+      } else {
+        index(conversation);
       }
     }
   }
 
-  List<Map<String, Object>> list() {
+  private static long modifiedAt(Path file) {
     try {
-      return ids().stream()
-          .map(this::require)
-          .sorted(Comparator.comparingLong(Conversation::updatedAt).reversed())
-          .map(Conversation::summary)
-          .toList();
-    } catch (IOException error) {
-      throw new DesktopFailure(DesktopFailure.STORAGE);
+      return Files.getLastModifiedTime(file, LinkOption.NOFOLLOW_LINKS).toMillis();
+    } catch (IOException inaccessible) {
+      return 0L;
     }
   }
 
-  Conversation require(String id) {
-    return load(id).orElseThrow(() -> new DesktopFailure("not_found"));
+  private void index(Conversation conversation) {
+    index.put(conversation.id(), new Entry(conversation.updatedAt(), conversation.summary()));
   }
 
-  Optional<Conversation> load(String id) {
+  @Override
+  public List<Map<String, Object>> list() {
+    return index.values().stream()
+        .sorted(Comparator.comparingLong(Entry::updatedAt).reversed())
+        .map(Entry::summary)
+        .toList();
+  }
+
+  @Override
+  public Optional<Conversation> load(String id) {
     Path path = file(id);
     if (Files.notExists(path, LinkOption.NOFOLLOW_LINKS)) {
       return Optional.empty();
@@ -130,7 +163,16 @@ final class ConversationFiles implements AutoCloseable {
       Conversation conversation = JsonUtils.fromJson(input, Conversation.class);
       if (conversation.version() != Conversation.VERSION
           || !id.equals(conversation.id())
-          || conversation.turns().isEmpty()) {
+          || conversation.turns().isEmpty()
+          || conversation.turns().stream()
+              .anyMatch(
+                  turn ->
+                      turn.input() == null
+                          || turn.input().text() == null
+                          || turn.input().operationId() == null
+                          || turn.answer() == null
+                          || turn.status() == null
+                          || turn.taskId() == null)) {
         throw new DesktopFailure(DesktopFailure.STORAGE);
       }
       return Optional.of(conversation);
@@ -139,11 +181,24 @@ final class ConversationFiles implements AutoCloseable {
     }
   }
 
-  void save(Conversation conversation) {
+  @Override
+  public void admit(Conversation conversation) {
+    persist(conversation, RECEIPT_RESERVE);
+  }
+
+  @Override
+  public void save(Conversation conversation) {
+    persist(conversation, 0);
+  }
+
+  private void persist(Conversation conversation, int reserve) {
     try {
       Path path = file(conversation.id());
       byte[] payload = JsonUtils.toJson(conversation).getBytes(StandardCharsets.UTF_8);
-      if (!lock.isValid() || payload.length > MAX_BYTES) {
+      if (payload.length > MAX_BYTES - reserve) {
+        throw new DesktopFailure("conversation_full");
+      }
+      if (!lock.isValid()) {
         throw new DesktopFailure(DesktopFailure.STORAGE);
       }
       Path stage =
@@ -163,18 +218,23 @@ final class ConversationFiles implements AutoCloseable {
         }
         Files.move(
             stage, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        index(conversation);
       } finally {
         Files.deleteIfExists(stage);
       }
+    } catch (DesktopFailure error) {
+      throw error;
     } catch (IOException | RuntimeException failure) {
       throw new DesktopFailure(DesktopFailure.STORAGE);
     }
   }
 
-  void delete(String id) {
+  @Override
+  public void delete(String id) {
     require(id);
     try {
       Files.delete(file(id));
+      index.remove(id);
     } catch (IOException error) {
       throw new DesktopFailure(DesktopFailure.STORAGE);
     }

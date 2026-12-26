@@ -1,7 +1,9 @@
 package com.donts.backend.agent.infrastructure.engine;
 
+import com.donts.backend.agent.application.embedding.port.ToolSemanticSearch;
 import com.donts.backend.agent.application.execution.LoopProgressGuard;
 import com.donts.backend.agent.application.model.port.ModelAccess;
+import com.donts.backend.agent.infrastructure.engine.mcp.McpToolDirectory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
 import com.donts.backend.agent.infrastructure.execution.task.BoundedAgentIo;
@@ -30,6 +32,12 @@ public class AgentEngineConfiguration {
 
   /** AgentScope 运行守卫类名，用于识别预期的内部取消丢弃信号。 */
   private static final String AGENT_RUN_CONTROL_CLASS = "io.agentscope.core.agent.RunControl";
+
+  @Bean
+  ToolSearch toolSearch(
+      McpToolDirectory remote, ToolSemanticSearch semantic, Scheduler agentBlockingScheduler) {
+    return new ToolSearch(remote, semantic, agentBlockingScheduler);
+  }
 
   @Bean
   @DependsOnDatabaseInitialization

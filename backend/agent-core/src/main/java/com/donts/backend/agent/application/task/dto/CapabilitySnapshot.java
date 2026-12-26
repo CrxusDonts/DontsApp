@@ -55,7 +55,11 @@ public record CapabilitySnapshot(
   }
 
   public CapabilitySnapshot restrictToReadOnly() {
+    // 云端任务收紧为只读时保留原有的查询目录，不增加回答工具。
+    Set<String> queries = new HashSet<>(toolNames);
+    queries.remove(AgentToolNames.SHOW_INTERACTIVE);
     return toBuilder()
+        .toolNames(queries)
         .executionInputs(
             new ExecutionInputs(
                 executionInputs.inputAssetIds(), executionInputs.timeZone(), true, List.of()))

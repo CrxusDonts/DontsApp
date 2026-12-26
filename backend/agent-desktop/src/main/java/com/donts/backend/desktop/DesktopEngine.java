@@ -9,6 +9,7 @@ import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.AgentScopeLoop;
 import com.donts.backend.agent.infrastructure.engine.EnginePersistencePorts;
 import com.donts.backend.agent.infrastructure.engine.HarnessFactory;
@@ -17,6 +18,7 @@ import com.donts.backend.agent.infrastructure.engine.LeaseExecutionContext;
 import com.donts.backend.agent.infrastructure.engine.RunBindings;
 import com.donts.backend.agent.infrastructure.engine.RunToolRegistry;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
+import com.donts.backend.agent.infrastructure.engine.ToolSearch;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.CheckpointInput;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.FencedAgentStateStore;
 import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
@@ -39,6 +41,7 @@ import io.agentscope.harness.agent.HarnessAgent;
 import java.nio.file.Path;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -57,6 +60,9 @@ final class DesktopEngine {
 
   /** 进程级模型并发上限。 */
   private final AgentModelGate gate = new AgentModelGate();
+
+  /** 本机仅使用随应用发布的技能包。 */
+  private final DesktopSkills skills = new DesktopSkills();
 
   DesktopEngine() {
     this(access -> new AgentModelFactory(access, null));
@@ -96,7 +102,8 @@ final class DesktopEngine {
     messages.add(goal);
     RuntimeContext runtime =
         RuntimeContext.builder().userId(lease.ownerId()).sessionId(lease.runId()).build();
-    AgentScopeLoop loop = new AgentScopeLoop(context, ports, new Bindings(tools, snapshot, state));
+    AgentScopeLoop loop =
+        new AgentScopeLoop(context, ports, new Bindings(tools, snapshot, state, lease, skills));
     EngineRunResult result = loop.execute(selected, messages, runtime, null);
     if (result instanceof EngineRunResult.Completed(String answer, _)
         && answer != null
@@ -142,9 +149,12 @@ final class DesktopEngine {
         .build();
   }
 
-  private static CapabilitySnapshot capabilities(RunLease lease, List<AgentTool> tools) {
+  private CapabilitySnapshot capabilities(RunLease lease, List<AgentTool> tools) {
     Set<String> admitted =
-        tools.stream().map(AgentTool::getName).collect(Collectors.toUnmodifiableSet());
+        tools.stream().map(AgentTool::getName).collect(Collectors.toCollection(HashSet::new));
+    admitted.add(AgentToolNames.TOOL_SEARCH);
+    admitted.add(AgentToolNames.LOAD_SKILL);
+    admitted.add(AgentToolNames.SHOW_INTERACTIVE);
     Set<String> approvals = TaskToolCatalog.desktopApprovals(admitted);
     ExecutionInputs inputs =
         new ExecutionInputs(
@@ -154,6 +164,7 @@ final class DesktopEngine {
         .taskId(lease.taskId())
         .admissionGoalRevision(lease.goalRevision())
         .toolNames(admitted)
+        .skills(skills.frozen())
         .askToolNames(approvals)
         .artifactKinds(Set.of())
         .mcpScopes(List.of())
@@ -162,11 +173,18 @@ final class DesktopEngine {
   }
 
   /**
+   * @param lease 本轮租约
+   * @param skills 只读内置技能包
    * @param tools 仅由用户在本机选择的能力
    * @param snapshot 需与真实工具一致的本轮快照
    * @param state 当前租约的易失检查点，进程重启后仅恢复对话记录
    */
-  private record Bindings(List<AgentTool> tools, CapabilitySnapshot snapshot, AgentStateStore state)
+  private record Bindings(
+      List<AgentTool> tools,
+      CapabilitySnapshot snapshot,
+      AgentStateStore state,
+      RunLease lease,
+      DesktopSkills skills)
       implements RunBindings {
     @Override
     public void register(
@@ -175,6 +193,12 @@ final class DesktopEngine {
         AtomicReference<ToolOutcome.AwaitingDecision<?>> pending,
         AtomicReference<ToolOutcome.OutcomeUnknown<?>> unknown) {
       tools.forEach(registry::add);
+      registry.addDiscovery(
+          lease,
+          ToolSearch.local(Schedulers.boundedElastic()),
+          skills,
+          null,
+          Schedulers.boundedElastic());
     }
 
     @Override

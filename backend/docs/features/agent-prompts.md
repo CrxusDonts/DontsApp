@@ -123,7 +123,7 @@
 
 ## 怎样生成交互演示
 
-用户想比较浏览器断线与服务重启时，普通主对话可先用 `tool_search({"query":"show_interactive"})` 加载展示工具，再把不同条件下的步骤状态、结论和原因交给工具。定时任务和只读子任务不提供此工具。入口说明由发现目录提供，规则和示例放在[工具定义](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/interactive/InteractiveAnswerTool.java)和[内置技能](../../agent/src/main/resources/agent-skills/interactive-visual/SKILL.md)，不增加通用系统提示词。
+用户想比较浏览器断线与服务重启时，普通主对话可先用 `tool_search({"query":"show_interactive"})` 加载展示工具，再把不同条件下的步骤状态、结论和原因交给工具。定时任务和只读子任务不提供此工具。入口说明由发现目录提供，规则和示例放在[工具定义](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/interactive/InteractiveAnswerTool.java)和[内置技能](../../agent-core/src/main/resources/agent-skills/interactive-visual/SKILL.md)，不增加通用系统提示词。
 
 成功后模型只需给出简短正文。首次结构错误会返回具体修正建议，再次失败则提示用文字和对照表。切换条件后没有实际变化也会被拒绝。修改参数时同步检查[三端共用样例](../../../contracts/agent/interactive-answers.json)和[交互演示验收目标](../../../docs/designs/agent-interactive-answers.md)。
 
@@ -141,7 +141,9 @@
 | 第二次 | `manage_doc({"action":"tree"})` 和 `capture({"action":"stats"})` | 取得目录和统计，可以核对两项数量 |
 | 第三次 | 直接回答 | [隔离样例](agent-behavior.md#只查目录和收集箱统计)中有 3 篇文章、2 张卡片 |
 
-[ToolSearch](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/ToolSearch.java) 先看本轮允许哪些工具。只读盘点只会找到允许查询的管理工具，无法加载记忆、定时计划或外部连接。技能仍用 `load_skill` 读取。
+本机也通过相同的工具发现入口加载交互演示。目录只来自本轮快照，按工具名或本机词项匹配，检索过程不访问向量服务。内置技能只开放 `technical-writing` 和 `interactive-visual`。[桌面执行器](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) 不会注入云端自定义技能或连接授权。
+
+[ToolSearch](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/ToolSearch.java) 先看本轮允许哪些工具。只读盘点只会找到允许查询的管理工具，无法加载记忆、定时计划或外部连接。技能仍用 `load_skill` 读取。
 
 | 输入 | 如何查找 | 成功后能做什么 |
 | --- | --- | --- |

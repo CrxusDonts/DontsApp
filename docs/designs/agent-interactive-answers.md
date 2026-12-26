@@ -27,7 +27,7 @@
 
 ## 从模型输出到可操作的回答
 
-1. **找到值得改变的条件。** 模型说清前提、数据来源和适用边界，按需参考[内置技能里的两个示例](../../backend/agent/src/main/resources/agent-skills/interactive-visual/SKILL.md)。例如 12 个订阅源全天每半小时各轮询一次，每天共 576 次。改成每小时一次就降到 288 次。这是计算示例，不含重试，也不会修改实际订阅。
+1. **找到值得改变的条件。** 模型说清前提、数据来源和适用边界，按需参考[内置技能里的两个示例](../../backend/agent-core/src/main/resources/agent-skills/interactive-visual/SKILL.md)。例如 12 个订阅源全天每半小时各轮询一次，每天共 576 次。改成每小时一次就降到 288 次。这是计算示例，不含重试，也不会修改实际订阅。
 2. **把内容交给工具。** 主会话的 `tool_search` 可以发现 [show_interactive](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/interactive/InteractiveAnswerTool.java)。模型提交一个标题、一句操作提示和 2 至 6 个条件。每个条件有结论、理由和同一组对照行。模型无需编写布局、程序或回答标记。
 3. **检查两种表达。** [服务端校验](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/interactive/InteractiveAnswer.java)要求流程有 2 至 5 步、1 至 3 行，每步都有文字和语义状态。数值比较有 1 至 6 行非负有限数字，所有条件共用单位和刻度。行名和顺序必须一致，至少有一个状态或数值不同。校验无法判断事实是否正确，仍要核对证据与假设。
 4. **保留文字。** 首次校验失败会提示修正一次。仍失败时提示模型用正文和简短对照表说明。每轮至多接受一个演示，成功回执绑定任务和目标修订。生成结束后服务端给内容加版本并随[回答](../agent-protocol.md)交付。内容超过 32 KiB 或合并后超出正文预算时，不能用演示挤掉结论。
