@@ -26,6 +26,7 @@ class AgentDelegatedTasks extends StatefulWidget {
     this.collapsible = true,
     this.onSelect,
     this.onCancel,
+    this.onStopBatch,
     this.onSteer,
     this.onRetry,
   });
@@ -38,6 +39,7 @@ class AgentDelegatedTasks extends StatefulWidget {
   final bool collapsible;
   final ValueChanged<String>? onSelect;
   final ValueChanged<String>? onCancel;
+  final VoidCallback? onStopBatch;
   final ValueChanged<Map<String, dynamic>>? onSteer;
   final ValueChanged<Map<String, dynamic>>? onRetry;
 
@@ -273,7 +275,21 @@ class _AgentDelegatedTasksState extends State<AgentDelegatedTasks> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            header,
+            if (running > 0 && widget.onStopBatch != null)
+              Row(
+                children: [
+                  Expanded(child: header),
+                  TextButton(
+                    key: ValueKey(
+                      'agent-delegated-stop-batch-${widget.taskId}',
+                    ),
+                    onPressed: widget.onStopBatch,
+                    child: const Text('停止整组'),
+                  ),
+                ],
+              )
+            else
+              header,
             DaAnimatedDisclosure(
               expanded: expanded,
               child: !expanded

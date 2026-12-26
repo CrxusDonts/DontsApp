@@ -8,7 +8,7 @@
 
 ## 打开对话
 
-- **Mac 的执行位置**在侧栏切换。选择「本机」进入 [独立的本机历史](../apps/flutter_client/lib/features/agent/local/local_agent_screen.dart)。[本机控制器](../apps/flutter_client/lib/features/agent/local/local_agent_controller.dart)由登录会话持有，切到云端或别的文档后，原任务仍可运行。退出账号会断开对应进程。目录、密钥、写入确认和中断处理见[一段对话在哪里运行](agent-runtime.md#一段对话在哪里运行)。
+- **Mac 的执行位置**在侧栏选择。选择「本机」进入[独立的本机历史](../apps/flutter_client/lib/features/agent/local/local_agent_screen.dart)。每段对话的执行位置固定。[本机控制器](../apps/flutter_client/lib/features/agent/local/local_agent_controller.dart)由登录会话持有，切到云端或别的文档后，原任务仍可运行。退出账号会断开对应进程。目录、密钥、写入确认和中断处理见[一段对话在哪里运行](agent-runtime.md#一段对话在哪里运行)。
 - **Web** 的 [Agent 完整页](../apps/web/src/features/personal-agent/agent-page.tsx)和文章右侧面板复用会话逻辑。完整页不重复挂载面板。在侧栏打开文件或产物时可以定位到完整页的对应任务。
 - **Flutter** 从 [Agent 首页](../apps/flutter_client/lib/features/agent/agent_home.dart)发起对话。桌面可并排阅读，窄屏用自适应面板逐层查看材料、执行详情和设置。Android 首屏与导航见 [Android 客户端](android.md)。
 - **跨端定位**使用会话、任务和提案 ID。Web 支持 `/agent?c=<conversationId>&task=<taskId>&proposal=<proposalId>`。定时任务的单次运行同样可以回到原会话。定位到提案后仍由用户决定是否确认。
@@ -52,6 +52,16 @@
 | 文章已更新 | 旧提案未应用。「起草重试请求」会把重新读取最新版并保留其他改动的要求填进输入框。检查后自行发送，新提案仍需按当前审批模式处理。 |
 
 任务还在运行时，可以在输入框上方的「待处理任务」里编辑或移除排队的消息。比如“生产保持 3 秒”需要马上生效，点「补充到当前任务」。继续留在队列里则会作为新任务执行。编辑队列时，输入框里未发送的草稿会保留。[桌面和窄屏验收](../apps/web/scripts/agent-queue-acceptance.mjs)同时检查两条排队消息占用的高度、刷新恢复和草稿保留。
+
+## 跟进后台分工
+
+请 Agent 分别核对 Pi Agent 的源码和事件记录。看到主 Agent 先答「已交给后台核对」后，可以继续问下一个问题。同批分工结束并取得可用结果后，主 Agent 会在原对话接着处理。原答和中间的问答都留在原位，新的审批或汇总出现在后面。需要保存文章时，仍要核对提案和保存回执。
+
+- **只补充给其中一项。** 在运行中的「源码核对」旁点「追加指令」，输入「请附上行号」。指令沿用该子任务的上下文和只读权限。回执不确定时用「核实并重试」，主输入框的草稿保留。
+- **只停止其中一项。** 点对应子任务的停止按钮。其他分工继续，主 Agent 仍可汇总已有结果。
+- **停止这轮后续工作。** 主答后仍有子任务运行时，点该组的「停止整组」。已交付的回答、已保存的修改和其他轮次的分工保留。主 Agent 已接续运行时，使用主任务的停止按钮。
+
+重连时按[原任务与接续时间](agent-protocol.md#后台分工怎样唤醒原任务)核对回答顺序。参见 [Web 断线与审批验收](../apps/web/tests/e2e/agent-worker-fixture.spec.ts)、[Flutter 云端回归](../apps/flutter_client/test/features/agent/agent_subagents_test.dart)和[本机回归](../apps/flutter_client/test/features/agent/local_agent_workers_test.dart)。
 
 ## 读懂一轮回答
 
@@ -99,7 +109,7 @@ Web 概览分别统计产物、文件和资料。回答结束后，普通代码�
 
 ## 断线后怎样恢复
 
-先取快照，再从快照的 `sequence` 续订。遇到序列缺口或过期游标时重取快照。服务端每 15 秒保活，24 秒轮换连接。两端观察器约 30 秒无响应后重连，退避为 1–15 秒。遇到 `401/403/404` 停止重连。离开会话只会断开观察，主动停止要发送取消请求。
+云端先取快照，再从快照的 `sequence` 续订。遇到序列缺口或过期游标时重取快照。服务端每 15 秒保活，24 秒轮换连接。两端观察器约 30 秒无响应后重连，退避为 1–15 秒。遇到 `401/403/404` 停止重连。离开会话只会断开观察，主动停止要发送取消请求。
 
 Flutter 流式接收超时为 45 秒。两端手动压缩都为同步响应预留 105 秒。Flutter 的 MCP 写入确认与工具探测预留 40 秒，博客元数据建议预留 55 秒。排查超时时，应先区分普通 HTTP、事件流和后台任务三者的状态。
 
@@ -108,6 +118,14 @@ Flutter 流式接收超时为 45 秒。两端手动压缩都为同步响应预�
 | 发送、草稿和回执 | [任务操作](../apps/web/src/features/personal-agent/runtime/use-agent-task-actions.ts) · [待发送消息](../apps/web/src/features/personal-agent/runtime/pending-messages.ts) | [任务请求](../apps/flutter_client/lib/features/agent/agent_task_requests.dart) · [待确认请求存储](../apps/flutter_client/lib/features/agent/agent_submission_store.dart) |
 | 快照与事件合并 | [API](../apps/web/src/features/personal-agent/personal-agent-api.ts) · [会话订阅](../apps/web/src/features/personal-agent/runtime/use-conversation-stream.ts) | [会话观察器](../apps/flutter_client/lib/features/agent/agent_conversation_observer.dart) |
 | 回答顺序与阅读位置 | [流式合并](../apps/web/src/features/personal-agent/runtime/task-stream-reconcile.ts) · [消息](../apps/web/src/features/personal-agent/messages/) | [组装](../apps/flutter_client/lib/features/agent/agent_transcript.dart) · [列表](../apps/flutter_client/lib/features/agent/agent_thread_view.dart) · [单轮](../apps/flutter_client/lib/features/agent/agent_run_turn.dart) |
+
+### 恢复本机任务和待发消息
+
+Mac 重连本机进程后，先按会话和 `operationId` 核对已受理的消息。已受理的不会再发。尚未确认的消息保留原文和操作号。若待发记录缺少原项目身份、命令模式无法核对或外部连接已变更，点「改为草稿」，重新选择需要的授权后再发送。
+
+打开显示「等待恢复」的对话时，客户端按原模型和项目逐组核对授权。需要原 MCP 连接时才读取相应凭据。按提示选择原模型、重新授权原目录或核对连接。若只有后台分工待恢复，可以先编辑草稿，各组确认后再发送或追加指令。也可以直接停止未恢复的任务，无需补齐密钥。主 Agent 唤醒时会保留正在编辑的草稿，并提供停止操作。
+
+[本机协议](../backend/agent-desktop/src/main/java/com/donts/backend/desktop/DesktopHost.java)使用 IPC 版本 3。`get.children` 包含各轮仍在运行或待汇报的子任务，操作按各自的 `taskId` 归属。`wake` 沿用原任务号并使用新的 `operationId`。停止主轮和审批都要核对这两个标识，避免旧按钮作用于新回合。恢复回执和待发核对见[本机恢复逻辑](../apps/flutter_client/lib/features/agent/local/local_agent_recovery.dart)。
 
 ## 复现跨端验收
 

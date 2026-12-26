@@ -9,15 +9,15 @@ class LocalMessage {
     this.user,
     String text,
     this.operationId, {
+    this.taskId,
     this.completed = false,
-    this.report = false,
   }) : content = StringBuffer(text);
 
   final bool user;
-  final bool report;
   bool completed;
   final StringBuffer content;
   final String operationId;
+  final String? taskId;
   String get text => content.toString();
 }
 
@@ -40,7 +40,11 @@ class LocalApproval {
   final String preview;
 }
 
-typedef LocalResumeTarget = ({LocalProvider provider, String model});
+typedef LocalResumeTarget = ({
+  LocalProvider provider,
+  String model,
+  bool requiresMcp,
+});
 
 class LocalThread {
   LocalThread.draft() : id = const Uuid().v4();
@@ -55,46 +59,33 @@ class LocalThread {
       throw const LocalAgentFailure('incompatible');
     }
     resumeTarget = _readResumeTarget(data);
-    final users = <String>{};
-    for (final message in (data['messages'] as List).cast<LocalPayload>()) {
+    final history = (data['messages'] as List).cast<LocalPayload>();
+    final seen = <(String, bool)>{};
+    for (final message in history) {
       final operation = message['operationId'] as String;
       final user = message['role'] == 'user';
-      if (user) users.add(operation);
-      final report = !user && !users.contains(operation);
-      if (report && !_reports.add(operation)) continue;
+      if (!seen.add((operation, user))) continue;
       messages.add(
         LocalMessage(
           user,
           message['text'] as String,
           operation,
-          report: report,
-          completed:
-              message['role'] == 'assistant' &&
-              message['status'] == 'completed',
+          taskId: message['taskId'] as String?,
+          completed: !user && message['status'] == 'completed',
         ),
       );
-    }
-    if (data['messages'] case [..., final LocalPayload last]
-        when last['role'] == 'assistant' &&
-            data['status'] != 'running' &&
-            data['status'] != 'awaiting_approval' &&
-            messages.length >= 2 &&
-            messages[messages.length - 2].user &&
-            messages[messages.length - 2].operationId == last['operationId']) {
-      _latest = LocalTurnReport(last);
     }
     switch (data['status']) {
       case 'running':
       case 'awaiting_approval':
         taskId = data['taskId'] as String;
-        final userIndex = messages.lastIndexWhere((message) => message.user);
-        if (userIndex < 0) throw const LocalAgentFailure('incompatible');
-        operationId = messages[userIndex].operationId;
-        // Keep a restarted stream contiguous, just like live report events.
-        _deferred.addAll(
-          messages.skip(userIndex + 1).where((message) => message.report),
-        );
-        messages.removeWhere(_deferred.contains);
+        operationId = data['operationId'] as String;
+        waking = data['waking'] == true;
+        if (waking) {
+          _answer();
+        } else if (!seen.contains((operationId!, true))) {
+          throw const LocalAgentFailure('incompatible');
+        }
         if (data['approval'] case final LocalPayload value) {
           approval = LocalApproval(value);
         }
@@ -118,20 +109,22 @@ class LocalThread {
       default:
         throw const LocalAgentFailure('incompatible');
     }
+    if (!running && history.lastOrNull?['role'] == 'assistant') {
+      _latest = LocalTurnReport(history.last);
+    }
     // Detached jobs can belong to earlier turns, including when the main
     // conversation is idle. Each control must keep its original parent ID.
     for (final item
         in (data['children'] as List? ?? const []).cast<LocalPayload>()) {
-      final child = LocalChildReport(item, parent: taskId);
+      final child = LocalChildReport(item);
       if (child.active) {
-        if (child.taskId == null) throw const LocalAgentFailure('incompatible');
         children[child.id] = child;
       }
     }
     if (resumeTarget != null) {
       _suspended.addAll([
         ?taskId,
-        for (final child in children.values) child.taskId!,
+        for (final child in children.values) child.taskId,
       ]);
     }
   }
@@ -143,7 +136,11 @@ class LocalThread {
     if (provider == null || model is! String || model.trim().isEmpty) {
       throw const LocalAgentFailure('incompatible');
     }
-    return (provider: provider, model: model);
+    return (
+      provider: provider,
+      model: model,
+      requiresMcp: data['requiresMcp'] == true,
+    );
   }
 
   final String id;
@@ -156,8 +153,10 @@ class LocalThread {
 
   LocalAgentFailure? get workspaceIssue {
     if (workspace == null) return null;
-    if (workspaceIdentity == null ||
-        (pending != null && pending!.workspaceIdentity == null)) {
+    if (pending != null && pending!.workspaceIdentity == null) {
+      return const LocalAgentFailure('unverified_submission');
+    }
+    if (workspaceIdentity == null) {
       return const LocalAgentFailure('workspace_reauthorize');
     }
     if (pending != null && pending!.workspaceIdentity != workspaceIdentity) {
@@ -169,25 +168,45 @@ class LocalThread {
   String draft = '';
   LocalAccess access = LocalAccess.read;
   bool? commandAvailable;
-  bool get commandBlocked =>
-      access == LocalAccess.execute &&
-      (commandAvailable != true ||
-          (pending != null && pending!.commandMode != 'shell'));
+  bool get commandBlocked => access == LocalAccess.execute
+      ? commandAvailable != true ||
+            (pending != null && pending!.commandMode != 'shell')
+      : pending?.commandMode != null;
   String? operationId;
   String? taskId;
   String? activity;
   final children = <String, LocalChildReport>{};
-  final _reports = <String>{};
-  final _deferred = <LocalMessage>[];
-  // Retain the original task IDs until the host validates every model group.
-  // A new turn started while waiting is independent of the suspended tasks.
+  bool waking = false;
+  // Retain task IDs until the host validates all groups or confirms a stop.
   final _suspended = <String>{};
   LocalResumeTarget? resumeTarget;
   bool suspended(String? task) => _suspended.contains(task);
-  void acceptResume(LocalPayload receipt) {
+  bool canStop(LocalChildReport child) =>
+      child.running || (child.reporting && suspended(child.taskId));
+
+  // A wake reuses the task ID. Only its most recent completed reply can
+  // own the next batch, and an active turn has its own stop control.
+  String? batchOperation(String parent) {
+    if (parent == taskId) return null;
+    return messages.reversed
+        .where((m) => m.taskId == parent && m.completed)
+        .firstOrNull
+        ?.operationId;
+  }
+
+  void acceptResume(LocalPayload receipt, {String? cancelled}) {
     final next = _readResumeTarget(receipt);
     final ids = receipt['taskIds'];
-    if (next != null && ids == null && next != resumeTarget) {
+    // Stopping a paused task may leave the current model group waiting,
+    // move to a different group, or release all previously bound workers.
+    _suspended.retainAll({
+      ?taskId,
+      for (final child in children.values)
+        if (child.active) child.taskId,
+    });
+    if (next != null &&
+        ids == null &&
+        (cancelled != null || next != resumeTarget || next.requiresMcp)) {
       // The next provider/model must be selected explicitly before its key is read.
       resumeTarget = next;
       return;
@@ -195,7 +214,7 @@ class LocalThread {
     if (next != null ||
         ids is! List ||
         ids.any((id) => id is! String || id.isEmpty) ||
-        !_suspended.every(ids.contains)) {
+        _suspended.any((id) => id != cancelled && !ids.contains(id))) {
       throw const LocalAgentFailure('incompatible');
     }
     _suspended.clear();
@@ -241,6 +260,9 @@ class LocalThread {
   }
 
   bool get running => operationId != null;
+  // Bound workers can continue alongside the next turn. Suspended work
+  // must first be resumed or cancelled before the host accepts a new send.
+  bool get canStartTurn => !running && resumeTarget == null;
   bool get bound => persisted || pending != null;
 
   void recover(LocalSubmission value) {
@@ -275,7 +297,8 @@ class LocalThread {
   void finish(LocalAgentFailure? error) {
     // A completed or interrupted turn never arms a later follow-up for
     // writes. An unacknowledged operation restores its own frozen scope.
-    access = LocalAccess.read;
+    if (!waking) access = LocalAccess.read;
+    waking = false;
     stopping = false;
     failure = error;
     activity = null;
@@ -284,12 +307,10 @@ class LocalThread {
     taskId = null;
     operationId = null;
     _activeMode = null;
-    messages.addAll(_deferred);
-    _deferred.clear();
   }
 
   bool _child(LocalPayload data, String parent, bool ownTurn) {
-    final next = LocalChildReport(data, parent: parent);
+    final next = LocalChildReport(data);
     final previous = children[next.id];
     if (next.taskId != parent ||
         (previous == null && !ownTurn) ||
@@ -308,29 +329,37 @@ class LocalThread {
     return true;
   }
 
-  bool apply(LocalPayload event) {
-    if (event['event'] == 'report') {
-      final id = event['operationId'] as String;
-      final text = event['text'] as String;
-      if (id.isEmpty ||
-          text.trim().isEmpty ||
-          (event['status'] != null && event['status'] != 'completed') ||
-          _reports.contains(id) ||
-          messages.any((message) => message.operationId == id)) {
-        return false;
-      }
-      _reports.add(id);
-      final report = LocalMessage(
-        false,
-        text,
-        id,
-        completed: true,
-        report: true,
-      );
-      // A delayed report cannot split the active answer or consume a draft.
-      (running ? _deferred : messages).add(report);
-      return true;
+  LocalMessage _answer() {
+    if (messages.lastOrNull?.operationId != operationId || messages.last.user) {
+      messages.add(LocalMessage(false, '', operationId!, taskId: taskId));
     }
+    return messages.last;
+  }
+
+  // The host serializes accepted user turns and background continuations.
+  // A wake may beat an optimistic send whose acceptance is still in flight.
+  bool _wake(LocalPayload event) {
+    final id = event['operationId'] as String;
+    if (id.isEmpty || messages.any((message) => message.operationId == id)) {
+      return false;
+    }
+    if (running) {
+      if (taskId != null || !messages.last.user) return false;
+      messages.removeLast();
+    }
+    taskId = event['taskId'] as String;
+    operationId = id;
+    waking = true;
+    _activeMode = event['commandMode'] as String?;
+    _latest = null;
+    failure = null;
+    activity = null;
+    _answer();
+    return true;
+  }
+
+  bool apply(LocalPayload event) {
+    if (event['event'] == 'wake') return _wake(event);
     if (event['event'] == 'child') {
       final parent = event['taskId'] as String;
       final ownTurn =
@@ -351,11 +380,9 @@ class LocalThread {
         activity = event['action'] as String;
       case 'delta':
       case 'reset':
-        if (messages.last.user) {
-          messages.add(LocalMessage(false, '', operationId!));
-        }
-        if (event['event'] == 'reset') messages.last.content.clear();
-        messages.last.content.write(event['text'] as String);
+        final content = _answer().content;
+        if (event['event'] == 'reset') content.clear();
+        content.write(event['text'] as String);
         activity = null;
       case 'approval':
         if (stopping) return false;
@@ -370,8 +397,12 @@ class LocalThread {
           _child(item, taskId!, true);
         }
         _latest = LocalTurnReport(event);
-        if (messages.last.user && _latest!.summary != null) {
-          messages.add(LocalMessage(false, '', operationId!));
+        if (event['text'] case final String text) {
+          _answer().content
+            ..clear()
+            ..write(text);
+        } else if (_latest!.summary != null) {
+          _answer();
         }
         if (!messages.last.user) {
           messages.last.completed = event['status'] == 'completed';

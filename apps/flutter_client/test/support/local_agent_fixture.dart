@@ -60,10 +60,14 @@ class LocalAgentFixture {
   final conversations = <String, LocalPayload>{};
   final sends = <LocalPayload>[];
   final decisions = <LocalPayload>[];
+  final cancellations = <LocalPayload>[];
+  LocalPayload? wakeBeforeAcceptance;
   final stoppedChildren = <LocalPayload>[];
   final instructions = <LocalPayload>[];
   final resumes = <LocalPayload>[];
   LocalPayload Function()? onResume;
+  String? resumeFailure;
+  LocalPayload Function(LocalPayload)? onStop;
   final processes = <LocalAgentTestPipe>[];
   LocalAgentReplyLoss? drop;
   bool execute = false;
@@ -95,7 +99,7 @@ class LocalAgentFixture {
     });
     switch (request['method']) {
       case 'hello':
-        reply({'version': 2});
+        reply({'version': 3});
       case 'memory':
         reply(onMemory!(params));
       case 'list':
@@ -114,6 +118,12 @@ class LocalAgentFixture {
         });
       case 'send':
         sends.add(params);
+        if (wakeBeforeAcceptance case final LocalPayload wake?) {
+          wakeBeforeAcceptance = null;
+          pipe.emit({...wake, 'event': 'wake'});
+          reject('busy');
+          return;
+        }
         if (params['workspace'] != null &&
             params['workspaceIdentity'] != workspaceIdentity) {
           reject('workspace_mismatch');
@@ -155,18 +165,27 @@ class LocalAgentFixture {
         reply();
       case 'resume':
         resumes.add(params);
+        if (resumeFailure case final code?) {
+          reject(code);
+          return;
+        }
         final receipt = onResume!();
         if (receipt['taskIds'] != null) conversations[id]!['resumable'] = false;
         reply(receipt);
       case 'cancelChild':
         stoppedChildren.add(params);
-        reply();
+        reply(onStop?.call(params) ?? const {});
       case 'decide':
         decisions.add(params);
         reply();
       case 'cancel':
+        cancellations.add(params);
+        if (onStop case final handler?) {
+          reply(handler(params));
+          return;
+        }
         reply();
-        event('done', {'status': 'cancelled'});
+        pipe.emit({...params, 'event': 'done', 'status': 'cancelled'});
       case 'delete':
         conversations.remove(id);
         reply();

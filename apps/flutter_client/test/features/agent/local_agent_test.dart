@@ -147,6 +147,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(helper.decisions.last, {
       'conversationId': conversation,
+      'taskId': vm.current.taskId,
+      'operationId': vm.current.operationId,
       'approvalId': 'cmd-2',
       'approved': true,
     });
@@ -439,33 +441,9 @@ void main() {
     vm.dispose();
   });
 
-  test('重新打开未确认的命令时，原管道授权不能升级到 Shell，旧版待发须改回草稿', () async {
+  test('待发命令缺少可核对的 Shell 权限时只允许恢复草稿', () async {
     final outbox = LocalAgentMemoryOutbox();
     final helper = LocalAgentFixture()..execute = true;
-    helper.conversations['saved'] = {
-      'id': 'saved',
-      'status': 'idle',
-      'updatedAt': 10,
-      'messages': [
-        {'role': 'user', 'operationId': 'old', 'text': '读取项目'},
-        {
-          'role': 'assistant',
-          'operationId': 'old',
-          'text': '查询失败',
-          'status': 'completed',
-          'access': 'execute',
-          'commandMode': 'pipeline',
-          'effects': [
-            {
-              'tool': 'execute',
-              'state': 'resolved',
-              'status': 'failed',
-              'command': {'exitCode': 1, 'failedStage': 2},
-            },
-          ],
-        },
-      ],
-    };
     final storage = LocalAgentStorage(
       'https://test.invalid',
       'mode',
@@ -474,12 +452,6 @@ void main() {
     final vm = helper.start(storage);
     addTearDown(vm.dispose);
     await vm.connect();
-    await vm.select('saved');
-    final report = vm.current.latest!;
-    expect(report.model, '可执行 · 只读文本命令');
-    expect(report.effects.single.diagnostic, '第 2 段 · 退出码 1');
-    expect(report.checkShellFiles, isFalse);
-    await vm.newConversation();
     await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
     await vm.chooseWorkspace(pick: () async => '/tmp/项目');
     vm.setAccess(LocalAccess.execute);
@@ -487,8 +459,7 @@ void main() {
     helper.drop = LocalAgentReplyLoss.beforeCommit;
     await vm.send();
     expect(outbox.values.values.single['commandMode'], 'shell');
-    // A pre-upgrade pending operation keeps the original command scope.
-    outbox.values.values.single['commandMode'] = 'pipeline';
+    outbox.values.values.single['commandMode'] = 'none';
     await vm.connect();
     expect(vm.current.commandBlocked, isTrue);
     await vm.send();
@@ -508,7 +479,7 @@ void main() {
     expect(outbox.values, isEmpty);
   });
 
-  test('同名目录替换不能改变待发授权，旧版待发须重新选择，丢失回执后只核对', () async {
+  test('同名目录不能改变待发授权，授权缺失须改为草稿，丢失回执后只核对', () async {
     final outbox = LocalAgentMemoryOutbox();
     final helper = LocalAgentFixture();
     final storage = LocalAgentStorage(
@@ -541,21 +512,31 @@ void main() {
     await vm.send();
     expect(helper.sends, hasLength(1));
 
-    // Simulate a pre-v2 record from the same account. Only picking the
-    // project again may authorize this pending operation.
+    // Never attach a fresh project authorization to an existing operation.
     helper.workspaceIdentity = selected;
     outbox.values.values.single.remove('workspaceIdentity');
     helper.pipe.finish();
     await Future<void>.delayed(Duration.zero);
     await vm.connect();
     await vm.send();
-    expect(vm.error?.code, 'workspace_reauthorize');
+    expect(vm.error?.code, 'unverified_submission');
     expect(helper.sends, hasLength(1));
     await vm.chooseWorkspace(pick: () async => path);
-    expect(outbox.values.values.single['workspaceIdentity'], selected);
+    await vm.send();
+    expect(vm.error?.code, 'unverified_submission');
+    expect(
+      outbox.values.values.single.containsKey('workspaceIdentity'),
+      isFalse,
+    );
+    expect(helper.sends, hasLength(1));
+    await vm.editPending();
+    expect(vm.current.draft, '更新说明');
+    expect(vm.current.access, LocalAccess.read);
+    await vm.chooseWorkspace(pick: () async => path);
     helper.drop = LocalAgentReplyLoss.afterCommit;
     await vm.send();
-    expect(helper.sends.last, equals(first));
+    expect(helper.sends.last['operationId'], isNot(first['operationId']));
+    expect(helper.sends.last['access'], 'read');
     helper.workspaceIdentity = 'replacement';
     await vm.connect();
     expect(vm.available, isTrue);

@@ -227,8 +227,8 @@ export const TaskMessage = memo(function TaskMessage({
   const sourceRefLabel = sourceRef
     ? `${sourceRefActive ? '正在修改' : '基于'}《${sourceRef.title}》${sourceRef.versionLabel ?? ''}`
     : null;
-  return (
-    <>
+  const question =
+    task.wakeStartedAt && triggerMessage ? null : (
       <Message
         from={task.scheduleTrigger ? 'system' : triggerMessage ? 'user' : 'task'}
         className={cn('flex-col gap-1.5', triggerMessage && !task.scheduleTrigger && 'items-end')}
@@ -308,6 +308,10 @@ export const TaskMessage = memo(function TaskMessage({
           )}
         </MessageActions>
       </Message>
+    );
+  return (
+    <>
+      {question}
       <Message from="assistant">
         <MessageContent>
           {task.status === 'queued' ? (

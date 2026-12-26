@@ -113,13 +113,28 @@ class LocalAgentStorage implements LocalMcpSettings {
 
   /// Fetch the model and credential under the same account lock. A change
   /// from another window must not redirect a pending turn to a new model.
-  Future<({LocalModels models, String? key})> resumeCredentials(
+  Future<({LocalModels models, LocalPayload? authorization})> resumeCredentials(
     LocalProvider provider,
-    String model,
-  ) => _keychain((data) async {
+    String model, {
+    String? mcpRevision,
+  }) => _keychain((data) async {
     final models = _metadata(data);
-    final matches = models.selected == provider && models.model == model;
-    return (models: models, key: matches ? _apiKey(data, provider) : null);
+    if (models.selected != provider || models.model != model) {
+      return (models: models, authorization: null);
+    }
+    final key = _apiKey(data, provider);
+    final mcp = mcpRevision == null
+        ? null
+        : await _mcp.forRequest(mcpRevision, data);
+    return (
+      models: models,
+      authorization: <String, dynamic>{
+        'provider': provider.name,
+        'model': model,
+        'apiKey': key,
+        'mcp': ?mcp,
+      },
+    );
   });
 
   @override
@@ -249,19 +264,6 @@ class LocalSubmission {
   final LocalProvider provider;
   final String model;
   final LocalAccess access;
-
-  LocalSubmission authorize(String identity) => LocalSubmission(
-    conversationId: conversationId,
-    operationId: operationId,
-    content: content,
-    workspace: workspace,
-    workspaceIdentity: identity,
-    mcpRevision: mcpRevision,
-    commandMode: commandMode,
-    provider: provider,
-    model: model,
-    access: access,
-  );
 
   LocalPayload toJson() => {
     'conversationId': conversationId,

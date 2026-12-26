@@ -195,6 +195,20 @@ export const TaskRow = memo(function TaskRow({
           taskId={task.id}
           tasks={task.delegatedTasks}
           mode="timeline"
+          headerAction={
+            task.status === 'completed' && task.delegatedTasks.some(child => child.status === 'running') ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={busy}
+                onClick={handleCancel}
+                aria-label="停止本轮全部子任务"
+                className="h-7 shrink-0 rounded-full px-2 text-xs text-da-ink-2 pointer-coarse:min-h-11"
+              >
+                停止整组
+              </Button>
+            ) : undefined
+          }
           activeChildId={activeDelegatedChildId}
           onOpenDelegatedTask={onOpenDelegatedTask}
           onCancelDelegatedTask={onCancelDelegatedTask}
@@ -204,7 +218,10 @@ export const TaskRow = memo(function TaskRow({
       ) : undefined,
     [
       task.id,
+      task.status,
       task.delegatedTasks,
+      busy,
+      handleCancel,
       activeDelegatedChildId,
       onOpenDelegatedTask,
       onCancelDelegatedTask,

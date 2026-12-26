@@ -99,6 +99,8 @@ function mergeTaskUpdate(
   )
     throw new TaskResyncRequired();
   if (current?.messageHistory && current.goalRevision !== update.goalRevision) throw new TaskResyncRequired();
+  // A wake continues the same task, but starts a new assistant stream.
+  const stream = (current?.wakeStartedAt ?? null) === (update.wakeStartedAt ?? null) ? current : undefined;
   const activityEvents = current?.activityEvents ?? [];
   return {
     ...update,
@@ -108,15 +110,15 @@ function mergeTaskUpdate(
     update.delegatedTasks === undefined
       ? { delegatedTasks: current.delegatedTasks }
       : {}),
-    ...(current?.messageHistory && !update.messageHistory ? { messageHistory: current.messageHistory } : {}),
-    ...(current?.closedMessages ? { closedMessages: current.closedMessages } : {}),
+    ...(stream?.messageHistory && !update.messageHistory ? { messageHistory: stream.messageHistory } : {}),
+    ...(stream?.closedMessages ? { closedMessages: stream.closedMessages } : {}),
     ...(current?.sandboxCommands ? { sandboxCommands: current.sandboxCommands } : {}),
     ...(current?.workspaceOutputs && current.goalRevision === update.goalRevision
       ? { workspaceOutputs: mergeWorkspaceOutputs(current.workspaceOutputs, update.workspaceOutputs ?? []) }
       : {}),
     ...(current?.inputAssets && update.inputAssets === undefined ? { inputAssets: current.inputAssets } : {}),
-    ...(current?.currentMessageId && !update.currentMessageId
-      ? { currentMessageId: current.currentMessageId, currentText: current.currentText }
+    ...(stream?.currentMessageId && !update.currentMessageId
+      ? { currentMessageId: stream.currentMessageId, currentText: stream.currentText }
       : {}),
     activityEvents: event.kind === 'activity' ? [...activityEvents, event] : activityEvents,
   };

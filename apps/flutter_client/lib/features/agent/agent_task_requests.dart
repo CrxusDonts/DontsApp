@@ -211,7 +211,10 @@ class AgentTaskRequests {
       if (!isCurrent()) return;
       final current = readSnapshot()!;
       final tasks = current.tasks.map((item) {
-        if (item['id'] != task['id']) return item;
+        if (item['id'] != task['id'] ||
+            item['wakeStartedAt'] != task['wakeStartedAt']) {
+          return item;
+        }
         final h = agentMap(item['messageHistory']);
         if (h['nextCursor'] != cursor) return item;
         final merged = <String, Map<String, dynamic>>{};

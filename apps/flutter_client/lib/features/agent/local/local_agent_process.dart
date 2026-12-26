@@ -21,6 +21,7 @@ class LocalAgentFailure implements Exception {
     'not_found' => '在本机找不到这段对话。',
     'workspace_unavailable' => '无法访问项目，请重新选择原目录授权。',
     'workspace_mismatch' => '此对话已绑定项目，请选择原目录，或新建对话。',
+    'unverified_submission' => '无法核对待发消息的项目授权。请改为草稿，再选择项目权限。',
     'workspace_reauthorize' => '请点击项目名称，重新选择原目录授权后再发送。',
     'busy' => '本机任务仍在运行，请先停止任务。',
     'operation_conflict' => '发送记录冲突，请重新连接并核对对话。',
@@ -134,7 +135,7 @@ class LocalAgentProcess {
         );
     try {
       final result = await request('hello');
-      if (result['version'] != 2) {
+      if (result['version'] != 3) {
         throw const LocalAgentFailure('incompatible');
       }
     } catch (_) {

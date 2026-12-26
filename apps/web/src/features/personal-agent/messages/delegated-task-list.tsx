@@ -21,6 +21,7 @@ import { DelegatedInstructionButton } from './instruction-editor';
 export interface DelegatedTaskListProps extends DelegatedTaskControls {
   taskId?: string | undefined;
   tasks: PersonalTask['delegatedTasks'];
+  headerAction?: ReactNode;
   mode?: 'timeline' | 'details' | undefined;
   activeChildId?: string | null | undefined;
   onOpenDelegatedTask?: ((taskId: string, childId: string) => void) | undefined;
@@ -298,6 +299,7 @@ function DelegatedTaskItem({
 export function DelegatedTaskList({
   taskId,
   tasks,
+  headerAction,
   mode = 'timeline',
   activeChildId,
   onOpenDelegatedTask,
@@ -338,6 +340,7 @@ export function DelegatedTaskList({
         open={expanded}
         onOpenChange={open => setChoice({ ...batch, open })}
         header={header}
+        headerAction={headerAction}
         headerTitle={headerTitle}
         trailing={trailing}
         quiet={quiet}

@@ -44,6 +44,7 @@ class LocalAgentController extends ChangeNotifier {
     if (_disposed) return;
     _mcp = saved;
     _selectedMcp = null;
+    if (error?.code == 'mcp_changed') error = null;
     _notify();
   }
 
@@ -192,15 +193,9 @@ class LocalAgentController extends ChangeNotifier {
       throw const LocalAgentFailure('disconnected');
     }
     final messages = (data['messages'] as List).cast<LocalPayload>();
-    final turns = {
-      for (final message in messages)
-        if (message['role'] == 'user') message['operationId'],
-    };
     return [
       for (final message in messages)
-        if (message['role'] == 'assistant' &&
-            turns.contains(message['operationId']))
-          LocalTurnReport(message),
+        if (message['role'] == 'assistant') LocalTurnReport(message),
     ];
   }
 
@@ -251,11 +246,7 @@ class LocalAgentController extends ChangeNotifier {
         _disposed) {
       return;
     }
-    final pending = thread.pending;
-    final legacy = pending != null && pending.workspaceIdentity == null;
-    if (selected == null && (thread.workspaceIdentity == null || legacy)) {
-      return;
-    }
+    if (selected == null && thread.workspaceIdentity == null) return;
     try {
       final result = await _process.capabilities(path);
       if (_disposed) return;
@@ -264,14 +255,7 @@ class LocalAgentController extends ChangeNotifier {
           thread.workspaceIdentity != result.identity) {
         throw const LocalAgentFailure('workspace_mismatch');
       }
-      // Only an explicit picker grant can upgrade a pre-v2 outbox record.
       if (selected != null) {
-        if (pending != null && pending.workspaceIdentity == null) {
-          final authorized = pending.authorize(result.identity);
-          await _storage.stage(authorized);
-          if (_disposed) return;
-          thread.pending = authorized;
-        }
         if (!thread.bound) thread.access = LocalAccess.read;
         thread.workspace = path;
         thread.workspaceIdentity = result.identity;
@@ -422,7 +406,7 @@ class LocalAgentController extends ChangeNotifier {
   Future<void> send() => _perform(() async {
     final thread = current;
     if (_unavailable(thread.id)) throw const LocalAgentFailure('storage_error');
-    if (thread.running || thread.draft.trim().isEmpty) return;
+    if (!thread.canStartTurn || thread.draft.trim().isEmpty) return;
     if (thread.pending case final pending?
         when thread.messages.any(
           (message) =>
@@ -458,10 +442,11 @@ class LocalAgentController extends ChangeNotifier {
     if (_disposed) return;
     _threads[thread.id] = thread;
     _selectedMcp = null;
-    thread.begin(submission);
-    _remember(thread, submission.content);
-    _notify();
     try {
+      if (thread.running) throw const LocalAgentFailure('busy');
+      thread.begin(submission);
+      _remember(thread, submission.content);
+      _notify();
       if (submission.mcpRevision case final revision?) {
         final currentConnection = await _storage.mcp();
         if (_disposed) return;
@@ -473,13 +458,15 @@ class LocalAgentController extends ChangeNotifier {
       final result = await _process.request('send', payload);
       if (_disposed) return;
       thread.persisted = true;
-      if (thread.running) thread.taskId ??= result['taskId'] as String;
+      if (thread.operationId == submission.operationId) {
+        thread.taskId ??= result['taskId'] as String;
+      }
       if (_draft == thread) _draft = LocalThread.draft();
     } catch (failure) {
       // Retain the operation. A broken connection requires a fresh list/get
       // before the user can retry, even if the IPC receipt alone was lost.
       if (_disposed) return;
-      thread.finish(null);
+      if (thread.operationId == submission.operationId) thread.finish(null);
       thread.messages.removeWhere(
         (m) => m.operationId == submission.operationId,
       );
@@ -498,13 +485,17 @@ class LocalAgentController extends ChangeNotifier {
 
   Future<void> cancel({String? operationId}) => _perform(() async {
     final thread = current;
-    if (!thread.running ||
+    final active = thread.operationId;
+    final parent = thread.taskId;
+    if (active == null ||
+        parent == null ||
         thread.stopping ||
-        (operationId != null && thread.operationId != operationId)) {
+        (operationId != null && active != operationId)) {
       return;
     }
-    await _process.request('cancel', {'conversationId': thread.id});
-    if (_disposed || !thread.running) return;
+    await _stop(thread, parent, operationId: active);
+    // An unbound run may receive done before the cancellation receipt.
+    if (_disposed || thread.operationId != active) return;
     thread.stopping = true;
     thread.approval = null;
   });
@@ -519,6 +510,8 @@ class LocalAgentController extends ChangeNotifier {
       try {
         await _process.request('decide', {
           'conversationId': thread.id,
+          'operationId': thread.operationId,
+          'taskId': thread.taskId,
           'approvalId': approval.id,
           'approved': approved,
         });
@@ -549,7 +542,7 @@ class LocalAgentController extends ChangeNotifier {
     try {
       if (thread != null && !thread.apply(event)) return;
       if (_history[id] case final LocalPayload entry
-          when event['event'] == 'report') {
+          when event['event'] == 'wake') {
         entry['updatedAt'] = DateTime.now().toUtc().toIso8601String();
       } else if (thread == null) {
         return;

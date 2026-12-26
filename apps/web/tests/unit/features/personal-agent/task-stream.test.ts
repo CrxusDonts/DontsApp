@@ -319,6 +319,17 @@ it('merges snapshot history and later closed messages by identity', () => {
   });
   expect(activity.tasks[0]?.messageHistory?.items).toEqual([{ id: 'old', text: '旧消息' }]);
   expect(activity.tasks[0]?.closedMessages).toEqual([{ id: 'live', text: '前后' }]);
+  const resumed = applyTaskEvent(activity, {
+    ...event,
+    sequence: 6,
+    eventId: 'wake',
+    kind: 'task',
+    payload: { task: { ...task, wakeStartedAt: '2026-12-26T08:00:00Z' } },
+  });
+  const refreshed = retainActivity(resumed, activity);
+  expect(refreshed.tasks[0]?.messageHistory).toBeUndefined();
+  expect(refreshed.tasks[0]?.closedMessages).toBeUndefined();
+  expect(refreshed.tasks[0]?.currentText).toBeUndefined();
 });
 
 it('accepts message-closed SSE frames as part of the ordered protocol', async () => {

@@ -9,6 +9,7 @@ import 'package:dontsapp_client/features/agent/agent_location.dart';
 import 'package:dontsapp_client/features/agent/agent_protocol.dart';
 import 'package:dontsapp_client/features/agent/agent_screen.dart';
 import 'package:dontsapp_client/features/agent/agent_thread_view.dart';
+import 'package:dontsapp_client/features/agent/agent_transcript.dart';
 import 'package:dontsapp_client/features/agent/agent_ui_kit.dart';
 import 'package:dontsapp_client/features/agent/agent_workspace.dart';
 import 'package:dontsapp_client/features/agent/agent_workspace_subagents.dart';
@@ -157,6 +158,22 @@ class _DelegatedTestApi extends ApiClient {
       instructions.add(agentMap(data));
       if (instructions.length == 1) throw TimeoutException('Reply dropped');
       return received.future;
+    }
+    if (path == '/api/v1/agent/tasks/task-1/cancel') {
+      tasks[0] = {
+        ...tasks.first,
+        'status': 'cancelled',
+        'delegatedTasks': [
+          for (final child in agentList(tasks.first['delegatedTasks']))
+            {...child, if (child['status'] == 'running') 'status': 'cancelled'},
+        ],
+      };
+      emitEvent(
+        AgentEvent('conv-1', 'task-1', ++sequence, 'task', {
+          'task': tasks.first,
+        }),
+      );
+      return tasks.first;
     }
     final cancelMatch = RegExp(
       r'^/api/v1/agent/tasks/([^/]+)/delegated/([^/]+)/cancel$',
@@ -655,17 +672,26 @@ void main() {
     },
   );
 
-  testWidgets('父任务回答后能追加指令，丢失回执可重试，迟到确认不能复活已汇报的子任务', (tester) async {
+  Future<_DelegatedTestApi> openBackgroundWork(WidgetTester tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 860);
     addTearDown(tester.view.reset);
-    final child = _sampleDelegatedTasks().first;
     final parent = {
-      ..._sampleParentTask([child]),
+      ..._sampleParentTask([_sampleDelegatedTasks().first]),
       'status': 'completed',
       'answer': '我先回答，调研会在后台继续。',
     };
-    final api = _DelegatedTestApi(tasks: [parent], details: {});
+    final api = _DelegatedTestApi(
+      tasks: [
+        {
+          ...parent,
+          'closedMessages': [
+            {'id': 'previous', 'text': parent['answer']},
+          ],
+        },
+      ],
+      details: {},
+    );
     addTearDown(api.events.close);
     await tester.pumpWidget(
       MaterialApp(
@@ -682,6 +708,35 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    return api;
+  }
+
+  testWidgets('主任务先回答后允许整组停止，保留已收到的答案', (tester) async {
+    final api = await openBackgroundWork(tester);
+    final stop = find.byKey(
+      const ValueKey('agent-delegated-stop-batch-task-1'),
+    );
+    await tester.tap(stop);
+    await tester.pumpAndSettle();
+    expect(stop, findsNothing);
+    expect(api.cancelRequests, isEmpty);
+    final snapshot = tester
+        .widget<AgentThreadView>(find.byType(AgentThreadView))
+        .snapshot;
+    final turn = agentTranscript(snapshot).whereType<AgentRunTurn>().single;
+    expect(turn.task['status'], 'cancelled');
+    expect(
+      agentList(turn.task['delegatedTasks']).single['status'],
+      'cancelled',
+    );
+    expect(turn.answer?.text, '我先回答，调研会在后台继续。');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('父任务回答后能追加指令，丢失回执可重试，迟到确认不能复活已汇报的子任务', (tester) async {
+    final api = await openBackgroundWork(tester);
+    final parent = api.tasks.single;
+    final child = agentList(parent['delegatedTasks']).single;
     final steer = find.byKey(const ValueKey('agent-delegated-steer-c-running'));
     await tester.tap(steer);
     await tester.pumpAndSettle();
@@ -700,28 +755,55 @@ void main() {
     expect(api.instructions.last, sent);
     expect(api.instructions, hasLength(2));
 
-    final done = {...child, 'status': 'succeeded'};
+    const followUp = {
+      'id': 'question-2',
+      'role': 'user',
+      'kind': 'user_input',
+      'linkedTaskId': 'task-2',
+      'content': '第 02 篇呢？',
+      'createdAt': '2026-12-06T12:03:00Z',
+    };
     api.emitEvent(
-      AgentEvent('conv-1', 'task-1', 2, 'task', {
+      AgentEvent('conv-1', 'task-2', 2, 'message', {
+        'message': followUp,
         'task': {
-          ...parent,
-          'delegatedTasks': [done],
+          ..._sampleParentTask([]),
+          'id': 'task-2',
+          'triggerMessageId': followUp['id'],
+          'goal': followUp['content'],
+          'createdAt': followUp['createdAt'],
+          'status': 'completed',
+          'answer': '第 02 篇已经检查过。',
         },
       }),
     );
-    const report = {
-      'id': 'job-report',
+    final archived = {
+      'id': 'initial-reply',
       'role': 'assistant',
-      'kind': 'status_reply',
-      'linkedTaskId': null,
-      'content': '后台调研找到了两篇文档',
+      'kind': 'background_reply',
+      'linkedTaskId': 'task-1',
+      'content': parent['answer'],
       'createdAt': '2026-12-06T12:02:00Z',
+    };
+    final resumed = {
+      ..._sampleParentTask([
+        {...child, 'status': 'succeeded'},
+      ]),
+      'wakeStartedAt': '2026-12-06T12:04:00Z',
     };
     for (final sequence in [3, 3, 4]) {
       api.emitEvent(
-        AgentEvent('conv-1', null, sequence, 'message', {'message': report}),
+        AgentEvent('conv-1', 'task-1', sequence, 'message', {
+          'message': archived,
+          if (sequence == 3) 'task': resumed,
+        }),
       );
     }
+    api.emitEvent(
+      AgentEvent('conv-1', 'task-1', 5, 'task', {
+        'task': {...resumed, 'status': 'completed', 'answer': '后台调研结果已写入文章。'},
+      }),
+    );
     await tester.pump();
     api.received.complete(child);
     await tester.pumpAndSettle();
@@ -730,15 +812,26 @@ void main() {
     final snapshot = tester
         .widget<AgentThreadView>(find.byType(AgentThreadView))
         .snapshot;
+    final task = snapshot.tasks.singleWhere((item) => item['id'] == 'task-1');
+    expect(agentList(task['delegatedTasks']).single['status'], 'succeeded');
+    expect(task['closedMessages'], isNull);
+    expect(snapshot.sequence, 5);
+    final timeline = agentTranscript(snapshot);
+    expect(timeline.map((entry) => entry.id), [
+      'goal:task-1',
+      'cmsg:initial-reply',
+      'goal:task-2',
+      'task:task-2',
+      'task:task-1',
+    ]);
     expect(
-      agentList(snapshot.tasks.single['delegatedTasks']).single['status'],
-      'succeeded',
+      timeline.whereType<AgentStreamAssistant>().single.text,
+      parent['answer'],
     );
     expect(
-      snapshot.messages.where((item) => item['id'] == 'job-report'),
-      hasLength(1),
+      timeline.whereType<AgentRunTurn>().map((entry) => entry.answer?.text),
+      ['第 02 篇已经检查过。', '后台调研结果已写入文章。'],
     );
-    expect(snapshot.sequence, 4);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

@@ -48,6 +48,7 @@ LocalSubmission _turn([String? revision]) => LocalSubmission(
   operationId: 'local-turn',
   content: '查询本周进度',
   workspace: '/project',
+  workspaceIdentity: 'folder',
   mcpRevision: revision,
   provider: LocalProvider.openai,
   model: 'test-model',
@@ -109,7 +110,7 @@ void main() {
     expect(await store.request(_turn()), plain);
     expect(vault.bearerReads, 0);
 
-    final turn = _turn(saved.revision).authorize('folder');
+    final turn = _turn(saved.revision);
     await store.stage(turn);
     final file = await temp
         .list(recursive: true)
@@ -117,10 +118,7 @@ void main() {
         .cast<File>()
         .singleWhere((file) => file.path.endsWith('.json'));
     expect(jsonDecode(await file.readAsString()), {
-      turn.operationId: {
-        ..._turn().authorize('folder').toJson(),
-        'mcpRevision': saved.revision,
-      },
+      turn.operationId: {..._turn().toJson(), 'mcpRevision': saved.revision},
     });
     final reopened = LocalAgentStorage(_origin, 'one', outbox: outbox);
     final retry = LocalSubmission.read((await reopened.pending()).single);
@@ -128,7 +126,6 @@ void main() {
     expect(vault.bearerReads, 0);
     expect(await reopened.request(retry), {
       ...plain,
-      'workspaceIdentity': 'folder',
       'mcp': {'endpoint': _endpoint, 'readTools': _tools, 'token': _token},
     });
     expect(vault.bearerReads, 1);

@@ -6,6 +6,7 @@ import '../../../ui/core/ui_core.dart';
 import '../agent_instruction_editor.dart';
 import '../agent_ui_kit.dart';
 import 'local_agent_controller.dart';
+import 'local_agent_mcp.dart';
 import 'local_agent_models.dart';
 import 'local_agent_report.dart';
 import 'local_agent_thread.dart';
@@ -20,80 +21,126 @@ class LocalAgentWorkPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final thread = controller.current;
-    final da = context.da;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (thread.resumeTarget case final target?) _resume(context, target),
-        for (final child in thread.children.values)
-          Padding(
-            key: ValueKey(child.id),
-            padding: const EdgeInsets.fromLTRB(10, 0, 6, 6),
-            child: Row(
-              spacing: 8,
-              children: [
-                Expanded(
-                  child: Tooltip(
-                    message: child.title,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${child.ordinal}. ${child.title}',
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                          style: da.uiTextStyle(fontSize: 12.5),
+    final groups = <String, List<LocalChildReport>>{};
+    for (final child in thread.children.values) {
+      (groups[child.taskId] ??= []).add(child);
+    }
+    if (groups.isEmpty && thread.resumeTarget == null) {
+      return const SizedBox.shrink();
+    }
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .30,
+      ),
+      child: SingleChildScrollView(
+        primary: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (thread.resumeTarget case final target?)
+              _resume(context, target),
+            for (final group in groups.entries) ...[
+              if (thread.batchOperation(group.key) case final operation?)
+                Row(
+                  children: [
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '后台分工 · ${group.value.length} 项',
+                        style: context.da.uiTextStyle(
+                          fontSize: 12,
+                          color: context.da.ink2,
                         ),
-                        if (child.reads.lastOrNull case final step?)
-                          Text(
-                            '${localToolLabel(step.tool)} · ${step.outcome.label}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: da.uiTextStyle(
-                              fontSize: 11.5,
-                              color: da.fgMuted,
-                            ),
-                          ),
-                      ],
+                      ),
                     ),
-                  ),
+                    TextButton(
+                      key: ValueKey('local-stop-batch-${group.key}'),
+                      onPressed: controller.available
+                          ? () => controller.stopBatch(group.key, operation)
+                          : null,
+                      child: const Text('停止整组'),
+                    ),
+                  ],
                 ),
-                Text(
-                  thread.suspended(child.taskId)
-                      ? '等待恢复'
-                      : child.running && child.taskId != thread.taskId
-                      ? '后台运行中'
-                      : child.label,
-                  style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
-                ),
-                if (child.running) ...[
-                  TextButton(
-                    key: ValueKey('agent-delegated-steer-${child.id}'),
-                    onPressed:
-                        controller.available &&
-                            !thread.suspended(child.taskId) &&
-                            !thread.stopping
-                        ? () => showChildInstruction(
-                            context,
-                            title: child.title,
-                            send: controller.childInstruction(child),
-                          )
-                        : null,
-                    child: const Text('追加指令'),
+              for (final child in group.value) _row(context, thread, child),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    LocalThread thread,
+    LocalChildReport child,
+  ) {
+    final da = context.da;
+    return Padding(
+      key: ValueKey(child.id),
+      padding: const EdgeInsets.fromLTRB(10, 0, 6, 6),
+      child: Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: Tooltip(
+              message: child.title,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${child.ordinal}. ${child.title}',
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                    style: da.uiTextStyle(fontSize: 12.5),
                   ),
-                  AgentSoftIconButton(
-                    tooltip: '停止子任务 ${child.ordinal}',
-                    icon: LucideIcons.circleStop,
-                    onPressed: controller.available && !thread.stopping
-                        ? () => controller.stopChild(child)
-                        : null,
-                  ),
+                  if (child.reads.lastOrNull case final step?)
+                    Text(
+                      '${localToolLabel(step.tool)} · ${step.outcome.label}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: da.uiTextStyle(fontSize: 11.5, color: da.fgMuted),
+                    ),
                 ],
-              ],
+              ),
             ),
           ),
-      ],
+          Text(
+            thread.suspended(child.taskId)
+                ? '等待恢复'
+                : child.running && child.taskId != thread.taskId
+                ? '后台运行中'
+                : child.label,
+            style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
+          ),
+          if (child.running)
+            TextButton(
+              key: ValueKey('agent-delegated-steer-${child.id}'),
+              onPressed:
+                  controller.available &&
+                      !thread.suspended(child.taskId) &&
+                      !thread.stopping
+                  ? () => showChildInstruction(
+                      context,
+                      title: child.title,
+                      send: controller.childInstruction(child),
+                    )
+                  : null,
+              child: const Text('追加指令'),
+            ),
+          if (thread.canStop(child))
+            AgentSoftIconButton(
+              tooltip: child.reporting
+                  ? '取消待汇报的子任务 ${child.ordinal}'
+                  : '停止子任务 ${child.ordinal}',
+              icon: LucideIcons.circleStop,
+              onPressed: controller.available && !thread.stopping
+                  ? () => controller.stopChild(child)
+                  : null,
+            ),
+        ],
+      ),
     );
   }
 
@@ -110,7 +157,24 @@ class LocalAgentWorkPanel extends StatelessWidget {
             '选择模型',
             () => showLocalAgentModels(context, controller),
           )
-        : ('此对话有任务待恢复。', '继续任务', controller.resume);
+        : target.requiresMcp &&
+              (controller.mcp == null ||
+                  controller.error?.code == 'mcp_changed')
+        ? (
+            '恢复任务需要原外部工具连接。',
+            '核对连接',
+            () => showLocalMcpSettings(
+              context,
+              controller,
+              settings: controller.mcpSettings,
+              onChanged: controller.updateMcp,
+            ),
+          )
+        : (
+            target.requiresMcp ? '继续任务将沿用原外部工具连接。' : '此对话有任务待恢复。',
+            '继续任务',
+            controller.resume,
+          );
     return DaBanner(
       message: message,
       rounded: true,

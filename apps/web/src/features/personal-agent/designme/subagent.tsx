@@ -11,6 +11,7 @@ interface ParallelAgentsProps {
   collapsible?: boolean;
   header: ReactNode;
   headerTitle?: string;
+  headerAction?: ReactNode;
   trailing?: ReactNode;
   quiet?: boolean;
   children: ReactNode;
@@ -23,6 +24,7 @@ export function ParallelAgents({
   collapsible = true,
   header,
   headerTitle,
+  headerAction,
   trailing,
   quiet,
   children,
@@ -50,21 +52,24 @@ export function ParallelAgents({
       className="grid min-w-0 max-w-full grid-cols-1"
     >
       {collapsible ? (
-        <CollapsibleTrigger
-          data-slot="subagent-group-trigger"
-          title={headerTitle}
-          className={cn(
-            headerClass,
-            'group/parallel cursor-pointer rounded-da-ribbon px-1.5 transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-11',
-            quiet && 'text-[13px] font-normal text-da-ink-2',
-          )}
-        >
-          {contents}
-          <ChevronDown
-            aria-hidden
-            className="size-3.5 shrink-0 text-da-ink-2 group-aria-expanded/parallel:rotate-180 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy)"
-          />
-        </CollapsibleTrigger>
+        <div className="flex min-w-0 items-center gap-2">
+          <CollapsibleTrigger
+            data-slot="subagent-group-trigger"
+            title={headerTitle}
+            className={cn(
+              headerClass,
+              'group/parallel cursor-pointer rounded-da-ribbon px-1.5 transition-colors hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-11',
+              quiet && 'text-[13px] font-normal text-da-ink-2',
+            )}
+          >
+            {contents}
+            <ChevronDown
+              aria-hidden
+              className="size-3.5 shrink-0 text-da-ink-2 group-aria-expanded/parallel:rotate-180 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy)"
+            />
+          </CollapsibleTrigger>
+          {headerAction}
+        </div>
       ) : (
         <h3 aria-label={headerTitle} title={headerTitle} className={headerClass}>
           {contents}

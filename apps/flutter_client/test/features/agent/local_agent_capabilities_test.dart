@@ -92,18 +92,21 @@ void main() {
       ...helper.conversations[vm.current.id]!,
       'status': 'awaiting_approval',
       'taskId': vm.current.taskId!,
+      'operationId': vm.current.operationId!,
       'commandMode': 'shell',
       'approval': first,
     };
     final restored = LocalThread.read(checkpoint);
     expect(restored.canApprove(restored.approval!), isTrue);
-    for (final mode in ['pipeline', null]) {
+    for (final mode in ['none', null]) {
       final changed = LocalThread.read({...checkpoint, 'commandMode': mode});
       expect(changed.canApprove(changed.approval!), isFalse);
     }
     await tap(find.text('允许一次'));
     expect(helper.decisions.single, {
       'conversationId': vm.current.id,
+      'operationId': vm.current.operationId!,
+      'taskId': vm.current.taskId!,
       'approvalId': 'shell-1',
       'approved': true,
     });
@@ -183,11 +186,11 @@ void main() {
       'preview': 'java --version',
     };
     for (final request in [
-      {...first, 'commandMode': 'pipeline'},
-      {...git, 'commandMode': 'pipeline'},
+      {...first, 'commandMode': 'none'},
+      {...git, 'commandMode': 'none'},
       {...git, 'tool': 'edit_file'},
       {...git, 'runtime': 'node'},
-      {...java, 'commandMode': 'pipeline'},
+      {...java, 'commandMode': 'none'},
       {...java, 'tool': 'edit_file'},
       {...java, 'runtime': 'ruby'},
     ]) {
@@ -553,6 +556,7 @@ void main() {
     LocalPayload child(int n, String status) => {
       'ordinal': n,
       'childId': 'c-$n',
+      'taskId': task,
       'title': '检查文档 $n',
       'status': status,
       'requests': 2,

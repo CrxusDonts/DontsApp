@@ -398,8 +398,7 @@ class _LocalWorkspace extends StatelessWidget {
                     message.text,
                     streaming: true,
                   ).markdown,
-            '_localInteractive':
-                !message.user && !message.report && message.completed,
+            '_localInteractive': !message.user && message.completed,
             '_localStreaming':
                 !message.user && thread.operationId == message.operationId,
           },

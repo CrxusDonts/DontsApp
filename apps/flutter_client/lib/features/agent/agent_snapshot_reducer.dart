@@ -200,12 +200,16 @@ ReducedAgentSnapshot? reduceAgentSnapshotEvent({
         old['goalRevision'] != incoming['goalRevision']) {
       throw ResyncRequired();
     }
+    // A wake keeps the original task, approvals and outputs. Its prior
+    // answer now lives in a separate conversation message.
     for (final key in [
-      'messageHistory',
-      'closedMessages',
+      if (old['wakeStartedAt'] == incoming['wakeStartedAt']) ...[
+        'messageHistory',
+        'closedMessages',
+        'currentMessageId',
+        'currentText',
+      ],
       'sandboxCommands',
-      'currentMessageId',
-      'currentText',
       'workspaceOutputs',
       'inputAssets',
       'deliveries',

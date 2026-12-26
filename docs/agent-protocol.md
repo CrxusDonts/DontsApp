@@ -2,7 +2,7 @@
 
 [文档](README.md) / [个人 Agent](internal-agent.md) / 通信协议　·　[接口速查](agent-runtime.md#核心接口速查)　·　[完整报文](examples/agent-edit.json)
 
-你在电脑上请 Agent 修改一篇文章，合上电脑，过了几分钟在手机上点「确认」。文章已经保存，聊天窗口却还显示「排队中」。这是哪里出了问题？
+你在电脑上请云端 Agent 修改一篇文章，合上电脑，过了几分钟在手机上点「确认」。文章已经保存，聊天窗口却还显示「排队中」。这是哪里出了问题？
 
 **这两件事可以同时成立。** 文章由知识库保存，任务还要带着保存回执继续运行，才能回答你。要看懂这套协议，先分清三种结果。
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 要求发出去了吗？ | 发送响应的 `data.resolution` 和 `data.task.id` | `task_created`，后台已接单 |
 | 文章真的改了吗？ | 确认响应的 `data.status` 和 `data.receipt.revision` | `applied`，保存为第 8 版 |
-| Agent 做完了吗？ | 最新任务的 `status` | 从 `queued` 回到 `running`，最后才是 `completed` |
+| 这次改稿答复了吗？ | 原任务的 `status` 和 `answer` | 从 `queued` 回到 `running`，本例没有后台分工，答复后为 `completed` |
 
 ## 先看一条完整路径
 
@@ -144,6 +144,22 @@ data:{"schemaVersion":2,"eventId":"00000000-0000-4000-8000-000000000047","conver
 任务的可选字段 `modelName` 来自该任务绑定的模型版本。切换默认模型后，历史任务仍显示原模型。字段缺失时省略，不能用当前设置推断。
 
 收到 `cancelled` 后这轮已结束。`blocked` 且 `blocker=execution_stopped` 时也显示已停止，能否继续由 `canResume` 决定。回答是否已经产生要看这轮可见的助手正文。仅有工具执行记录时还没有回答。文件和文章仍以各自的回执判断是否交付。
+
+## 后台分工怎样唤醒原任务
+
+假设任务 03 把源码和事件记录分给两个只读子任务，先回答「已交给后台核对」。此时 `task.status` 可以是 `completed`，而 `delegatedTasks` 里仍有 `running`。保持会话订阅，用户可以继续发问。
+
+| 用户操作 | 云端请求与结果 |
+| --- | --- |
+| 只让核对源码的子任务补上行号 | `POST /tasks/{id}/delegated/{childId}/steer`，传 UUID 格式的 `operationId` 和 1 至 4,096 个字符的非空白 `content`。返回该子任务摘要。回执丢失时沿用原操作号与原文，已结束的子任务拒收新指令。 |
+| 停止其中一项 | `POST /tasks/{id}/delegated/{childId}/cancel`。其他子任务继续，仍可能唤醒主任务。 |
+| 停止整组 | `POST /tasks/{id}/cancel`，路径使用任务 03 的 ID。即使主答已完成，仍可停止剩余分工和未执行的唤醒，已交付的答复保留。 |
+
+同批分工全部结束且至少一项有可用结果时，服务端复核原任务、授权与预算，再接续任务 03。主 Agent 可以继续调用工具、提交审批或再次委派。用户先发来的下一轮问题按原顺序处理，无需另发消息催促汇总。
+
+有已交付正文时，接续开始的 `message` 事件同时携带 `payload.message` 和 `payload.task`。前者以 `role=assistant`、`kind=background_reply` 保存原答和答复时间，`linkedTaskId` 指向任务 03。后者仍是任务 03，`wakeStartedAt` 标出本次接续的开始时间。**客户端要同时更新消息和任务。** 按消息 ID 去重，原问题和首答留在原位，将新进度与审批放到接续时间。重取快照时也按此规则重建，避免把上次的流式正文拼到新回答里。
+
+参见[云端接续与原答归档](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/TaskLeaseCoordinator.java)及[客户端的后台分工操作](agent-frontend.md#跟进后台分工)。Mac 本机使用[独立的进程通信和恢复流程](agent-frontend.md#恢复本机任务和待发消息)。
 
 ## 如果刚读到第 47 条就断线
 

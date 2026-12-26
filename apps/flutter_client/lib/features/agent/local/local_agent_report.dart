@@ -77,9 +77,9 @@ extension LocalToolPermission on LocalToolResult {
 }
 
 class LocalChildReport {
-  LocalChildReport(LocalPayload data, {String? parent})
+  LocalChildReport(LocalPayload data)
     : id = data['childId'] as String,
-      taskId = data['taskId'] as String? ?? parent,
+      taskId = data['taskId'] as String,
       ordinal = data['ordinal'] as int,
       title = data['title'] as String,
       status = data['status'] as String,
@@ -91,7 +91,7 @@ class LocalChildReport {
           .toList(growable: false);
 
   final String id;
-  final String? taskId;
+  final String taskId;
   final int ordinal;
   final String title;
   final String status;
@@ -153,7 +153,6 @@ class LocalTurnReport {
       if (provider != null) provider.label,
       if (data['model'] case final String name when name.isNotEmpty) name,
       if (access != null) access!.label,
-      if (commandMode == 'pipeline') '只读文本命令',
       if (commandMode == 'shell') '隔离 Shell（/bin/sh）',
     ].join(' · ');
 
@@ -222,8 +221,6 @@ class LocalTurnReport {
       _ => null,
     };
     final items = [
-      if (value['failedStage'] case final int stage when commandMode != 'shell')
-        '第 $stage 段',
       if (value['exitCode'] case final int code) '退出码 $code',
       ?reason,
     ];

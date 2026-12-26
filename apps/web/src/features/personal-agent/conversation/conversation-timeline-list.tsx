@@ -282,7 +282,7 @@ export function ConversationTimelineList({
           />
         ) : (
           <TaskRow
-            key={JSON.stringify([composerScope, entry.task.id])}
+            key={JSON.stringify([composerScope, entry.task.id, entry.task.wakeStartedAt])}
             schedules={agent.schedulesByTask?.get(entry.task.id)}
             changeSchedule={agent.changeSchedule}
             task={entry.task}

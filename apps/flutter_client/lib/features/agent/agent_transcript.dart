@@ -231,6 +231,8 @@ List<Map<String, dynamic>> agentWaitingQueue(List<Map<String, dynamic>> tasks) {
       .toList();
 }
 
+enum _TimelineKind { task, message, wake }
+
 List<AgentStreamEntry> agentTranscript(AgentSnapshot snapshot) {
   final queuedIds = agentWaitingQueue(snapshot.tasks)
       .map((task) => task['id'])
@@ -255,7 +257,7 @@ List<AgentStreamEntry> agentTranscript(AgentSnapshot snapshot) {
       <
         ({
           int timestampMicros,
-          int bucket,
+          _TimelineKind kind,
           int index,
           Map<String, dynamic>? task,
           Map<String, dynamic>? message,
@@ -274,25 +276,39 @@ List<AgentStreamEntry> agentTranscript(AgentSnapshot snapshot) {
     }
     timeline.add((
       timestampMicros: parseTimestamp(task['createdAt']),
-      bucket: 0,
+      kind: _TimelineKind.task,
       index: i,
       task: task,
       message: null,
     ));
+    if (task['wakeStartedAt'] case final String at) {
+      // Keep the question at its original location. Approval and progress
+      // belong to the new assistant turn, even after another user reply.
+      timeline.add((
+        timestampMicros: parseTimestamp(at),
+        kind: _TimelineKind.wake,
+        index: i,
+        task: task,
+        message: null,
+      ));
+    }
   }
 
-  final taskIds = {for (final task in snapshot.tasks) task['id']};
+  final taskById = {for (final task in snapshot.tasks) task['id']: task};
   for (var i = 0; i < snapshot.messages.length; i++) {
     final message = snapshot.messages[i];
     final linkedTaskId = message['linkedTaskId'];
     final id = message['id'];
-    final isLinked =
-        (linkedTaskId is String && taskIds.contains(linkedTaskId)) ||
-        (id is String && linkedTriggerIds.contains(id));
-    if (isLinked) continue;
+    final linked = taskById[linkedTaskId];
+    if (linked != null &&
+        (message['kind'] != 'background_reply' ||
+            isAgentTaskHiddenInLineage(linked))) {
+      continue;
+    }
+    if (id is String && linkedTriggerIds.contains(id)) continue;
     timeline.add((
       timestampMicros: parseTimestamp(message['createdAt']),
-      bucket: 1,
+      kind: _TimelineKind.message,
       index: i,
       task: null,
       message: message,
@@ -307,7 +323,7 @@ List<AgentStreamEntry> agentTranscript(AgentSnapshot snapshot) {
     if (aInherited != bInherited) return aInherited ? -1 : 1;
     final timeCmp = a.timestampMicros.compareTo(b.timestampMicros);
     if (timeCmp != 0) return timeCmp;
-    final bucketCmp = a.bucket.compareTo(b.bucket);
+    final bucketCmp = a.kind.index.compareTo(b.kind.index);
     if (bucketCmp != 0) return bucketCmp;
     return a.index.compareTo(b.index);
   });
@@ -401,7 +417,8 @@ List<AgentStreamEntry> agentTranscript(AgentSnapshot snapshot) {
             isStreaming: message['_localStreaming'] == true,
             interactiveAnswer:
                 message['role'] == 'assistant' &&
-                message['_localInteractive'] == true,
+                (message['_localInteractive'] == true ||
+                    message['kind'] == 'background_reply'),
             forkAnchor: anchor,
             references: message['kind'] == 'fork_history'
                 ? const []
@@ -430,38 +447,41 @@ List<AgentStreamEntry> agentTranscript(AgentSnapshot snapshot) {
         target == null || text.trim().isEmpty
         ? null
         : (kind: kind, id: target.taskId, goalRevision: target.revision);
-    final goal = '${task['goal'] ?? ''}';
-    if (agentScheduleTrigger(task) case final run?) {
-      entries.add(
-        AgentScheduleEvent(
-          'goal:$id',
-          run.instruction,
-          taskId: id,
-          scheduledFor: run.scheduledFor,
-          forkAnchor: taskAnchor('task_goal', goal),
-        ),
-      );
-    } else {
-      entries.add(
-        AgentStreamGoal(
-          'goal:$id',
-          trigger?['content'] as String? ?? goal,
-          authoredByUser: trigger != null,
-          forkAnchor: taskAnchor('task_goal', goal),
-          taskId: id,
-          sentReferences: sentReferences,
-          sourceRef:
-              sourceRef.isEmpty ||
-                  sentReferences.any(
-                    (entry) =>
-                        agentWorkRefKey(agentMap(entry['ref'])) ==
-                        agentWorkRefKey(agentMap(sourceRef['ref'])),
-                  )
-              ? null
-              : sourceRef,
-          isActiveTask: isActive,
-        ),
-      );
+    if (item.kind == _TimelineKind.task) {
+      final goal = '${task['goal'] ?? ''}';
+      if (agentScheduleTrigger(task) case final run?) {
+        entries.add(
+          AgentScheduleEvent(
+            'goal:$id',
+            run.instruction,
+            taskId: id,
+            scheduledFor: run.scheduledFor,
+            forkAnchor: taskAnchor('task_goal', goal),
+          ),
+        );
+      } else {
+        entries.add(
+          AgentStreamGoal(
+            'goal:$id',
+            trigger?['content'] as String? ?? goal,
+            authoredByUser: trigger != null,
+            forkAnchor: taskAnchor('task_goal', goal),
+            taskId: id,
+            sentReferences: sentReferences,
+            sourceRef:
+                sourceRef.isEmpty ||
+                    sentReferences.any(
+                      (entry) =>
+                          agentWorkRefKey(agentMap(entry['ref'])) ==
+                          agentWorkRefKey(agentMap(sourceRef['ref'])),
+                    )
+                ? null
+                : sourceRef,
+            isActiveTask: isActive,
+          ),
+        );
+      }
+      if (task['wakeStartedAt'] != null) continue;
     }
     final seen = <String>{};
     final closed = <Map<String, dynamic>>[];

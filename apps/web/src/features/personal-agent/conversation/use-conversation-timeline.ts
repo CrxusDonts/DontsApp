@@ -32,7 +32,8 @@ export function useConversationTimeline(
       const trigger = task.triggerMessageId ? byId.get(task.triggerMessageId) : undefined;
       if (trigger) {
         triggerMessages.set(task.id, trigger);
-        triggerIds.add(trigger.id);
+        // Keep the original question in place when its task resumes later.
+        if (!task.wakeStartedAt) triggerIds.add(trigger.id);
       }
     }
     return {
@@ -113,12 +114,12 @@ export function useConversationTimeline(
       ...tasks.flatMap((task, index) => {
         if (task.queueDisposition || isSupersededTask(task) || queuedTaskIds.has(task.id)) return [];
 
-        const parsed = Date.parse(task.createdAt);
+        const parsed = Date.parse(task.wakeStartedAt ?? task.createdAt);
         return {
           kind: 'task' as const,
           id: task.id,
           time: Number.isFinite(parsed) ? parsed : index,
-          rank: 1,
+          rank: task.wakeStartedAt ? 3 : 1,
           order: index,
           task,
           taskIndex: index,
@@ -130,7 +131,7 @@ export function useConversationTimeline(
           kind: 'message' as const,
           id: message.id,
           time: Number.isFinite(parsed) ? parsed : tasks.length + index,
-          rank: message.kind === 'compaction_summary' ? 3 : message.role === 'user' ? 0 : 2,
+          rank: message.kind === 'compaction_summary' ? 4 : message.role === 'user' ? 0 : 2,
           order: index,
           message,
         };

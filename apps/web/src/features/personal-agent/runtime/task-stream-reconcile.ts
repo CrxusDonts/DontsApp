@@ -166,7 +166,9 @@ export function retainActivity(fresh: TaskSnapshot, previous: TaskSnapshot | nul
     if (!old) return task;
     if (task === old) return old;
     const closedMessages =
-      old.closedMessages && (!task.closedMessages || old.closedMessages.length > task.closedMessages.length)
+      (old.wakeStartedAt ?? null) === (task.wakeStartedAt ?? null) &&
+      old.closedMessages &&
+      (!task.closedMessages || old.closedMessages.length > task.closedMessages.length)
         ? old.closedMessages
         : task.closedMessages;
     const sandboxCommands =

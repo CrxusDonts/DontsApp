@@ -18,13 +18,15 @@ try {
   const verifyDetails = async () => {
     const transcript = page.getByRole('log', { name: 'Agent 对话' });
     const answers = transcript.getByLabel('Agent 回答', { exact: true });
-    const result = /^核对结果为回执-[a-f0-9]{12}。$/;
-    await expect(answers).toHaveText(['已交给后台核对。', result, result], { timeout: 15000 });
-    const reports = transcript.locator('[data-from="assistant"][data-message-kind="status_reply"]');
-    await expect(reports).toHaveCount(2);
-    const reportIds = await reports.evaluateAll(nodes => nodes.map(node => node.dataset.standaloneMessage));
-    assert.ok(reportIds.every(Boolean));
-    assert.equal(new Set(reportIds).size, 2);
+    const result = /^核对结果为(回执-[a-f0-9]{12})、(回执-[a-f0-9]{12})。$/;
+    await expect(answers).toHaveText(['已交给后台核对。', result], { timeout: 15000 });
+    const archived = transcript.locator('[data-from="assistant"][data-message-kind="background_reply"]');
+    await expect(archived).toHaveCount(1);
+    await expect(archived).toContainText('已交给后台核对。');
+    const originalId = await archived.getAttribute('data-standalone-message');
+    assert.ok(originalId);
+    const answer = (await answers.last().innerText()).match(result);
+    assert.ok(answer);
     const receipts = [];
     for (const role of ['采摘调研', '装箱对照']) {
       await page.getByRole('button', { name: /^概览/ }).click({ timeout: 6000 });
@@ -39,10 +41,8 @@ try {
       await expect(output).toBeHidden();
     }
     assert.equal(new Set(receipts).size, 2);
-    // Workers finish independently. Match each report to one expanded result in either order.
-    const replies = await reports.getByLabel('Agent 回答', { exact: true }).allInnerTexts();
-    assert.deepEqual(new Set(replies), new Set(receipts.map(receipt => `核对结果为${receipt}。`)));
-    return { reportIds, replies, receipts };
+    assert.deepEqual(answer.slice(1), receipts);
+    return { originalId, receipts };
   };
   const first = await verifyDetails();
   await page.reload();

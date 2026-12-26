@@ -444,6 +444,7 @@ class AgentRunView extends StatelessWidget {
           },
           onSelect: onOpenDelegatedTask,
           onCancel: onCancelDelegatedTask,
+          onStopBatch: status == 'completed' ? onCancelTask : null,
           onSteer: (child) => showCloudChildInstruction(
             context,
             controller,

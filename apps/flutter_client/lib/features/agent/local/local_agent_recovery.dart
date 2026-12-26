@@ -99,24 +99,28 @@ extension LocalAgentWork on LocalAgentController {
     final target = thread.resumeTarget;
     if (target == null || thread.workspaceIssue != null || _disposed) return;
     try {
+      final revision = target.requiresMcp ? _mcp?.revision : null;
+      if (target.requiresMcp && revision == null) return;
       final credentials = await _storage.resumeCredentials(
         target.provider,
         target.model,
+        mcpRevision: revision,
       );
       if (_disposed || current != thread) return;
       models = credentials.models;
-      final key = credentials.key;
-      if (key == null) return;
+      final authorization = credentials.authorization;
+      if (authorization == null) return;
+      if (revision != null && revision != _mcp?.revision) {
+        throw const LocalAgentFailure('mcp_changed');
+      }
       final receipt = await _process.request('resume', {
         'conversationId': thread.id,
-        'provider': target.provider.name,
-        'model': target.model,
-        'apiKey': key,
+        ...authorization,
         'workspace': ?thread.workspace,
         'workspaceIdentity': ?thread.workspaceIdentity,
       });
       if (_disposed || current != thread) return;
-      // An approval or report may precede this receipt. Keep the live thread.
+      // An approval or wake may precede this receipt. Keep the live thread.
       thread.acceptResume(receipt);
     } on LocalAgentFailure catch (failure) {
       if (_disposed) return;
@@ -125,18 +129,45 @@ extension LocalAgentWork on LocalAgentController {
     }
   }
 
-  Future<void> stopChild(LocalChildReport child) => _perform(() async {
-    final parent = child.taskId;
-    final active = current.children[child.id];
-    if (parent == null || active?.taskId != parent || active?.running != true) {
+  Future<void> stopBatch(String parent, String operation) => _perform(() async {
+    final thread = current;
+    if (thread.batchOperation(parent) != operation ||
+        !thread.children.values.any((c) => c.taskId == parent && c.active)) {
       return;
     }
-    await _process.request('cancelChild', {
-      'conversationId': current.id,
-      'taskId': parent,
-      'childId': child.id,
-    });
+    await _stop(thread, parent, operationId: operation);
   });
+
+  Future<void> stopChild(LocalChildReport child) => _perform(() async {
+    final thread = current;
+    final parent = child.taskId;
+    final active = thread.children[child.id];
+    if (active == null || active.taskId != parent || !thread.canStop(active)) {
+      return;
+    }
+    await _stop(thread, parent, childId: child.id);
+  });
+
+  Future<void> _stop(
+    LocalThread thread,
+    String parent, {
+    String? operationId,
+    String? childId,
+  }) async {
+    assert((operationId == null) != (childId == null));
+    final receipt = await _process.request(
+      childId == null ? 'cancel' : 'cancelChild',
+      {
+        'conversationId': thread.id,
+        'taskId': parent,
+        'operationId': ?operationId,
+        'childId': ?childId,
+      },
+    );
+    if (!_disposed && thread.suspended(parent)) {
+      thread.acceptResume(receipt, cancelled: parent);
+    }
+  }
 
   AgentChildInstruction childInstruction(LocalChildReport child) {
     final conversation = current.id;
@@ -146,7 +177,6 @@ extension LocalAgentWork on LocalAgentController {
       if (!available ||
           current.id != conversation ||
           current.suspended(parent) ||
-          parent == null ||
           active?.taskId != parent ||
           active?.running != true ||
           content.trim().isEmpty ||

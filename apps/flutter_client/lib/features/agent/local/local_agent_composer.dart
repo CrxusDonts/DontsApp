@@ -66,15 +66,16 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
     return KeyEventResult.handled;
   }
 
+  bool get _canSend =>
+      vm.available &&
+      thread == vm.current &&
+      thread.canStartTurn &&
+      thread.workspaceIssue == null &&
+      !vm.mcpChanged &&
+      !thread.commandBlocked;
+
   Future<void> _send() async {
-    if (!vm.available ||
-        thread.running ||
-        thread.workspaceIssue != null ||
-        vm.mcpChanged ||
-        thread != vm.current ||
-        thread.draft.trim().isEmpty) {
-      return;
-    }
+    if (!_canSend || thread.draft.trim().isEmpty) return;
     final provider = thread.pending?.provider ?? vm.models.selected;
     if (vm.models.names[provider] == null) {
       await showLocalAgentModels(context, vm);
@@ -146,7 +147,7 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                     thread.stopping
                         ? '正在停止'
                         : switch (thread.activity) {
-                            null => '正在处理',
+                            null => thread.waking ? '正在汇总子任务结果' : '正在处理',
                             final action => localToolLabel(action),
                           },
                     maxLines: 1,
@@ -233,14 +234,11 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                   ValueListenableBuilder(
                     valueListenable: _input,
                     builder: (context, value, _) => AgentComposerAction(
-                      value: value,
+                      // A wake can arrive mid-draft. Keep the editor intact,
+                      // but only offer Stop while the local input is read-only.
+                      value: thread.running ? TextEditingValue.empty : value,
                       hasSendableContentWithoutText: false,
-                      canSend:
-                          vm.available &&
-                          !thread.running &&
-                          workspaceIssue == null &&
-                          !vm.mcpChanged &&
-                          !thread.commandBlocked,
+                      canSend: _canSend,
                       allowSlashCommands: false,
                       sendLabel: pending == null ? '发送' : '重试发送',
                       onSend: _send,
