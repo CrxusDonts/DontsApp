@@ -5,6 +5,8 @@ import com.donts.backend.agent.domain.task.model.ConversationDigest;
 import com.donts.backend.agent.domain.task.model.ConversationExchange;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
 import com.donts.backend.agent.domain.task.model.TaskRef;
+import com.donts.backend.desktop.workspace.WorkspaceApproval.CommandReceipt;
+import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,6 +31,9 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
 
   /** 私有管道传递的目录身份，不能只比较路径名。 */
   static final String WORKSPACE_IDENTITY = "workspaceIdentity";
+
+  /** 本轮实际授权的执行模式。 */
+  static final String COMMAND_MODE = "commandMode";
 
   /** 正在模型或工具循环中。 */
   static final String RUNNING = "running";
@@ -61,6 +66,7 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
    * @param provider 官方模型提供方
    * @param model 模型名称
    * @param access 本轮项目访问上限
+   * @param commandMode 仅允许执行命令时显式绑定，旧记录为空
    * @param mcpFingerprint 独立的外部连接授权摘要，不含令牌、地址和工具参数
    */
   @Builder
@@ -70,9 +76,18 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       String provider,
       String model,
       String access,
+      String commandMode,
       String mcpFingerprint) {
     Input(String operationId, String text, String provider, String model, String access) {
-      this(operationId, text, provider, model, access, null);
+      this(operationId, text, provider, model, access, null, null);
+    }
+
+    CommandMode mode() {
+      return switch (commandMode) {
+        case "pipeline" -> CommandMode.PIPELINE;
+        case "shell" -> CommandMode.SHELL;
+        case null, default -> CommandMode.NONE;
+      };
     }
   }
 
@@ -83,10 +98,19 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
    * @param digest 参数与版本绑定摘要
    * @param state 审批与执行状态
    * @param status 有明确工具回执时的成功或失败
+   * @param command 命令实际退出码和失败段，非命令或旧回执为空
    */
-  record Effect(String id, String tool, String path, String digest, String state, String status) {
+  @Builder(toBuilder = true)
+  record Effect(
+      String id,
+      String tool,
+      String path,
+      String digest,
+      String state,
+      String status,
+      CommandReceipt command) {
     Effect withState(String next) {
-      return new Effect(id, tool, path, digest, next, null);
+      return toBuilder().state(next).status(null).command(null).build();
     }
   }
 
@@ -215,6 +239,9 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       out.put("provider", input.provider());
       out.put("model", input.model());
       out.put("access", input.access());
+      if (input.commandMode() != null) {
+        out.put(COMMAND_MODE, input.commandMode());
+      }
       out.put("requests", requests);
       out.put("settled", settled);
       out.put("usage", usage);

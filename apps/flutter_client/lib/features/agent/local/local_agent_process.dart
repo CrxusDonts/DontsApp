@@ -30,7 +30,7 @@ class LocalAgentFailure implements Exception {
     'outbox_cleanup' => '本机已接收消息，但未能清理待发记录。重连时会再次核对，无需重发。',
     'conversation_full' => '这段对话已达到容量上限，请新建本机对话。',
     'keychain' => '无法访问钥匙串，请检查系统授权后重试。',
-    'command_unavailable' => '当前环境不支持隔离命令。',
+    'command_unavailable' => '命令权限已变化，请核对项目并重新选择权限。',
     'too_long' => '单条消息最多 65,536 个字符，请分段发送。',
     'mcp_changed' => '外部工具连接已变更或不可用。请核对连接，待发消息需改为草稿后重新勾选。',
     'mcp_credential_conflict' => '请为模型和外部工具使用不同的密钥。',
@@ -84,7 +84,7 @@ class LocalAgentProcess {
     final data = Directory('${support.path}/agent-local-v1/$scope');
     return Process.start(
       executable,
-      ['--data-dir', data.absolute.path],
+      ['--mac-app', '--data-dir', data.absolute.path],
       includeParentEnvironment: false,
       environment: {
         for (final key in ['HOME', 'TMPDIR', 'LANG', 'PATH', 'USER'])
@@ -140,21 +140,19 @@ class LocalAgentProcess {
     }
   }
 
-  Future<({String identity, bool execute, bool pipeline})> capabilities(
-    String path,
-  ) async {
+  Future<({String identity, String mode})> capabilities(String path) async {
     final result = await request('capabilities', {'workspace': path});
     if (result
         case {
           'workspaceIdentity': final String identity,
           'execute': final bool execute,
+          'commandMode': final String mode,
         }
-        when identity.isNotEmpty) {
-      return (
-        identity: identity,
-        execute: execute,
-        pipeline: result['commandMode'] == 'pipeline',
-      );
+        when identity.isNotEmpty &&
+            (execute
+                ? (mode == 'pipeline' || mode == 'shell')
+                : mode == 'none')) {
+      return (identity: identity, mode: mode);
     }
     throw const LocalAgentFailure('incompatible');
   }

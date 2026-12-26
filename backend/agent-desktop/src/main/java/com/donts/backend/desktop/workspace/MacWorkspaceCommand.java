@@ -73,12 +73,12 @@ final class MacWorkspaceCommand {
   /** 实际探针选中的命令能力，同一次审批不会在两种执行方式之间重试。 */
   private final CommandMode mode;
 
-  static CommandMode detect(WorkspaceFiles files) {
+  static CommandMode detect(WorkspaceFiles files, boolean app) {
     if (!SystemUtils.IS_OS_MAC_OSX) {
       return CommandMode.NONE;
     }
     try {
-      if (shellAvailable(files)) {
+      if (!app && shellAvailable(files)) {
         return CommandMode.SHELL;
       }
       if (MacTextPipeline.available(files)) {

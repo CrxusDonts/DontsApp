@@ -81,7 +81,7 @@ final class DesktopEngine {
     RunLease lease = run.lease();
     Conversation.Input request = conversation.last().input();
     List<AgentTool> tools =
-        new ArrayList<>(workspaceTools(run, root, request.access(), conversation.root()));
+        new ArrayList<>(workspaceTools(run, root, request, conversation.root()));
     tools.addAll(memory.tools());
     if (mcp != null) {
       tools.add(mcp.tool());
@@ -139,13 +139,12 @@ final class DesktopEngine {
   }
 
   private static List<AgentTool> workspaceTools(
-      LocalRun run, Path root, String access, Conversation.Grant grant) {
+      LocalRun run, Path root, Conversation.Input request, Conversation.Grant grant) {
     if (root == null) {
       return List.of();
     }
-    WorkspaceApproval approval = "read".equals(access) ? null : run;
-    WorkspaceTools workspace =
-        new WorkspaceTools(root, run::keepRunning, approval, "execute".equals(access));
+    WorkspaceApproval approval = "read".equals(request.access()) ? null : run;
+    WorkspaceTools workspace = new WorkspaceTools(root, run::keepRunning, approval, request.mode());
     if (!workspace.matchesRoot(grant.identity())) {
       throw new DesktopFailure(DesktopFailure.UNAVAILABLE);
     }

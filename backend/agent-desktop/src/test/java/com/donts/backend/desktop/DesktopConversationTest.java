@@ -438,6 +438,50 @@ class DesktopConversationTest {
     assertThat(visible.getLast()).doesNotContain("mcp_call", "write_file", "execute");
   }
 
+  @Test
+  @org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.MAC)
+  void macAppFreezesTextOnlyModeAndKeepsPipelineDiagnosticsWithoutItsContents() throws Exception {
+    Files.writeString(project.resolve("notes.txt"), "这里没有匹配文本\n");
+    String command = "cat notes.txt | grep -e -absent | wc -l";
+    when(model.stream(anyList(), any(), any()))
+        .thenReturn(call("execute", Map.of("command", command)), answer("没找到。"));
+    Map<String, Object> params = new HashMap<>(send("核对计划", "execute"));
+    String task;
+    try (Client client = new Client(profile, true)) {
+      assertThat(
+              client
+                  .ok("capabilities", Map.of("workspace", project.toString()))
+                  .get("commandMode")
+                  .asString())
+          .isEqualTo("pipeline");
+      client.error("send", params, "invalid_request");
+      params.put("commandMode", "shell");
+      client.error("send", params, "command_unavailable");
+      assertThat(client.ok("list", Map.of()).get("conversations")).isEmpty();
+      params.put("commandMode", "pipeline");
+      task = client.ok("send", params).get("taskId").asString();
+      JsonNode approval = client.event("approval");
+      assertThat(approval.path("commandMode").asString()).isEqualTo("pipeline");
+      assertThat(approval.get("preview").asString()).endsWith(command);
+      client.ok("decide", decision(approval.get("approvalId").asString(), true));
+      JsonNode done = client.event("done");
+      assertThat(done.get("commandMode").asString()).isEqualTo("pipeline");
+      assertThat(done.at("/effects/0/status").asString()).isEqualTo("failed");
+      assertThat(done.at("/effects/0/command/failedStage").asInt()).isEqualTo(2);
+      assertThat(done.at("/effects/0/command/exitCode").asInt()).isEqualTo(1);
+    }
+    try (Client client = new Client(profile, true)) {
+      assertThat(client.ok("send", params).get("taskId").asString()).isEqualTo(task);
+      assertThat(client.get().at("/messages/1/effects/0/command/code").asString())
+          .isEqualTo("command_failed");
+      params.put("commandMode", "shell");
+      client.error("send", params, "operation_conflict");
+    }
+    assertThat(Files.readString(profile.resolve(id + ".json")))
+        .doesNotContain(command, "这里没有匹配文本", SECRET);
+    verify(model, times(2)).stream(anyList(), any(), any());
+  }
+
   private Map<String, Object> ref() {
     return Map.of("conversationId", id);
   }
@@ -500,6 +544,10 @@ class DesktopConversationTest {
     int sequence;
 
     Client(Path data) throws Exception {
+      this(data, false);
+    }
+
+    Client(Path data, boolean app) throws Exception {
       PipedInputStream input = new PipedInputStream(output);
       var protocol =
           new PrintStream(
@@ -515,7 +563,7 @@ class DesktopConversationTest {
       process =
           new FutureTask<>(
               () -> {
-                DesktopMain.serve(data, input, protocol, new DesktopEngine(access -> factory));
+                DesktopMain.serve(data, input, protocol, new DesktopEngine(access -> factory), app);
                 return null;
               });
       Thread.startVirtualThread(process);

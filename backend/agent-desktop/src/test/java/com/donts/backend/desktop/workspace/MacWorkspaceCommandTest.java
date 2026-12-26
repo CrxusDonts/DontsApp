@@ -215,6 +215,8 @@ class MacWorkspaceCommandTest {
     // 限额失败不得禁用正常的命令。末段的长输出仍按共享规则保留首尾。
     var log = command.execute("long-log", Map.of("command", "cat large.txt"));
     assertThat(log.get("output").toString()).contains("已省略").hasSizeLessThan(17000);
+    assertThat(command.execute("dash", Map.of("command", "grep -e -in large.txt")))
+        .containsEntry("exitCode", 1);
     int confirmed = approvals.size();
     for (String rejected :
         List.of(
@@ -225,6 +227,8 @@ class MacWorkspaceCommandTest {
             "cat large.txt; ls",
             "cat large.txt | sh",
             "grep -f ../neighbor large.txt",
+            "grep -in large.txt",
+            "cat large.txt | grep -E",
             "sort -o hacked large.txt",
             "cat large.txt | uniq hacked",
             "grep -r any large.txt",
@@ -242,7 +246,8 @@ class MacWorkspaceCommandTest {
           .isInstanceOf(WorkspaceFailure.class)
           .hasMessageContaining("链接");
     }
-    assertThatThrownBy(() -> command.execute("missing", Map.of("command", "grep -in absent.txt")))
+    assertThatThrownBy(
+            () -> command.execute("missing", Map.of("command", "grep -in todo absent.txt")))
         .isInstanceOf(java.nio.file.NoSuchFileException.class);
     assertThat(approvals).hasSize(confirmed);
     assertThat(project.resolve("hacked")).doesNotExist();

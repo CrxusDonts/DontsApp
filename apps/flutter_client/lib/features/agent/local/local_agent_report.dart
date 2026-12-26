@@ -40,6 +40,7 @@ typedef LocalToolResult = ({
   String tool,
   String? path,
   LocalToolOutcome outcome,
+  String? diagnostic,
 });
 
 class LocalChildReport {
@@ -82,6 +83,7 @@ class LocalChildReport {
 LocalToolResult _step(LocalPayload step) => (
   tool: step['tool'] as String,
   path: step['path'] as String?,
+  diagnostic: null,
   outcome: switch (step['status']) {
     'completed' => LocalToolOutcome.completed,
     'running' => LocalToolOutcome.running,
@@ -108,6 +110,8 @@ class LocalTurnReport {
       if (provider != null) provider.label,
       if (data['model'] case final String name when name.isNotEmpty) name,
       if (access != null) access!.label,
+      if (data['commandMode'] == 'pipeline') '只读文本命令',
+      if (data['commandMode'] == 'shell') '隔离 Shell',
     ].join(' · ');
 
     // Pagination can read the same path many times. Preserve distinct
@@ -120,6 +124,9 @@ class LocalTurnReport {
       effects.add((
         tool: effect['tool'] as String,
         path: effect['path'] as String?,
+        diagnostic: effect['tool'] == 'execute'
+            ? _command(effect['command'])
+            : null,
         outcome: switch (effect['state']) {
           'awaiting_approval' => LocalToolOutcome.awaiting,
           'expired' => LocalToolOutcome.expired,
@@ -149,6 +156,24 @@ class LocalTurnReport {
   final bool _hasReceipt;
   final reads = <LocalToolResult, int>{};
   final effects = <LocalToolResult>[];
+
+  static String? _command(Object? value) {
+    if (value is! LocalPayload) return null;
+    final reason = switch (value['code']) {
+      'workspace_changed' => '命令输入已变化',
+      'command_output_limit' => '中间输出超限',
+      'command_timeout' => '执行超时',
+      'command_io' => '输入输出失败',
+      'path_denied' => '项目路径不可用',
+      _ => null,
+    };
+    final items = [
+      if (value['failedStage'] case final int stage) '第 $stage 段',
+      if (value['exitCode'] case final int code) '退出码 $code',
+      ?reason,
+    ];
+    return items.isEmpty ? null : items.join(' · ');
+  }
 
   static String _usage(LocalPayload data) {
     final details = <String>[];

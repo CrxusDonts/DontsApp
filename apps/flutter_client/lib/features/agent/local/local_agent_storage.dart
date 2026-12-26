@@ -210,6 +210,7 @@ class LocalSubmission {
     required this.workspace,
     this.workspaceIdentity,
     this.mcpRevision,
+    this.commandMode,
     required this.provider,
     required this.model,
     required this.access,
@@ -222,6 +223,7 @@ class LocalSubmission {
     workspace: data['workspace'] as String?,
     workspaceIdentity: data['workspaceIdentity'] as String?,
     mcpRevision: data['mcpRevision'] as String?,
+    commandMode: data['commandMode'] as String?,
     provider: LocalProvider.values.byName(data['provider'] as String),
     model: data['model'] as String,
     access: LocalAccess.values.byName(data['access'] as String),
@@ -233,6 +235,7 @@ class LocalSubmission {
   final String? workspace;
   final String? workspaceIdentity;
   final String? mcpRevision;
+  final String? commandMode;
   final LocalProvider provider;
   final String model;
   final LocalAccess access;
@@ -244,6 +247,7 @@ class LocalSubmission {
     workspace: workspace,
     workspaceIdentity: identity,
     mcpRevision: mcpRevision,
+    commandMode: commandMode,
     provider: provider,
     model: model,
     access: access,
@@ -259,6 +263,7 @@ class LocalSubmission {
     'provider': provider.name,
     'model': model,
     'access': access.name,
+    'commandMode': ?commandMode,
   };
 
   LocalPayload request(String apiKey) {

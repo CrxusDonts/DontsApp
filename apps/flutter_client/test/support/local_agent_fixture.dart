@@ -64,6 +64,7 @@ class LocalAgentFixture {
   final processes = <LocalAgentTestPipe>[];
   LocalAgentReplyLoss? drop;
   bool execute = false;
+  String mode = 'pipeline';
   LocalPayload Function(LocalPayload)? onMemory;
   String workspaceIdentity = 'directory-1';
   String? probeFailure;
@@ -104,7 +105,11 @@ class LocalAgentFixture {
           reject(code);
           return;
         }
-        reply({'execute': execute, 'workspaceIdentity': workspaceIdentity});
+        reply({
+          'execute': execute,
+          'commandMode': execute ? mode : 'none',
+          'workspaceIdentity': workspaceIdentity,
+        });
       case 'send':
         sends.add(params);
         if (params['workspace'] != null &&
@@ -171,6 +176,7 @@ class LocalAgentFixture {
         'provider': sent['provider'],
         'model': sent['model'],
         'access': sent['access'],
+        'commandMode': ?sent['commandMode'],
         'effects': [],
       },
       ...fields,

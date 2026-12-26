@@ -10,6 +10,7 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.AnswerControl;
 import com.donts.backend.agent.application.task.port.StreamSink;
 import com.donts.backend.agent.application.task.port.TaskFence;
+import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.desktop.Conversation.Effect;
 import com.donts.backend.desktop.Conversation.Step;
 import com.donts.backend.desktop.Conversation.Turn;
@@ -298,20 +299,24 @@ final class LocalRun
     String id = UUID.randomUUID().toString();
     List<Effect> effects = new ArrayList<>(saved.last().effects());
     effects.add(
-        new Effect(
-            id, request.tool(), request.path(), request.digest(), Conversation.AWAITING, null));
+        Effect.builder()
+            .id(id)
+            .tool(request.tool())
+            .path(request.path())
+            .digest(request.digest())
+            .state(Conversation.AWAITING)
+            .build());
     Turn proposed = withText().toBuilder().status(Conversation.AWAITING).effects(effects).build();
     persist(proposed);
-    pending =
-        Map.of(
-            APPROVAL_ID,
-            id,
-            "tool",
-            request.tool(),
-            "path",
-            request.path(),
-            "preview",
-            request.preview());
+    Map<String, Object> details = new LinkedHashMap<>();
+    details.put(APPROVAL_ID, id);
+    details.put("tool", request.tool());
+    details.put("path", request.path());
+    details.put("preview", request.preview());
+    if (AgentToolNames.EXECUTE.equals(request.tool())) {
+      details.put(Conversation.COMMAND_MODE, saved.last().input().commandMode());
+    }
+    pending = Map.copyOf(details);
     try {
       emit("approval", pending);
       while (decision == null) {
@@ -338,18 +343,18 @@ final class LocalRun
         || !keepRunning()) {
       throw new DesktopFailure(DesktopFailure.EXPIRED);
     }
-    changeEffect(id, approved ? Conversation.RUNNING : "denied", null);
+    changeEffect(id, approved ? Conversation.RUNNING : "denied", null, null);
     decision = approved;
     notifyAll();
   }
 
-  private void changeEffect(String id, String state, String result) {
+  private void changeEffect(String id, String state, String result, CommandReceipt command) {
     List<Effect> effects =
         saved.last().effects().stream()
             .map(
                 e ->
                     e.id().equals(id)
-                        ? new Effect(id, e.tool(), e.path(), e.digest(), state, result)
+                        ? e.toBuilder().state(state).status(result).command(command).build()
                         : e)
             .toList();
     String status =
@@ -360,7 +365,8 @@ final class LocalRun
     persist(changed);
   }
 
-  private void effectResult(WorkspaceRequest request, String state, String result) {
+  private void effectResult(
+      WorkspaceRequest request, String state, String result, CommandReceipt command) {
     if (!terminal) {
       Effect executed =
           saved.last().effects().stream()
@@ -369,20 +375,26 @@ final class LocalRun
                       request.digest().equals(e.digest()) && Conversation.RUNNING.equals(e.state()))
               .findFirst()
               .orElseThrow();
-      changeEffect(executed.id(), state, result);
+      changeEffect(executed.id(), state, result, command);
     }
   }
 
   @Override
   public synchronized void completed(WorkspaceRequest request, boolean success) {
-    effectResult(request, "resolved", success ? "success" : Conversation.FAILED);
+    completed(request, success, null);
+  }
+
+  @Override
+  public synchronized void completed(
+      WorkspaceRequest request, boolean success, CommandReceipt command) {
+    effectResult(request, "resolved", success ? "success" : Conversation.FAILED, command);
   }
 
   @Override
   public synchronized void unknown(WorkspaceRequest request) {
     blocker = DesktopFailure.UNCERTAIN;
     notifyAll();
-    effectResult(request, Conversation.UNKNOWN, null);
+    effectResult(request, Conversation.UNKNOWN, null, null);
   }
 
   synchronized void finish(String answer, String failure, Runnable release) {

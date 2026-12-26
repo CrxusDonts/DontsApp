@@ -53,7 +53,7 @@ record MacTextPipeline(Path source, boolean listing, List<List<String>> stages) 
       "经单次确认，用 Mac 系统工具处理一个项目 UTF-8 文件（≤1 MiB）或可见目录列表。"
           + "支持 cat、grep、wc、head、tail、sort、uniq、cut、cksum 和 ls，最多 6 段管道，每段中间结果限 1 MiB，非零退出时停止。"
           + "首段给相对路径，例 grep -in 'todo' notes.txt | head -n 5 或 ls src | wc -l。"
-          + "不支持 shell、脚本、展开、重定向和写入。写文件另用 edit_file 或 write_file。";
+          + "grep 搜索以 - 开头的文本时请显式加 -e。不支持 shell、脚本、展开、重定向和写入。写文件另用 edit_file 或 write_file。";
 
   static MacTextPipeline parse(String command) throws WorkspaceFailure {
     List<List<String>> words = tokenize(command);
@@ -148,6 +148,11 @@ record MacTextPipeline(Path source, boolean listing, List<List<String>> stages) 
       }
       case "grep" -> {
         String pattern = takeLast(args);
+        if (!args.isEmpty() && List.of("--", "-e").contains(args.getLast())) {
+          args.removeLast();
+        } else if (pattern.startsWith("-")) {
+          throw unsupported();
+        }
         flags(args, "-[EFcinvwx]+");
         args.add("-e");
         args.add(pattern);

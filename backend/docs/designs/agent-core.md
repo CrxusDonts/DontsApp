@@ -44,7 +44,7 @@ backend-app → agent ────────┐
 
 | 操作 | 保证 |
 | --- | --- |
-| `hello`、`capabilities` | 先核对私有协议版本 2。目录探测返回 `workspaceIdentity`、`execute` 和 `commandMode`（`none`、`pipeline`、`shell`）。新建与继续消息都要带上选中时的目录身份。旧待发缺少身份时必须明确重新授权 |
+| `hello`、`capabilities` | 先核对私有协议版本 2。目录探测返回 `workspaceIdentity`、`execute` 和 `commandMode`（`none`、`pipeline`、`shell`）。新建与继续消息都要带上选中时的目录身份。旧待发缺少身份时必须明确重新授权。可执行的待发同时冻结命令模式，缺少或不匹配时须改为草稿后重新选择权限 |
 | `list`、`get`、`send` | 断线先读取原记录，再按操作号与内容确认是否已经受理。未确认的消息留给用户选择重试或编辑。清理旧回执失败也应保留新草稿 |
 | `decide`、`cancel`、`delete` | 批准绑定到当前会话和一次性审批号。停止或断开后旧批准失效。运行中拒绝删除会话，删除本机历史不会回滚项目文件 |
 
@@ -61,7 +61,7 @@ backend-app → agent ────────┐
 
 权限在每次发送后回到只读。首次未选目录的对话始终没有项目。系统目录授权失效后需要重新选择原项目。文件名过滤不能识别写在普通文档中的全部密钥，应只授权愿意提供给模型的工作区。
 
-签名应用的 App Sandbox 可以阻止第二次应用 `sandbox-exec`。此时执行器用固定输入测试 [MacTextPipeline](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/MacTextPipeline.java)。通过后，`pipeline` 模式允许一个可读的 UTF-8 文件或过滤后的目录列表，最多六段命令。比如 `grep -in 'todo' note.md | head -n 5`。工作区适配器负责路径和读入。审批时绑定输入版本，批准后复核，文件或目录列表变化时拒绝执行。系统程序只收标准输入与受限参数。中间输出每段最多 1 MiB，各段共用同一超时。错误输出不会送给下游程序，失败后返回段号和已知退出码。支持 `cat`、`grep`、`head`、`tail`、`wc`、`sort`、`uniq`、`cut`、`cksum`，首段 `ls` 复用可见条目列表。重定向、任意脚本和额外文件参数会被拒绝，项目修改继续走单独审批。独立执行器能通过额外隔离探针时使用 `shell` 模式，系统隔离禁止网络并限制路径，获准命令可以改写或删除项目文件。两种模式都不在失败后换一种方式重放。
+Mac 应用通过 `--mac-app` 启动助手，固定仅探测文本命令，不尝试在 App Sandbox 中嵌套 `sandbox-exec`。执行器用固定输入测试 [MacTextPipeline](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/MacTextPipeline.java)。通过后，`pipeline` 模式允许一个可读的 UTF-8 文件或过滤后的目录列表，最多六段命令。比如 `grep -in 'todo' note.md | head -n 5`。工作区适配器负责路径和读入。审批时绑定输入版本，批准后复核，文件或目录列表变化时拒绝执行。系统程序只收标准输入与受限参数。中间输出每段最多 1 MiB，各段共用同一超时。错误输出不会送给下游程序。发送、授权事件与执行记录绑定 `commandMode`。命令回执中的 `command` 仅保留可用的退出码、失败段号和固定错误码。模型可能引用输出，回执不另存命令或输出。支持 `cat`、`grep`、`head`、`tail`、`wc`、`sort`、`uniq`、`cut`、`cksum`，首段 `ls` 复用可见条目列表。搜索以连字符开头的文本时使用 `grep -e -in note.md`，缺少模式的 `grep -in note.md` 在批准前拒绝。重定向、任意脚本和额外文件参数会被拒绝，项目修改继续走单独审批。独立执行器能通过额外隔离探针时使用 `shell` 模式，系统隔离禁止网络并限制路径，获准命令可以改写或删除项目文件。两种模式都不在失败后换一种方式重放。
 
 本机工具使用 [MemoryToolProtocol](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/MemoryToolProtocol.java) 的个人偏好动作、校验和回执。云端额外支持历史任务查询。[DesktopMemory](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMemory.java) 按账号、项目路径与目录身份过滤，未选项目时只读同组条目。开启后每次模型请求前都经 [PersonalMemoryContext](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/PersonalMemoryContext.java) 临时注入召回内容。模型提议新增或更改正文、主题、适用场景时，每个新值都必须是本轮用户原话的单行连续片段。引文、代码和工具内容不能借场景字段进入新对话。更正时可省略原有主题或场景。更正、遗忘也需要独立批准。
 

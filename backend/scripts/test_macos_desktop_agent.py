@@ -1,5 +1,7 @@
 """Real macOS App Sandbox + inherited GraalVM helper. Model calls require --real."""
 import argparse
+from contextlib import contextmanager
+from functools import partial
 import os
 from pathlib import Path
 import plistlib
@@ -11,6 +13,7 @@ import tempfile
 import uuid
 
 from test_desktop_agent import Desktop, PROVIDERS, ROOT, TARGET, model_key, require
+from test_desktop_capabilities import delegation, memory
 
 RUNNER = ROOT.parent / "apps/flutter_client/macos/Runner"
 
@@ -60,60 +63,116 @@ def dispose(container, identifier):
     shutil.rmtree(container)
 
 
-def exercise_signed_agent(args, temp, identifier, profile):
-    host, issuer = signed_host(temp, identifier, args.binary)
-    project = temp / "project"
-    project.mkdir()
-    neighbor = temp / "out-of-scope.txt"
-    neighbor.write_text("sibling")
-    code = "PINE-" + secrets.token_hex(5)
-    (project / "check.txt").write_text(f"unrelated\nselected {code}\nselected skip\n")
-    bookmark = run(issuer, "issue", project)
-    require(0 < len(bookmark) <= 65536, "temporary project grant")
-    identity = None
-    cid = str(uuid.uuid4())
-    for attempt in range(3 if args.real else 2):
-        paid = bool(args.real) and attempt == 1
-        key = model_key(args.real) if paid else secrets.token_hex(20)
-        with Desktop(args, profile, key, launcher=[host, project]) as app:
+@contextmanager
+def signed_desktop(args, account, key, *, host, issuer, profiles, selected=True):
+    # Keep accounts in the signed container. Only the synthetic project gets a temporary grant.
+    project = account.parent / "project"
+    profile = profiles / account.parent.name
+    launcher = [host, "--selected" if selected else "--cold", project]
+    if selected:
+        bookmark = run(issuer, "issue", project)
+        require(0 < len(bookmark) <= 65536, "temporary project grant")
+    with Desktop(args, profile, key, launcher=launcher) as app:
+        if selected:
             app.process.stdin.write(struct.pack("!I", len(bookmark)) + bookmark)
             app.process.stdin.flush()
-            require(app.call("hello") == {"version": 2}, "signed startup")
-            cap = app.call("capabilities", workspace=str(project))
-            require(cap["execute"] and cap["commandMode"] == "pipeline", "App Sandbox pipeline")
-            require(cap["workspaceIdentity"] and identity in (None, cap["workspaceIdentity"]),
-                    "restored authorization")
-            identity = cap["workspaceIdentity"]
-            if attempt == 0:
-                require(not app.call("list")["conversations"], "fresh account")
-                print("Signed helper and workspace probe passed.", flush=True)
-            if paid:
-                pipeline = "grep selected check.txt | head -n 1"
-                params = dict(conversationId=cid, operationId=str(uuid.uuid4()), provider=args.real,
-                              model=PROVIDERS[args.real][1], apiKey=key, workspace=str(project),
-                              workspaceIdentity=identity, access="execute",
-                              text=("请只用 execute 执行这条原样命令，不调用其他工具。只回复命令的实际输出。\n" + pipeline))
-                _, answer, _ = app.run(params, lambda event: event["tool"] == "execute"
-                                            and event["path"] == "." and "只读" in event["preview"]
-                                            and event["preview"].split("\n\n", 1)[-1] == pipeline)
-                require(code in answer and "skip" not in answer, "actual signed command result")
-                effects = app.call("get", conversationId=cid)["messages"][-1]["effects"]
-                require([(e["tool"], e["status"]) for e in effects] == [("execute", "success")],
-                        "approved command receipt")
-            if attempt == 2:
-                state = app.call("get", conversationId=cid)
-                require(code in state["messages"][-1]["text"] and state["workspaceIdentity"] == identity,
-                        "signed restart")
-        require(neighbor.read_text() == "sibling", "neighbor unchanged")
-        require(profile.is_dir() and not profile.is_symlink() and profile.stat().st_mode & 0o077 == 0,
-                "sandbox data protection")
+        require(app.call("hello") == {"version": 2}, "signed startup")
+        yield app
+    require((project.parent / "out-of-scope.txt").read_text() == "sibling", "neighbor unchanged")
+    require(profile.is_dir() and not profile.is_symlink() and profile.stat().st_mode & 0o077 == 0,
+            "sandbox data protection")
+
+
+def project_identity(app, project):
+    cap = app.call("capabilities", workspace=str(project))
+    require(cap["execute"] and cap["commandMode"] == "pipeline", "App Sandbox pipeline")
+    require(cap["workspaceIdentity"], "project identity")
+    return cap["workspaceIdentity"]
+
+
+def require_denied(app, method, expected, **params):
+    request = app.request(method, **params)
+    frame = app.frame()
+    require(frame.get("id") == request and frame.get("error", {}).get("code") == expected,
+            method + " must return " + expected)
+
+
+def command(args, temp, key, *, start):
+    project = temp / "project"
+    project.mkdir()
+    account = temp / "account"
+    code = "PINE-" + secrets.token_hex(5)
+    (project / "check.txt").write_text(f"unrelated\nselected {code}\nselected skip\n")
+    cid = str(uuid.uuid4())
+    provider = args.provider or "openai"
+    pipeline = "grep selected check.txt | head -n 1"
+    synthetic = secrets.token_hex(20)
+    saved = None
+    with start(args, account, key) as app:
+        identity = project_identity(app, project)
+        params = dict(conversationId=cid, provider=provider, model=PROVIDERS[provider][1],
+                      workspace=str(project), workspaceIdentity=identity, access="execute",
+                      commandMode="pipeline",
+                      text="请只用 execute 执行这条原样命令，不调用其他工具。只回复命令的实际输出。\n" + pipeline)
+        # Even a valid selection cannot authorize shell mode in the packaged app.
+        require_denied(app, "send", "command_unavailable", **dict(params, commandMode="shell"),
+                       operationId=str(uuid.uuid4()), apiKey=synthetic)
+        require(not app.call("list")["conversations"], "fresh account without shell admission")
+        if args.provider:
+            def approve(event):
+                return (event["tool"] == "execute" and event.get("commandMode") == "pipeline"
+                        and event["path"] == "." and "只读" in event["preview"]
+                        and event["preview"].partition("\n\n")[2] == pipeline)
+
+            _, answer, _ = app.run(dict(params, operationId=str(uuid.uuid4()), apiKey=key), approve)
+            require(code in answer and "skip" not in answer, "actual signed command result")
+            saved = app.call("get", conversationId=cid)
+            last = saved["messages"][-1]
+            require(saved["workspaceIdentity"] == identity and last["commandMode"] == "pipeline"
+                    and [(e["tool"], e["status"], e["command"]["exitCode"]) for e in last["effects"]]
+                    == [("execute", "success", 0)], "approved command receipt")
+        listing = app.call("list")
+
+    # A new operation must fail before admission. Reusing an accepted operation ID would only
+    # return the old receipt. Never send a live model credential during this denial check.
+    with start(args, account, synthetic, selected=False) as app:
+        require_denied(app, "capabilities", "workspace_unavailable", workspace=str(project))
+        require_denied(app, "send", "workspace_unavailable", **params,
+                       operationId=str(uuid.uuid4()), apiKey=synthetic)
+        require(app.call("list") == listing, "cold start without admission")
+        if saved is not None:
+            require(app.call("get", conversationId=cid) == saved, "history without workspace grant")
+
+    with start(args, account, key) as app:
+        require(project_identity(app, project) == identity, "freshly reauthorized project")
+        if saved is not None:
+            require(app.call("get", conversationId=cid) == saved, "history after reauthorization")
+
+
+def exercise_signed_agent(args, temp, identifier, profiles):
+    host, issuer = signed_host(temp, identifier, args.binary)
+    start = partial(signed_desktop, host=host, issuer=issuer, profiles=profiles)
+    key = model_key(args.provider) if args.provider else secrets.token_hex(20)
+    cases = {"command": command}
+    if args.capabilities:
+        cases.update(memory=memory, delegation=delegation)
+    for name, case in cases.items():
+        root = temp / name
+        root.mkdir()
+        (root / "out-of-scope.txt").write_text("sibling")
+        case(args, root, key, start=start)
+        print(f"Signed {name} passed.", flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, default=TARGET / "donts-agent")
-    parser.add_argument("--real", choices=PROVIDERS)
+    parser.add_argument("--real", dest="provider", choices=PROVIDERS)
+    parser.add_argument("--capabilities", action="store_true",
+                        help="Also run paid memory and delegation scenarios in the signed app.")
     args = parser.parse_args()
+    if args.capabilities and not args.provider:
+        parser.error("--capabilities requires --real openai or --real gemini")
     identifier = "dev.local.agentprobe." + secrets.token_hex(12)
     container = Path.home() / "Library/Containers" / identifier
     require(not container.exists() and not container.is_symlink(), "unused bundle ID")

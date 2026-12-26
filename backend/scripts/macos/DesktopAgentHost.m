@@ -1,5 +1,5 @@
 // Test-only signed host. All fixture paths are in a new, per-run directory.
-// Pass a temporary implicit bookmark over stdin before forwarding the private Agent pipe.
+// Only a fresh project selection supplies a temporary bookmark before the private Agent pipe.
 #import <Foundation/Foundation.h>
 #import <arpa/inet.h>
 #import <errno.h>
@@ -52,7 +52,7 @@ static int runAgent(char *profile) {
   NSString *home = [@"HOME=" stringByAppendingString:NSHomeDirectory()];
   NSString *tmp = [@"TMPDIR=" stringByAppendingString:NSTemporaryDirectory()];
   NSString *user = [@"USER=" stringByAppendingString:NSUserName()];
-  char *args[] = {(char *)binary.fileSystemRepresentation, "--data-dir", profile, NULL};
+  char *args[] = {(char *)binary.fileSystemRepresentation, "--mac-app", "--data-dir", profile, NULL};
   char *env[] = {(char *)home.UTF8String, (char *)tmp.UTF8String, (char *)user.UTF8String,
                  "PATH=/usr/bin:/bin", "LANG=en_US.UTF-8", NULL};
   pid_t pid = 0;
@@ -74,18 +74,26 @@ int main(int argc, char **argv) {
       [NSFileHandle.fileHandleWithStandardOutput writeData:data];
       return 0;
     }
-    if (argc != 4 || strcmp(argv[2], "--data-dir")) return 40;
-    NSString *profile = [NSHomeDirectory() stringByAppendingPathComponent:@"AgentProfile"];
-    if (![profile isEqualToString:@(argv[3])] || chdir(NSHomeDirectory().fileSystemRepresentation)) return 41;
-    if (!access(argv[1], R_OK)) return 42;
-    NSURL *url = openGrant();
-    if (![url.path isEqualToString:@(argv[1])] || access(argv[1], R_OK | W_OK | X_OK)) return 43;
-    NSString *sibling = [url.path.stringByDeletingLastPathComponent
+    if (argc != 5 || strcmp(argv[3], "--data-dir")) return 40;
+    BOOL selected = !strcmp(argv[1], "--selected");
+    if (!selected && strcmp(argv[1], "--cold")) return 40;
+    NSString *profiles = [NSHomeDirectory() stringByAppendingPathComponent:@"AgentProfile"];
+    NSString *profile = @(argv[4]);
+    if (![@[@"command", @"memory", @"delegation"] containsObject:profile.lastPathComponent] ||
+        ![profile isEqualToString:[profiles stringByAppendingPathComponent:profile.lastPathComponent]] ||
+        chdir(NSHomeDirectory().fileSystemRepresentation)) return 41;
+    if (!access(argv[2], R_OK)) return 42;
+    NSURL *url = nil;
+    if (selected) {
+      url = openGrant();
+      if (![url.path isEqualToString:@(argv[2])] || access(argv[2], R_OK | W_OK | X_OK)) return 43;
+    }
+    NSString *sibling = [@(argv[2]).stringByDeletingLastPathComponent
         stringByAppendingPathComponent:@"out-of-scope.txt"];
     if (!access(sibling.fileSystemRepresentation, R_OK)) return 44;
-    int exitCode = runAgent(argv[3]);
+    int exitCode = runAgent(argv[4]);
     [url stopAccessingSecurityScopedResource];
-    if (!access(argv[1], R_OK)) return 45;
+    if (!access(argv[2], R_OK)) return 45;
     return exitCode;
   }
 }

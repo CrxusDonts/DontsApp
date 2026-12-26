@@ -14,6 +14,18 @@ public interface WorkspaceApproval {
     completed(request);
   }
 
+  /** 仅传递执行器生成的结构化诊断，不保存命令、标准输出和错误输出。 */
+  default void completed(WorkspaceRequest request, boolean success, CommandReceipt command) {
+    completed(request, success);
+  }
+
+  /**
+   * @param failedStage 失败的管道段号，从 1 开始
+   * @param exitCode 系统进程实际退出码，未取得时为空
+   * @param code 执行器产生的固定错误码
+   */
+  record CommandReceipt(Integer failedStage, Integer exitCode, String code) {}
+
   /** 操作可能已部分生效。宿主应阻止自动重放，等待人工核实。 */
   default void unknown(WorkspaceRequest request) {}
 }

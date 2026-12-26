@@ -174,7 +174,7 @@ class Desktop:
         require(last["requests"] == last["settled"] > 0 and last["usage"]["inputTokens"] > 0
                 and last["usage"]["outputTokens"] > 0, "provider usage")
         require(all(last.get(k) == terminal.get(k) for k in
-                    ("steps", "effects", "children", "usage", "requests", "settled")), "durable receipts")
+                    ("steps", "effects", "children", "usage", "requests", "settled", "commandMode")), "durable receipts")
         if child_events:
             require(child_events == {child["childId"]: child for child in last["children"]},
                     "terminal child events and persisted records")
@@ -208,11 +208,13 @@ def exercise_provider(args, provider):
         def turn(text, access="read"):
             return dict(conversationId=cid, operationId=str(uuid.uuid4()), provider=provider,
                         model=name, apiKey=key, text=text, workspace=str(project), workspaceIdentity=identity,
-                        access=access)
+                        access=access, **({"commandMode": capabilities["commandMode"]}
+                                          if access == "execute" else {}))
 
         with Desktop(args, data, key) as app:
             require(app.call("hello")["version"] == 2 and not app.call("list")["conversations"], "empty profile")
-            identity = app.call("capabilities", workspace=str(project))["workspaceIdentity"]
+            capabilities = app.call("capabilities", workspace=str(project))
+            identity = capabilities["workspaceIdentity"]
             params = turn("请先用 list_files 列出根目录（path 为 .），再用 read_file 读取唯一的 txt 文件。仅回答其中的项目代号。")
             task, answer, actions = app.run(params)
             require(token in answer and all(any(a.endswith(t) for a in actions)
@@ -236,9 +238,11 @@ def exercise_provider(args, provider):
                         and e["preview"].endswith("\n- BLUE\n+ GREEN"))
                 require(target.read_bytes() == b"GREEN", "edited bytes")
             if args.shell:
+                require(capabilities.get("commandMode") == "shell", "standalone shell isolation")
                 (project / "check.txt").write_text("PINE\n", encoding="utf-8")
                 _, answer, _ = app.run(turn("用 execute 执行精确命令 cat check.txt，只返回终端输出。禁止用别的工具。", "execute"),
                                        lambda e: e["tool"] == "execute" and e["path"] == "."
+                                       and e.get("commandMode") == "shell"
                                        and e["preview"].split("\n\n", 1)[-1] == "cat check.txt")
                 require("PINE" in answer, "shell output")
             if args.features:

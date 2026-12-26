@@ -453,7 +453,7 @@ class _ApprovalCard extends StatelessWidget {
             style: da.uiTextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
-          if (command && !vm.current.textCommands)
+          if (command && approval.commandMode != 'pipeline')
             Text(
               _commandWarning,
               style: da.uiTextStyle(color: da.accentFg, fontSize: 13),
@@ -473,7 +473,8 @@ class _ApprovalCard extends StatelessWidget {
             selectable: true,
             highlightEnabled: false,
             headerLabel: switch (approval.tool) {
-              'execute' => '完整命令',
+              'execute' =>
+                approval.commandMode == 'pipeline' ? '只读文本命令' : '完整命令',
               'mcp_discover' => '外部服务与工具',
               'mcp_call' => '外部服务与外发参数',
               _ => '修改预览',

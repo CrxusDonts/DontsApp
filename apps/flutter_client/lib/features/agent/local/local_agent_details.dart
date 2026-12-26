@@ -263,6 +263,7 @@ class _Step extends StatelessWidget {
       if (result.path case final path? when path.isNotEmpty && path != '.')
         path,
       if (count > 1) '$count 次',
+      ?result.diagnostic,
     ].join(' · ');
     final review =
         result.outcome == LocalToolOutcome.failed ||

@@ -69,6 +69,16 @@ public final class WorkspaceTools {
 
   public WorkspaceTools(
       Path root, BooleanSupplier active, WorkspaceApproval approval, boolean allowExecute) {
+    this(
+        root,
+        active,
+        approval,
+        allowExecute && approval != null ? commandMode(root) : CommandMode.NONE);
+  }
+
+  /** 接纳时已按宿主上限和申请模式验证。装配工具时不重新选择或扩大执行模式。 */
+  public WorkspaceTools(
+      Path root, BooleanSupplier active, WorkspaceApproval approval, CommandMode mode) {
     files = new WorkspaceFiles(root, active);
     List<AgentTool> available = new ArrayList<>();
     available.add(
@@ -127,7 +137,6 @@ public final class WorkspaceTools {
               List.of(PATH, "old_string", "new_string"),
               false,
               editor::edit));
-      CommandMode mode = allowExecute ? MacWorkspaceCommand.detect(files) : CommandMode.NONE;
       if (mode != CommandMode.NONE) {
         MacWorkspaceCommand command = new MacWorkspaceCommand(files, effects, mode);
         available.add(
@@ -160,9 +169,14 @@ public final class WorkspaceTools {
 
   /** 在请求命令权限前探测当前工作区能否建立所需的系统隔离。 */
   public static CommandMode commandMode(Path selected) {
+    return commandMode(selected, false);
+  }
+
+  /** Mac 应用只探测文本管道。独立执行器也可主动收窄到管道模式。 */
+  public static CommandMode commandMode(Path selected, boolean app) {
     try {
       WorkspaceFiles workspace = new WorkspaceFiles(selected, () -> true);
-      return MacWorkspaceCommand.detect(workspace);
+      return MacWorkspaceCommand.detect(workspace, app);
     } catch (IllegalArgumentException | SecurityException invalid) {
       return CommandMode.NONE;
     }

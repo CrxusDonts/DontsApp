@@ -25,17 +25,25 @@ public final class DesktopMain {
     PrintStream ignored = new PrintStream(OutputStream.nullOutputStream());
     System.setOut(ignored);
     System.setErr(ignored);
-    if (args.length != 2 || !"--data-dir".equals(args[0])) {
+    boolean app = args.length == 3 && "--mac-app".equals(args[0]);
+    int offset = app ? 1 : 0;
+    if (args.length != offset + 2 || !"--data-dir".equals(args[offset])) {
       System.exit(64);
     }
     try {
-      serve(Path.of(args[1]), System.in, protocol, new DesktopEngine());
+      serve(Path.of(args[offset + 1]), System.in, protocol, new DesktopEngine(), app);
     } catch (IOException | RuntimeException failure) {
       System.exit(74);
     }
   }
 
   static void serve(Path directory, InputStream input, PrintStream protocol, DesktopEngine engine)
+      throws IOException {
+    serve(directory, input, protocol, engine, false);
+  }
+
+  static void serve(
+      Path directory, InputStream input, PrintStream protocol, DesktopEngine engine, boolean app)
       throws IOException {
     Consumer<Map<String, Object>> output =
         message -> {
@@ -47,7 +55,7 @@ public final class DesktopMain {
           }
         };
     try (ConversationFiles files = new ConversationFiles(directory);
-        DesktopHost host = new DesktopHost(files, engine, output, new DesktopMemory(files));
+        DesktopHost host = new DesktopHost(files, engine, output, new DesktopMemory(files), app);
         BufferedReader reader =
             new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8))) {
       String line;

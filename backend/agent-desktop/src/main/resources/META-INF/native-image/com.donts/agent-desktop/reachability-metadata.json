@@ -278,8 +278,13 @@
             "java.lang.String",
             "java.lang.String",
             "java.lang.String",
-            "java.lang.String"
+            "java.lang.String",
+            "com.donts.backend.desktop.workspace.WorkspaceApproval$CommandReceipt"
           ]
+        },
+        {
+          "name": "command",
+          "parameterTypes": []
         },
         {
           "name": "digest",
@@ -341,11 +346,16 @@
             "java.lang.String",
             "java.lang.String",
             "java.lang.String",
+            "java.lang.String",
             "java.lang.String"
           ]
         },
         {
           "name": "access",
+          "parameterTypes": []
+        },
+        {
+          "name": "commandMode",
           "parameterTypes": []
         },
         {
@@ -488,6 +498,10 @@
           "parameterTypes": []
         },
         {
+          "name": "errorCode",
+          "parameterTypes": []
+        },
+        {
           "name": "ordinal",
           "parameterTypes": []
         },
@@ -497,10 +511,6 @@
         },
         {
           "name": "settled",
-          "parameterTypes": []
-        },
-        {
-          "name": "errorCode",
           "parameterTypes": []
         },
         {
@@ -586,6 +596,31 @@
         },
         {
           "name": "version",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.donts.backend.desktop.workspace.WorkspaceApproval$CommandReceipt",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Integer",
+            "java.lang.Integer",
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "code",
+          "parameterTypes": []
+        },
+        {
+          "name": "exitCode",
+          "parameterTypes": []
+        },
+        {
+          "name": "failedStage",
           "parameterTypes": []
         }
       ]

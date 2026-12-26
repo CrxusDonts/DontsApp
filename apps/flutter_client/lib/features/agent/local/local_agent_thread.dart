@@ -23,11 +23,13 @@ class LocalApproval {
   LocalApproval(LocalPayload data)
     : id = data['approvalId'] as String,
       tool = data['tool'] as String,
+      commandMode = data['commandMode'] as String?,
       path = data['path'] as String?,
       preview = data['preview'] as String;
 
   final String id;
   final String tool;
+  final String? commandMode;
   final String? path;
   final String preview;
 }
@@ -119,10 +121,14 @@ class LocalThread {
 
   String draft = '';
   LocalAccess access = LocalAccess.read;
-  bool? commandAvailable;
-  bool textCommands = false;
+  String? commandMode;
+  bool? get commandAvailable =>
+      commandMode == null ? null : commandMode != 'none';
+  bool get textCommands => commandMode == 'pipeline';
   bool get commandBlocked =>
-      access == LocalAccess.execute && commandAvailable != true;
+      access == LocalAccess.execute &&
+      (commandAvailable != true ||
+          (pending != null && pending!.commandMode != commandMode));
   String? operationId;
   String? taskId;
   String? activity;

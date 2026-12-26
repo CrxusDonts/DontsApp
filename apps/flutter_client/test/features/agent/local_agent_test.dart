@@ -84,7 +84,8 @@ void main() {
     await vm.chooseWorkspace(pick: () async => '/tmp/示例 项目');
     vm.setAccess(LocalAccess.execute);
     await tester.pumpAndSettle();
-    expect(find.textContaining('停止不会撤销已有修改'), findsOneWidget);
+    expect(find.textContaining('只读文本命令和管道'), findsOneWidget);
+    expect(find.textContaining('停止不会撤销已有修改'), findsNothing);
     const input = ValueKey('local-agent-input');
     await tester.enterText(find.byKey(input), '查看并修改\n项目说明');
     await tester.pump();
@@ -95,6 +96,7 @@ void main() {
     expect(helper.sends.single['workspace'], '/tmp/示例 项目');
     expect(helper.sends.single['workspaceIdentity'], helper.workspaceIdentity);
     expect(helper.sends.single['access'], 'execute');
+    expect(helper.sends.single['commandMode'], 'pipeline');
     expect(helper.sends.single['provider'], 'openai');
     expect(helper.sends.single['apiKey'], 'test-secret');
     expect(helper.sends.single.containsKey('content'), isFalse);
@@ -125,7 +127,8 @@ void main() {
     helper.event('approval', {
       'approvalId': 'cmd-2',
       'tool': 'execute',
-      'preview': 'pwd\nls -l',
+      'commandMode': 'pipeline',
+      'preview': 'cat README.md | grep missing',
     });
     await tester.pumpAndSettle();
     vm.newConversation();
@@ -167,6 +170,11 @@ void main() {
           'tool': 'execute',
           'path': '.',
           'status': 'failed',
+          'command': {
+            'exitCode': 1,
+            'failedStage': 2,
+            'code': 'command_failed',
+          },
         },
       ],
       'usage': {'inputTokens': 202, 'outputTokens': 7, 'cachedTokens': 4},
@@ -180,7 +188,11 @@ void main() {
     expect(vm.current.access, LocalAccess.read);
     await tester.tap(find.text('已批准 · 命令 1 次失败'));
     await tester.pumpAndSettle();
-    expect(find.text('GPT Responses · test-model · 可执行'), findsOneWidget);
+    expect(
+      find.text('GPT Responses · test-model · 可执行 · 只读文本命令'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('第 2 段 · 退出码 1'), findsOneWidget);
     expect(find.text('搜索文件 · src'), findsOneWidget);
     expect(find.text('读取文件 · README.md · 3 次'), findsOneWidget);
     expect(find.textContaining('不应展示的原文'), findsNothing);
@@ -426,6 +438,44 @@ void main() {
     expect(vm.models.model, isNull);
     expect(vm.current.messages, hasLength(2));
     vm.dispose();
+  });
+
+  test('重新打开未确认的命令时，原管道授权不能升级到 Shell，旧版待发须改回草稿', () async {
+    final outbox = LocalAgentMemoryOutbox();
+    final helper = LocalAgentFixture()..execute = true;
+    final storage = LocalAgentStorage(
+      'https://test.invalid',
+      'mode',
+      outbox: outbox,
+    );
+    final vm = helper.start(storage);
+    addTearDown(vm.dispose);
+    await vm.connect();
+    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
+    await vm.chooseWorkspace(pick: () async => '/tmp/项目');
+    vm.setAccess(LocalAccess.execute);
+    vm.current.draft = '检查项目';
+    helper.drop = LocalAgentReplyLoss.beforeCommit;
+    await vm.send();
+    expect(outbox.values.values.single['commandMode'], 'pipeline');
+    helper.mode = 'shell';
+    await vm.connect();
+    expect(vm.current.commandBlocked, isTrue);
+    await vm.send();
+    expect(vm.error?.code, 'command_unavailable');
+    outbox.values.values.single.remove('commandMode');
+    helper.pipe.finish();
+    await Future<void>.delayed(Duration.zero);
+    await vm.connect();
+    expect(vm.current.commandBlocked, isTrue);
+    await vm.send();
+    expect(helper.sends, hasLength(1));
+    await vm.editPending();
+    expect(vm.current.access, LocalAccess.read);
+    await vm.send();
+    expect(helper.sends.last['access'], 'read');
+    expect(helper.sends.last, isNot(contains('commandMode')));
+    expect(outbox.values, isEmpty);
   });
 
   test('同名目录替换不能改变待发授权，旧版待发须重新选择，丢失回执后只核对', () async {

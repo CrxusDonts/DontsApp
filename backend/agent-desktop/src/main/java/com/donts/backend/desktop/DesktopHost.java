@@ -1,17 +1,20 @@
 package com.donts.backend.desktop;
 
+import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.desktop.Conversation.Grant;
 import com.donts.backend.desktop.Conversation.Input;
 import com.donts.backend.desktop.Conversation.Turn;
 import com.donts.backend.desktop.mcp.DesktopMcp;
 import com.donts.backend.desktop.workspace.WorkspaceTools;
+import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -57,6 +60,9 @@ final class DesktopHost implements AutoCloseable {
   /** 一个账号目录只允许一个记忆管理实例，在并发会话间协调修订和原子持久化。 */
   private final DesktopMemory memory;
 
+  /** Flutter 应用进程只允许只读文本命令。 */
+  private final boolean macApp;
+
   /** 仅在本进程内有效的运行代次。 */
   private final Map<String, LocalRun> runs = new ConcurrentHashMap<>();
 
@@ -68,16 +74,16 @@ final class DesktopHost implements AutoCloseable {
       case "hello" -> reply(request, Map.of("version", 2));
       case "capabilities" -> {
         Grant selected = grant(string(params, WORKSPACE, 4096));
-        WorkspaceTools.CommandMode mode = WorkspaceTools.commandMode(Path.of(selected.path()));
+        CommandMode mode = WorkspaceTools.commandMode(Path.of(selected.path()), macApp);
         reply(
             request,
             Map.of(
                 Conversation.WORKSPACE_IDENTITY,
                 selected.identity(),
-                "execute",
-                mode != WorkspaceTools.CommandMode.NONE,
-                "commandMode",
-                mode.name().toLowerCase(java.util.Locale.ROOT)));
+                AgentToolNames.EXECUTE,
+                mode != CommandMode.NONE,
+                Conversation.COMMAND_MODE,
+                mode.name().toLowerCase(Locale.ROOT)));
       }
       case "memory" -> reply(request, memory.manage(params));
       case "list" -> reply(request, Map.of("conversations", files.list()));
@@ -179,10 +185,7 @@ final class DesktopHost implements AutoCloseable {
         || !key.chars().allMatch(c -> c > 32 && c < 127)) {
       throw new DesktopFailure(DesktopFailure.INVALID);
     }
-    // 用户选中目录后到首次受理前也可能发生同名替换。重试沿用选择时的身份。
-    if (!Objects.equals(expected, grant(workspace))) {
-      throw new DesktopFailure(MISMATCH);
-    }
+    requireGrant(workspace, expected, input);
     Conversation before =
         found.orElseGet(() -> new Conversation(Conversation.VERSION, id, expected, 0, List.of()));
     Conversation admitted = before.admit(input);
@@ -191,6 +194,20 @@ final class DesktopHost implements AutoCloseable {
     runs.put(id, current);
     reply(request, Map.of(TASK_ID, current.lease().taskId()));
     executor.execute(() -> execute(current, admitted, key, mcp));
+  }
+
+  private void requireGrant(String workspace, Grant expected, Input input) {
+    // 用户选中目录后到首次受理前也可能发生同名替换。重试沿用选择时的身份。
+    if (!Objects.equals(expected, grant(workspace))) {
+      throw new DesktopFailure(MISMATCH);
+    }
+    if (input.commandMode() != null) {
+      boolean pipeline = "pipeline".equals(input.commandMode());
+      if ((macApp && !pipeline)
+          || WorkspaceTools.commandMode(Path.of(workspace), pipeline) != input.mode()) {
+        throw new DesktopFailure("command_unavailable");
+      }
+    }
   }
 
   private void execute(LocalRun current, Conversation admitted, String key, DesktopMcp mcp) {
@@ -239,8 +256,16 @@ final class DesktopHost implements AutoCloseable {
     String access = params.containsKey("access") ? string(params, "access", 10) : READ;
     if (!Set.of("openai", "gemini").contains(provider)
         || !MODEL.matcher(model).matches()
-        || !Set.of(READ, "edit", "execute").contains(access)
+        || !Set.of(READ, "edit", AgentToolNames.EXECUTE).contains(access)
         || (workspace == null && !READ.equals(access))) {
+      throw new DesktopFailure(DesktopFailure.INVALID);
+    }
+    String mode =
+        AgentToolNames.EXECUTE.equals(access)
+            ? string(params, Conversation.COMMAND_MODE, 12)
+            : null;
+    if ((mode == null && params.containsKey(Conversation.COMMAND_MODE))
+        || (mode != null && !Set.of("pipeline", "shell").contains(mode))) {
       throw new DesktopFailure(DesktopFailure.INVALID);
     }
     return Input.builder()
@@ -249,6 +274,7 @@ final class DesktopHost implements AutoCloseable {
         .provider(provider)
         .model(model)
         .access(access)
+        .commandMode(mode)
         .mcpFingerprint(mcp == null ? null : mcp.fingerprint())
         .build();
   }

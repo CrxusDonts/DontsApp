@@ -18,13 +18,13 @@ def turn(args, key, text, *, project=None, identity=None, **options):
     return value
 
 
-def memory(args, root, key):
+def memory(args, root, key, *, start=Desktop):
     project = root / "project"
     project.mkdir()
     profile = root / "account"
     code = "白桦" + str(secrets.randbelow(900000) + 100000)
     rule = "周报标题统一以" + code + "开头"
-    with Desktop(args, profile, key) as app:
+    with start(args, profile, key) as app:
         identity = app.call("capabilities", workspace=str(project))["workspaceIdentity"]
         state = app.call("memory", action="list")
         require(not state["enabled"] and not state["items"], "memory default")
@@ -39,7 +39,7 @@ def memory(args, root, key):
         require(item["content"] == rule and item["workspace"] == str(project)
                 and "tool_search" in tools, "project preference")
     # Each turn is a brand new conversation. No prior conversation or token appears in this prompt.
-    with Desktop(args, profile, key) as app:
+    with start(args, profile, key) as app:
         query = "只依据当前上下文中的长期偏好回答，我的周报标题应以什么开头？只回那个前缀。不知道就回未知。不要调用任何工具。"
         _, answer, _ = app.run(turn(args, key, query, project=project, identity=identity))
         require(code in answer, "project recall after restart")
@@ -51,18 +51,18 @@ def memory(args, root, key):
         require(latest["revision"] > item["revision"], "memory correction")
         state = app.call("memory", action="forget", id=latest["id"], revision=latest["revision"])
         require(not state["items"], "forget")
-    with Desktop(args, profile, key) as app:
+    with start(args, profile, key) as app:
         require(not app.call("memory", action="list")["items"], "durable removal")
 
 
-def delegation(args, root, key):
+def delegation(args, root, key, *, start=Desktop):
     project = root / "project"
     project.mkdir()
     profile = root / "account"
     codes = {name: secrets.token_hex(7) for name in ("first.txt", "second.txt")}
     for name, code in codes.items():
         (project / name).write_text("项目代号 " + code + "\n")
-    with Desktop(args, profile, key) as app:
+    with start(args, profile, key) as app:
         identity = app.call("capabilities", workspace=str(project))["workspaceIdentity"]
         query = ("请实际调用一次 delegate_tasks，同时传入两个独立的 assignments。"
                  "第一项让子 Agent 使用 read_file 读取 first.txt，第二项让另一个子 Agent 使用 read_file 读取 second.txt。"
@@ -84,7 +84,7 @@ def delegation(args, root, key):
         require(saved["requests"] >= 2 + sum(c["requests"] for c in children)
                 and all(saved["usage"][k] > sum(c["usage"][k] for c in children)
                         for k in ("inputTokens", "outputTokens")), "inclusive parent ledger")
-    with Desktop(args, profile, key) as app:
+    with start(args, profile, key) as app:
         restored = app.call("get", conversationId=params["conversationId"])["messages"][-1]
         require(restored["children"] == children and restored["usage"] == saved["usage"],
                 "reopened child statuses and usage")
