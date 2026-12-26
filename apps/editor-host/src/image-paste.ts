@@ -12,6 +12,7 @@ import { closeHistory } from '@tiptap/pm/history';
 import type { Node } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
+import { currentSelectionRange } from './current-selection';
 
 type Replacement = { blockId: string; assetId: string };
 type PendingTarget = {
@@ -49,25 +50,7 @@ function replacementPosition(doc: Node, position: number, target: Replacement): 
 }
 
 function imageAnchor(view: EditorView): number {
-  const selection = view.dom.ownerDocument.getSelection();
-  let start = view.state.selection.from;
-  if (
-    selection?.anchorNode &&
-    selection.focusNode &&
-    view.dom.contains(selection.anchorNode) &&
-    view.dom.contains(selection.focusNode)
-  ) {
-    try {
-      // A native paste can follow a click before the editor observes selectionchange.
-      start = Math.min(
-        view.posAtDOM(selection.anchorNode, selection.anchorOffset),
-        view.posAtDOM(selection.focusNode, selection.focusOffset),
-      );
-    } catch {
-      // Use the current editor selection if the DOM no longer maps to the document.
-    }
-  }
-  const resolved = view.state.doc.resolve(start);
+  const resolved = view.state.doc.resolve(currentSelectionRange(view).from);
   return resolved.depth === 0 ? resolved.pos : resolved.before(1);
 }
 

@@ -158,6 +158,18 @@ test('opening search from the host focuses the query and uses the editor selecti
   await expect(body).toBeFocused();
 });
 
+test('host search reads a backwards DOM selection before selectionchange fires', async ({ page }) => {
+  await openDocument(page, { texts: ['Alpha Beta'] });
+  const opened = await page.locator('.tiptap').evaluate(body => {
+    (body as HTMLElement).focus();
+    const text = body.querySelector('p')!.firstChild!;
+    window.getSelection()!.setBaseAndExtent(text, 10, text, 6);
+    return window.dontsappReceive({ type: 'openFindReplace', session: 'test' });
+  });
+  expect(opened).toBe(true);
+  await expect(page.getByRole('textbox', { name: '查找', exact: true })).toHaveValue('Beta');
+});
+
 test('outline can reveal a block while preserving selection and document content', async ({ page }) => {
   await page.setViewportSize({ width: 720, height: 320 });
   const texts = Array.from({ length: 30 }, (_, index) => `段落 ${index}`);

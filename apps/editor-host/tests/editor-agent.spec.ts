@@ -327,3 +327,20 @@ test('asks about selected text and uses a preset for the current block', async (
   await expect(page.locator('#test-agent-messages')).toContainText('"requestId":97,"result":"unavailable"');
   await expect(page.locator('.tiptap')).not.toContainText('冻结期间不插入');
 });
+
+test('cursor insertion follows a native caret move before selectionchange fires', async ({ page }) => {
+  await writingFixture(page);
+  const first = page.locator('[data-blockid="first"]');
+  await page.locator('.tiptap').focus();
+  await first.evaluate(block => {
+    window.getSelection()!.collapse(block.firstChild!, 2);
+    window.dontsappReceive({
+      type: 'insertAgentAnswer',
+      session: 'writing',
+      requestId: 95,
+      mode: 'cursor',
+      markdown: '插入',
+    });
+  });
+  await expect(first).toHaveText('当前插入段落');
+});

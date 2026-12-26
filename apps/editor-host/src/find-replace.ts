@@ -1,7 +1,8 @@
+import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { placeCaretAfterFindResult, revealFindResult } from '@dontsapp/editor/browser/reveal-find-result';
 import type { Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
-import { placeCaretAfterFindResult, revealFindResult } from '@dontsapp/editor/browser/reveal-find-result';
-import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import { currentSelectionRange } from './current-selection';
 
 function control<T extends HTMLElement>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -64,7 +65,7 @@ export function bindFindReplace(editor: () => Editor | undefined, editorComposin
     const current = activeEditor();
     if (!current) return false;
     if (panel.hidden) {
-      const { from, to } = current.state.selection;
+      const { from, to } = currentSelectionRange(current.view);
       query.value = current.state.doc.textBetween(from, to, ' ').slice(0, 200);
       replacement.value = '';
       caseSensitive.checked = current.storage.findAndReplace.caseSensitive;

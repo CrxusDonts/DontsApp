@@ -2,6 +2,7 @@ import { fromMarkdown } from '@dontsapp/editor';
 import { type Editor, isTextSelection } from '@tiptap/core';
 import { Fragment, Slice } from '@tiptap/pm/model';
 import { type SelectionBookmark, TextSelection, type Transaction } from '@tiptap/pm/state';
+import { currentSelectionRange } from './current-selection';
 
 export type AgentInsertMode = 'cursor' | 'append' | 'replace';
 type InsertResult = 'inserted' | 'staleSelection' | 'invalid';
@@ -56,7 +57,7 @@ export class AgentAnswerBridge {
 
   private apply(editor: Editor, mode: AgentInsertMode, markdown: string, excerptId?: number): InsertResult {
     const { doc, schema, selection, tr } = editor.state;
-    let from = selection.to;
+    let from = mode === 'cursor' ? currentSelectionRange(editor.view).to : selection.to;
     let to = from;
     if (mode === 'replace') {
       const excerpt = excerptId !== undefined ? this.excerpts.get(excerptId) : undefined;
