@@ -5,7 +5,7 @@ import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.DelegatedInstructions;
 import com.donts.backend.agent.application.task.port.DelegatedRunCancellation;
-import com.donts.backend.agent.infrastructure.engine.durable.CloudHandoff;
+import com.donts.backend.agent.infrastructure.engine.durable.cloud.CloudHandoff;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Assignment;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Job;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Task;

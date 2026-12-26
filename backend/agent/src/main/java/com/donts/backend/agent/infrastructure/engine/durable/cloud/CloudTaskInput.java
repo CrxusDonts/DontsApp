@@ -1,4 +1,6 @@
-package com.donts.backend.agent.infrastructure.engine.durable;
+package com.donts.backend.agent.infrastructure.engine.durable.cloud;
+
+import com.donts.backend.agent.infrastructure.engine.durable.DurableTurns;
 
 /**
  * 原主任务的业务受理键，不携带任何正文、设备凭据或模型配置。

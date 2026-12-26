@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.checkpoint;
+package com.donts.backend.agent.infrastructure.engine.approval;
 
 import com.donts.backend.agent.application.approval.dto.DocumentEditContent;
 import com.donts.backend.agent.application.approval.dto.OperationReceipt;
@@ -19,6 +19,7 @@ import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.CaptureRef;
 import com.donts.backend.agent.domain.task.model.DocumentRef;
 import com.donts.backend.agent.domain.task.model.WorkRef;
+import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalRequiredException;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;

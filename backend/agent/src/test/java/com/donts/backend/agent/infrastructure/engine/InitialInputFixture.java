@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalResumption;
+import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.CheckpointInput;
 import com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages;
 import io.agentscope.core.message.Msg;

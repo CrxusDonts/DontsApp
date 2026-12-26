@@ -20,7 +20,7 @@ import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.AgentScopeEngine;
-import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalResumption;
+import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.execution.task.AgentRunGuard;

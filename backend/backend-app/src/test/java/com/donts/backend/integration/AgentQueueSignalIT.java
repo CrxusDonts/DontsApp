@@ -16,7 +16,7 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.TaskRunBinding;
 import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
-import com.donts.backend.agent.infrastructure.engine.durable.BackgroundCompletionDelivery;
+import com.donts.backend.agent.infrastructure.engine.durable.cloud.BackgroundCompletionDelivery;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost;
 import com.donts.backend.agent.infrastructure.persistence.checkpoint.DurableSessionRecords;
 import com.donts.backend.agent.infrastructure.persistence.mcp.ExternalActionMapper;

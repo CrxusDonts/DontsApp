@@ -17,10 +17,10 @@
 | 阶段 | 代码入口 | 关键职责 |
 | --- | --- | --- |
 | 受理 | [ConversationMessageService](../agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationMessageService.java) · [CapabilityAdmission](../agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java) | 幂等校验，确定任务可用能力，在同一事务保存用户消息与排队任务。提交后把已受理的任务交给 Durable。 |
-| 调度 | [CloudTaskHandoff](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/CloudTaskHandoff.java) · [CloudTaskAdapter](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/CloudTaskAdapter.java) | 同一会话的输入进入同一条主线程。Durable 排队并授予执行权，业务事务核对原账号、目标修订和预算周期。 |
+| 调度 | [CloudTaskHandoff](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskHandoff.java) · [CloudTaskAdapter](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapter.java) | 同一会话的输入进入同一条主线程。Durable 排队并授予执行权，业务事务核对原账号、目标修订和预算周期。 |
 | 执行 | [AgentWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java) · [TaskRunner](../agent/src/main/java/com/donts/backend/agent/application/execution/TaskRunner.java) | 准备冻结的历史与输入。普通任务进入主引擎，收集整理和文章改图等固定工作流有专门执行路径。 |
 | 模型循环 | [AgentScopeEngine](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java) · [HarnessFactory](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/HarnessFactory.java) · [LeaseStream](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java) | 装配 `HarnessAgent`、模型、工具和状态存储，消费 `streamEvents`，处理暂停与恢复。 |
-| 写入与恢复 | [DocumentAuthoringService](../agent/src/main/java/com/donts/backend/agent/application/content/DocumentAuthoringService.java) · [ProposalDecisions](../agent/src/main/java/com/donts/backend/agent/application/approval/ProposalDecisions.java) · [ApprovalResumption](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/checkpoint/ApprovalResumption.java) | 编译并预览改稿，固定提案，按确认结果提交或拒绝。恢复时按原工具调用 ID 回填回执。 |
+| 写入与恢复 | [DocumentAuthoringService](../agent/src/main/java/com/donts/backend/agent/application/content/DocumentAuthoringService.java) · [ProposalDecisions](../agent/src/main/java/com/donts/backend/agent/application/approval/ProposalDecisions.java) · [ApprovalResumption](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/approval/ApprovalResumption.java) | 编译并预览改稿，固定提案，按确认结果提交或拒绝。恢复时按原工具调用 ID 回填回执。 |
 | 收尾 | [TaskDelivery](../agent/src/main/java/com/donts/backend/agent/application/execution/TaskDelivery.java) | 核对引用、写入与实际交付，更新任务结果和进度。 |
 
 [共享执行循环](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java) 负责流式输出、模型重试、审批挂起与交付补做。云端仍在 AgentScopeEngine 里准备会话、材料、身份与沙箱，按运行提供 [RunBindings](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/RunBindings.java)。两端使用相同的模型请求逻辑，模型版本与密钥由各自的 ModelAccess 在宿主内解析。
@@ -44,11 +44,11 @@
 
 ### 后台 Worker 与并发槽位
 
-[CloudRuntimeConfiguration](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/CloudRuntimeConfiguration.java) 把主任务与后台分工注册到同一个 `DurableRuntime`，共用 `PostgresBackend`。会话键由账号和对话 ID 组成。同一个对话的 `main` 线程按顺序处理用户任务和后台唤醒，分工则由各自的 Job 独立执行。以下组件默认启用，测试可用 `backend.agent.worker-enabled=false` 关闭后台运行。
+[CloudRuntimeConfiguration](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudRuntimeConfiguration.java) 把主任务与后台分工注册到同一个 `DurableRuntime`，共用 `PostgresBackend`。会话键由账号和对话 ID 组成。同一个对话的 `main` 线程按顺序处理用户任务和后台唤醒，分工则由各自的 Job 独立执行。以下组件默认启用，测试可用 `backend.agent.worker-enabled=false` 关闭后台运行。
 
 | Worker 组件 | 并发与轮询策略 | 职责 |
 | --- | --- | --- |
-| [CloudRuntimeLifecycle](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/CloudRuntimeLifecycle.java) | 每进程共享 8 个框架执行槽，同一主线程串行 | 启停 Durable，提交后交接新输入，每秒补送未确认的输入并检查提案是否到期 |
+| [CloudRuntimeLifecycle](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudRuntimeLifecycle.java) | 每进程共享 8 个框架执行槽，同一主线程串行 | 启停 Durable，提交后交接新输入，每秒补送未确认的输入并检查提案是否到期 |
 | `ExternalActionWorker` | 每进程最多 `2` 个虚拟线程槽位；`500ms` 轮询 | 领取已批准或 Bypass 自动入队的 `agent_external_operations` 并执行远程 MCP 写入 |
 | [AgentSchedulePoller](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/schedule/AgentSchedulePoller.java) | 每轮结束后间隔 1 秒再轮询 | 锁定到期计划，投递触发消息与普通任务，推进计划状态 |
 | [MemoryEmbeddingWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/embedding/MemoryEmbeddingWorker.java) | 空闲时每 5 秒轮询，支持唤醒 | 为启用语义检索的账号建立记忆与情景索引，清理已撤销记忆的向量 |
@@ -185,7 +185,7 @@ Harness v3 彻底废除 `document_candidates` / `document_artifacts` 多步草�
 - **跟进进度。** 主会话快照和 SSE 展示摘要。通过 `GET /api/v1/agent/tasks/{id}/delegated/{childId}?afterStep=` 读取增量步骤。超过 4,000 字的内容按详情中的截断标记和全文引用核对。
 - **追加或停止。** 在同一子任务路径上调用 `POST …/steer`，传入 UUID 格式的 `operationId` 和 1 到 4,096 个字符的非空 `content`。相同操作和原文重试只追加一次，已完成的分工拒绝新指令。`POST …/cancel` 只停止指定分工，已发请求仍可结算原预留。
 - **停止整个任务。** 主答复完成后，如果仍有分工在运行或完成通知尚未执行，`POST /api/v1/agent/tasks/{id}/cancel` 会保留已交付的答复，停止其余分工并阻止旧通知继续修改正文。所有结果都已处理完时，重复取消不会改变已完成的状态。
-- **接续原任务。** 两项核对都结束后，[BackgroundCompletionDelivery](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/BackgroundCompletionDelivery.java) 检查账号、设备、目标修订和预算周期，将尚未消费的结果按序合并。若用户已发来下一个问题，它会先进入主线程。全部失败或取消、原任务被替换、目标变更或设备失效都不会启动旧任务。
+- **接续原任务。** 两项核对都结束后，[BackgroundCompletionDelivery](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/BackgroundCompletionDelivery.java) 检查账号、设备、目标修订和预算周期，将尚未消费的结果按序合并。若用户已发来下一个问题，它会先进入主线程。全部失败或取消、原任务被替换、目标变更或设备失效都不会启动旧任务。
 - **完成修改。** 若原要求还包括改写标题，主循环可继续读取、编辑、再委派并走原审批流程。确认一次就只提交一次修改。原任务 ID、授权和预算不变。[V16](../backend-app/src/main/resources/db/migration/V16__agent_background_resume.sql) 记录已接纳的分工组，重复通知不会多开一轮。上一次主答复按原完成时间保存为同一任务的 `assistant` 消息，`kind` 为 `background_reply`。同一条 `message` 事件同时携带这条答复与最新的 `task`，从 `wakeStartedAt` 开始展示新一轮进度和审批，没有额外的用户消息。
 
 ### 分层记忆、定时任务与分支对话

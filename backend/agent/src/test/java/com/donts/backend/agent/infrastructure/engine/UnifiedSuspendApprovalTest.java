@@ -18,7 +18,7 @@ import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
-import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalResumption;
+import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
 import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;

@@ -19,7 +19,7 @@ import com.donts.backend.agent.application.task.port.StreamSink;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.DeliveryVerdict;
 import com.donts.backend.agent.infrastructure.engine.*;
-import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalResumption;
+import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
 import com.donts.backend.agent.infrastructure.engine.model.*;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool;

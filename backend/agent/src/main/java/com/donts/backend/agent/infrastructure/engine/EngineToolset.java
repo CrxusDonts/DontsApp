@@ -2,8 +2,8 @@ package com.donts.backend.agent.infrastructure.engine;
 
 import com.donts.backend.agent.application.execution.port.ToolDispatchRegistry;
 import com.donts.backend.agent.application.skill.port.SkillRuntimePort;
+import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
 import com.donts.backend.agent.infrastructure.engine.approval.UserInputTools;
-import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalResumption;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DiagramRenderTool;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.delegation.DelegateTasksTool;

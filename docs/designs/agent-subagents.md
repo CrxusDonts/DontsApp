@@ -43,7 +43,7 @@
 
 [Router](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentRouter.java) 用 AgentScope 的 `HarnessAgent`、`AsyncSubagent` 和 `AgentScopeAdapter` 注册只读角色。主模型已经决定分工，Router 只在本地把已受理的调用交给 `start_job`，不会再请求供应商决定分工。AgentScope Durable Job 管理执行、检查点、追加、取消和完成通知。
 
-框架把完成通知送回启动 Job 的路由线程。[云端宿主](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/BackgroundCompletionDelivery.java)和[本机宿主](../../backend/agent-desktop/src/main/java/com/donts/backend/desktop/DesktopSession.java)检查原任务是否仍有权接续，把整组结果交给同一会话的主线程。[主循环](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/BackgroundInput.java)只注入一次这组结果。审批和工具调用仍走原任务的权限检查。
+框架把完成通知送回启动 Job 的路由线程。[云端宿主](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/BackgroundCompletionDelivery.java)和[本机宿主](../../backend/agent-desktop/src/main/java/com/donts/backend/desktop/DesktopSession.java)检查原任务是否仍有权接续，把整组结果交给同一会话的主线程。[主循环](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/BackgroundInput.java)只注入一次这组结果。审批和工具调用仍走原任务的权限检查。
 
 ### 中断后从哪里恢复
 

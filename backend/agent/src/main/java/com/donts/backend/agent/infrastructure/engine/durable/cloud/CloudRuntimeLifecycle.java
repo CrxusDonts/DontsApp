@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.durable;
+package com.donts.backend.agent.infrastructure.engine.durable.cloud;
 
 import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.TaskQueueWakeRequestedEvent;

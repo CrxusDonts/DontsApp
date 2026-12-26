@@ -58,7 +58,7 @@ Apple 芯片 Mac 上可以先选[本机或云端](agent-runtime.md#一段对话�
 
 默认模式下，后端固定候选内容并暂停工具调用。等待期间不用一直占着模型连接。
 
-- **确认**时，[ProposalDecisions](../backend/agent/src/main/java/com/donts/backend/agent/application/approval/ProposalDecisions.java) 校验提案摘要、任务、会话与文章版本。仍是第 7 版时，知识库提交修改，后端在同一事务保存回执。普通任务重新入队，[ApprovalResumption](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/checkpoint/ApprovalResumption.java) 将回执配回原来的工具调用，模型据此继续回答。
+- **确认**时，[ProposalDecisions](../backend/agent/src/main/java/com/donts/backend/agent/application/approval/ProposalDecisions.java) 校验提案摘要、任务、会话与文章版本。仍是第 7 版时，知识库提交修改，后端在同一事务保存回执。普通任务重新入队，[ApprovalResumption](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/approval/ApprovalResumption.java) 将回执配回原来的工具调用，模型据此继续回答。
 - **拒绝**这份文章提案时，本次修改不会写入。原任务受阻，其他待审批提案也会失效。此前已经提交的操作会保留。
 - **另一台设备先保存**时，旧提案与新修订冲突。先查看最新正文，再要求 Agent 基于新版重做。
 

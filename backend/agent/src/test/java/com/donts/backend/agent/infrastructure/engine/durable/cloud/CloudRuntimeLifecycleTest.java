@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.durable;
+package com.donts.backend.agent.infrastructure.engine.durable.cloud;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
