@@ -12,6 +12,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.donts.backend.agent.application.memory.port.MemoryRecall;
 import com.donts.backend.agent.application.model.TaskModelSelections;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
@@ -32,8 +33,11 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Sinks;
+import reactor.core.scheduler.Schedulers;
 
 class SelectedTaskModelRetryTest {
   private static RunLease lease() {
@@ -56,7 +60,7 @@ class SelectedTaskModelRetryTest {
   }
 
   @Test
-  void retriesUpToTwoTimesWithFreshRequestIdOnZeroOutput524() {
+  void queuedAndRetriedRequestsRefreshMemoryAndBindingsWithoutSharingPreferencesWithChildren() {
     RunLease lease = lease();
     TaskModelSelections selections = mock(TaskModelSelections.class);
     AgentModelFactory factory = mock(AgentModelFactory.class);
@@ -92,6 +96,10 @@ class SelectedTaskModelRetryTest {
         .when(selections)
         .endRequest(eq(lease), anyString());
 
+    AtomicReference<String> preference = new AtomicReference<>("排队前的偏好");
+    MemoryRecall memories = mock(MemoryRecall.class);
+    when(memories.recall(lease)).thenAnswer(inv -> preference.get());
+    List<List<Msg>> sent = new CopyOnWriteArrayList<>();
     AtomicInteger attempts = new AtomicInteger();
     Model raw = mock(Model.class);
     when(raw.getModelName()).thenReturn("gemini-4-neon");
@@ -101,8 +109,10 @@ class SelectedTaskModelRetryTest {
     when(raw.stream(anyList(), any(), any()))
         .thenAnswer(
             inv -> {
+              sent.add(inv.getArgument(0));
               int n = attempts.incrementAndGet();
               if (n <= 2) {
+                preference.set(n == 1 ? "更正后的偏好" : "");
                 return Flux.error(new ApiException(524, "GATEWAY_TIMEOUT", "cloudflare 524"));
               }
               return Flux.just(ok);
@@ -110,19 +120,48 @@ class SelectedTaskModelRetryTest {
     when(factory.createBound(any(), any())).thenReturn(raw);
 
     SelectedTaskModel model = new SelectedTaskModel(selections, factory, lease);
-    model.setModelGate(new AgentModelGate());
+    AgentModelGate gate = mock(AgentModelGate.class);
+    Sinks.One<AgentModelGate.Permit> permission = Sinks.one();
+    when(gate.acquire()).thenReturn(permission.asMono());
+    model.setModelGate(gate);
+    model.bindPersonalMemory(memories, Schedulers.boundedElastic());
     model.setTracer(tracer);
     model.setKeepRunning(() -> true);
     model.setTransientRetryBackoffs(List.of(Duration.ZERO, Duration.ZERO));
 
+    List<Msg> history = List.of(user());
+    var pending = model.stream(history, List.of(), null).collectList().toFuture();
+    verify(memories, times(0)).recall(lease);
+    preference.set("获得许可时的偏好");
+    assertThat(permission.tryEmitValue(mock(AgentModelGate.Permit.class)))
+        .isEqualTo(Sinks.EmitResult.OK);
     List<ChatResponse> responses =
-        model.stream(List.of(user()), List.of(), null).collectList().block(Duration.ofSeconds(5));
+        pending.orTimeout(5, java.util.concurrent.TimeUnit.SECONDS).join();
 
     assertThat(responses).containsExactly(ok);
     verify(selections, times(3)).beginRequest(eq(lease), anyString(), anyBoolean());
     assertThat(beganIds).hasSize(3).doesNotHaveDuplicates();
     assertThat(endedIds).containsExactlyElementsOf(beganIds);
     assertThat(tracedRequestIds).containsExactlyElementsOf(beganIds);
+    assertThat(sent.get(0)).hasSize(2);
+    assertThat(sent.get(0).getFirst().getTextContent())
+        .contains("获得许可时的偏好")
+        .doesNotContain("排队前的偏好");
+    assertThat(sent.get(1)).hasSize(2);
+    assertThat(sent.get(1).getFirst().getTextContent())
+        .contains("更正后的偏好")
+        .doesNotContain("获得许可时的偏好");
+    assertThat(sent.get(2)).extracting(Msg::getTextContent).containsExactly("hello");
+    preference.set("只应提供给主任务");
+    model.setModelGate(new AgentModelGate());
+    when(selections.beginDelegatedRequest(eq(lease), anyString()))
+        .thenAnswer(inv -> bindingFor(inv.getArgument(1), 10));
+    for (var child : List.of(model.forDelegation(), model.forCompaction())) {
+      child.stream(history, List.of(), null).blockLast(Duration.ofSeconds(5));
+      assertThat(sent.getLast()).extracting(Msg::getTextContent).containsExactly("hello");
+    }
+    verify(memories, times(3)).recall(lease);
+    assertThat(history).hasSize(1);
   }
 
   @Test

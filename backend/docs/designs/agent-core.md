@@ -67,7 +67,7 @@ Mac 应用通过 `--mac-app` 启动助手，固定仅探测文本命令，不尝
 
 重定向、任意脚本和额外文件参数会被拒绝，项目修改继续走单独审批。独立执行器能通过额外隔离探针时使用 `shell` 模式，系统隔离禁止网络并限制路径，获准命令可以改写或删除项目文件。两种模式都不在失败后换一种方式重放。
 
-本机工具使用 [MemoryToolProtocol](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/MemoryToolProtocol.java) 的个人偏好动作、校验和回执。云端额外支持历史任务查询。[DesktopMemory](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMemory.java) 按账号、项目路径与目录身份过滤，未选项目时只读同组条目。开启后每次模型请求前都经 [PersonalMemoryContext](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/PersonalMemoryContext.java) 临时注入召回内容。
+本机工具使用 [MemoryToolProtocol](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/MemoryToolProtocol.java) 的个人偏好动作、校验和回执。云端额外支持历史任务查询。[DesktopMemory](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMemory.java) 按账号、项目路径与目录身份过滤，未选项目时只读同组条目。开启后每次模型请求前都经 [PersonalMemoryContext](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/PersonalMemoryContext.java) 临时注入召回内容。两端主任务由 [SelectedTaskModel](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/model/SelectedTaskModel.java) 在取得并发许可后读取当前偏好。没有输出的请求重试时，从原始历史重新构造上下文。子任务和摘要压缩不注入这份偏好。
 
 模型提议新增或更改正文、主题、适用场景时，每个新值都必须是本轮用户原话的单行连续片段。在本机消息长度上限内按清洗后的完整消息核对，独立段落位于长消息中部也能命中。引用块、代码围栏、凭据行不会作为原话。更正时可省略原有主题或场景。更正、遗忘也需要独立批准。同一项目和场景里重复保存同一主题时，返回 `UNCHANGED` 和现有修订号。助手可以据此申请更正，不能直接覆盖。其他主题下已有相同内容时，仅提示未新增。
 

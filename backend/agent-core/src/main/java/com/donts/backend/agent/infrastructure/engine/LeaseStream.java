@@ -74,6 +74,7 @@ public class LeaseStream {
     RunControl control = context.control();
     RunLease lease = input.lease();
     CapabilitySnapshot snapshot = input.capabilities();
+    model.bindPersonalMemory(ports.personalMemory(), ports.agentBlockingScheduler());
     Set<String> dispatchedNames =
         tools.dispatcher() == null ? Set.of() : tools.dispatcher().registeredNames();
     TaskExecutionMiddleware execution =

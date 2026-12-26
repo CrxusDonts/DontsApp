@@ -1,11 +1,13 @@
 package com.donts.backend.agent.infrastructure.engine.model;
 
+import com.donts.backend.agent.application.memory.port.MemoryRecall;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
 import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
 import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.engine.ModelDeadlines;
+import com.donts.backend.agent.infrastructure.engine.memory.PersonalMemoryContext;
 import com.donts.backend.agent.infrastructure.engine.model.TaskModelStreamGuard.FailureDiagnostics;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
@@ -36,6 +38,7 @@ import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Scheduler;
 import reactor.core.scheduler.Schedulers;
 
 /**
@@ -86,6 +89,12 @@ public class SelectedTaskModel implements Model {
    * 应用共享的模型请求准入。
    */
   private AgentModelGate modelGate;
+
+  /** 只保存读取入口。任何一次请求读到的偏好都不能作为下次重试的输入。 */
+  private PersonalMemoryContext personalMemory;
+
+  /** 获得许可及退避结束时可能运行在非阻塞线程，读库与读文件使用宿主的有界调度器。 */
+  private Scheduler blocking;
 
   /**
    * 可选 Langfuse OTel 追踪门面，默认关闭态 no-op。
@@ -146,6 +155,14 @@ public class SelectedTaskModel implements Model {
 
   public void setModelGate(AgentModelGate modelGate) {
     this.modelGate = modelGate;
+  }
+
+  /** 在创建主任务 Harness 时绑定，不传给子任务和摘要压缩。 */
+  public void bindPersonalMemory(MemoryRecall memories, Scheduler scheduler) {
+    if (!delegated && memories != null) {
+      personalMemory = new PersonalMemoryContext(memories, lease);
+      blocking = scheduler;
+    }
   }
 
   /**
@@ -293,60 +310,62 @@ public class SelectedTaskModel implements Model {
       GenerateOptions options,
       boolean images,
       int attempt) {
-    return Flux.defer(
-        () -> {
-          // 1. 每次尝试申请全新 requestId 与不可变请求绑定，绝不复用失败的观测或追踪 Span。
-          String requestId = UUID.randomUUID().toString();
-          ModelRequestBinding binding =
-              delegated
-                  ? selections.beginDelegatedRequest(lease, requestId)
-                  : selections.beginRequest(lease, requestId, images);
-          if (!binding.dispatchAllowed()) {
-            return Flux.error(new IllegalStateException("Model request already dispatched"));
-          }
-          if (childRequest != null) {
-            childRequest.accept(binding.requestId());
-          }
-          AtomicBoolean emittedAnyChunk = new AtomicBoolean(false);
-          AtomicBoolean finished = new AtomicBoolean(false);
-          AtomicReference<Throwable> rawFailure = new AtomicReference<>();
-          Runnable finishOnce =
-              () -> {
-                if (!delegated && finished.compareAndSet(false, true)) {
-                  finishRequest(binding.requestId());
-                }
-              };
-          // 2. 先在出错前通过 doOnError 释放旧 requestId，确保重试申请新绑定前已解除在途占位。
-          Flux<ChatResponse> singleAttempt =
-              Flux.defer(() -> dispatch(binding, requestMessages, schemas, options, rawFailure))
-                  .doOnNext(chunk -> emittedAnyChunk.set(true))
-                  .onErrorMap(this::classifyContextError)
-                  .doOnError(ignored -> finishOnce.run())
-                  .doFinally(signal -> finishOnce.run());
-          return singleAttempt.onErrorResume(
-              error -> {
-                if (!canRetryZeroOutputFailure(
-                    attempt, emittedAnyChunk.get(), rawFailure.get(), error, binding)) {
-                  return Flux.error(error);
-                }
-                Duration delay = transientRetryBackoffs.get(attempt);
-                log.warn(
-                    "Agent 模型零输出遇到瞬态故障准备重试：taskId={}, runId={}, previousRequestId={},"
-                        + " nextAttempt={}, delayMs={}",
-                    lease.taskId(),
-                    lease.runId(),
-                    binding.requestId(),
-                    attempt + 1,
-                    delay.toMillis());
-                Mono<Long> wait =
-                    delay.isZero() || delay.isNegative() ? Mono.just(0L) : Mono.delay(delay);
-                return wait.thenMany(
-                    Flux.defer(
-                        () ->
-                            executeWithTransientRetry(
-                                requestMessages, schemas, options, images, attempt + 1)));
-              });
-        });
+    Flux<ChatResponse> request =
+        Flux.defer(
+            () -> {
+              // 1. 每次尝试申请全新 requestId 与不可变请求绑定，绝不复用失败的观测或追踪 Span。
+              String requestId = UUID.randomUUID().toString();
+              ModelRequestBinding binding =
+                  delegated
+                      ? selections.beginDelegatedRequest(lease, requestId)
+                      : selections.beginRequest(lease, requestId, images);
+              if (!binding.dispatchAllowed()) {
+                return Flux.error(new IllegalStateException("Model request already dispatched"));
+              }
+              if (childRequest != null) {
+                childRequest.accept(binding.requestId());
+              }
+              AtomicBoolean emittedAnyChunk = new AtomicBoolean(false);
+              AtomicBoolean finished = new AtomicBoolean(false);
+              AtomicReference<Throwable> rawFailure = new AtomicReference<>();
+              Runnable finishOnce =
+                  () -> {
+                    if (!delegated && finished.compareAndSet(false, true)) {
+                      finishRequest(binding.requestId());
+                    }
+                  };
+              // 2. 先在出错前通过 doOnError 释放旧 requestId，确保重试申请新绑定前已解除在途占位。
+              Flux<ChatResponse> singleAttempt =
+                  Flux.defer(() -> dispatch(binding, requestMessages, schemas, options, rawFailure))
+                      .doOnNext(chunk -> emittedAnyChunk.set(true))
+                      .onErrorMap(this::classifyContextError)
+                      .doOnError(ignored -> finishOnce.run())
+                      .doFinally(signal -> finishOnce.run());
+              return singleAttempt.onErrorResume(
+                  error -> {
+                    if (!canRetryZeroOutputFailure(
+                        attempt, emittedAnyChunk.get(), rawFailure.get(), error, binding)) {
+                      return Flux.error(error);
+                    }
+                    Duration delay = transientRetryBackoffs.get(attempt);
+                    log.warn(
+                        "Agent 模型零输出遇到瞬态故障准备重试：taskId={}, runId={}, previousRequestId={},"
+                            + " nextAttempt={}, delayMs={}",
+                        lease.taskId(),
+                        lease.runId(),
+                        binding.requestId(),
+                        attempt + 1,
+                        delay.toMillis());
+                    Mono<Long> wait =
+                        delay.isZero() || delay.isNegative() ? Mono.just(0L) : Mono.delay(delay);
+                    return wait.thenMany(
+                        Flux.defer(
+                            () ->
+                                executeWithTransientRetry(
+                                    requestMessages, schemas, options, images, attempt + 1)));
+                  });
+            });
+    return blocking == null ? request : request.subscribeOn(blocking);
   }
 
   private boolean canRetryZeroOutputFailure(
@@ -391,7 +410,8 @@ public class SelectedTaskModel implements Model {
     Model model = factory.createBound(binding, observation);
     Set<String> responseIds = new HashSet<>();
     Set<Object> reasoningItems = new HashSet<>();
-    List<Msg> safeHistory = requestAssembler.safeHistory(messages, binding);
+    List<Msg> current = personalMemory == null ? messages : personalMemory.messages(messages);
+    List<Msg> safeHistory = requestAssembler.safeHistory(current, binding);
     int window =
         ModelContextWindows.hardWindow(
             model.getModelName(), binding.options(), model.getContextWindowSize());

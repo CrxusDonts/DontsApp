@@ -163,16 +163,16 @@ public class TaskExecutionMiddleware implements MiddlewareBase {
               if (policy == null) {
                 return Flux.error(new IllegalStateException("Missing current execution policy"));
               }
-              PersonalMemoryContext memory = new PersonalMemoryContext(memories, lease);
-              List<Msg> messages = memory.messages(input.messages());
               List<ToolSchema> tools = ModelToolCatalog.schemas(input.tools());
-              // 1. SelectedTaskModel 内部按请求选择模型、预留预算并结算。
+              // 1. 保留原始历史。SelectedTaskModel 在每次实际请求时重读记忆，含排队和零输出重试。
               if (input.model() instanceof SelectedTaskModel) {
                 ModelCallInput request =
-                    new ModelCallInput(messages, tools, input.options(), input.model());
+                    new ModelCallInput(input.messages(), tools, input.options(), input.model());
                 return next.apply(request).publishOn(blocking, 1);
               }
               // 2. 直连模型路径按策略限额计算超时并预留模型预算，随后在 ModelCallEndEvent 结算真实用量。
+              PersonalMemoryContext memory = new PersonalMemoryContext(memories, lease);
+              List<Msg> messages = memory.messages(input.messages());
               ExecutionBudgetRemaining remaining = budget();
               ModelExecutionOptions selected = modelOptions();
               Duration total = selected.requestDeadline(remaining.activeMillis());
