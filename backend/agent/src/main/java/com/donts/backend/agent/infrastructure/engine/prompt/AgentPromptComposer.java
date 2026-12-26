@@ -19,8 +19,15 @@ public final class AgentPromptComposer {
   private AgentPromptComposer() {}
 
   public static String compose(CapabilitySnapshot snapshot) {
+    return compose(snapshot, TaskToolCatalog.expected(snapshot), AgentPrompt.INTERACTION);
+  }
+
+  public static String desktop(CapabilitySnapshot snapshot) {
+    return compose(snapshot, TaskToolCatalog.desktop(snapshot), AgentPrompt.DESKTOP);
+  }
+
+  private static String compose(CapabilitySnapshot snapshot, Set<String> names, AgentPrompt host) {
     EnumSet<AgentPrompt> guidance = EnumSet.noneOf(AgentPrompt.class);
-    Set<String> names = TaskToolCatalog.expected(snapshot);
     for (AgentTool tool : AgentTool.values()) {
       AgentPrompt rule = tool.getGuidance();
       if (rule != null && names.contains(tool.getCode())) {
@@ -29,8 +36,8 @@ public final class AgentPromptComposer {
     }
     StringJoiner sections = new StringJoiner("\n\n");
     sections.add(AgentPrompt.CORE.text());
-    sections.add(AgentPrompt.INTERACTION.text());
-    if (snapshot.readOnly()) {
+    sections.add(host.text());
+    if (snapshot.readOnly() && host == AgentPrompt.INTERACTION) {
       sections.add(AgentPrompt.READ_ONLY.text());
     }
     for (AgentPrompt rule : guidance) {

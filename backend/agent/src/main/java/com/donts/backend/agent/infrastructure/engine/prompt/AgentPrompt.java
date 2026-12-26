@@ -11,6 +11,8 @@ public enum AgentPrompt {
   CORE("core.md"),
   /** 会话中展示已核验结果与已读引用的产品协议。 */
   INTERACTION("interaction.md"),
+  /** 桌面端工作区边界。 */
+  DESKTOP("capabilities/desktop.md"),
   /** 在给定材料与检索之间选择阅读路径。 */
   KNOWLEDGE("capabilities/knowledge.md"),
   /** 文档新建和编辑之间的写入边界。 */

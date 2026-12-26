@@ -18,7 +18,7 @@
 
 ### 工具如何进入模型循环
 
-[LeaseStream](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java) 按任务的工具目录装配两类实现。
+[LeaseStream](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java) 通过 [RunToolRegistry](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/RunToolRegistry.java) 组合本次运行的工具，拒绝越权注册或同名覆盖。云端由 [CloudRunTools](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/CloudRunTools.java) 提供以下两类实现。桌面构建入口独立检查工具集，可使用空集合或本机只读文件，无需注册云业务工具。远端沙箱降级为只读仍会移除整组沙箱权限。
 
 - [AgentScopeToolBridge](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeToolBridge.java) 把应用层工具接入框架，由 [ToolDispatcher](../agent/src/main/java/com/donts/backend/agent/application/execution/tool/ToolDispatcher.java) 调用注册的处理器。
 - [DocumentAuthoringTools](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/contentedit/DocumentAuthoringTools.java) 等直接按框架工具接口注册。[TaskExecutionMiddleware](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/TaskExecutionMiddleware.java) 在 `onActing` 检查调用，并用已交给分发器的工具名区分计费和跟踪职责，避免同一次调用重复扣减。

@@ -11,15 +11,12 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.StreamSink;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.AgentScopeEngine.StreamResult;
-import com.donts.backend.agent.infrastructure.engine.approval.UserInputTools;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalRequiredException;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.FencedAgentStateStore;
 import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.interactive.InteractiveAnswerTool;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.agent.infrastructure.engine.observability.LangfuseAgentMiddleware;
-import com.donts.backend.agent.infrastructure.engine.observability.MeasuredAgentTools;
-import com.donts.backend.agent.infrastructure.engine.skill.SkillToolHandler;
 import com.donts.backend.agent.infrastructure.sandbox.DemandSandbox;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentEvent;
@@ -38,7 +35,6 @@ import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -93,21 +89,14 @@ public class LeaseStream {
             ports.personalMemory(),
             dispatchedNames,
             tools.toolDispatcher() == null ? null : tools.toolDispatcher().loopGuard());
-    Toolkit toolkit =
-        unifiedToolkit(lease, control, snapshot, session, bridgedPending, bridgedUnknown);
-    if (snapshot.toolNames().contains(AgentToolNames.DELEGATE_TASKS)) {
-      SelectedTaskModel childModel = model.forDelegation();
-      ModelExecutionOptions childOptions =
-          input.policy() == null
-              ? ModelExecutionOptions.defaults()
-              : input.policy().initialOptions();
-      BooleanSupplier delegateVision = resolvedVisionSupported();
-      toolkit.registerAgentTool(
-          MeasuredAgentTools.wrap(
-              tools
-                  .delegateTasks()
-                  .tool(lease, snapshot, control, childModel, childOptions, delegateVision)));
+    RunToolRegistry registry = new RunToolRegistry(snapshot);
+    if (snapshot.toolNames().contains(AgentToolNames.SHOW_INTERACTIVE)) {
+      interactive = new InteractiveAnswerTool(FencedAgentStateStore.checkpointId(lease));
+      registry.add(interactive);
     }
+    new CloudRunTools(context, ports, tools)
+        .register(registry, model, bridgedPending, bridgedUnknown);
+    Toolkit toolkit = registry.toolkit();
     ModelExecutionOptions fallbackOptions =
         input.policy() == null ? ModelExecutionOptions.defaults() : input.policy().initialOptions();
     ContextCompactionMiddleware compaction =
@@ -233,95 +222,6 @@ public class LeaseStream {
         answer.get(), partialText.toString(), stopped, external.get(), modelCalled.get(), failure);
   }
 
-  private Toolkit unifiedToolkit(
-      RunLease lease,
-      RunControl control,
-      CapabilitySnapshot snapshot,
-      DemandSandbox session,
-      AtomicReference<ToolOutcome.AwaitingDecision<?>> bridgedPending,
-      AtomicReference<ToolOutcome.OutcomeUnknown<?>> bridgedUnknown) {
-    BooleanSupplier active = control::keepRunning;
-    Toolkit toolkit = new Toolkit();
-    for (Toolkit source : collectToolSources(lease, active, snapshot, session)) {
-      for (String name : source.getToolNames()) {
-        toolkit.registerAgentTool(MeasuredAgentTools.wrap(source.getTool(name)));
-      }
-    }
-    if (snapshot.toolNames().contains(AgentToolNames.SHOW_INTERACTIVE)) {
-      if (interactive == null) {
-        interactive = new InteractiveAnswerTool(FencedAgentStateStore.checkpointId(lease));
-      }
-      toolkit.registerAgentTool(MeasuredAgentTools.wrap(interactive));
-    }
-    if (snapshot.toolNames().contains(AgentToolNames.LOAD_SKILL)) {
-      if (tools.agentSkills() == null) {
-        throw new IllegalStateException("AgentSkills unavailable for task with frozen skills");
-      }
-      SkillToolHandler skillTool =
-          new SkillToolHandler(
-              tools.agentSkills(),
-              lease,
-              snapshot.skills(),
-              snapshot.sandboxEnabled(),
-              session,
-              ports.agentBlockingScheduler());
-      toolkit.registerAgentTool(MeasuredAgentTools.wrap(skillTool));
-    }
-    if (snapshot.toolNames().contains(UserInputTools.ASK_USER)) {
-      if (tools.userInputTools() == null) {
-        throw new IllegalStateException("UserInputTools unavailable");
-      }
-      Toolkit userInput = tools.userInputTools().toolkit(lease);
-      toolkit.registerAgentTool(
-          MeasuredAgentTools.wrap(userInput.getTool(UserInputTools.ASK_USER)));
-    }
-    // 将统一应用层 ToolDispatcher 管理的全部工具（如 search / read_ref / memory）桥接注册到工具箱。
-    if (tools.toolBridge() != null) {
-      tools
-          .toolBridge()
-          .attach(toolkit, lease, snapshot, control, session, bridgedPending, bridgedUnknown);
-    }
-    for (String name : Set.copyOf(toolkit.getToolNames())) {
-      if (!snapshot.toolNames().contains(name)) {
-        toolkit.removeTool(name);
-      }
-    }
-    return toolkit;
-  }
-
-  private List<Toolkit> collectToolSources(
-      RunLease lease, BooleanSupplier active, CapabilitySnapshot snapshot, DemandSandbox session) {
-    List<Toolkit> sources = new java.util.ArrayList<>();
-    BooleanSupplier vision = resolvedVisionSupported();
-    if (tools.documentAuthoringTools() != null) {
-      sources.add(
-          tools
-              .documentAuthoringTools()
-              .toolkit(
-                  lease,
-                  active,
-                  snapshot.approvalMode(),
-                  snapshot.documentDraft(),
-                  session,
-                  vision));
-    }
-    if (tools.diagramRenderTool() != null
-        && snapshot.toolNames().contains(AgentToolNames.RENDER_DIAGRAM)) {
-      sources.add(tools.diagramRenderTool().toolkit(lease, active, session, vision));
-    }
-    if (tools.toolSearch() != null && snapshot.toolNames().contains(AgentToolNames.TOOL_SEARCH)) {
-      sources.add(tools.toolSearch().toolkit(lease, snapshot.toolNames(), snapshot.readOnly()));
-    }
-    if (tools.mcpCallTool() != null && snapshot.toolNames().contains(AgentToolNames.MCP_CALL)) {
-      sources.add(
-          tools.mcpCallTool().toolkit(lease, snapshot.approvalMode(), ports.externalActions()));
-    }
-    if (tools.tavilyTools() != null) {
-      sources.add(tools.tavilyTools().toolkit(lease, active));
-    }
-    return sources;
-  }
-
   /** 在最后一次正文增量中一次交付已验证的演示，保持消息历史和最终答复完全一致。 */
   String finalAnswer(String text, StreamSink stream) {
     if (interactive == null || text == null) {
@@ -332,10 +232,6 @@ public class LeaseStream {
       stream.accept(answer.substring(text.length()));
     }
     return answer;
-  }
-
-  private BooleanSupplier resolvedVisionSupported() {
-    return context.visionSupported() == null ? () -> false : context.visionSupported();
   }
 
   private void consume(

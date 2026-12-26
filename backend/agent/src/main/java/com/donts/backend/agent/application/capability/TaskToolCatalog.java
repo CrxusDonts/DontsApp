@@ -30,6 +30,21 @@ public final class TaskToolCatalog {
 
   private TaskToolCatalog() {}
 
+  /** 本机入口独立校验，不能根据模型或客户端提交的工具名选择宿主。 */
+  public static Set<String> desktop(CapabilitySnapshot snapshot) {
+    Set<String> names = snapshot.toolNames();
+    if (!snapshot.readOnly()
+        || snapshot.sandboxEnabled()
+        || !Set.of(AgentToolNames.READ_FILE, AgentToolNames.LOAD_SKILL).containsAll(names)
+        || !snapshot.askToolNames().isEmpty()
+        || !snapshot.inputOutputs().isEmpty()
+        || !snapshot.executionInputs().inputAssetIds().isEmpty()
+        || names.contains(AgentToolNames.LOAD_SKILL) != !snapshot.skills().isEmpty()) {
+      throw new IllegalStateException("Invalid desktop tool catalog");
+    }
+    return names;
+  }
+
   /**
    * 未在平台 目录注册的协议名不能进入框架派发。
    *

@@ -63,6 +63,11 @@ public record CapabilitySnapshot(
 
   public CapabilitySnapshot {
     if (executionInputs != null && executionInputs.readOnly()) {
+      // 云沙箱降为只读时整个沙箱失效；本机显式授权的读取工具独立于远端沙箱。
+      if (sandboxEnabled) {
+        toolNames = new java.util.HashSet<>(toolNames);
+        toolNames.removeAll(com.donts.backend.agent.domain.task.model.AgentToolNames.SANDBOX_NAMES);
+      }
       toolNames = ReadOnlyPolicy.restrict(toolNames);
       askToolNames = Set.of();
       sandboxEnabled = false;

@@ -127,7 +127,45 @@ public final class HarnessFactory {
       CapabilitySnapshot snapshot) {
     Objects.requireNonNull(snapshot, "CapabilitySnapshot is required");
     // 1. 校验能力快照目录合法性并组合对应系统提示词（含冻结的 <available_skills> 段）。
-    String prompt = AgentPromptComposer.compose(snapshot);
+    return buildAgent(
+        model,
+        state,
+        toolkit,
+        execution,
+        compaction,
+        tracing,
+        snapshot,
+        AgentPromptComposer.compose(snapshot));
+  }
+
+  /** 桌面进程只能从此入口装配本机目录，禁用一切隐式文件系统和 Shell。 */
+  public static HarnessAgent desktop(
+      Model model,
+      AgentStateStore state,
+      Toolkit toolkit,
+      TaskExecutionMiddleware execution,
+      ContextCompactionMiddleware compaction,
+      CapabilitySnapshot snapshot) {
+    return buildAgent(
+        model,
+        state,
+        toolkit,
+        execution,
+        compaction,
+        null,
+        snapshot,
+        AgentPromptComposer.desktop(snapshot));
+  }
+
+  private static HarnessAgent buildAgent(
+      Model model,
+      AgentStateStore state,
+      Toolkit toolkit,
+      TaskExecutionMiddleware execution,
+      ContextCompactionMiddleware compaction,
+      LangfuseAgentMiddleware tracing,
+      CapabilitySnapshot snapshot,
+      String prompt) {
     Set<String> expected = snapshot.toolNames();
     if (snapshot.sandboxEnabled() || !expected.equals(toolkit.getToolNames())) {
       throw new IllegalStateException(UNEXPECTED);

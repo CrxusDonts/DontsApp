@@ -11,6 +11,7 @@ public final class ReadOnlyPolicy {
       Set.of(
           AgentToolNames.SEARCH,
           AgentToolNames.READ_DOC,
+          AgentToolNames.READ_FILE,
           AgentToolNames.READ_REF,
           AgentToolNames.WEB_SEARCH,
           AgentToolNames.WEB_FETCH,
