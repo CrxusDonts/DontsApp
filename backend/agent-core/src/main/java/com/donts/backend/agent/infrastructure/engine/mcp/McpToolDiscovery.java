@@ -17,7 +17,7 @@ import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
 
 /** 从本轮已授权 MCP 范围内按意图与读写分类选取少量完整的原生工具 Schema（总响应 ≤ 16 KiB）。 */
-final class McpToolDiscovery {
+public final class McpToolDiscovery {
   /** 每次最多返回的原生工具 Schema 数量。 */
   private static final int MAX_ITEMS = 5;
 
@@ -30,7 +30,7 @@ final class McpToolDiscovery {
   private McpToolDiscovery() {}
 
   /** 在已核验的定义中匹配名称、关键词和操作类型。 */
-  static List<Map<String, Object>> find(
+  public static List<Map<String, Object>> find(
       String rawQuery, String kind, List<McpToolCatalog> catalogs) {
     String cleanQuery = StringUtils.stripToNull(rawQuery);
     String normalized = cleanQuery == null ? "" : normalized(cleanQuery);

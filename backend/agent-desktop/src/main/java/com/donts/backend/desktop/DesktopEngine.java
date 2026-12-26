@@ -28,6 +28,7 @@ import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.observability.LangfuseAgentMiddleware;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
+import com.donts.backend.desktop.mcp.DesktopMcp;
 import com.donts.backend.desktop.workspace.WorkspaceApproval;
 import com.donts.backend.desktop.workspace.WorkspaceTools;
 import io.agentscope.core.agent.RuntimeContext;
@@ -50,6 +51,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 import reactor.core.scheduler.Schedulers;
 
@@ -74,12 +76,16 @@ final class DesktopEngine {
       Conversation conversation,
       Path root,
       String key,
-      DesktopMemory.Session memory) {
+      DesktopMemory.Session memory,
+      DesktopMcp.Session mcp) {
     RunLease lease = run.lease();
     Conversation.Input request = conversation.last().input();
     List<AgentTool> tools =
         new ArrayList<>(workspaceTools(run, root, request.access(), conversation.root()));
     tools.addAll(memory.tools());
+    if (mcp != null) {
+      tools.add(mcp.tool());
+    }
     CapabilitySnapshot snapshot = capabilities(lease, tools);
     LocalModels models = new LocalModels(run, snapshot, request, key);
     SelectedTaskModel selected = new SelectedTaskModel(models, factories.apply(models), lease);
@@ -113,9 +119,16 @@ final class DesktopEngine {
     messages.add(goal);
     RuntimeContext runtime =
         RuntimeContext.builder().userId(lease.ownerId()).sessionId(lease.runId()).build();
-    AgentScopeLoop loop =
-        new AgentScopeLoop(
-            context, ports, new Bindings(List.copyOf(tools), snapshot, state, lease, skills));
+    Bindings bindings =
+        Bindings.builder()
+            .tools(List.copyOf(tools))
+            .snapshot(snapshot)
+            .state(state)
+            .lease(lease)
+            .skills(skills)
+            .search(ToolSearch.desktop(mcp, Schedulers.boundedElastic()))
+            .build();
+    AgentScopeLoop loop = new AgentScopeLoop(context, ports, bindings);
     EngineRunResult result = loop.execute(selected, messages, runtime, null);
     if (result instanceof EngineRunResult.Completed(String answer, _)
         && answer != null
@@ -191,16 +204,19 @@ final class DesktopEngine {
   /**
    * @param lease 本轮租约
    * @param skills 只读内置技能包
+   * @param search 绑定本轮外部目录的发现工具
    * @param tools 仅由用户在本机选择的能力
    * @param snapshot 需与真实工具一致的本轮快照
    * @param state 当前租约的易失检查点，进程重启后仅恢复对话记录
    */
+  @Builder
   private record Bindings(
       List<AgentTool> tools,
       CapabilitySnapshot snapshot,
       AgentStateStore state,
       RunLease lease,
-      DesktopSkills skills)
+      DesktopSkills skills,
+      ToolSearch search)
       implements RunBindings {
     @Override
     public void register(
@@ -209,12 +225,7 @@ final class DesktopEngine {
         AtomicReference<ToolOutcome.AwaitingDecision<?>> pending,
         AtomicReference<ToolOutcome.OutcomeUnknown<?>> unknown) {
       tools.forEach(registry::add);
-      registry.addDiscovery(
-          lease,
-          ToolSearch.local(Schedulers.boundedElastic()),
-          skills,
-          null,
-          Schedulers.boundedElastic());
+      registry.addDiscovery(lease, search, skills, null, Schedulers.boundedElastic());
     }
 
     @Override

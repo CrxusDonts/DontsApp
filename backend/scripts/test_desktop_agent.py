@@ -128,6 +128,7 @@ class Desktop:
         child_events = {}
         content = ""
         approved = []
+        approvals = approval if isinstance(approval, tuple) else ((approval,) if approval else ())
         while True:
             frame = self.frame()
             if "id" in frame:
@@ -150,7 +151,7 @@ class Desktop:
                 content = ("" if kind == "reset" else content) + frame["text"]
             elif kind == "approval":
                 # Never approve arbitrary model output, even in an empty temporary directory.
-                ok = approval is not None and not approved and approval(frame)
+                ok = len(approved) < len(approvals) and approvals[len(approved)](frame)
                 decisions.add(self.request("decide", conversationId=params["conversationId"],
                                            approvalId=frame["approvalId"], approved=ok))
                 require(ok, "unexpected proposed operation")
@@ -165,7 +166,7 @@ class Desktop:
             response = self.frame()
             require(response["id"] in decisions and "result" in response, "late decision response")
             decisions.remove(response["id"])
-        require(bool(approved) == bool(approval), "explicit approval")
+        require(len(approved) == len(approvals), "explicit approval")
         require(first is not None and content, "streamed model answer")
         state = self.call("get", conversationId=params["conversationId"])
         last = state["messages"][-1]
@@ -178,7 +179,9 @@ class Desktop:
             require(child_events == {child["childId"]: child for child in last["children"]},
                     "terminal child events and persisted records")
         if approved:
-            require(last["effects"][-1].get("status") == "success", "persisted effect receipt")
+            require([effect["tool"] for effect in last["effects"]] == approved
+                    and all(effect.get("status") == "success" for effect in last["effects"]),
+                    "persisted effect receipts")
         require(last.get("provider") == params["provider"] and last.get("model") == params["model"],
                 "matching model and receipt")
         print(json.dumps({"provider": params["provider"], "model": params["model"], "access": params["access"],

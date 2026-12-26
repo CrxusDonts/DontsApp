@@ -19,13 +19,11 @@ import com.google.common.base.Utf8;
 import io.agentscope.core.tool.ToolCallParam;
 import io.agentscope.core.tool.mcp.McpClientWrapper;
 import io.modelcontextprotocol.spec.McpSchema;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
 
 /** 按冻结标准协议执行只读查询或一次已批准写入。 */
@@ -46,7 +44,7 @@ final class ActionExecutor {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
     Profile profile = gateway.profile(c);
-    String inputHash = hash(List.of(c.id(), tool, args));
+    String inputHash = McpCallGuard.inputHash(c.id(), tool, args);
     String contract =
         hash(
             List.of(
@@ -77,9 +75,9 @@ final class ActionExecutor {
     if (!action.equals(actionContent(c, action.tool(), action.arguments()))) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
-    AtomicBoolean sent = new AtomicBoolean();
-    try (McpClientWrapper client =
-        gateway.open(c, authorize, body -> trackCall(body, action, sent, dispatched))) {
+    McpCallGuard guard =
+        new McpCallGuard(action.connectionId(), action.tool(), action.inputHash(), dispatched);
+    try (McpClientWrapper client = gateway.open(c, authorize, guard)) {
       authorize.run();
       McpSchema.CallToolResult result = call(client, action.tool(), action.arguments());
       // 原生工具错误不能排除已产生副作用，因此交给外部执行器保持未知。
@@ -138,33 +136,6 @@ final class ActionExecutor {
       throw new BusinessException(ErrorCode.DEPENDENCY_UNAVAILABLE);
     }
     return result;
-  }
-
-  private static void trackCall(
-      byte[] bytes, McpActionContent action, AtomicBoolean sent, Runnable dispatched) {
-    if (bytes == null) {
-      return;
-    }
-    Map<?, ?> message = JsonUtils.fromJson(new String(bytes, StandardCharsets.UTF_8), Map.class);
-    if (!"tools/call".equals(message.get("method"))) {
-      return;
-    }
-    if (!(message.get("params") instanceof Map<?, ?> parameters)
-        || !action.tool().equals(parameters.get("name"))) {
-      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
-    }
-    Object raw = parameters.get("arguments");
-    Object arguments = raw == null ? Map.of() : raw;
-    if (!(arguments instanceof Map<?, ?>)
-        || !action
-            .inputHash()
-            .equals(hash(List.of(action.connectionId(), action.tool(), arguments)))) {
-      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
-    }
-    if (!sent.compareAndSet(false, true)) {
-      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
-    }
-    dispatched.run();
   }
 
   private static McpToolResult project(McpSchema.CallToolResult result) {

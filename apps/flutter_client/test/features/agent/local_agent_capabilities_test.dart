@@ -110,6 +110,119 @@ void main() {
     expect(find.byKey(const ValueKey('local-memory-enabled')), findsNothing);
   });
 
+  testWidgets('外部工具只绑定勾选的一轮，批准发现后仍可拒绝查询，断线后的待发不能改投', (tester) async {
+    tester.view.physicalSize = const Size(980, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final helper = LocalAgentFixture();
+    final outbox = LocalAgentMemoryOutbox();
+    final storage = LocalAgentStorage(
+      'http://localhost',
+      'mcp-me',
+      outbox: outbox,
+    );
+    final vm = helper.start(storage);
+    const endpoint = 'https://docs.example.org/mcp';
+    const name = 'search_docs';
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: workspaceTheme(Brightness.light),
+        home: LocalAgentScreen(controller: vm, onCloud: () {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await vm.configure(LocalProvider.openai, 'test-model', 'test-secret');
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    Finder item(String key) => find.byKey(ValueKey('local-mcp-$key'));
+    await tap(item('settings'));
+    await tester.enterText(item('endpoint'), endpoint);
+    await tester.enterText(item('tools'), name);
+    await tap(item('save'));
+    final saved = vm.mcp!;
+    expect(vm.mcpSelected, isFalse);
+    expect(helper.sends, isEmpty);
+    await tap(item('select'));
+    expect(vm.mcpSelected, isTrue);
+    vm.current.draft = '查外部文档';
+    await vm.send();
+    expect(helper.sends.single['mcp'], {
+      'endpoint': endpoint,
+      'readTools': [name],
+    });
+    expect(helper.sends.single['access'], 'read');
+    expect(vm.mcpSelected, isFalse);
+    helper.event('approval', {
+      'approvalId': 'directory',
+      'tool': 'mcp_discover',
+      'path': name,
+      'preview': '服务地址 $endpoint\n工具 $name',
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('允许读取外部工具目录？'), findsOneWidget);
+    await tap(find.text('允许一次'));
+    helper.event('approval', {
+      'approvalId': 'query',
+      'tool': 'mcp_call',
+      'path': name,
+      'preview': '服务地址 $endpoint\n工具 $name\n{"query":"文档"}',
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('允许查询外部服务？'), findsOneWidget);
+    expect(find.text('外部服务与外发参数'), findsOneWidget);
+    await tap(find.text('拒绝'));
+    expect(helper.decisions.map((e) => e['approved']), [true, false]);
+    helper.event('delta', {'text': '查询未获批准'});
+    helper.event('done', {
+      'status': 'completed',
+      'effects': [
+        {
+          'tool': 'mcp_discover',
+          'path': name,
+          'state': 'resolved',
+          'status': 'success',
+        },
+        {'tool': 'mcp_call', 'path': name, 'state': 'denied'},
+      ],
+    });
+    await tester.pumpAndSettle();
+    expect(vm.current.latest?.summary, '已批准 · 外部目录 1 次成功');
+    vm.current.draft = '接着只看本轮回答';
+    await vm.send();
+    expect(helper.sends.last, isNot(contains('mcp')));
+    helper.event('done', {'status': 'completed'});
+    await tester.pumpAndSettle();
+    await tap(item('select'));
+    vm.current.draft = '再查一次文档';
+    helper.drop = LocalAgentReplyLoss.beforeCommit;
+    await vm.send();
+    expect(outbox.values.values.single['mcpRevision'], saved.revision);
+    expect(outbox.values.toString(), isNot(contains(endpoint)));
+    await storage.saveMcp(
+      expectedRevision: saved.revision,
+      endpoint: 'https://new.example.org/mcp',
+      readTools: [name],
+      authenticated: false,
+    );
+    await vm.connect();
+    await tester.pumpAndSettle();
+    expect(vm.mcpChanged, isTrue);
+    await vm.send();
+    expect(vm.error?.code, 'mcp_changed');
+    expect(helper.sends, hasLength(3));
+    await vm.editPending();
+    expect(vm.current.draft, '再查一次文档');
+    expect(vm.mcpSelected, isFalse);
+    expect(outbox.values, isEmpty);
+    vm.dispose();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('单独停止一项分工，保留同轮其他结果与已计入父任务的子用量', (tester) async {
     tester.view.physicalSize = const Size(1120, 850);
     tester.view.devicePixelRatio = 1;

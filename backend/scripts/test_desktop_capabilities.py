@@ -1,5 +1,6 @@
 """Opt-in real provider acceptance. Only synthetic local projects and exact approvals."""
 import argparse
+import json
 from pathlib import Path
 import secrets
 import tempfile
@@ -89,12 +90,53 @@ def delegation(args, root, key):
                 "reopened child statuses and usage")
 
 
+def mcp(args, root, key):
+    # Neither endpoint receives any credential. Only the fixed public query may leave the helper.
+    if args.provider == "openai":
+        endpoint = "https://learn.microsoft.com/api/mcp"
+        name, query, docs = "microsoft_docs_search", "Azure Blob Storage overview", "learn.microsoft.com"
+    else:
+        endpoint = "https://docs.mcp.cloudflare.com/mcp"
+        name, query, docs = "search_cloudflare_documentation", "What are Durable Objects?", "developers.cloudflare.com"
+    arguments = json.dumps({"query": query}, separators=(",", ":"))
+    prefix = f"服务地址 {endpoint}\n工具 {name}\n"
+    expected = (
+        ("mcp_discover", "只读取远程 MCP 目录并核对工具，不调用工具。"),
+        ("mcp_call", "将重新核对目录，再把以下参数发送给外部 MCP 服务。只读声明由服务方提供，请仅信任已核实的服务。\n" + arguments),
+    )
+
+    def check(tool, preview):
+        return lambda event: (event["tool"] == tool and event["path"] == name
+                              and event["preview"] == prefix + preview)
+
+    prompt = (f"请查本轮的外部文档。先调用 tool_search，传 connectionId=local、kind=read、query={name}。"
+              f"按找到的定义调用一次 mcp_call，传 connectionId=local、mode=query、toolName={name}，"
+              f"arguments 严格使用 {arguments}。仅逐字返回查询结果中第一条文档的完整 https 链接。"
+              "如果没有查到，只回失败。不要使用其他工具，不要重试。")
+    params = turn(args, key, prompt, mcp={"endpoint": endpoint, "readTools": [name]})
+    profile = root / "account"
+    with Desktop(args, profile, key) as app:
+        task, answer, actions = app.run(params, tuple(check(*pair) for pair in expected))
+        require("tool_search" in actions and "https://" + docs + "/" in answer, "external source")
+        saved = app.call("get", conversationId=params["conversationId"])
+        require(endpoint not in json.dumps(saved), "private connection configuration")
+    with Desktop(args, profile, key) as app:
+        require(app.call("send", **params)["taskId"] == task, "no duplicate external call")
+        require(app.call("get", conversationId=params["conversationId"]) == saved,
+                "durable external receipts")
+        changed = dict(params, mcp=dict(params["mcp"], endpoint="https://mcp.example.org/mcp"))
+        request = app.request("send", **changed)
+        error = app.frame()
+        require(error.get("id") == request and error.get("error", {}).get("code") == "operation_conflict",
+                "no destination change on replay")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=["native", "jvm", "trace"], default="native")
     parser.add_argument("--binary", type=Path, default=TARGET / "donts-agent")
     parser.add_argument("--provider", choices=PROVIDERS, required=True)
-    cases = {"memory": memory, "delegation": delegation}
+    cases = {"memory": memory, "delegation": delegation, "mcp": mcp}
     parser.add_argument("--capability", choices=cases, required=True)
     args = parser.parse_args()
     key = model_key(args.provider)

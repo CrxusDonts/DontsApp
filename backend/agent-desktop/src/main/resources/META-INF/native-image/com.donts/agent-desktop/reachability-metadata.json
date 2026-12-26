@@ -340,11 +340,16 @@
             "java.lang.String",
             "java.lang.String",
             "java.lang.String",
+            "java.lang.String",
             "java.lang.String"
           ]
         },
         {
           "name": "access",
+          "parameterTypes": []
+        },
+        {
+          "name": "mcpFingerprint",
           "parameterTypes": []
         },
         {

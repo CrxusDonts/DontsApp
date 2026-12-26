@@ -371,6 +371,73 @@ class DesktopConversationTest {
     }
   }
 
+  @Test
+  void oneTurnMcpHasSeparateCredentialsAndCannotChangeDestinationOrRearmOnReplay()
+      throws Exception {
+    String endpoint = "https://mcp.example.org/reviews";
+    String bearer = "bearer-" + UUID.randomUUID();
+    String name = "lookup_ticket";
+    Map<String, Object> config =
+        new HashMap<>(Map.of("endpoint", endpoint, "readTools", List.of(name), "token", SECRET));
+    Map<String, Object> send = new HashMap<>(send("查外部工单", "read"));
+    send.put("mcp", config);
+    List<List<Msg>> prompts = new ArrayList<>();
+    List<List<String>> visible = new ArrayList<>();
+    when(model.stream(anyList(), any(), any()))
+        .thenAnswer(
+            invocation -> {
+              prompts.add(invocation.getArgument(0));
+              List<ToolSchema> schemas = invocation.getArgument(1);
+              visible.add(schemas.stream().map(ToolSchema::getName).toList());
+              return switch (prompts.size()) {
+                case 1, 2 ->
+                    call(
+                        "tool_search",
+                        Map.of("connectionId", "local", "kind", "read", "query", name));
+                case 3 -> answer("用户没有批准读取外部服务。");
+                default -> answer("只使用项目文件。");
+              };
+            });
+    String task;
+    try (Client client = new Client(profile)) {
+      client.error("send", send, "invalid_request");
+      config.put("token", bearer);
+      config.put("endpoint", endpoint + "/" + SECRET);
+      client.error("send", send, "invalid_request");
+      config.put("endpoint", "http://127.0.0.1/mcp");
+      client.error("send", send, "invalid_request");
+      assertThat(client.ok("list", Map.of()).get("conversations")).isEmpty();
+      assertThat(prompts).isEmpty();
+      config.put("endpoint", endpoint);
+      task = client.ok("send", send).get("taskId").asString();
+      JsonNode preview = client.event("approval");
+      assertThat(preview.path("tool").asString()).isEqualTo("mcp_discover");
+      assertThat(preview.path("preview").asString()).contains(endpoint, name);
+      String request = preview.get("approvalId").asString();
+      client.ok("decide", decision(request, false));
+      JsonNode done = client.event("done");
+      assertThat(done.get("effects")).hasSize(1);
+      assertThat(done.at("/effects/0/state").asString()).isEqualTo("denied");
+      client.error("decide", decision(request, true), "approval_expired");
+      assertThat(client.frames.toString()).doesNotContain(bearer);
+    }
+    assertThat(Files.readString(profile.resolve(id + ".json")))
+        .doesNotContain(SECRET, bearer, endpoint, "只读取远程 MCP 目录");
+    try (Client client = new Client(profile)) {
+      assertThat(client.ok("send", send).get("taskId").asString()).isEqualTo(task);
+      config.put("endpoint", "https://other.example.org/mcp");
+      client.error("send", send, "operation_conflict");
+      send.remove("mcp");
+      client.error("send", send, "operation_conflict");
+      client.ok("send", send("这轮只看项目", "read"));
+      assertThat(client.event("done").get("effects")).isEmpty();
+      assertThat(client.get().toString()).doesNotContain(SECRET, bearer, endpoint);
+    }
+    assertThat(prompts).hasSize(4);
+    assertThat(JsonUtils.toJson(prompts)).doesNotContain(SECRET, bearer, endpoint);
+    assertThat(visible.getLast()).doesNotContain("mcp_call", "write_file", "execute");
+  }
+
   private Map<String, Object> ref() {
     return Map.of("conversationId", id);
   }

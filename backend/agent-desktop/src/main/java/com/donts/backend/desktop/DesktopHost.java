@@ -4,6 +4,7 @@ import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.desktop.Conversation.Grant;
 import com.donts.backend.desktop.Conversation.Input;
 import com.donts.backend.desktop.Conversation.Turn;
+import com.donts.backend.desktop.mcp.DesktopMcp;
 import com.donts.backend.desktop.workspace.WorkspaceTools;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -148,7 +149,8 @@ final class DesktopHost implements AutoCloseable {
         workspace == null
             ? null
             : new Grant(workspace, string(params, Conversation.WORKSPACE_IDENTITY, 512));
-    Input input = input(params, workspace);
+    DesktopMcp mcp = DesktopMcp.parse(params.get("mcp"));
+    Input input = input(params, workspace, mcp);
     Optional<Conversation> found = files.load(id);
     if (found.isPresent()) {
       Conversation existing = found.get();
@@ -172,7 +174,9 @@ final class DesktopHost implements AutoCloseable {
       throw new DesktopFailure(DesktopFailure.BUSY);
     }
     String key = string(params, "apiKey", 8192);
-    if (key.equals(input.model()) || !key.chars().allMatch(c -> c > 32 && c < 127)) {
+    if (key.equals(input.model())
+        || (mcp != null && mcp.credentialConflict(key, input.model()))
+        || !key.chars().allMatch(c -> c > 32 && c < 127)) {
       throw new DesktopFailure(DesktopFailure.INVALID);
     }
     // 用户选中目录后到首次受理前也可能发生同名替换。重试沿用选择时的身份。
@@ -186,16 +190,18 @@ final class DesktopHost implements AutoCloseable {
     files.admit(admitted);
     runs.put(id, current);
     reply(request, Map.of(TASK_ID, current.lease().taskId()));
-    executor.execute(() -> execute(current, admitted, key));
+    executor.execute(() -> execute(current, admitted, key, mcp));
   }
 
-  private void execute(LocalRun current, Conversation admitted, String key) {
+  private void execute(LocalRun current, Conversation admitted, String key, DesktopMcp mcp) {
     String answer = null;
     String failure = null;
     try {
       current.assertActive(current.lease());
       Path root = admitted.root() == null ? null : Path.of(admitted.workspace());
-      answer = engine.execute(current, admitted, root, key, memory.bind(current, admitted));
+      DesktopMcp.Session external = mcp == null ? null : mcp.bind(current, current::keepRunning);
+      answer =
+          engine.execute(current, admitted, root, key, memory.bind(current, admitted), external);
     } catch (RuntimeException | LinkageError error) {
       failure = DesktopFailure.modelError(error);
     } finally {
@@ -227,7 +233,7 @@ final class DesktopHost implements AutoCloseable {
     }
   }
 
-  private static Input input(Map<String, Object> params, String workspace) {
+  private static Input input(Map<String, Object> params, String workspace, DesktopMcp mcp) {
     String provider = string(params, "provider", 12);
     String model = string(params, "model", 160);
     String access = params.containsKey("access") ? string(params, "access", 10) : READ;
@@ -237,8 +243,14 @@ final class DesktopHost implements AutoCloseable {
         || (workspace == null && !READ.equals(access))) {
       throw new DesktopFailure(DesktopFailure.INVALID);
     }
-    return new Input(
-        uuid(params, "operationId"), string(params, "text", 65536), provider, model, access);
+    return Input.builder()
+        .operationId(uuid(params, "operationId"))
+        .text(string(params, "text", 65536))
+        .provider(provider)
+        .model(model)
+        .access(access)
+        .mcpFingerprint(mcp == null ? null : mcp.fingerprint())
+        .build();
   }
 
   private static String conversationId(Map<String, Object> params) {

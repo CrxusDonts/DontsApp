@@ -14,6 +14,8 @@ String localToolLabel(String action) {
     'show_interactive' => '生成交互演示',
     'execute' => '执行命令',
     'memory' => '管理本机记忆',
+    'mcp_discover' => '读取外部工具目录',
+    'mcp_call' => '查询外部服务',
     'delegate_tasks' => '委派只读子任务',
     _ => agentExecutionToolLabel(tool),
   };
@@ -183,6 +185,8 @@ class LocalTurnReport {
       final kind = switch (action.tool) {
         'execute' => '命令',
         'memory' => '本机记忆',
+        'mcp_discover' => '外部目录',
+        'mcp_call' => '外部查询',
         'write_file' || 'edit_file' => '文件操作',
         _ => '其他操作',
       };

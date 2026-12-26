@@ -26,7 +26,7 @@ backend-app → agent ────────┐
 
 | 模块 | 负责什么 | 入口 |
 | --- | --- | --- |
-| `agent-core` | 直接依赖 `common` 与外部库。共享 AgentScope 的运行循环、模型 SDK、流式事件处理、上下文、工具发现、技能目录、交互演示、重试和用量契约 | [AgentScopeLoop](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java)、[LeaseStream](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java)、[HistoryMessages](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/HistoryMessages.java) |
+| `agent-core` | 直接依赖 `common` 与外部库。共享 AgentScope 的运行循环、模型 SDK、流式事件处理、上下文、工具发现、技能、交互演示、偏好召回、子任务、MCP 传输与调用校验、重试和用量契约 | [AgentScopeLoop](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java)、[LeaseStream](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java)、[HistoryMessages](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/HistoryMessages.java) |
 | `agent` | 云端 Spring 宿主。处理 HTTP、SSE、身份、Worker、持久租约、提案、数据库、知识库和外部服务 | [AgentScopeEngine](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java)、[CloudRunTools](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/CloudRunTools.java) |
 | `agent-desktop` | Java 25 独立进程。负责私有管道、账号目录、工作区、单次批准和本机记录。JVM 与 GraalVM Native Image 运行同一入口 | [DesktopMain](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java)、[DesktopEngine](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java)、[LocalModels](../../agent-desktop/src/main/java/com/donts/backend/desktop/LocalModels.java) |
 
@@ -38,7 +38,7 @@ backend-app → agent ────────┐
 
 [路由](../../../apps/flutter_client/lib/features/agent/agent_location.dart)用 `/agent?view=local` 打开本机集合。本机会话号不会混入云路由。两端复用会话列表、消息渲染和交互卡片，分别持有控制器。原有云端待发消息、任务流与导航继续走公开 API。
 
-[LocalAgentStorage](../../../apps/flutter_client/lib/features/agent/local/local_agent_storage.dart)用服务地址和账号 ID 的 JSON 数组计算 SHA-256，作为本机存储范围。密钥和模型设置保存在独立钥匙串条目。模型密钥只随本轮私有输入传给进程，待发记录不含密钥。执行器只连接固定的 GPT Responses 或 Gemini 官方地址，用户的应用登录令牌不参与模型调用。**询问在线模型时，问题、历史和已读取的上下文会离开设备。**
+[LocalAgentStorage](../../../apps/flutter_client/lib/features/agent/local/local_agent_storage.dart)用服务地址和账号 ID 的 JSON 数组计算 SHA-256，作为本机存储范围。密钥和模型设置保存在独立钥匙串条目。模型密钥只随本轮私有输入传给进程，待发记录不含密钥。模型请求只连接固定的 GPT Responses 或 Gemini 官方地址。外部查询另行授权。应用登录令牌不参与这两类请求。**询问在线模型时，问题、历史和已读取的上下文会离开设备。**
 
 [LocalAgentProcess](../../../apps/flutter_client/lib/features/agent/local/local_agent_process.dart)在打开本机功能时按账号启动进程。发布版本只启动应用内的 `Contents/Helpers/donts-agent`，不监听端口。每行一条 UTF-8 JSON。请求用 `id` 关联响应，任务事件另带会话、操作和任务号。服务端公开的 OpenAPI 与 SSE 不受影响。
 
@@ -67,7 +67,18 @@ backend-app → agent ────────┐
 
 [本机记忆管理](../../../apps/flutter_client/lib/features/agent/local/local_agent_memory.dart)使用私有 `memory` 请求，支持 `list`、`settings`、`correct`、`forget`、`clear`。启停与清空校验整个账号的修订，更正和遗忘校验单条修订。独立的 `personal-memory.json` 最多 256 条、2 MiB，权限 `0600`，原子更新。关闭不会清空。损坏或未来版本不参与召回，原件保留，普通对话可继续。
 
-云端继续提供知识库、附件、云端账号记忆、自定义技能、MCP、定时与后台运行。本机当前没有这些能力，也没有启用模型视觉输入。框架独立实验与正式入口的能力应分别验证。
+云端继续提供知识库、附件、云端账号记忆、自定义技能、MCP OAuth 与写提案、定时与后台运行。本机当前没有这些能力，也没有启用模型视觉输入。框架独立实验与正式入口的能力应分别验证。
+
+## 本机 MCP
+
+[本机连接表单](../../../apps/flutter_client/lib/features/agent/local/local_agent_mcp.dart)只保存一个固定的公网 HTTPS 地址、1 至 16 个完整的原生工具名和可选的专用 Bearer。只在勾选的这一轮附加到私有 `send.mcp`。不传应用登录令牌、云端连接或模型密钥给 MCP。待发文件只增加随机连接版本，连接或凭据修改后该版本失效。无论是否选择项目，外部查询都不会改变项目访问权限。
+
+1. [DesktopMcp](../../agent-desktop/src/main/java/com/donts/backend/desktop/mcp/DesktopMcp.java)离线校验配置。模型只得到连接名 `local` 和用户选择的工具名。例子中的 `tool_search` 需指定 `connectionId=local`、`kind=read` 和 `query=microsoft_docs_search`。用户批准 `mcp_discover` 后才连接、初始化并读取目录。
+2. [McpReadClient](../../agent-desktop/src/main/java/com/donts/backend/desktop/mcp/McpReadClient.java)通过共享的 [BoundedMcpHttpClient](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/mcp/transport/BoundedMcpHttpClient.java) 发起 Streamable HTTP 请求。核对并固定公网解析地址，按原域名校验 TLS。拒绝重定向、系统代理、内网与保留地址。若网络使用 `198.18.0.0/15` 等合成解析，需在能直接解析真实公网地址的网络下使用。不会自动切换 DNS。仅支持有界 JSON 与 SSE 应答，目录最多 20 页、256 项、1 MiB。要求工具明确声明只读且无破坏性标记。服务端指令、示例和未授权的工具不会注入模型。
+3. `mcp_call` 仅支持 `mode=query`。本机按筛选出的输入定义检查实际参数，显示服务地址、工具名和完整外发内容。只有批准该次操作才重新读取目录并验证定义。两端复用 [McpCallGuard](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/mcp/McpCallGuard.java) 在实际派发处核对目标和参数。更改定义、改投地址、审批过期或拒绝均不能沿用授权。单次审批后的执行预算为 30 秒。
+4. 历史保存操作种类、工具名、摘要和结果状态，不保存连接配置、原始参数或工具响应。模型对话正文可能引用用户输入与外部结果。查询已派发而未取得可验证的响应时标为结果待核实，不自动重发。删掉本机连接不会撤回已发出的请求。
+
+本机不启动 stdio 服务，也不接收远端写入、OAuth 或连接扩权请求。云端流程见[远程 MCP 连接](../../../docs/designs/agent-mcp-connections.md)。
 
 ## 只读子任务
 

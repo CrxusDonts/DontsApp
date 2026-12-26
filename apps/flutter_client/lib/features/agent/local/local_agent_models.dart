@@ -75,7 +75,9 @@ class _LocalModelsFormState extends State<_LocalModelsForm> {
     } on LocalAgentFailure catch (failure) {
       if (mounted) {
         setState(() {
-          error = failure.message;
+          error = failure.code == 'mcp_credential_conflict'
+              ? '请为模型和外部工具使用不同的密钥。'
+              : failure.message;
           saving = false;
         });
       }

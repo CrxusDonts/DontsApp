@@ -60,9 +60,21 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
    * @param text 原始消息
    * @param provider 官方模型提供方
    * @param model 模型名称
-   * @param access 仅对本轮有效的权限上限
+   * @param access 本轮项目访问上限
+   * @param mcpFingerprint 独立的外部连接授权摘要，不含令牌、地址和工具参数
    */
-  record Input(String operationId, String text, String provider, String model, String access) {}
+  @Builder
+  record Input(
+      String operationId,
+      String text,
+      String provider,
+      String model,
+      String access,
+      String mcpFingerprint) {
+    Input(String operationId, String text, String provider, String model, String access) {
+      this(operationId, text, provider, model, access, null);
+    }
+  }
 
   /**
    * @param id 随机审批标识

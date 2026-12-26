@@ -9,6 +9,8 @@ import 'local_agent_report.dart';
 import 'local_agent_storage.dart';
 import 'local_agent_thread.dart';
 
+part 'local_agent_recovery.dart';
+
 /// Owned by the authenticated app session, not by the route. A task can keep
 /// running while the user looks at a different conversation or document.
 class LocalAgentController extends ChangeNotifier {
@@ -25,6 +27,31 @@ class LocalAgentController extends ChangeNotifier {
   LocalThread _draft = LocalThread.draft();
   late LocalThread current = _draft;
   LocalModels models = const LocalModels();
+  LocalMcpSettings get mcpSettings => _storage;
+  LocalMcpConnection? _mcp;
+  LocalMcpConnection? get mcp => _mcp;
+  String? _selectedMcp;
+
+  bool get mcpChanged =>
+      current.pending?.mcpRevision != null &&
+      current.pending!.mcpRevision != _mcp?.revision;
+  bool get mcpSelected =>
+      _mcp != null &&
+      (current.pending?.mcpRevision ?? _selectedMcp) == _mcp!.revision;
+
+  void updateMcp(LocalMcpConnection? saved) {
+    if (_disposed) return;
+    _mcp = saved;
+    _selectedMcp = null;
+    _notify();
+  }
+
+  void setMcpSelected(bool selected) {
+    if (!available || current.running || current.pending != null) return;
+    _selectedMcp = selected ? _mcp?.revision : null;
+    _notify();
+  }
+
   LocalAgentFailure? error;
   bool _disposed = false;
   bool busy = false;
@@ -120,6 +147,15 @@ class LocalAgentController extends ChangeNotifier {
       } on LocalAgentFailure catch (failure) {
         error = failure;
       }
+      if (_disposed) return;
+      _selectedMcp = null;
+      _mcp = null;
+      try {
+        final connection = await _storage.mcp();
+        if (!_disposed) _mcp = connection;
+      } on LocalAgentFailure catch (failure) {
+        error ??= failure;
+      }
     }, opening: true);
   }
 
@@ -144,89 +180,6 @@ class LocalAgentController extends ChangeNotifier {
       for (final message in (data['messages'] as List).cast<LocalPayload>())
         if (message['role'] == 'assistant') LocalTurnReport(message),
     ];
-  }
-
-  Future<void> _recover() async {
-    // An accepted send can lose its IPC receipt. Reconcile operation IDs
-    // before offering an explicit retry, especially for filesystem changes.
-    final previous = current;
-    final restored = <String, LocalThread>{};
-    LocalThread? preferred;
-    for (final data in await _storage.pending()) {
-      if (_disposed) return;
-      final pending = LocalSubmission.read(data);
-      final id = pending.conversationId;
-      // An unreadable thread can still contain this operation. Preserve its
-      // outbox entry untouched without blocking the rest of the account.
-      if (_unavailable(id)) continue;
-      // Merge receipts for the same conversation in either order. A saved
-      // turn whose outbox cleanup failed must not replace a later unsent one.
-      final thread =
-          restored[id] ??
-          (_history.containsKey(id)
-              ? await _read(id)
-              : LocalThread.pending(pending));
-      if (_disposed) return;
-      final accepted = thread.messages
-          .where(
-            (message) =>
-                message.user && message.operationId == pending.operationId,
-          )
-          .firstOrNull;
-      if (accepted != null && accepted.text == pending.content) {
-        await _confirmAccepted(pending);
-        if (_disposed) return;
-      } else {
-        if (thread.pending != null &&
-            thread.pending!.operationId != pending.operationId) {
-          throw const LocalAgentFailure('operation_conflict');
-        }
-        thread.recover(pending);
-        _remember(thread, pending.content);
-      }
-      restored[id] = thread;
-      if (preferred == null || thread.pending != null) preferred = thread;
-    }
-    // Keep parked drafts until the full readback succeeds. A stale receipt
-    // for an earlier message can coexist with a newer, unsent draft.
-    for (final old in _threads.values) {
-      if (_disposed) return;
-      if (_unavailable(old.id)) continue;
-      if (old.id != previous.id && old.draft.isEmpty) continue;
-      if (!_history.containsKey(old.id)) {
-        if (!old.persisted && old.pending == null) {
-          restored[old.id] = old;
-          _remember(old, old.draft);
-        }
-        continue;
-      }
-      final updated = restored[old.id] ?? await _read(old.id);
-      if (_disposed) return;
-      if (old.pending == null && updated.pending == null) {
-        updated.draft = old.draft;
-      }
-      restored[old.id] = updated;
-    }
-    if (_disposed) return;
-    _threads
-      ..clear()
-      ..addAll(restored);
-    if (_unavailable(_draft.id)) _draft = LocalThread.draft();
-    if (previous == _draft &&
-        (_draft.draft.isNotEmpty || _draft.workspace != null)) {
-      preferred = _draft;
-    }
-    current = restored[previous.id] ?? preferred ?? _draft;
-    if (_threads.containsKey(_draft.id)) _draft = LocalThread.draft();
-  }
-
-  Future<void> _confirmAccepted(LocalSubmission submission) async {
-    try {
-      await _storage.confirm(submission);
-    } catch (_) {
-      // Receipt cleanup is best effort. Never re-offer an accepted send.
-      if (!_disposed) error = const LocalAgentFailure('outbox_cleanup');
-    }
   }
 
   void _remember(LocalThread thread, String text) {
@@ -255,6 +208,7 @@ class LocalAgentController extends ChangeNotifier {
   Future<void> _show(LocalThread next) async {
     if (_disposed) return;
     final previous = current;
+    _selectedMcp = null;
     current = next;
     if (next != _draft) _threads[next.id] = next;
     _releaseIfIdle(previous);
@@ -428,6 +382,7 @@ class LocalAgentController extends ChangeNotifier {
     await _storage.confirm(pending);
     if (_disposed) return;
     thread.pending = null;
+    _selectedMcp = null;
     thread.access = LocalAccess.read;
     if (!thread.persisted && _draft.draft.isEmpty && _draft.workspace == null) {
       _history.remove(thread.id);
@@ -448,6 +403,7 @@ class LocalAgentController extends ChangeNotifier {
       throw const LocalAgentFailure('operation_conflict');
     }
     if (thread.workspaceIssue case final issue?) throw issue;
+    if (mcpChanged) throw const LocalAgentFailure('mcp_changed');
     if (thread.commandBlocked) {
       throw const LocalAgentFailure('command_unavailable');
     }
@@ -462,20 +418,30 @@ class LocalAgentController extends ChangeNotifier {
           content: thread.draft.trim(),
           workspace: thread.workspace,
           workspaceIdentity: thread.workspaceIdentity,
+          mcpRevision: _selectedMcp,
           access: thread.workspace == null ? LocalAccess.read : thread.access,
           provider: models.selected,
           model: models.model ?? (throw const LocalAgentFailure('missing_key')),
         );
-    final key = await _storage.apiKey(submission.provider);
+    final payload = await _storage.request(submission);
     if (_disposed) return;
     await _storage.stage(submission);
     if (_disposed) return;
     _threads[thread.id] = thread;
+    _selectedMcp = null;
     thread.begin(submission);
     _remember(thread, submission.content);
     _notify();
     try {
-      final result = await _process.request('send', submission.request(key));
+      if (submission.mcpRevision case final revision?) {
+        final currentConnection = await _storage.mcp();
+        if (_disposed) return;
+        if (_mcp?.revision != revision ||
+            currentConnection?.revision != revision) {
+          throw const LocalAgentFailure('mcp_changed');
+        }
+      }
+      final result = await _process.request('send', payload);
       if (_disposed) return;
       thread.persisted = true;
       if (thread.running) thread.taskId ??= result['taskId'] as String;
@@ -547,6 +513,7 @@ class LocalAgentController extends ChangeNotifier {
   void _onEvent(LocalPayload event) {
     if (_disposed) return;
     if (event['event'] == 'disconnected') {
+      _selectedMcp = null;
       ready = false;
       error = LocalAgentFailure(event['code'] as String);
       for (final thread in _threads.values.where((item) => item.running)) {
@@ -577,6 +544,8 @@ class LocalAgentController extends ChangeNotifier {
     _threads.clear();
     current = _draft = LocalThread.draft();
     models = const LocalModels();
+    _selectedMcp = null;
+    _mcp = null;
     notifyListeners();
     super.dispose();
   }

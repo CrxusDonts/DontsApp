@@ -252,6 +252,8 @@ class _Step extends StatelessWidget {
     final da = context.da;
     final icon = switch (result.tool) {
       'execute' => LucideIcons.terminal,
+      'mcp_discover' || 'mcp_call' => LucideIcons.plug,
+      'memory' => LucideIcons.brain,
       'list_files' => LucideIcons.folderOpen,
       'search_files' => LucideIcons.search,
       _ => agentExecutionToolIcon({'name': result.tool}),

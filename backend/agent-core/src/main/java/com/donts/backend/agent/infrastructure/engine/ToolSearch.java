@@ -18,12 +18,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Scheduler;
 
 /** 统一发现入口。只展开已准入的定义，不转发操作、不改权限或注册表。 */
-@RequiredArgsConstructor
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public class ToolSearch {
   /** 只从本工具的成功回执重建本任务已加载工具。 */
   static final String LOADED = ModelToolCatalog.LOADED;
@@ -36,6 +37,9 @@ public class ToolSearch {
 
   /** 仅外部工具支持的动作分类。 */
   private static final String KIND = "kind";
+
+  /** 桌面只开放个人偏好和显式选中的只读服务，不能借用云端的发现提示。 */
+  private final boolean desktop;
 
   /** 经授权的外部工具目录。 */
   private final RemoteDirectory remote;
@@ -52,6 +56,15 @@ public class ToolSearch {
     Map<String, Object> find(RunLease lease, String query, String connectionId, String kind);
   }
 
+  public ToolSearch(RemoteDirectory remote, ToolSemanticSearch semantic, Scheduler scheduler) {
+    this(false, remote, semantic, scheduler);
+  }
+
+  /** 本机发现不依赖云端向量服务。只有本轮指定了显式连接时才有外部目录。 */
+  public static ToolSearch desktop(RemoteDirectory remote, Scheduler scheduler) {
+    return new ToolSearch(true, remote, (owner, query, descriptions) -> Map.of(), scheduler);
+  }
+
   /** 仅在本地匹配已准入的工具，不访问向量或连接服务。 */
   public static ToolSearch local(Scheduler scheduler) {
     return new ToolSearch(null, (owner, query, descriptions) -> Map.of(), scheduler);
@@ -66,13 +79,24 @@ public class ToolSearch {
     boolean mcp = remote != null && !readOnly && admitted.contains(AgentToolNames.MCP_CALL);
     String choices =
         local.stream()
-            .map(tool -> tool.getCode() + "（" + tool.getExposure().summary() + "）")
+            .map(
+                tool ->
+                    tool.getCode()
+                        + "（"
+                        + (desktop && tool == AgentTool.MEMORY
+                            ? "当前项目的本机偏好"
+                            : tool.getExposure().summary())
+                        + "）")
             .collect(Collectors.joining("、"));
     String description =
         (readOnly ? "仅查询。" : "")
             + "按名称或用途加载下列工具，下一轮再调用。"
             + choices
-            + (mcp ? "。可查外部 MCP 连接和已授权工具，匹配后用 mcp_call 调用。" : "");
+            + (!mcp
+                ? ""
+                : desktop
+                    ? "。查询本轮 MCP 只读工具须指定 connectionId=local、kind=read 和完整工具名。读取目录须确认。"
+                    : "。可查外部 MCP 连接和已授权工具，匹配后用 mcp_call 调用。");
     ToolInputSchema<Request> input = schema(mcp);
     ToolBase.Builder definition =
         ToolBase.builder()
@@ -139,13 +163,20 @@ public class ToolSearch {
         .withState(ToolResultState.SUCCESS);
   }
 
-  private static ToolInputSchema<Request> schema(boolean mcp) {
+  private ToolInputSchema<Request> schema(boolean mcp) {
     Map<String, Object> fields = new LinkedHashMap<>();
     fields.put(QUERY, ToolSchemas.stringRange(1, 200));
-    List<String> kinds = List.of("all", "read", "action");
+    List<String> kinds = desktop ? List.of("read") : List.of("all", "read", "action");
     if (mcp) {
-      fields.put(CONNECTION, ToolSchemas.described(ToolSchemas.stringRange(1, 80), "仅查该 MCP 连接"));
-      fields.put(KIND, ToolSchemas.described(ToolSchemas.stringEnum(kinds), "仅查 MCP，可筛选读或写"));
+      fields.put(
+          CONNECTION,
+          ToolSchemas.described(
+              desktop ? ToolSchemas.stringEnum(List.of("local")) : ToolSchemas.stringRange(1, 80),
+              "仅查该 MCP 连接"));
+      fields.put(
+          KIND,
+          ToolSchemas.described(
+              ToolSchemas.stringEnum(kinds), desktop ? "仅查只读 MCP" : "仅查 MCP，可筛选读或写"));
     }
     return ToolInputSchema.object(
         fields,

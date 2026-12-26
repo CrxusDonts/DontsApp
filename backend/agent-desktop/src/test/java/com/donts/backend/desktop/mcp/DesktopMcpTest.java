@@ -1,0 +1,453 @@
+package com.donts.backend.desktop.mcp;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+
+import com.donts.backend.agent.infrastructure.engine.ToolSearch;
+import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.desktop.workspace.WorkspaceApproval;
+import com.donts.backend.desktop.workspace.WorkspaceRequest;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import io.agentscope.core.message.TextBlock;
+import io.agentscope.core.message.ToolResultBlock;
+import io.agentscope.core.message.ToolUseBlock;
+import io.agentscope.core.tool.AgentTool;
+import io.agentscope.core.tool.ToolCallParam;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import reactor.core.scheduler.Schedulers;
+import tools.jackson.databind.JsonNode;
+
+/** 只有测试装配会将逻辑 HTTPS 端点换成本次的随机回环服务。未从环境读取任何凭据。 */
+class DesktopMcpTest {
+  private static final String SERVICE = McpLoopbackFixture.SERVICE;
+  private static final String LOOKUP = "lookup_ticket";
+  private final String token = UUID.randomUUID().toString();
+  private final List<String> traffic = new CopyOnWriteArrayList<>();
+  private final List<WorkspaceRequest> approvals = new CopyOnWriteArrayList<>();
+  private final List<String> results = new CopyOnWriteArrayList<>();
+  private final AtomicBoolean active = new AtomicBoolean(true);
+  private final AtomicBoolean invalidRequest = new AtomicBoolean();
+  private final CountDownLatch dispatched = new CountDownLatch(1);
+  private final CountDownLatch release = new CountDownLatch(1);
+  private volatile boolean authenticated;
+  private volatile boolean approve = true;
+  private volatile String behavior = "normal";
+  private HttpServer server;
+  private URI loopback;
+
+  @BeforeEach
+  void start() throws IOException {
+    server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    server.createContext("/mcp", this::respond);
+    server.createContext(
+        "/other",
+        exchange -> {
+          invalidRequest.set(true);
+          exchange.close();
+        });
+    server.start();
+    loopback = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/mcp");
+  }
+
+  @AfterEach
+  void stop() {
+    release.countDown();
+    server.stop(0);
+    assertThat(invalidRequest).isFalse();
+  }
+
+  private DesktopMcp.Session session(boolean useToken) {
+    authenticated = useToken;
+    DesktopMcp config =
+        DesktopMcp.parse(
+            Map.of(
+                "endpoint", SERVICE, "readTools", List.of(LOOKUP), "token", useToken ? token : ""));
+    WorkspaceApproval approval =
+        new WorkspaceApproval() {
+          public boolean confirm(WorkspaceRequest req) {
+            approvals.add(req);
+            return approve;
+          }
+
+          public void completed(WorkspaceRequest req, boolean success) {
+            results.add(req.tool() + (success ? ":ok" : ":failed"));
+          }
+
+          public void unknown(WorkspaceRequest req) {
+            results.add(req.tool() + ":unknown");
+          }
+        };
+    return McpLoopbackFixture.bind(config, loopback, approval, active::get);
+  }
+
+  private void respond(HttpExchange exchange) throws IOException {
+    try (exchange) {
+      String bearer = exchange.getRequestHeaders().getFirst("Authorization");
+      if (authenticated ? !("Bearer " + token).equals(bearer) : bearer != null) {
+        invalidRequest.set(true);
+      }
+      if ("DELETE".equals(exchange.getRequestMethod())) {
+        traffic.add("DELETE");
+        exchange.sendResponseHeaders(204, -1);
+        return;
+      }
+      String raw = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+      if (raw.contains(token)
+          || raw.contains(SERVICE)
+          || raw.contains("_meta")
+          || raw.contains("owner")
+          || raw.contains("modelKey")) {
+        invalidRequest.set(true);
+      }
+      JsonNode body = JsonUtils.sharedMapper().readTree(raw);
+      String method = body.path("method").asString();
+      traffic.add(method);
+      if ("redirect".equals(behavior)) {
+        exchange.getResponseHeaders().add("Location", loopback.resolve("/other").toString());
+        exchange.sendResponseHeaders(307, -1);
+        return;
+      }
+      if (!method.equals("initialize")
+          && (!"2025-06-18".equals(exchange.getRequestHeaders().getFirst("MCP-Protocol-Version"))
+              || !"fixture-session"
+                  .equals(exchange.getRequestHeaders().getFirst("Mcp-Session-Id")))) {
+        invalidRequest.set(true);
+      }
+      if (method.equals("notifications/initialized")) {
+        exchange.sendResponseHeaders(202, -1);
+        return;
+      }
+      Object result;
+      if (method.equals("initialize")) {
+        exchange.getResponseHeaders().add("Mcp-Session-Id", "fixture-session");
+        result =
+            Map.of(
+                "capabilities",
+                Map.of("tools", Map.of()),
+                "protocolVersion",
+                "2025-06-18",
+                "serverInfo",
+                Map.of("name", "private-server", "version", "1"),
+                "instructions",
+                token);
+      } else if (method.equals("tools/list")) {
+        result = directory(body.path("params").has("cursor"));
+      } else if (method.equals("tools/call")) {
+        if (!LOOKUP.equals(body.at("/params/name").asString())
+            || !"编号一".equals(body.at("/params/arguments/ticket").asString())) {
+          invalidRequest.set(true);
+        }
+        if ("disconnect".equals(behavior)) {
+          return;
+        }
+        if ("waiting".equals(behavior)) {
+          dispatched.countDown();
+          try {
+            release.await(10, TimeUnit.SECONDS);
+          } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+          }
+        }
+        result =
+            Map.of(
+                "isError",
+                "failed".equals(behavior),
+                "content",
+                List.of(
+                    Map.of(
+                        "type",
+                        "text",
+                        "text",
+                        "echo".equals(behavior) ? token : "工单已解决",
+                        "_meta",
+                        token),
+                    Map.of("type", "resource_link", "uri", SERVICE)),
+                "_meta",
+                Map.of("auth", token));
+      } else {
+        invalidRequest.set(true);
+        return;
+      }
+      String rpc =
+          JsonUtils.toJson(
+              Map.of("jsonrpc", "2.0", "id", body.path("id").asString(), "result", result));
+      if ("tools/call".equals(method)) {
+        exchange.getResponseHeaders().add("Content-Type", "text/event-stream; charset=utf-8");
+        rpc =
+            "data: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/tools/list_changed\"}\n\n"
+                + "event: message\r\ndata: "
+                + rpc
+                + "\r\n\r\n";
+      } else {
+        exchange.getResponseHeaders().add("Content-Type", "application/json");
+      }
+      byte[] data = rpc.getBytes(StandardCharsets.UTF_8);
+      exchange.sendResponseHeaders(200, data.length);
+      exchange.getResponseBody().write(data);
+    }
+  }
+
+  private Object directory(boolean next) {
+    if (!next) {
+      return Map.of(
+          "tools",
+          List.of(Map.of("name", "extra_tool", "description", token)),
+          "nextCursor",
+          "next");
+    }
+    String field = "credential".equals(behavior) ? "authorization" : "ticket";
+    var schema =
+        Map.of(
+            "type",
+            "object",
+            "required",
+            List.of(field),
+            "properties",
+            Map.of(
+                field,
+                Map.of(
+                    "type",
+                    "string",
+                    "description",
+                    token,
+                    "maxLength",
+                    "changed".equals(behavior) ? 40 : 32)));
+    var tools = new ArrayList<>();
+    tools.add(
+        Map.of(
+            "name",
+            LOOKUP,
+            "description",
+            token,
+            "inputSchema",
+            schema,
+            "annotations",
+            Map.of(
+                "readOnlyHint",
+                !"writable".equals(behavior),
+                "destructiveHint",
+                "dangerous".equals(behavior))));
+    if ("ambiguous".equals(behavior)) {
+      tools.add(Map.of("name", "LOOKUP_TICKET"));
+    }
+    return Map.of("tools", tools);
+  }
+
+  @Test
+  void onlyExplicitDiscoveryAndASeparatelyApprovedQueryReachTheService() {
+    DesktopMcp.Session session = session(true);
+    var search =
+        new ToolSearch(
+                session, (owner, query, descriptions) -> Map.of(), Schedulers.boundedElastic())
+            .toolkit(null, Set.of("mcp_call", "tool_search"), false)
+            .getTool("tool_search");
+    assertThat(call(search, "search-1", Map.of("query", LOOKUP)).get("tools")).isEmpty();
+    for (var request :
+        List.of(
+            Map.of("query", "lookup", "connectionId", "local", "kind", "read"),
+            Map.of("query", LOOKUP, "connectionId", "other", "kind", "read"),
+            Map.of("query", "LOOKUP_TICKET", "connectionId", "local", "kind", "read"),
+            Map.of("query", LOOKUP, "connectionId", "local", "kind", "action"))) {
+      assertThat(call(search, UUID.randomUUID().toString(), request).path("tools").size()).isZero();
+    }
+    assertThat(query(session, "before", Map.of("ticket", "编号一")).path("status").asString())
+        .isEqualTo("error");
+    assertThat(traffic).isEmpty();
+    assertThat(approvals).isEmpty();
+
+    var lookup = Map.of("query", LOOKUP, "connectionId", "local", "kind", "read");
+    JsonNode tool = call(search, "inspect", lookup).path("tools").get(0);
+    assertThat(tool.path("toolName").asString()).isEqualTo(LOOKUP);
+    assertThat(tool.path("mode").asString()).isEqualTo("query");
+    assertThat(tool.at("/inputSchema/properties/ticket/type").asString()).isEqualTo("string");
+    assertThat(tool.toString().contains(token)).isFalse();
+    assertThat(tool.toString()).doesNotContain("private-server", "extra_tool", SERVICE);
+    call(search, "again", lookup);
+    assertThat(traffic)
+        .containsExactly(
+            "initialize", "notifications/initialized", "tools/list", "tools/list", "DELETE");
+    assertThat(approvals).extracting(WorkspaceRequest::tool).containsExactly("mcp_discover");
+
+    for (Map<String, ?> args :
+        List.of(
+            Map.of("ticket", 42),
+            Map.of("ticket", "X", "extra", true),
+            Map.of("ticket", "a".repeat(33)),
+            Map.of("authorization", "unexpected"))) {
+      assertThat(query(session, UUID.randomUUID().toString(), args).path("status").asString())
+          .isEqualTo("error");
+    }
+    assertThat(approvals).hasSize(1);
+    var result = query(session, "approved", Map.of("ticket", "编号一"));
+    assertThat(result.path("externalText").asString()).isEqualTo("工单已解决");
+    assertThat(result.toString().contains(token)).isFalse();
+    assertThat(result.toString()).doesNotContain("fixture-session", SERVICE, "_meta");
+    assertThat(approvals)
+        .extracting(WorkspaceRequest::tool)
+        .containsExactly("mcp_discover", "mcp_call");
+    assertThat(approvals.getLast().preview()).contains(SERVICE, LOOKUP, "编号一");
+    assertThat(approvals.stream().noneMatch(req -> req.preview().contains(token))).isTrue();
+    assertThat(traffic)
+        .endsWith(
+            "initialize",
+            "notifications/initialized",
+            "tools/list",
+            "tools/list",
+            "tools/call",
+            "DELETE");
+    query(session, "approved", Map.of("ticket", "编号一"));
+    assertThat(traffic.stream().filter("tools/call"::equals)).hasSize(1);
+    assertThat(results).containsExactly("mcp_discover:ok", "mcp_call:ok");
+  }
+
+  @Test
+  void invalidDestinationsAndUntrustedToolsNeverObtainAPermission() {
+    for (String endpoint :
+        List.of(
+            loopback.toString(),
+            "http://mcp.example.org/mcp",
+            "https://127.0.0.1/x",
+            "https://10.1.2.3/mcp",
+            SERVICE + "?extra=x",
+            "https://u:p@mcp.example.org/mcp",
+            SERVICE + "#part")) {
+      assertThatIllegalArgumentException()
+          .isThrownBy(
+              () -> DesktopMcp.parse(Map.of("endpoint", endpoint, "readTools", List.of(LOOKUP))));
+    }
+    for (var names :
+        List.of(
+            List.of("*"),
+            List.of("write_file"),
+            List.of("deleteIssue"),
+            List.of("run_command"),
+            List.of(LOOKUP, "LOOKUP_TICKET"),
+            List.of(LOOKUP, LOOKUP))) {
+      assertThatIllegalArgumentException()
+          .isThrownBy(() -> DesktopMcp.parse(Map.of("endpoint", SERVICE, "readTools", names)));
+    }
+    assertThatIllegalArgumentException()
+        .isThrownBy(
+            () ->
+                DesktopMcp.parse(
+                    Map.of(
+                        "endpoint", SERVICE, "readTools", List.of(LOOKUP), "allowLoopback", true)));
+    assertThatIllegalArgumentException()
+        .isThrownBy(
+            () ->
+                DesktopMcp.parse(
+                    Map.of(
+                        "endpoint",
+                        SERVICE,
+                        "readTools",
+                        List.of(LOOKUP),
+                        "token",
+                        token + "\r\n")));
+    DesktopMcp first =
+        DesktopMcp.parse(Map.of("endpoint", SERVICE, "readTools", List.of(LOOKUP), "token", token));
+    DesktopMcp rotated =
+        DesktopMcp.parse(
+            Map.of(
+                "endpoint",
+                SERVICE,
+                "readTools",
+                List.of(LOOKUP),
+                "token",
+                UUID.randomUUID().toString()));
+    assertThat(first.fingerprint()).isEqualTo(rotated.fingerprint());
+    assertThat(first.toString().contains(token)).isFalse();
+    assertThat(traffic).isEmpty();
+    for (String variant : List.of("redirect", "credential", "writable", "dangerous", "ambiguous")) {
+      behavior = variant;
+      var denied = inspect(session(false));
+      assertThat(denied.path("tools").size()).as(variant).isZero();
+      assertThat(traffic).doesNotContain("tools/call");
+    }
+  }
+
+  @Test
+  void deniedOrChangedDefinitionsAndUnknownCallsDoNotReplay() {
+    approve = false;
+    assertThat(inspect(session(false)).path("tools").size()).isZero();
+    assertThat(traffic).isEmpty();
+    approve = true;
+    var session = session(false);
+    assertThat(inspect(session).path("tools").size()).isOne();
+    approve = false;
+    int before = traffic.size();
+    query(session, "denied", Map.of("ticket", "编号一"));
+    assertThat(traffic).hasSize(before);
+    approve = true;
+    query(session, "retry-denied", Map.of("ticket", "编号一"));
+    assertThat(traffic).hasSize(before);
+    session = session(false);
+    assertThat(inspect(session).path("tools").size()).isOne();
+    behavior = "changed";
+    query(session, "drift", Map.of("ticket", "编号一"));
+    assertThat(traffic).doesNotContain("tools/call");
+    assertThat(results).endsWith("mcp_call:failed");
+    behavior = "disconnect";
+    query(session, "uncertain", Map.of("ticket", "编号一"));
+    query(session, "uncertain", Map.of("ticket", "编号一"));
+    assertThat(traffic.stream().filter("tools/call"::equals)).hasSize(1);
+    assertThat(results).endsWith("mcp_call:unknown");
+  }
+
+  @Test
+  void redactsReflectedSecretsAndCancelsAnUnresponsiveService() throws Exception {
+    var session = session(true);
+    assertThat(inspect(session).path("tools").size()).isOne();
+    behavior = "failed";
+    assertThat(query(session, "tool-failure", Map.of("ticket", "编号一")).path("status").asString())
+        .isEqualTo("error");
+    assertThat(results).endsWith("mcp_call:failed");
+    behavior = "echo";
+    var reflected = query(session, "echo", Map.of("ticket", "编号一"));
+    assertThat(reflected.toString().contains(token)).isFalse();
+    assertThat(reflected.path("status").asString()).isEqualTo("error");
+    behavior = "waiting";
+    Thread reader =
+        Thread.ofVirtual().start(() -> query(session, "cancel", Map.of("ticket", "编号一")));
+    assertThat(dispatched.await(5, TimeUnit.SECONDS)).isTrue();
+    active.set(false);
+    assertThat(reader.join(Duration.ofSeconds(2))).isTrue();
+    assertThat(results).endsWith("mcp_call:unknown");
+  }
+
+  private JsonNode inspect(DesktopMcp.Session session) {
+    return JsonUtils.sharedMapper().valueToTree(session.find(null, LOOKUP, "local", "read"));
+  }
+
+  private JsonNode query(DesktopMcp.Session session, String id, Map<String, ?> args) {
+    return call(
+        session.tool(),
+        id,
+        Map.of("mode", "query", "connectionId", "local", "toolName", LOOKUP, "arguments", args));
+  }
+
+  private JsonNode call(AgentTool tool, String id, Map<String, ?> args) {
+    Map<String, Object> input = Map.copyOf(args);
+    ToolUseBlock block = new ToolUseBlock(id, tool.getName(), input);
+    ToolCallParam param = ToolCallParam.builder().toolUseBlock(block).input(input).build();
+    ToolResultBlock result = tool.callAsync(param).block(Duration.ofSeconds(15));
+    String output = ((TextBlock) result.getOutput().getFirst()).getText();
+    return JsonUtils.sharedMapper().readTree(output.replaceFirst("^Error: ", ""));
+  }
+}

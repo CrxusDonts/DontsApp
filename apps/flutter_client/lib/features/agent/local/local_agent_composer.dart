@@ -9,7 +9,9 @@ import '../../../ui/core/ui_core.dart';
 import '../agent_composer_action.dart';
 import '../agent_ui_kit.dart';
 import 'local_agent_controller.dart';
+import 'local_agent_mcp.dart';
 import 'local_agent_models.dart';
+import 'local_agent_process.dart';
 import 'local_agent_report.dart';
 import 'local_agent_storage.dart';
 import 'local_agent_thread.dart';
@@ -68,6 +70,7 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
     if (!vm.available ||
         thread.running ||
         thread.workspaceIssue != null ||
+        vm.mcpChanged ||
         thread != vm.current ||
         thread.draft.trim().isEmpty) {
       return;
@@ -113,7 +116,9 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
           DaBanner(
             message:
                 workspaceIssue?.message ??
-                (thread.commandBlocked
+                (vm.mcpChanged
+                    ? const LocalAgentFailure('mcp_changed').message
+                    : thread.commandBlocked
                     ? '这条消息需要执行命令。请改为草稿并重新选择权限。'
                     : '这条消息尚未确认发送。重试会沿用 ${pending.provider.label} 的 ${pending.model} 和${pending.access.label}权限。'),
             rounded: true,
@@ -244,6 +249,19 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                               },
                             ),
                           _ModelButton(controller: vm),
+                          if (!vm.mcpChanged)
+                            LocalMcpToggle(
+                              connection: vm.mcp,
+                              selected: vm.mcpSelected,
+                              enabled: editable,
+                              onChanged: vm.setMcpSelected,
+                              onSettings: () => showLocalMcpSettings(
+                                context,
+                                vm,
+                                settings: vm.mcpSettings,
+                                onChanged: vm.updateMcp,
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -258,6 +276,7 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                           vm.available &&
                           !thread.running &&
                           workspaceIssue == null &&
+                          !vm.mcpChanged &&
                           !thread.commandBlocked,
                       allowSlashCommands: false,
                       sendLabel: pending == null ? '发送' : '重试发送',
@@ -420,6 +439,8 @@ class _ApprovalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final da = context.da;
     final command = approval.tool == 'execute';
+    final external =
+        approval.tool == 'mcp_call' || approval.tool == 'mcp_discover';
     final operationId = vm.current.operationId;
     return AgentSoftPanel(
       padding: const EdgeInsets.all(16),
@@ -438,12 +459,12 @@ class _ApprovalCard extends StatelessWidget {
               style: da.uiTextStyle(color: da.accentFg, fontSize: 13),
             ),
           if (vm.current.workspace case final workspace?
-              when approval.tool != 'memory')
+              when !external && approval.tool != 'memory')
             SelectableText(
               workspace,
               style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
             ),
-          if (approval.path case final path? when path.isNotEmpty)
+          if (approval.path case final path? when path.isNotEmpty && !external)
             SelectableText(path, style: da.uiTextStyle(fontSize: 13)),
           DaCodeBlock(
             code: approval.preview,
@@ -451,7 +472,12 @@ class _ApprovalCard extends StatelessWidget {
             wrapped: true,
             selectable: true,
             highlightEnabled: false,
-            headerLabel: command ? '完整命令' : '修改预览',
+            headerLabel: switch (approval.tool) {
+              'execute' => '完整命令',
+              'mcp_discover' => '外部服务与工具',
+              'mcp_call' => '外部服务与外发参数',
+              _ => '修改预览',
+            },
           ),
           Wrap(
             alignment: WrapAlignment.end,

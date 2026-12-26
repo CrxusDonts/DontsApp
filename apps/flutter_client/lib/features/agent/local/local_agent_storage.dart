@@ -1,10 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show InternetAddress, InternetAddressType;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:uuid/uuid.dart';
 
 import '../agent_submission_store.dart';
 import 'local_agent_process.dart';
+
+part 'local_agent_mcp_storage.dart';
 
 enum LocalProvider {
   openai('GPT Responses', 'gpt-6.2-sol'),
@@ -36,7 +41,7 @@ class LocalModels {
 
 /// The secure record belongs to the signed-in account and this API origin.
 /// Only non-secret model names are retained by the UI between requests.
-class LocalAgentStorage {
+class LocalAgentStorage implements LocalMcpSettings {
   LocalAgentStorage(
     String origin,
     String owner, {
@@ -47,6 +52,8 @@ class LocalAgentStorage {
 
   final String scope;
   final AgentSubmissionStore outbox;
+  late final _mcp = _LocalMcpVault(scope);
+  static final _lastAccess = <String, Future<void>>{};
   static const _storage = FlutterSecureStorage(
     mOptions: MacOsOptions(
       accountName: 'com.ddonts.dontsapp.flutter.local-agent',
@@ -55,19 +62,33 @@ class LocalAgentStorage {
   );
   String get _key => 'model.v1:$scope';
 
-  Future<T> _keychain<T>(Future<T> Function(LocalPayload data) action) async {
+  // Serialize credential changes and one-turn request assembly, including
+  // across controllers recreated for the same account.
+  Future<T> _locked<T>(Future<T> Function() action) async {
+    final previous = _lastAccess[scope];
+    final done = Completer<void>();
+    _lastAccess[scope] = done.future;
     try {
-      final raw = await _storage.read(key: _key);
-      final data = raw == null
-          ? <String, dynamic>{}
-          : jsonDecode(raw) as LocalPayload;
-      return await action(data);
+      if (previous != null) await previous;
+      return await action();
     } on LocalAgentFailure {
       rethrow;
     } catch (_) {
       throw const LocalAgentFailure('keychain');
+    } finally {
+      if (_lastAccess[scope] == done.future) _lastAccess.remove(scope);
+      done.complete();
     }
   }
+
+  Future<T> _keychain<T>(Future<T> Function(LocalPayload data) action) =>
+      _locked(() async {
+        final raw = await _storage.read(key: _key);
+        final data = raw == null
+            ? <String, dynamic>{}
+            : jsonDecode(raw) as LocalPayload;
+        return action(data);
+      });
 
   LocalModels _metadata(LocalPayload data) {
     final names = <LocalProvider, String>{};
@@ -82,13 +103,53 @@ class LocalAgentStorage {
 
   Future<LocalModels> models() => _keychain((data) async => _metadata(data));
 
-  Future<String> apiKey(LocalProvider provider) => _keychain((data) async {
+  String _apiKey(LocalPayload data, LocalProvider provider) {
     if (data[provider.name] case {'apiKey': final String secret}
         when secret.isNotEmpty) {
       return secret;
     }
     throw const LocalAgentFailure('missing_key');
-  });
+  }
+
+  Future<String> apiKey(LocalProvider provider) =>
+      _keychain((data) async => _apiKey(data, provider));
+
+  @override
+  Future<LocalMcpConnection?> mcp() =>
+      _locked(() async => (await _mcp.read())?.connection);
+
+  @override
+  Future<LocalMcpConnection> saveMcp({
+    required String? expectedRevision,
+    required String endpoint,
+    required List<String> readTools,
+    required bool authenticated,
+    String token = '',
+  }) => _keychain(
+    (models) => _mcp.save(
+      expectedRevision: expectedRevision,
+      endpoint: endpoint,
+      readTools: readTools,
+      authenticated: authenticated,
+      token: token,
+      models: models,
+    ),
+  );
+
+  @override
+  Future<void> forgetMcp(String expectedRevision) =>
+      _locked(() => _mcp.forget(expectedRevision));
+
+  /// Resolve credentials for this exact operation. Nothing from this payload
+  /// goes into the outbox, a log or a long-lived controller field.
+  Future<LocalPayload> request(LocalSubmission submission) =>
+      _keychain((models) async {
+        final key = _apiKey(models, submission.provider);
+        final revision = submission.mcpRevision;
+        if (revision == null) return submission.request(key);
+        final connection = await _mcp.forRequest(revision, models);
+        return submission._request(key, connection);
+      });
 
   Future<LocalModels> configure(
     LocalProvider provider, {
@@ -110,6 +171,8 @@ class LocalAgentStorage {
             .hasMatch(model.trim())) {
       throw const LocalAgentFailure('model_name');
     }
+    final connection = await _mcp.read();
+    connection?.checkModel(secret, model.trim());
     data['provider'] = provider.name;
     data[provider.name] = {'model': model.trim(), 'apiKey': secret};
     await _storage.write(key: _key, value: jsonEncode(data));
@@ -146,6 +209,7 @@ class LocalSubmission {
     required this.content,
     required this.workspace,
     this.workspaceIdentity,
+    this.mcpRevision,
     required this.provider,
     required this.model,
     required this.access,
@@ -157,6 +221,7 @@ class LocalSubmission {
     content: data['content'] as String,
     workspace: data['workspace'] as String?,
     workspaceIdentity: data['workspaceIdentity'] as String?,
+    mcpRevision: data['mcpRevision'] as String?,
     provider: LocalProvider.values.byName(data['provider'] as String),
     model: data['model'] as String,
     access: LocalAccess.values.byName(data['access'] as String),
@@ -167,6 +232,7 @@ class LocalSubmission {
   final String content;
   final String? workspace;
   final String? workspaceIdentity;
+  final String? mcpRevision;
   final LocalProvider provider;
   final String model;
   final LocalAccess access;
@@ -177,6 +243,7 @@ class LocalSubmission {
     content: content,
     workspace: workspace,
     workspaceIdentity: identity,
+    mcpRevision: mcpRevision,
     provider: provider,
     model: model,
     access: access,
@@ -188,14 +255,23 @@ class LocalSubmission {
     'content': content,
     'workspace': workspace,
     if (workspaceIdentity != null) 'workspaceIdentity': workspaceIdentity,
+    if (mcpRevision case final revision?) 'mcpRevision': _mcpRevision(revision),
     'provider': provider.name,
     'model': model,
     'access': access.name,
   };
 
-  LocalPayload request(String apiKey) => {
-    ...toJson()..remove('content'),
+  LocalPayload request(String apiKey) {
+    if (mcpRevision != null) throw const LocalAgentFailure('mcp_changed');
+    return _request(apiKey, null);
+  }
+
+  LocalPayload _request(String apiKey, LocalPayload? connection) => {
+    ...toJson()
+      ..remove('content')
+      ..remove('mcpRevision'),
     'text': content,
     'apiKey': apiKey,
+    'mcp': ?connection,
   };
 }

@@ -36,6 +36,7 @@ public final class TaskToolCatalog {
           AgentToolNames.WRITE_FILE,
           AgentToolNames.EDIT_FILE,
           AgentToolNames.EXECUTE,
+          AgentToolNames.MCP_CALL,
           AgentToolNames.MEMORY);
 
   /** 本机从已授权范围内读取的操作集合。 */
@@ -72,7 +73,8 @@ public final class TaskToolCatalog {
     if (snapshot.readOnly() != desktopQueryOnly(names)
         || snapshot.sandboxEnabled()
         || !LOCAL_TOOLS.containsAll(names)
-        || ((names.contains(AgentToolNames.SHOW_INTERACTIVE)
+        || ((names.contains(AgentToolNames.MCP_CALL)
+                || names.contains(AgentToolNames.SHOW_INTERACTIVE)
                 || names.contains(AgentToolNames.MEMORY))
             && !names.contains(AgentToolNames.TOOL_SEARCH))
         || !snapshot.askToolNames().equals(confirms)

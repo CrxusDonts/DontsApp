@@ -4,7 +4,7 @@ import com.donts.backend.agent.application.mcp.dto.McpToolRisk;
 import java.util.Set;
 
 /** GitHub's official tool names provide stable semantics independently of remote hints. */
-final class GitHubToolRisk {
+public final class GitHubToolRisk {
   /** Known official GitHub queries. */
   private static final Set<String> READ =
       Set.of(
@@ -60,7 +60,7 @@ final class GitHubToolRisk {
 
   private GitHubToolRisk() {}
 
-  static McpToolRisk classify(String name) {
+  public static McpToolRisk classify(String name) {
     if (READ.contains(name)) {
       return McpToolRisk.READ;
     }
