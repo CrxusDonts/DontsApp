@@ -6,7 +6,25 @@ import com.donts.backend.common.security.SecretRedactor;
 
 /** 长期个人记忆正文校验策略：限制码点长度并拒绝非法字符与敏感凭据。 */
 public final class PersonalMemoryPolicy {
+  /** 偏好主题最大长度，按 Unicode 码点计。 */
+  public static final int TOPIC_LIMIT = 80;
+
+  /** 偏好适用场景最大长度。 */
+  public static final int SCOPE_LIMIT = 100;
+
+  /** 单条规则正文最大长度。 */
+  public static final int ASSERTION_LIMIT = 1000;
+
   private PersonalMemoryPolicy() {}
+
+  /** 工具和存储使用相同的敏感信息限制，返回去除首尾空白后的值。 */
+  public static String safeText(String value, int limit) {
+    if (!accepts(value)) {
+      return null;
+    }
+    String text = value.strip();
+    return text.codePointCount(0, text.length()) <= limit ? text : null;
+  }
 
   public static String content(String value) {
     // 先按 Unicode 码点限制规模并拒绝非法字符和凭据，再规范化用户确认的记忆正文。

@@ -27,6 +27,97 @@ void main() {
   });
   tearDown(() => DaMotion.disableContinuousAnimations = false);
 
+  testWidgets('本机记忆只在账号内管理，停用保留条目，更正和遗忘按当前修订提交', (tester) async {
+    tester.view.physicalSize = const Size(1120, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final helper = LocalAgentFixture();
+    final actions = <String>[];
+    final item = <String, dynamic>{
+      'id': 'sample',
+      'workspace': '/项目',
+      'topic': '标题格式',
+      'content': '只用日期',
+      'revision': 5,
+    };
+    var enabled = true;
+    var removed = false;
+    var version = 9;
+    helper.onMemory = (params) {
+      final action = params['action'] as String;
+      actions.add(action);
+      switch (action) {
+        case 'settings':
+          expect(params['revision'], version);
+          enabled = params['enabled'] as bool;
+          version++;
+        case 'correct':
+          expect(params['revision'], 5);
+          expect(params['id'], 'sample');
+          item['content'] = params['content'];
+          item['revision'] = 6;
+          version++;
+        case 'forget':
+          expect(params['revision'], 6);
+          removed = true;
+          version++;
+        case 'list':
+          break;
+        default:
+          fail('意外的记忆操作');
+      }
+      return {
+        'enabled': enabled,
+        'revision': version,
+        'items': [if (!removed) item],
+      };
+    };
+    final vm = helper.start(
+      LocalAgentStorage(
+        'http://localhost',
+        'memory-me',
+        outbox: LocalAgentMemoryOutbox(),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: workspaceTheme(Brightness.light),
+        home: LocalAgentScreen(controller: vm, onCloud: () {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.byTooltip('本机记忆'));
+    expect(find.text('只用日期'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('local-memory-enabled')));
+    expect(enabled, isFalse);
+    await tap(find.text('清空全部'));
+    expect(find.text('确认清空'), findsOneWidget);
+    await tap(find.text('取消'));
+    await tap(find.byTooltip('更正记忆'));
+    await tester.enterText(
+      find.byKey(const ValueKey('local-memory-content')),
+      '日期和项目名',
+    );
+    await tap(find.text('保存更正'));
+    expect(find.text('日期和项目名'), findsOneWidget);
+    await tap(find.byTooltip('遗忘记忆'));
+    expect(removed, isFalse);
+    await tap(find.text('确认遗忘'));
+    expect(find.textContaining('还没有记忆'), findsOneWidget);
+    expect(actions, ['list', 'settings', 'correct', 'forget']);
+    expect(helper.sends, isEmpty);
+    vm.dispose();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('local-memory-enabled')), findsNothing);
+  });
+
   testWidgets('本机项目对话在原端收发、审批、停止，重开历史后仍绑定原目录', (tester) async {
     tester.view.physicalSize = const Size(1120, 720);
     tester.view.devicePixelRatio = 1;

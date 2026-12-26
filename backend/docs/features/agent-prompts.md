@@ -110,7 +110,7 @@
 
 以 `memory` 为例。模型看见 `forget(id,revision)`，便知道撤回要指定哪条记忆及其版本。它也能看到 `assertion` 字段，因为保存和修正需要正文。若撤回时一并传入 `assertion`，分派器会拒绝这次调用，原记忆保持不变。
 
-[ToolActionSchema](../../agent/src/main/java/com/donts/backend/agent/application/execution/tool/ToolActionSchema.java) 从同一张参数表生成动作签名和执行前校验，供记忆、收集箱、文档管理、博客和工作区工具使用。
+[ToolActionSchema](../../agent-core/src/main/java/com/donts/backend/agent/application/execution/tool/ToolActionSchema.java) 从同一张参数表生成动作签名和执行前校验，供记忆、收集箱、文档管理、博客和工作区工具使用。
 
 | 信息 | 放在哪里 | 例子 |
 | --- | --- | --- |

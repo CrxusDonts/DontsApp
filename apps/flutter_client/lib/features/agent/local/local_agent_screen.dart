@@ -19,6 +19,7 @@ import 'local_agent_composer.dart';
 import 'local_agent_controller.dart';
 import 'local_agent_details.dart';
 import 'local_agent_models.dart';
+import 'local_agent_memory.dart';
 import 'local_agent_thread.dart';
 
 bool get supportsLocalAgent => Abi.current() == Abi.macosArm64;
@@ -277,6 +278,13 @@ class _LocalWorkspace extends StatelessWidget {
                       ? () => showLocalExecutionHistory(context, vm)
                       : null,
                 ),
+              AgentSoftIconButton(
+                tooltip: '本机记忆',
+                icon: LucideIcons.brain,
+                onPressed: vm.available
+                    ? () => showLocalMemory(context, vm)
+                    : null,
+              ),
               AgentSoftIconButton(
                 tooltip: '本机模型',
                 icon: LucideIcons.settings2,

@@ -12,7 +12,7 @@ import org.apache.commons.lang3.StringUtils;
 
 /** 个人记忆只读投影器：负责按预算拼装首屏自动注入文本，以及为 {@code memory(action="list")} 提供按关键词筛选与分页。 */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-final class PreferenceRecallProjector {
+public final class PreferenceRecallProjector {
   /** 单次请求自动注入的生效记忆最大条数（超出部分由模型按需调用 memory list 检索）。 */
   static final int MAX_RECALL_ENTRIES = 100;
 
@@ -20,7 +20,7 @@ final class PreferenceRecallProjector {
   static final int MAX_RECALL_CHARS = 12_000;
 
   /** 将最新生效记忆按预算投影为 {@code MEMORY.md} 文本；超预算时附带总数与按需检索提示。 */
-  static String renderRecall(List<PersonalMemory> active) {
+  public static String renderRecall(List<PersonalMemory> active) {
     if (active == null || active.isEmpty()) {
       return "";
     }
@@ -55,7 +55,7 @@ final class PreferenceRecallProjector {
   }
 
   /** 按空白分词做大小写不敏感子串筛选并分页返回候选列表。 */
-  static PreferenceListPage listPage(
+  public static PreferenceListPage listPage(
       List<PreferenceCandidate> all, String query, int offset, int limit) {
     List<PreferenceCandidate> matched =
         StringUtils.isBlank(query) ? all : filterCandidates(all, query);

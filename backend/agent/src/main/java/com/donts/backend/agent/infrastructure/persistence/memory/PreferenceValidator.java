@@ -5,7 +5,6 @@ import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
 import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;
 import com.donts.backend.agent.domain.memory.service.PreferenceTextSanitizer;
 import com.donts.backend.common.digest.DigestUtils;
-import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.json.JsonUtils;
 import java.util.Arrays;
 import lombok.AccessLevel;
@@ -16,13 +15,13 @@ import org.apache.commons.lang3.StringUtils;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class PreferenceValidator {
   /** 主题最大 Unicode 码点数。 */
-  static final int TOPIC_LIMIT = 80;
+  static final int TOPIC_LIMIT = PersonalMemoryPolicy.TOPIC_LIMIT;
 
   /** 适用范围最大 Unicode 码点数。 */
-  static final int SCOPE_LIMIT = 100;
+  static final int SCOPE_LIMIT = PersonalMemoryPolicy.SCOPE_LIMIT;
 
   /** 规则断言最大 Unicode 码点数（匹配数据库 1024 上限并留出安全余量）。 */
-  static final int ASSERTION_LIMIT = 1000;
+  static final int ASSERTION_LIMIT = PersonalMemoryPolicy.ASSERTION_LIMIT;
 
   /** 可选原话引用最大 Unicode 码点数。 */
   static final int QUOTE_LIMIT = 1024;
@@ -105,15 +104,7 @@ final class PreferenceValidator {
   }
 
   static String safeText(String value, int limit) {
-    if (StringUtils.isBlank(value)) {
-      return null;
-    }
-    try {
-      String text = PersonalMemoryPolicy.content(value);
-      return text.codePointCount(0, text.length()) <= limit ? text : null;
-    } catch (BusinessException ignored) {
-      return null;
-    }
+    return PersonalMemoryPolicy.safeText(value, limit);
   }
 
   /**

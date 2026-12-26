@@ -31,8 +31,14 @@ native-image "${linker[@]}" --no-fallback -Ob -march=compatibility --enable-nati
 # left by native-image before replacing the last working build.
 mkdir "$stage/standalone"
 mv "$stage/donts-agent" "$stage/standalone/donts-agent"
-printf '%s\n' '{"id":"smoke","method":"hello","params":{}}' \
-  | "$stage/standalone/donts-agent" --data-dir "$stage/profile" \
-  | grep -F '"version":2' >/dev/null
+# Exercise persisted records too. A missing array component in Jackson's Native
+# metadata can otherwise go unnoticed until the first settings write.
+"$stage/standalone/donts-agent" --data-dir "$stage/profile" >"$stage/check" <<'EOF'
+{"id":"smoke","method":"hello","params":{}}
+{"id":"enable","method":"memory","params":{"action":"settings","revision":1,"enabled":true}}
+{"id":"read","method":"memory","params":{"action":"list"}}
+EOF
+grep -F '"version":2' "$stage/check" >/dev/null
+grep -F '"id":"read"' "$stage/check" | grep -F '"enabled":true' >/dev/null
 mv "$stage/standalone/donts-agent" "$target/donts-agent"
 echo "Built $target/donts-agent"

@@ -69,10 +69,17 @@ final class DesktopEngine {
     this(access -> new AgentModelFactory(access, null));
   }
 
-  String execute(LocalRun run, Conversation conversation, Path root, String key) {
+  String execute(
+      LocalRun run,
+      Conversation conversation,
+      Path root,
+      String key,
+      DesktopMemory.Session memory) {
     RunLease lease = run.lease();
     Conversation.Input request = conversation.last().input();
-    List<AgentTool> tools = workspaceTools(run, root, request.access(), conversation.root());
+    List<AgentTool> tools =
+        new ArrayList<>(workspaceTools(run, root, request.access(), conversation.root()));
+    tools.addAll(memory.tools());
     CapabilitySnapshot snapshot = capabilities(lease, tools);
     LocalModels models = new LocalModels(run, snapshot, request, key);
     SelectedTaskModel selected = new SelectedTaskModel(models, factories.apply(models), lease);
@@ -94,6 +101,7 @@ final class DesktopEngine {
             .budgets(models)
             .history(run)
             .streams(run)
+            .personalMemory(memory)
             .agentBlockingScheduler(Schedulers.boundedElastic())
             .tracer(AgentTracer.noop())
             .build();

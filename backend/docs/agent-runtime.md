@@ -121,7 +121,7 @@ SSE 端点 `GET /api/v1/agent/conversations/{id}/events` 输出 `Cache-Control: 
 
 [ModelToolCatalog](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/ModelToolCatalog.java) 在模型调用前给已准入的工具和嵌套字段固定顺序，减少不同进程生成的[请求前缀差异](features/agent-prompts.md#同一个任务为什么工具定义要保持稳定)。每轮只给模型发送当前可见的工具定义，保留字段约束与数组顺序。管理工具[按需加载](features/agent-prompts.md#管理工具怎样按需加载)，注册表与任务权限不随加载而变化。
 
-`executionInputs.readOnly` 优先于 Bypass。准入时或收紧权限时，`CapabilitySnapshot` 只保留 `ReadOnlyPolicy` 允许的查询。[ToolActionSchema](../agent/src/main/java/com/donts/backend/agent/application/execution/tool/ToolActionSchema.java) 从允许的查询动作生成混合工具的只读参数表，`AgentScopeToolBridge` 发布该视图，`ToolDispatcher` 在执行前独立复核参数。只读限制随任务持久化，提案存储层再检查任务状态，记忆回顾也排除这些任务。以下目录描述普通任务。
+`executionInputs.readOnly` 优先于 Bypass。准入时或收紧权限时，`CapabilitySnapshot` 只保留 `ReadOnlyPolicy` 允许的查询。[ToolActionSchema](../agent-core/src/main/java/com/donts/backend/agent/application/execution/tool/ToolActionSchema.java) 从允许的查询动作生成混合工具的只读参数表，`AgentScopeToolBridge` 发布该视图，`ToolDispatcher` 在执行前独立复核参数。只读限制随任务持久化，提案存储层再检查任务状态，记忆回顾也排除这些任务。以下目录描述普通任务。
 
 - **核心工具（默认准入 13 个，定时触发任务移除 `manage_schedule` 后剩 12 个）**：
   - 文档读写：[`read_doc`](features/agent-prompts.md#从搜索结果读到一段正文)（默认概览，可按目录、章节、关键词、Markdown、大纲或单块读取）、`write_doc`（无状态一步建文）、`edit_doc`（6 种局部编辑原语 `replace_text`/`replace_block`/`insert_after`/`insert_before`/`delete_block`/`edit_table`）。

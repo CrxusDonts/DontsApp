@@ -398,12 +398,13 @@ class _ApprovalCard extends StatelessWidget {
             style: da.uiTextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
-          if (command)
+          if (command && !vm.current.textCommands)
             Text(
               _commandWarning,
               style: da.uiTextStyle(color: da.accentFg, fontSize: 13),
             ),
-          if (vm.current.workspace case final workspace?)
+          if (vm.current.workspace case final workspace?
+              when approval.tool != 'memory')
             SelectableText(
               workspace,
               style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),

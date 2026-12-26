@@ -3,6 +3,7 @@ package com.donts.backend.agent.infrastructure.engine.prompt;
 import com.donts.backend.agent.application.capability.TaskToolCatalog;
 import com.donts.backend.agent.application.skill.dto.FrozenSkill;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
+import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.infrastructure.engine.AgentTool;
 import java.util.EnumSet;
@@ -36,6 +37,9 @@ public final class AgentPromptComposer {
     StringJoiner sections = new StringJoiner("\n\n");
     sections.add(AgentPrompt.CORE.text());
     sections.add(host.text());
+    if (host == AgentPrompt.DESKTOP && names.contains(AgentToolNames.MEMORY)) {
+      sections.add(AgentPrompt.DESKTOP_MEMORY.text());
+    }
     if (snapshot.readOnly() && host == AgentPrompt.INTERACTION) {
       sections.add(AgentPrompt.READ_ONLY.text());
     }

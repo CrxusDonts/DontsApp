@@ -1,0 +1,266 @@
+package com.donts.backend.desktop;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.donts.backend.agent.infrastructure.engine.memory.PersonalMemoryContext;
+import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.desktop.Conversation.Grant;
+import io.agentscope.core.message.Msg;
+import io.agentscope.core.message.MsgRole;
+import io.agentscope.core.message.TextBlock;
+import io.agentscope.core.message.ToolResultBlock;
+import io.agentscope.core.message.ToolResultState;
+import io.agentscope.core.message.ToolUseBlock;
+import io.agentscope.core.tool.ToolCallParam;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.JsonNode;
+
+class DesktopMemoryTest {
+  @TempDir Path profile;
+  private static final Map<String, Object> LIST = Map.of("action", "list");
+  private static final Map<String, Object> ENABLE =
+      Map.of("action", "settings", "revision", 1, "enabled", true);
+  private static final String RULE = "周报用 Markdown 列出风险";
+  private static final Map<String, Object> SAVE =
+      Map.of("action", "save", "topic", "周报格式", "assertion", RULE);
+
+  @Test
+  void approvedProjectPreferenceSurvivesRestartAndOnlyFollowsThatDirectory() throws Exception {
+    Path account = profile.resolve("first");
+    var grant = new Grant(profile.resolve("项目").toString(), "project-1");
+    String id;
+    try (var files = new ConversationFiles(account)) {
+      var memory = new DesktopMemory(files);
+      var disabled = new Turn(files, memory, grant, "未启用");
+      assertThat(disabled.session.tools()).isEmpty();
+      assertThat(memory.manage(LIST)).containsEntry("enabled", false);
+      memory.manage(ENABLE);
+      assertThat(disabled.session.tools()).isEmpty();
+      var turn = new Turn(files, memory, grant, "请记住，" + RULE + "。\n> 引用资料\n" + "~~~\n文件输出\n~~~");
+      assertThat(turn.session.tools()).hasSize(1);
+      for (String invalid : List.of("引用资料", "文件输出", "不是本轮用户消息")) {
+        var rejected = turn.call(Map.of("action", "save", "topic", "周报格式", "assertion", invalid));
+        assertThat(rejected.path("code").asString()).isEqualTo("memory_source");
+      }
+      assertThat(
+              turn.call(Map.of("action", "list", "workspace", grant.path()))
+                  .path("code")
+                  .asString())
+          .isEqualTo("invalid_request");
+      assertThat(turn.call(Map.of("action", "recall", "query", "历史")).path("code").asString())
+          .isEqualTo("invalid_request");
+      var first = turn.request("try-once", SAVE);
+      String denied = turn.approval(RULE, grant.path());
+      assertThat(memory.manage(LIST).get("items")).isEqualTo(List.of());
+      turn.run.decide(denied, false);
+      assertThat(receipt(first).get("code").asString()).isEqualTo("approval_denied");
+      assertThat(receipt(turn.request("try-once", SAVE)).get("code").asString())
+          .isEqualTo("duplicate_call");
+      JsonNode stored = turn.approve(SAVE, RULE, "新增");
+      id = stored.get("memoryId").asString();
+      assertThat(stored.get("outcome").asString()).isEqualTo("SAVED");
+      assertThat(stored.get("revision").asLong()).isEqualTo(1);
+      assertThat(turn.call(SAVE).get("code").asString()).isEqualTo("memory_rejected");
+      var visible = tree(memory.manage(LIST));
+      assertThat(visible.at("/items/0/workspace").asString()).isEqualTo(grant.path());
+      assertThat(visible.at("/items/0/content").asString()).isEqualTo(RULE);
+      var effects = files.require(turn.run.lease().conversationId()).last().effects();
+      assertThat(effects)
+          .extracting(Conversation.Effect::state)
+          .containsExactly("denied", "resolved");
+      assertThat(JsonUtils.toJson(effects)).doesNotContain(RULE, grant.path());
+      assertThat(Files.getPosixFilePermissions(account.resolve("personal-memory.json")))
+          .isEqualTo(PosixFilePermissions.fromString("rw-------"));
+      turn.run.finish("已保存", null, () -> {});
+      files.delete(turn.run.lease().conversationId());
+    }
+    try (var files = new ConversationFiles(account);
+        var other = new ConversationFiles(profile.resolve("second"))) {
+      var memory = new DesktopMemory(files);
+      var hosted = new Turn(files, memory, grant, "以后请改为周报使用表格。");
+      var messages = List.of(Msg.builder().role(MsgRole.USER).textContent("写一份周报").build());
+      var context = new PersonalMemoryContext(hosted.session, hosted.run.lease());
+      assertThat(context.messages(messages).getFirst().getTextContent())
+          .contains(RULE, id, "contextKind");
+      assertThat(messages).hasSize(1);
+      var page = hosted.call(Map.of("action", "list", "query", "markdown 周报", "limit", 1));
+      assertThat(page.at("/items/0/id").asString()).isEqualTo(id);
+      assertThat(hosted.call(Map.of("action", "list", "offset", 1)).get("items")).isEmpty();
+      var outside = new DesktopMemory(other);
+      outside.manage(ENABLE);
+      assertThat(new Turn(other, outside, grant, "同路径其他账号").recall()).isEmpty();
+      var reset = new Turn(files, memory, new Grant(grant.path(), "new-project"), "同名项目");
+      assertThat(reset.recall()).isEmpty();
+      assertThat(
+              reset
+                  .call(Map.of("action", "forget", "id", id, "revision", 1))
+                  .get("code")
+                  .asString())
+          .isEqualTo("operation_conflict");
+      assertThatThrownBy(() -> hosted.session.recall(reset.run.lease()))
+          .isInstanceOf(CancellationException.class);
+      var unbound = new Turn(files, memory, null, "没有项目");
+      assertThat(unbound.recall()).isEmpty();
+      assertThat(unbound.call(LIST).get("items")).isEmpty();
+      String replacement = "周报使用表格";
+      var update =
+          Map.<String, Object>of(
+              "action", "correct", "id", id, "revision", 1, "assertion", replacement);
+      assertThat(hosted.approve(update, RULE, replacement).get("revision").asLong()).isEqualTo(2);
+      assertThat(context.messages(messages).getFirst().getTextContent())
+          .contains(replacement)
+          .doesNotContain(RULE);
+      assertThat(hosted.call(update).get("code").asString()).isEqualTo("operation_conflict");
+      assertThat(Files.readString(account.resolve("personal-memory.json"))).doesNotContain(RULE);
+      var forget = new Turn(files, memory, grant, "请忘记周报格式");
+      var removed =
+          forget.approve(Map.of("action", "forget", "id", id, "revision", 2), replacement, "遗忘");
+      assertThat(removed.get("outcome").asString()).isEqualTo("FORGOTTEN");
+      assertThat(context.messages(messages)).isSameAs(messages);
+      assertThat(memory.manage(LIST).get("items")).isEqualTo(List.of());
+    }
+  }
+
+  @Test
+  void manualManagementWinsOverStaleApprovalsAndDisablingStopsLiveRecall() throws Exception {
+    try (var files = new ConversationFiles(profile.resolve("manual"))) {
+      var memory = new DesktopMemory(files);
+      memory.manage(ENABLE);
+      var original = new Turn(files, memory, null, "请记住：" + RULE);
+      String id = original.approve(SAVE, "所有未选项目", RULE).get("memoryId").asString();
+      var next = new Turn(files, memory, null, "请忘记周报格式");
+      assertThat(next.recall()).contains(RULE);
+      var pending = next.request("old", Map.of("action", "forget", "id", id, "revision", 1));
+      var approval = next.approval(RULE);
+      var changed =
+          memory.manage(Map.of("action", "correct", "id", id, "revision", 1, "content", "风险前置"));
+      next.run.decide(approval, true);
+      assertThat(receipt(pending).get("code").asString()).isEqualTo("operation_conflict");
+      var effects = files.require(next.run.lease().conversationId()).last().effects();
+      assertThat(effects.getFirst().status()).isEqualTo("failed");
+      assertThat(next.recall()).contains("风险前置").doesNotContain(RULE);
+      var stale = Map.<String, Object>of("action", "clear", "revision", 1);
+      assertThatThrownBy(() -> memory.manage(stale)).hasMessage("operation_conflict");
+      var secret =
+          Map.<String, Object>of(
+              "action", "correct", "id", id, "revision", 2, "content", "password=private");
+      assertThatThrownBy(() -> memory.manage(secret)).hasMessage("invalid_request");
+      assertThatThrownBy(() -> memory.manage(SAVE)).hasMessage("invalid_request");
+      var proposal = next.request("disable", Map.of("action", "forget", "id", id, "revision", 2));
+      approval = next.approval("风险前置");
+      var off =
+          memory.manage(
+              Map.of("action", "settings", "revision", changed.get("revision"), "enabled", false));
+      next.run.decide(approval, true);
+      assertThat(receipt(proposal).get("code").asString()).isEqualTo("operation_conflict");
+      assertThat(next.recall()).isEmpty();
+      assertThat(next.call(LIST).get("code").asString()).isEqualTo("memory_disabled");
+      assertThat(new Turn(files, memory, null, "另一轮").session.tools()).isEmpty();
+      assertThat(tree(off).at("/items/0/content").asString()).isEqualTo("风险前置");
+      var cleared = memory.manage(Map.of("action", "clear", "revision", off.get("revision")));
+      assertThat(cleared.get("items")).isEqualTo(List.of());
+      assertThat(cleared.get("enabled")).isEqualTo(false);
+      assertThat(Files.readString(files.directory().resolve("personal-memory.json")))
+          .doesNotContain("风险前置");
+    }
+  }
+
+  @Test
+  void incompatibleOrRedirectedStorageNeverBecomesAnEmptyWritableLedger() throws Exception {
+    Path account = profile.resolve("private");
+    try (var files = new ConversationFiles(account)) {
+      var memory = new DesktopMemory(files);
+      memory.manage(ENABLE);
+      var open = new Turn(files, memory, null, "记住：" + RULE);
+      open.approve(SAVE, RULE);
+      Path file = account.resolve("personal-memory.json");
+      var pending = account.resolve(".personal-memory.pending");
+      Files.writeString(pending, "未提交的草稿");
+      assertThat(open.recall()).contains(RULE).doesNotContain("未提交");
+      assertThat(pending).doesNotExist();
+      String future = "{\"version\":19,\"revision\":1,\"enabled\":false,\"items\":[]}";
+      Files.writeString(file, future);
+      assertThat(open.recall()).isEmpty();
+      assertThat(open.call(LIST).get("code").asString()).isEqualTo("storage_error");
+      assertThat(new Turn(files, memory, null, "继续提问").session.tools()).isEmpty();
+      assertThatThrownBy(() -> memory.manage(ENABLE)).hasMessage("storage_error");
+      assertThat(file).hasContent(future);
+      Path backup = profile.resolve("other");
+      Files.move(file, backup);
+      Files.createSymbolicLink(file, backup);
+      assertThatThrownBy(() -> memory.manage(LIST)).hasMessage("storage_error");
+      assertThatThrownBy(() -> memory.manage(ENABLE)).hasMessage("storage_error");
+      assertThat(backup).hasContent(future);
+    }
+  }
+
+  private static JsonNode tree(Object value) {
+    return JsonUtils.sharedMapper().readTree(JsonUtils.toJson(value));
+  }
+
+  private static JsonNode receipt(CompletableFuture<ToolResultBlock> future) throws Exception {
+    var result = future.get(5, TimeUnit.SECONDS);
+    var data =
+        JsonUtils.sharedMapper().readTree(((TextBlock) result.getOutput().getFirst()).getText());
+    assertThat(result.getName()).isEqualTo("memory");
+    assertThat(result.getState())
+        .isEqualTo(data.has("code") ? ToolResultState.ERROR : ToolResultState.SUCCESS);
+    return data;
+  }
+
+  private static class Turn {
+    final LinkedBlockingQueue<Map<String, Object>> queue = new LinkedBlockingQueue<>();
+    final LocalRun run;
+    final DesktopMemory.Session session;
+
+    Turn(DesktopStore files, DesktopMemory memory, Grant root, String text) {
+      var input =
+          new Conversation.Input(UUID.randomUUID().toString(), text, "openai", "sample", "read");
+      var conversation =
+          new Conversation(Conversation.VERSION, UUID.randomUUID().toString(), root, 0, List.of())
+              .admit(input);
+      files.admit(conversation);
+      run = new LocalRun(conversation, files, queue::add);
+      session = memory.bind(run, conversation);
+    }
+
+    String recall() {
+      return session.recall(run.lease());
+    }
+
+    CompletableFuture<ToolResultBlock> request(String id, Map<String, Object> args) {
+      ToolUseBlock block = new ToolUseBlock(id, "memory", args);
+      var params = ToolCallParam.builder().toolUseBlock(block).input(args).build();
+      return session.tools().getFirst().callAsync(params).toFuture();
+    }
+
+    String approval(String... expected) throws Exception {
+      var event = queue.poll(5, TimeUnit.SECONDS);
+      assertThat(event).containsEntry("event", "approval").containsEntry("tool", "memory");
+      assertThat((String) event.get("preview")).contains(expected);
+      return (String) event.get("approvalId");
+    }
+
+    JsonNode approve(Map<String, Object> args, String... expected) throws Exception {
+      var pending = request(UUID.randomUUID().toString(), args);
+      run.decide(approval(expected), true);
+      return receipt(pending);
+    }
+
+    JsonNode call(Map<String, Object> args) throws Exception {
+      return receipt(request(UUID.randomUUID().toString(), args));
+    }
+  }
+}

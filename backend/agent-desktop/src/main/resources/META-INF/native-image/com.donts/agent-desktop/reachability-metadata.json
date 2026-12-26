@@ -13,6 +13,41 @@
       "type": "byte[]"
     },
     {
+      "type": "com.donts.backend.agent.application.memory.dto.PreferenceCandidate",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "long",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "content",
+          "parameterTypes": []
+        },
+        {
+          "name": "id",
+          "parameterTypes": []
+        },
+        {
+          "name": "revision",
+          "parameterTypes": []
+        },
+        {
+          "name": "scope",
+          "parameterTypes": []
+        },
+        {
+          "name": "topic",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "com.donts.backend.agent.application.model.ModelContextWindowPolicy$CatalogSnapshot",
       "methods": [
         {
@@ -331,6 +366,59 @@
             "java.lang.String",
             "java.util.Map"
           ]
+        }
+      ]
+    },
+    {
+      "type": "com.donts.backend.desktop.DesktopMemoryFile$Entry",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.donts.backend.desktop.Conversation$Grant",
+            "com.donts.backend.agent.application.memory.dto.PreferenceCandidate"
+          ]
+        },
+        {
+          "name": "memory",
+          "parameterTypes": []
+        },
+        {
+          "name": "root",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.donts.backend.desktop.DesktopMemoryFile$Entry[]"
+    },
+    {
+      "type": "com.donts.backend.desktop.DesktopMemoryFile$Snapshot",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "int",
+            "long",
+            "boolean",
+            "java.util.List"
+          ]
+        },
+        {
+          "name": "enabled",
+          "parameterTypes": []
+        },
+        {
+          "name": "items",
+          "parameterTypes": []
+        },
+        {
+          "name": "revision",
+          "parameterTypes": []
+        },
+        {
+          "name": "version",
+          "parameterTypes": []
         }
       ]
     },
@@ -4209,6 +4297,9 @@
     },
     {
       "glob": "agent-prompts/capabilities/delegated-task.md"
+    },
+    {
+      "glob": "agent-prompts/capabilities/desktop-memory.md"
     },
     {
       "glob": "agent-prompts/capabilities/desktop.md"

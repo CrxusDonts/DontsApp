@@ -13,6 +13,7 @@ String localToolLabel(String action) {
     'search_files' => '搜索文件',
     'show_interactive' => '生成交互演示',
     'execute' => '执行命令',
+    'memory' => '管理本机记忆',
     _ => agentExecutionToolLabel(tool),
   };
 }
@@ -144,6 +145,7 @@ class LocalTurnReport {
       if (result == null) continue;
       final kind = switch (action.tool) {
         'execute' => '命令',
+        'memory' => '本机记忆',
         'write_file' || 'edit_file' => '文件操作',
         _ => '其他操作',
       };

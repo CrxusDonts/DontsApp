@@ -47,7 +47,7 @@ public final class DesktopMain {
           }
         };
     try (ConversationFiles files = new ConversationFiles(directory);
-        DesktopHost host = new DesktopHost(files, engine, output);
+        DesktopHost host = new DesktopHost(files, engine, output, new DesktopMemory(files));
         BufferedReader reader =
             new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8))) {
       String line;

@@ -63,6 +63,7 @@ class LocalAgentFixture {
   final processes = <LocalAgentTestPipe>[];
   LocalAgentReplyLoss? drop;
   bool execute = false;
+  LocalPayload Function(LocalPayload)? onMemory;
   String workspaceIdentity = 'directory-1';
   String? probeFailure;
   LocalAgentTestPipe get pipe => processes.last;
@@ -91,6 +92,8 @@ class LocalAgentFixture {
     switch (request['method']) {
       case 'hello':
         reply({'version': 2});
+      case 'memory':
+        reply(onMemory!(params));
       case 'list':
         reply({'conversations': conversations.values.toList()});
       case 'get':

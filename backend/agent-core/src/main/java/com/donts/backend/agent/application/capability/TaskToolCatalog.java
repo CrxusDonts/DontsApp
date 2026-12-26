@@ -32,7 +32,11 @@ public final class TaskToolCatalog {
 
   /** 只存在于桌面的原生操作均须逐次确认。 */
   private static final Set<String> LOCAL_CHANGES =
-      Set.of(AgentToolNames.WRITE_FILE, AgentToolNames.EDIT_FILE, AgentToolNames.EXECUTE);
+      Set.of(
+          AgentToolNames.WRITE_FILE,
+          AgentToolNames.EDIT_FILE,
+          AgentToolNames.EXECUTE,
+          AgentToolNames.MEMORY);
 
   /** 本机从已授权范围内读取的操作集合。 */
   public static final Set<String> LOCAL_READS =
@@ -62,7 +66,8 @@ public final class TaskToolCatalog {
     if (snapshot.readOnly() != confirms.isEmpty()
         || snapshot.sandboxEnabled()
         || !LOCAL_TOOLS.containsAll(names)
-        || (names.contains(AgentToolNames.SHOW_INTERACTIVE)
+        || ((names.contains(AgentToolNames.SHOW_INTERACTIVE)
+                || names.contains(AgentToolNames.MEMORY))
             && !names.contains(AgentToolNames.TOOL_SEARCH))
         || !snapshot.askToolNames().equals(confirms)
         || snapshot.approvalMode() != ApprovalMode.DEFAULT

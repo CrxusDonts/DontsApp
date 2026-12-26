@@ -63,7 +63,11 @@ backend-app → agent ────────┐
 
 签名应用的 App Sandbox 可以阻止第二次应用 `sandbox-exec`。此时执行器用固定输入测试 [MacTextPipeline](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/MacTextPipeline.java)。通过后，`pipeline` 模式允许一个可读的 UTF-8 文件或过滤后的目录列表，最多六段命令。比如 `grep -in 'todo' note.md | head -n 5`。工作区适配器负责路径和读入，系统程序只收标准输入与受限参数。支持 `cat`、`grep`、`head`、`tail`、`wc`、`sort`、`uniq`、`cut`、`cksum`，首段 `ls` 复用可见条目列表。重定向、任意脚本和额外文件参数会被拒绝，项目修改继续走单独审批。独立执行器能通过额外隔离探针时使用 `shell` 模式，系统隔离禁止网络并限制路径，获准命令可以改写或删除项目文件。两种模式都不在失败后换一种方式重放。
 
-云端继续提供知识库、附件、账号记忆、自定义技能、MCP、子任务、定时与后台运行。本机当前没有这些能力，也没有启用模型视觉输入。框架独立实验与正式入口的能力应分别验证。
+本机工具使用 [MemoryToolProtocol](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/MemoryToolProtocol.java) 的个人偏好动作、校验和回执。云端额外支持历史任务查询。[DesktopMemory](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMemory.java) 按账号、项目路径与目录身份过滤，未选项目时只读同组条目。开启后每次模型请求前都经 [PersonalMemoryContext](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/PersonalMemoryContext.java) 临时注入召回内容。模型只可提议保存本轮用户原话的单行片段，更正、遗忘也需要独立批准。
+
+[本机记忆管理](../../../apps/flutter_client/lib/features/agent/local/local_agent_memory.dart)使用私有 `memory` 请求，支持 `list`、`settings`、`correct`、`forget`、`clear`。启停与清空校验整个账号的修订，更正和遗忘校验单条修订。独立的 `personal-memory.json` 最多 256 条、2 MiB，权限 `0600`，原子更新。关闭不会清空。损坏或未来版本不参与召回，原件保留，普通对话可继续。
+
+云端继续提供知识库、附件、云端账号记忆、自定义技能、MCP、子任务、定时与后台运行。本机当前没有这些能力，也没有启用模型视觉输入。框架独立实验与正式入口的能力应分别验证。
 
 ## 为什么还没有嵌入数据库
 

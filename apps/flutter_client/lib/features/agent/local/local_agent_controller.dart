@@ -81,6 +81,16 @@ class LocalAgentController extends ChangeNotifier {
     _notify();
   }
 
+  Future<LocalPayload> manageMemory(LocalPayload params) async {
+    if (_disposed || !ready) throw const LocalAgentFailure('disconnected');
+    final result = await _process.request('memory', params);
+    if (_disposed) throw const LocalAgentFailure('disconnected');
+    if (result case {'revision': int _, 'enabled': bool _, 'items': List _}) {
+      return result;
+    }
+    throw const LocalAgentFailure('incompatible');
+  }
+
   Future<void> connect() async {
     if (ready) return;
     await _perform(() async {

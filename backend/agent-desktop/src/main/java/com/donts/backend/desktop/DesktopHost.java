@@ -53,6 +53,9 @@ final class DesktopHost implements AutoCloseable {
   /** 协议响应和事件使用同一个有序输出。 */
   private final Consumer<Map<String, Object>> output;
 
+  /** 一个账号目录只允许一个记忆管理实例，在并发会话间协调修订和原子持久化。 */
+  private final DesktopMemory memory;
+
   /** 仅在本进程内有效的运行代次。 */
   private final Map<String, LocalRun> runs = new ConcurrentHashMap<>();
 
@@ -75,6 +78,7 @@ final class DesktopHost implements AutoCloseable {
                 "commandMode",
                 mode.name().toLowerCase(java.util.Locale.ROOT)));
       }
+      case "memory" -> reply(request, memory.manage(params));
       case "list" -> reply(request, Map.of("conversations", files.list()));
       case "get" -> get(request, conversationId(params));
       case "send" -> send(request, conversationId(params), params);
@@ -185,7 +189,7 @@ final class DesktopHost implements AutoCloseable {
     try {
       current.assertActive(current.lease());
       Path root = admitted.root() == null ? null : Path.of(admitted.workspace());
-      answer = engine.execute(current, admitted, root, key);
+      answer = engine.execute(current, admitted, root, key, memory.bind(current, admitted));
     } catch (RuntimeException | LinkageError error) {
       failure = DesktopFailure.modelError(error);
     } finally {

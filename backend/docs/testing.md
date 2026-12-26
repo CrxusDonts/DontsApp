@@ -117,6 +117,8 @@ python3 scripts/test_desktop_agent.py --mode native --provider gemini --model ge
 
 在 Apple Silicon Mac 上运行 `python3 scripts/test_macos_desktop_agent.py`。脚本用发布版的应用和助手权限签名临时宿主，检查授权前后的目录访问、相邻文件隔离、实际管道探测和重启。它只清理本次生成并核实身份的临时容器，不操作日常应用。默认无模型调用。加 `--real openai` 或 `--real gemini` 会收费，只批准 `grep selected check.txt | head -n 1`，核对随机输出与重启后的执行回执。临时宿主使用一次性书签和本地临时签名，不覆盖真实选目录界面、Developer ID 或公证流程。
 
+本机长期记忆可用 `python3 scripts/test_desktop_capabilities.py --mode native --provider openai --capability memory` 实测。也可使用 `--provider gemini` 或 `--mode jvm`。脚本会调用付费模型。在新项目保存一项随机偏好，重启后用两段新对话验证同项目召回和跨范围隔离，再更正、遗忘并核对磁盘结果。
+
 ### Agent 端到端与专项场景（`test_agent.py`）
 
 改动工具发现时，用 `ToolSearchTest` 检查名称、中文用途和可见范围，用 `AgentHybridMemoryAcceptanceIT` 验证真实 pgvector 计算与候选隔离。后者使用本地可控的 Embedding 响应。
