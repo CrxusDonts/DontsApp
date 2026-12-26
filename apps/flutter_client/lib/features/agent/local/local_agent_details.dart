@@ -137,39 +137,69 @@ class _History extends StatefulWidget {
 }
 
 class _HistoryState extends State<_History> {
-  late final history = widget.controller.executionHistory();
+  final _turns = <LocalTurnReport>[];
+  String? _before;
+  bool _loading = true;
+  String? _failure;
 
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-    future: history,
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        final failure = snapshot.error;
-        return DaBanner(
-          message: failure is LocalAgentFailure ? failure.message : '无法读取执行记录。',
-        );
-      }
-      final turns = snapshot.data;
-      if (turns == null) return const Center(child: DaSpinner());
-      if (turns.isEmpty) return const DaEmptyState(title: '暂无已结束的任务');
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = turns.length - 1; i >= 0; i--) ...[
-            if (i < turns.length - 1) Divider(color: context.da.hairline),
-            _TurnDetails(turn: turns[i], number: i + 1),
-          ],
-        ],
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _failure = null;
+    });
+    try {
+      final page = await widget.controller.executionHistory(
+        beforeOperationId: _before,
       );
-    },
-  );
+      if (!mounted) return;
+      _turns.addAll(page.turns.reversed);
+      _before = page.beforeOperationId;
+    } catch (error) {
+      _failure = error is LocalAgentFailure ? error.message : '无法读取执行记录。';
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_loading && _failure == null && _turns.isEmpty && _before == null) {
+      return const DaEmptyState(title: '暂无已结束的任务');
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < _turns.length; i++) ...[
+          if (i > 0) Divider(color: context.da.hairline),
+          _TurnDetails(
+            turn: _turns[i],
+            number: _before == null ? _turns.length - i : null,
+          ),
+        ],
+        if (_failure case final failure?) DaBanner(message: failure),
+        if (_loading)
+          const Center(child: DaSpinner())
+        else if (_before != null || _failure != null)
+          TextButton(
+            onPressed: _load,
+            child: Text(_failure == null ? '查看更早的执行记录' : '重试'),
+          ),
+      ],
+    );
+  }
 }
 
 class _TurnDetails extends StatelessWidget {
   const _TurnDetails({required this.turn, required this.number});
   final LocalTurnReport turn;
-  final int number;
+  final int? number;
 
   @override
   Widget build(BuildContext context) {
@@ -186,7 +216,7 @@ class _TurnDetails extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '第 $number 轮 · $status',
+            number == null ? status : '第 $number 轮 · $status',
             style: da.uiTextStyle(fontSize: 14, fontWeight: FontWeight.w500),
           ),
           if (turn.model.isNotEmpty)

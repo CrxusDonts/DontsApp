@@ -231,22 +231,28 @@ class AgentContextMeterPanel extends StatelessWidget {
                   ),
                 ),
               ],
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),
-              ),
-              Text(
-                '模型请求 $modelRequests 次 · 工具调用 $toolCalls 次 · 用时 ${formatAgentSessionDuration(activeMillis)} · ${tasks.length} 个任务',
-                key: const ValueKey('agent-session-usage-footer'),
-                textAlign: TextAlign.start,
-                style: da
-                    .uiTextStyle(fontSize: 11, height: 1.45, color: da.ink3)
-                    .copyWith(
-                      fontFeatures: const <FontFeature>[
-                        FontFeature.tabularFigures(),
-                      ],
-                    ),
-              ),
+              if (tasks.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Divider(
+                    height: 0.5,
+                    thickness: 0.5,
+                    color: da.hairline,
+                  ),
+                ),
+                Text(
+                  '模型请求 $modelRequests 次 · 工具调用 $toolCalls 次 · 用时 ${formatAgentSessionDuration(activeMillis)} · ${tasks.length} 个任务',
+                  key: const ValueKey('agent-session-usage-footer'),
+                  textAlign: TextAlign.start,
+                  style: da
+                      .uiTextStyle(fontSize: 11, height: 1.45, color: da.ink3)
+                      .copyWith(
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                ),
+              ],
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),

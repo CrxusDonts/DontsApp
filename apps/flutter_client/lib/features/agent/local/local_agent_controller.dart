@@ -10,6 +10,7 @@ import 'local_agent_report.dart';
 import 'local_agent_storage.dart';
 import 'local_agent_thread.dart';
 
+part 'local_agent_history.dart';
 part 'local_agent_recovery.dart';
 
 /// Owned by the authenticated app session, not by the route. A task can keep
@@ -57,6 +58,7 @@ class LocalAgentController extends ChangeNotifier {
   LocalAgentFailure? error;
   bool _disposed = false;
   bool busy = false;
+  bool compacting = false;
   bool ready = false;
   bool get available => ready && !_disposed && !busy;
   bool get closed => _disposed;
@@ -176,28 +178,6 @@ class LocalAgentController extends ChangeNotifier {
   }
 
   bool _unavailable(String id) => _history[id]?['unavailable'] == true;
-
-  Future<LocalThread> _read(String id) async {
-    if (_unavailable(id)) throw const LocalAgentFailure('storage_error');
-    final data = await _process.request('get', {'conversationId': id});
-    final thread = LocalThread.read(data);
-    if (thread.id != id) throw const LocalAgentFailure('incompatible');
-    return thread;
-  }
-
-  Future<List<LocalTurnReport>> executionHistory() async {
-    if (!available) throw const LocalAgentFailure('disconnected');
-    final id = current.id;
-    final data = await _process.request('get', {'conversationId': id});
-    if (_disposed || id != data['id']) {
-      throw const LocalAgentFailure('disconnected');
-    }
-    final messages = (data['messages'] as List).cast<LocalPayload>();
-    return [
-      for (final message in messages)
-        if (message['role'] == 'assistant') LocalTurnReport(message),
-    ];
-  }
 
   void _remember(LocalThread thread, String text) {
     _history[thread.id] = {

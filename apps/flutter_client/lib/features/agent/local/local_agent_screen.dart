@@ -272,9 +272,17 @@ class _LocalWorkspace extends StatelessWidget {
               ),
               if (thread.persisted)
                 AgentSoftIconButton(
+                  tooltip: '压缩上下文',
+                  icon: LucideIcons.minimize2,
+                  onPressed: vm.canCompact
+                      ? () => compactLocalContext(context, vm)
+                      : null,
+                ),
+              if (thread.persisted)
+                AgentSoftIconButton(
                   tooltip: '本机执行记录',
                   icon: LucideIcons.history,
-                  onPressed: vm.available
+                  onPressed: vm.available || vm.compacting
                       ? () => showLocalExecutionHistory(context, vm)
                       : null,
                 ),
@@ -382,6 +390,29 @@ class _LocalWorkspace extends StatelessWidget {
 
   Widget _messages(LocalThread thread) => AgentThreadView(
     key: ValueKey(thread.id),
+    history: (
+      prepended: thread.earlierMessageCount,
+      load:
+          thread.beforeOperationId != null &&
+              controller.ready &&
+              !thread.loadingEarlier &&
+              !thread.historyFailed
+          ? () => controller.loadEarlier(thread)
+          : null,
+      header: thread.beforeOperationId == null
+          ? null
+          : Center(
+              child: TextButton(
+                key: const ValueKey('local-agent-earlier'),
+                onPressed: controller.ready && !thread.loadingEarlier
+                    ? () => controller.loadEarlier(thread)
+                    : null,
+                child: thread.loadingEarlier
+                    ? const DaSpinner(size: 14)
+                    : Text(thread.historyFailed ? '加载失败，重试' : '查看更早的消息'),
+              ),
+            ),
+    ),
     snapshot: AgentSnapshot(
       {'id': thread.id},
       const [],

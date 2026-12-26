@@ -19,8 +19,10 @@ LocalPayload _child(
   String status = 'running',
   String task = 'task-1',
   bool reporting = false,
+  String? operation,
 }) => {
   'taskId': task,
+  'operationId': ?operation,
   'reporting': reporting,
   'childId': 'worker-$index',
   'title': '核对资料 $index',
@@ -198,7 +200,7 @@ void main() {
     expect(vm.current.id, id);
     expect(vm.current.draft, '未发送的草稿');
     expect(vm.current.messages.map((m) => m.text), expected);
-    expect(await vm.executionHistory(), hasLength(3));
+    expect((await vm.executionHistory()).turns, hasLength(3));
     expect(helper.sends, hasLength(2));
   });
 
@@ -276,7 +278,7 @@ void main() {
         },
         {'role': 'user', 'text': '继续分析', 'operationId': 'active'},
       ],
-      'children': [_child(1, task: 'first')],
+      'children': [_child(1, task: 'first', operation: 'old-op')],
     };
     helper.onStop = (request) {
       if (request.containsKey('childId')) {
@@ -347,7 +349,13 @@ void main() {
         },
       ],
       'children': [
-        _child(1, task: 'first', status: 'succeeded', reporting: true),
+        _child(
+          1,
+          task: 'first',
+          status: 'succeeded',
+          reporting: true,
+          operation: 'old-op',
+        ),
       ],
     };
     helper.onStop = (request) {
@@ -416,9 +424,15 @@ void main() {
         },
       ],
       'children': [
-        _child(1, task: 'first'),
-        _child(2, task: 'second'),
-        _child(3, task: 'first', status: 'succeeded', reporting: true),
+        _child(1, task: 'first', operation: 'turn-1'),
+        _child(2, task: 'second', operation: 'turn-2'),
+        _child(
+          3,
+          task: 'first',
+          status: 'succeeded',
+          reporting: true,
+          operation: 'turn-1',
+        ),
       ],
     };
     helper.onResume = () => helper.resumes.length == 1
@@ -576,7 +590,7 @@ void main() {
       ],
       'children': [
         {
-          ..._child(1, task: 'resumed'),
+          ..._child(1, task: 'resumed', operation: 'active-turn'),
           'steps': [
             {'tool': 'list_files', 'status': 'running'},
           ],

@@ -8,28 +8,25 @@ extension _LocalAgentRecovery on LocalAgentController {
     final previous = current;
     final restored = <String, LocalThread>{};
     LocalThread? preferred;
-    for (final data in await _storage.pending()) {
+    for (final record in await _storage.pending()) {
       if (_disposed) return;
-      final pending = LocalSubmission.read(data);
+      final pending = LocalSubmission.read(record);
       final id = pending.conversationId;
       // An unreadable thread can still contain this operation. Preserve its
       // outbox entry untouched without blocking the rest of the account.
       if (_unavailable(id)) continue;
       // Merge receipts for the same conversation in either order. A saved
       // turn whose outbox cleanup failed must not replace a later unsent one.
+      final data = (restored[id]?.persisted ?? _history.containsKey(id))
+          ? await _get(id, pending: pending)
+          : null;
+      if (_disposed) return;
       final thread =
           restored[id] ??
-          (_history.containsKey(id)
-              ? await _read(id)
-              : LocalThread.pending(pending));
-      if (_disposed) return;
-      final accepted = thread.messages
-          .where(
-            (message) =>
-                message.user && message.operationId == pending.operationId,
-          )
-          .firstOrNull;
-      if (accepted != null && accepted.text == pending.content) {
+          (data == null
+              ? LocalThread.pending(pending)
+              : LocalThread.read(data));
+      if (data?['accepted'] == true) {
         await _confirmAccepted(pending);
         if (_disposed) return;
       } else {
@@ -58,6 +55,7 @@ extension _LocalAgentRecovery on LocalAgentController {
       }
       final updated = restored[old.id] ?? await _read(old.id);
       if (_disposed) return;
+      updated.restoreEarlier(old);
       if (old.pending == null && updated.pending == null) {
         updated.draft = old.draft;
       }
@@ -164,8 +162,24 @@ extension LocalAgentWork on LocalAgentController {
         'childId': ?childId,
       },
     );
-    if (!_disposed && thread.suspended(parent)) {
+    if (_disposed) return;
+    if (thread.suspended(parent)) {
       thread.acceptResume(receipt, cancelled: parent);
+    }
+    // A detached batch closes through child events only. Its previous done
+    // estimate still includes the activity lock after the last worker stops.
+    if (thread.contextUsage
+        case {'canCompact': false, 'compactableTurns': int turns}
+        when turns > 0 && !thread.hasWork) {
+      try {
+        final data = await _get(thread.id);
+        if (!_disposed && current == thread && !thread.hasWork) {
+          thread.contextUsage = data['contextUsage'] as LocalPayload?;
+        }
+      } on LocalAgentFailure {
+        // The stop is confirmed independently of the optional estimate.
+        thread.contextUsage = null;
+      }
     }
   }
 

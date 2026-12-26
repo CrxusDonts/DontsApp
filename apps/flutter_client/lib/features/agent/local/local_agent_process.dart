@@ -35,6 +35,7 @@ class LocalAgentFailure implements Exception {
     'command_git_unavailable' =>
       '请确认已安装 Apple 命令行工具，并选择含 .git 目录的普通 Git 仓库根目录。',
     'command_runtime_unavailable' => '请确认已在标准目录安装已签名的 JDK 或 Node.js。',
+    'history_too_short' => '历史消息还不够长，暂时无需压缩上下文。',
     'too_long' => '单条消息最多 65,536 个字符，请分段发送。',
     'mcp_changed' => '外部工具连接已变更或不可用。请核对连接，待发消息需改为草稿后重新勾选。',
     'mcp_credential_conflict' => '请为模型和外部工具使用不同的密钥。',
@@ -135,7 +136,7 @@ class LocalAgentProcess {
         );
     try {
       final result = await request('hello');
-      if (result['version'] != 3) {
+      if (result['version'] != 4) {
         throw const LocalAgentFailure('incompatible');
       }
     } catch (_) {
@@ -190,7 +191,9 @@ class LocalAgentProcess {
       _disconnect(process);
     }
     return pending.future.timeout(
-      const Duration(seconds: 15),
+      method == 'compact'
+          ? const Duration(minutes: 3)
+          : const Duration(seconds: 15),
       onTimeout: () {
         if (method == 'capabilities') {
           _pending.remove(id);

@@ -77,8 +77,9 @@ extension LocalToolPermission on LocalToolResult {
 }
 
 class LocalChildReport {
-  LocalChildReport(LocalPayload data)
-    : id = data['childId'] as String,
+  LocalChildReport(LocalPayload data, {String? operation})
+    : operationId = operation ?? data['operationId'] as String?,
+      id = data['childId'] as String,
       taskId = data['taskId'] as String,
       ordinal = data['ordinal'] as int,
       title = data['title'] as String,
@@ -91,6 +92,7 @@ class LocalChildReport {
           .toList(growable: false);
 
   final String id;
+  final String? operationId;
   final String taskId;
   final int ordinal;
   final String title;

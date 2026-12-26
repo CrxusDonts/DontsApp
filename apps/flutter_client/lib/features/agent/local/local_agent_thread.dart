@@ -60,21 +60,9 @@ class LocalThread {
     }
     resumeTarget = _readResumeTarget(data);
     final history = (data['messages'] as List).cast<LocalPayload>();
-    final seen = <(String, bool)>{};
-    for (final message in history) {
-      final operation = message['operationId'] as String;
-      final user = message['role'] == 'user';
-      if (!seen.add((operation, user))) continue;
-      messages.add(
-        LocalMessage(
-          user,
-          message['text'] as String,
-          operation,
-          taskId: message['taskId'] as String?,
-          completed: !user && message['status'] == 'completed',
-        ),
-      );
-    }
+    contextUsage = data['contextUsage'] as LocalPayload?;
+    beforeOperationId = data['beforeOperationId'] as String?;
+    messages.addAll(_messages(history));
     switch (data['status']) {
       case 'running':
       case 'awaiting_approval':
@@ -83,7 +71,9 @@ class LocalThread {
         waking = data['waking'] == true;
         if (waking) {
           _answer();
-        } else if (!seen.contains((operationId!, true))) {
+        } else if (!messages.any(
+          (m) => m.user && m.operationId == operationId,
+        )) {
           throw const LocalAgentFailure('incompatible');
         }
         if (data['approval'] case final LocalPayload value) {
@@ -145,6 +135,61 @@ class LocalThread {
 
   final String id;
   final messages = <LocalMessage>[];
+  LocalPayload? contextUsage;
+  String? beforeOperationId;
+  int earlierMessageCount = 0;
+  bool loadingEarlier = false;
+  bool historyFailed = false;
+
+  static Iterable<LocalMessage> _messages(
+    Iterable<LocalPayload> history, [
+    Iterable<LocalMessage> known = const [],
+  ]) sync* {
+    final seen = {
+      for (final message in known) (message.operationId, message.user),
+    };
+    for (final message in history) {
+      final operation = message['operationId'] as String;
+      final user = message['role'] == 'user';
+      if (!seen.add((operation, user))) continue;
+      yield LocalMessage(
+        user,
+        message['text'] as String,
+        operation,
+        taskId: message['taskId'] as String?,
+        completed: !user && message['status'] == 'completed',
+      );
+    }
+  }
+
+  void prepend(LocalPayload page) {
+    final next = page['beforeOperationId'] as String?;
+    final earlier = _messages(
+      (page['messages'] as List).cast<LocalPayload>(),
+      messages,
+    ).toList();
+    if (next != null &&
+        (earlier.isEmpty || next != earlier.first.operationId)) {
+      throw const LocalAgentFailure('incompatible');
+    }
+    messages.insertAll(0, earlier);
+    earlierMessageCount += earlier.length;
+    beforeOperationId = next;
+  }
+
+  // A reconnect refreshes the newest page, including any partial answer.
+  // Retain only the contiguous older prefix of this same conversation.
+  void restoreEarlier(LocalThread previous) {
+    if (beforeOperationId == null || id != previous.id) return;
+    final first = previous.messages.indexWhere(
+      (m) => m.operationId == beforeOperationId,
+    );
+    if (first < 0) return;
+    messages.insertAll(0, previous.messages.take(first));
+    beforeOperationId = previous.beforeOperationId;
+    earlierMessageCount = previous.earlierMessageCount;
+  }
+
   bool persisted = false;
   bool stopping = false;
   String? workspace;
@@ -184,12 +229,12 @@ class LocalThread {
   bool canStop(LocalChildReport child) =>
       child.running || (child.reporting && suspended(child.taskId));
 
-  // A wake reuses the task ID. Only its most recent completed reply can
-  // own the next batch, and an active turn has its own stop control.
+  // One task can be woken more than once. The child's owner is authoritative
+  // even when the originating turn is outside the loaded history window.
   String? batchOperation(String parent) {
     if (parent == taskId) return null;
-    return messages.reversed
-        .where((m) => m.taskId == parent && m.completed)
+    return children.values
+        .where((child) => child.taskId == parent && child.active)
         .firstOrNull
         ?.operationId;
   }
@@ -309,8 +354,13 @@ class LocalThread {
     _activeMode = null;
   }
 
-  bool _child(LocalPayload data, String parent, bool ownTurn) {
-    final next = LocalChildReport(data);
+  bool _child(
+    LocalPayload data,
+    String parent,
+    String? operation,
+    bool ownTurn,
+  ) {
+    final next = LocalChildReport(data, operation: operation);
     final previous = children[next.id];
     if (next.taskId != parent ||
         (previous == null && !ownTurn) ||
@@ -367,7 +417,12 @@ class LocalThread {
           event['operationId'] == operationId &&
           (taskId == null || parent == taskId);
       if (ownTurn) taskId ??= parent;
-      return _child(event['child'] as LocalPayload, parent, ownTurn);
+      return _child(
+        event['child'] as LocalPayload,
+        parent,
+        event['operationId'] as String?,
+        ownTurn,
+      );
     }
     if (!running ||
         event['operationId'] != operationId ||
@@ -392,9 +447,10 @@ class LocalThread {
         }
         approval = next;
       case 'done':
+        contextUsage = event['contextUsage'] as LocalPayload?;
         for (final item
             in (event['children'] as List? ?? const []).cast<LocalPayload>()) {
-          _child(item, taskId!, true);
+          _child(item, taskId!, operationId, true);
         }
         _latest = LocalTurnReport(event);
         if (event['text'] case final String text) {

@@ -59,6 +59,12 @@ enum LocalAgentReplyLoss { beforeCommit, afterCommit }
 class LocalAgentFixture {
   final conversations = <String, LocalPayload>{};
   final sends = <LocalPayload>[];
+  final history = <LocalPayload>[];
+  final compactions = <LocalPayload>[];
+  Completer<void>? waitForHistory;
+  Completer<void>? waitForCompaction;
+  String? compactFailure;
+  String? historyFailure;
   final decisions = <LocalPayload>[];
   final cancellations = <LocalPayload>[];
   LocalPayload? wakeBeforeAcceptance;
@@ -99,13 +105,69 @@ class LocalAgentFixture {
     });
     switch (request['method']) {
       case 'hello':
-        reply({'version': 3});
+        reply({'version': 4});
       case 'memory':
         reply(onMemory!(params));
       case 'list':
         reply({'conversations': conversations.values.toList()});
       case 'get':
-        reply(conversations[id]!);
+      case 'history':
+        final conversation = conversations[id]!;
+        final get = request['method'] == 'get';
+        final all = (conversation['messages'] as List).cast<LocalPayload>();
+        final operations = all
+            .map((message) => message['operationId'])
+            .toSet()
+            .toList();
+        final end = get
+            ? operations.length
+            : operations.indexOf(params['beforeOperationId']);
+        if (end < 0) return reject('not_found');
+        final start = end > 30 ? end - 30 : 0;
+        final page = operations.sublist(start, end).toSet();
+        final result = {
+          if (get) ...conversation,
+          'messages': all
+              .where((m) => page.contains(m['operationId']))
+              .toList(),
+          'beforeOperationId': start == 0 ? null : operations[start],
+          if (params.containsKey('pendingOperationId'))
+            'accepted': all.any(
+              (m) =>
+                  m['role'] == 'user' &&
+                  m['operationId'] == params['pendingOperationId'] &&
+                  m['text'] == params['pendingText'],
+            ),
+        };
+        if (!get) {
+          history.add(params);
+          if (historyFailure case final code?) return reject(code);
+          if (waitForHistory case final deferred?) {
+            unawaited(deferred.future.then((_) => reply(result)));
+            return;
+          }
+        }
+        reply(result);
+      case 'compact':
+        compactions.add(params);
+        if (compactFailure case final code?) return reject(code);
+        final result = {
+          'operationId': params['operationId'],
+          'compactedTurns': 21,
+          'summaryChars': 320,
+          'sourceChars': 8300,
+          'summary': '已保留原始要求。',
+          'contextUsage': {
+            'usedTokens': 12000,
+            'meterMaxTokens': 100000,
+            'canCompact': true,
+          },
+        };
+        if (waitForCompaction case final deferred?) {
+          unawaited(deferred.future.then((_) => reply(result)));
+          return;
+        }
+        reply(result);
       case 'capabilities':
         if (probeFailure case final code?) {
           reject(code);

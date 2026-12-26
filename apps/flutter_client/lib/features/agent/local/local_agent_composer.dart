@@ -7,6 +7,10 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../ui/core/ui_core.dart';
 import '../agent_composer_action.dart';
+import '../agent_composer_toolbar.dart';
+import '../agent_context_meter.dart';
+import '../agent_protocol.dart';
+import '../agent_slash_commands.dart';
 import '../agent_ui_kit.dart';
 import 'local_agent_access.dart';
 import 'local_agent_controller.dart';
@@ -17,6 +21,30 @@ import 'local_agent_report.dart';
 import 'local_agent_storage.dart';
 import 'local_agent_thread.dart';
 import 'local_agent_work.dart';
+
+Future<void> compactLocalContext(
+  BuildContext context,
+  LocalAgentController vm,
+) async {
+  if (!vm.canCompact) return;
+  final draft = vm.current.draft;
+  final command = parseAgentSlashCommand(draft);
+  if (command?.isTooLong == true) {
+    showDaToast(context, '保留重点最多 $agentCompactInstructionMaxCodePoints 字。');
+    return;
+  }
+  if (vm.models.model == null) {
+    await showLocalAgentModels(context, vm);
+    return;
+  }
+  final result = await vm.compact(
+    instruction: command?.instruction,
+    command: command == null ? null : draft,
+  );
+  if (context.mounted && result != null) {
+    showDaToast(context, '已压缩 ${result.turns} 轮上下文，摘要 ${result.chars} 字。');
+  }
+}
 
 class LocalAgentComposer extends StatefulWidget {
   const LocalAgentComposer({super.key, required this.controller});
@@ -74,7 +102,26 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
       !vm.mcpChanged &&
       !thread.commandBlocked;
 
+  void _prefillCompact() {
+    if (!mounted || vm.current != thread || !vm.canCompact) return;
+    final draft = _input.text.trim();
+    if (draft.isNotEmpty && parseAgentSlashCommand(draft) == null) {
+      showDaToast(context, '输入框已有未发送草稿，清空后输入 /compact 即可压缩');
+      return;
+    }
+    if (draft.isEmpty || draft.toLowerCase() == '/compact') {
+      _input.text = thread.draft = agentCompactSlashCommand.insertText;
+    }
+    _input.selection = TextSelection.collapsed(offset: _input.text.length);
+    _focus.requestFocus();
+  }
+
   Future<void> _send() async {
+    if (thread.pending == null &&
+        parseAgentSlashCommand(thread.draft) != null) {
+      await compactLocalContext(context, vm);
+      return;
+    }
     if (!_canSend || thread.draft.trim().isEmpty) return;
     final provider = thread.pending?.provider ?? vm.models.selected;
     if (vm.models.names[provider] == null) {
@@ -135,7 +182,7 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
             ),
           ),
         work,
-        if (thread.running && !thread.suspended(thread.taskId))
+        if (vm.compacting || thread.running && !thread.suspended(thread.taskId))
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
             child: Row(
@@ -144,7 +191,9 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    thread.stopping
+                    vm.compacting
+                        ? '正在压缩上下文…'
+                        : thread.stopping
                         ? '正在停止'
                         : switch (thread.activity) {
                             null => thread.waking ? '正在汇总子任务结果' : '正在处理',
@@ -163,6 +212,24 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (pending == null && !thread.running && !vm.compacting)
+                ValueListenableBuilder(
+                  valueListenable: _input,
+                  builder: (_, value, _) =>
+                      parseAgentSlashCommand(value.text) == null
+                      ? const SizedBox.shrink()
+                      : AgentComposerCompactCommandBar(
+                          text: value.text,
+                          canCompact: vm.canCompact,
+                          compacting: vm.compacting,
+                          compactDisabledReason: !thread.persisted
+                              ? '开始对话后可压缩上下文'
+                              : thread.workspaceIssue?.message ??
+                                    thread.contextUsage?['compactDisabledReason']
+                                        as String? ??
+                                    '当前有任务进行中，完成后可压缩上下文',
+                        ),
+                ),
               TextField(
                 key: const ValueKey('local-agent-input'),
                 controller: _input,
@@ -230,6 +297,22 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                       ),
                     ),
                   ),
+                  if (thread.contextUsage case final usage?)
+                    AgentContextMeter(
+                      snapshot: AgentSnapshot(
+                        {'id': thread.id},
+                        const [],
+                        thread.messages.length,
+                        contextUsage: usage,
+                      ),
+                      compacting: vm.compacting,
+                      switching: vm.busy && !vm.compacting,
+                      hasPendingSubmission: pending != null,
+                      onPrefillCompact: vm.canRequestCompact
+                          ? _prefillCompact
+                          : null,
+                      tight: true,
+                    ),
                   const SizedBox(width: 8),
                   ValueListenableBuilder(
                     valueListenable: _input,
@@ -238,9 +321,17 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                       // but only offer Stop while the local input is read-only.
                       value: thread.running ? TextEditingValue.empty : value,
                       hasSendableContentWithoutText: false,
-                      canSend: _canSend,
-                      allowSlashCommands: false,
-                      sendLabel: pending == null ? '发送' : '重试发送',
+                      canSend:
+                          parseAgentSlashCommand(value.text) != null &&
+                              pending == null
+                          ? vm.canCompact
+                          : _canSend,
+                      allowSlashCommands: vm.canCompact || vm.compacting,
+                      sendLabel: pending != null
+                          ? '重试发送'
+                          : parseAgentSlashCommand(value.text) != null
+                          ? '压缩上下文'
+                          : '发送',
                       onSend: _send,
                       activeRunningTask: thread.running,
                       onStopRunningTask: vm.available && !thread.stopping
@@ -249,7 +340,7 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                       stopLabel: '停止本机任务',
                       busy: vm.busy || thread.stopping,
                       preparingSend: false,
-                      compacting: false,
+                      compacting: vm.compacting,
                     ),
                   ),
                 ],

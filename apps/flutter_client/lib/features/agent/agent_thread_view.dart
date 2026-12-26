@@ -17,6 +17,8 @@ import 'agent_thread_widgets.dart';
 import 'agent_timeline_read.dart';
 import 'agent_transcript.dart';
 
+part 'agent_thread_scroll.dart';
+
 /// Controller allowing [AgentScreen] to scroll directly to a specific task
 /// card (e.g. when clicking an attention item in the sidebar) or jump to the
 /// latest message.
@@ -71,10 +73,12 @@ class AgentThreadView extends StatefulWidget {
     this.onRevokeMemory,
     this.onOpenMemorySettings,
     this.latestAnswerFooter,
+    this.history,
   });
 
   final AgentSnapshot snapshot;
   final Widget? latestAnswerFooter;
+  final AgentHistoryWindow? history;
   final Widget Function(
     BuildContext context,
     Map<String, dynamic> task,
@@ -419,8 +423,8 @@ class _AgentThreadViewState extends State<AgentThreadView> {
             SelectionArea(
               child: NotificationListener<Notification>(
                 onNotification: _handleStreamNotification,
-                child: ListView.custom(
-                  key: const ValueKey('agent-message-stream'),
+                child: _agentThreadStream(
+                  history: widget.history,
                   controller: _scrollController,
                   physics: _FollowLatestPhysics(
                     shouldFollow: () => _pinnedToBottom,
@@ -554,38 +558,6 @@ class _AgentThreadViewState extends State<AgentThreadView> {
           ],
         );
       },
-    );
-  }
-}
-
-class _FollowLatestPhysics extends ScrollPhysics {
-  const _FollowLatestPhysics({required this.shouldFollow, super.parent});
-
-  final bool Function() shouldFollow;
-
-  @override
-  _FollowLatestPhysics applyTo(ScrollPhysics? ancestor) => _FollowLatestPhysics(
-    shouldFollow: shouldFollow,
-    parent: buildParent(ancestor),
-  );
-
-  @override
-  double adjustPositionForNewDimensions({
-    required ScrollMetrics oldPosition,
-    required ScrollMetrics newPosition,
-    required bool isScrolling,
-    required double velocity,
-  }) {
-    if (shouldFollow() &&
-        !isScrolling &&
-        newPosition.maxScrollExtent.isFinite) {
-      return newPosition.maxScrollExtent;
-    }
-    return super.adjustPositionForNewDimensions(
-      oldPosition: oldPosition,
-      newPosition: newPosition,
-      isScrolling: isScrolling,
-      velocity: velocity,
     );
   }
 }
