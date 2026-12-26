@@ -513,6 +513,9 @@ class LocalAgentController extends ChangeNotifier {
     () async {
       final thread = current;
       if (thread.approval != approval) return;
+      if (approved && !thread.canApprove(approval)) {
+        throw const LocalAgentFailure('command_unavailable');
+      }
       try {
         await _process.request('decide', {
           'conversationId': thread.id,

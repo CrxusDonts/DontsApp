@@ -100,6 +100,7 @@ class LocalTurnReport {
       status = data['status'] as String,
       code = data['code'] as String?,
       access = LocalAccess.values.asNameMap()[data['access']],
+      commandMode = data['commandMode'] as String?,
       _hasReceipt = data['effects'] is List,
       children = _entries(data['children'])
           .map(LocalChildReport.new)
@@ -110,8 +111,8 @@ class LocalTurnReport {
       if (provider != null) provider.label,
       if (data['model'] case final String name when name.isNotEmpty) name,
       if (access != null) access!.label,
-      if (data['commandMode'] == 'pipeline') '只读文本命令',
-      if (data['commandMode'] == 'shell') '隔离 Shell',
+      if (commandMode == 'pipeline') '只读文本命令',
+      if (commandMode == 'shell') '隔离 Shell（/bin/sh）',
     ].join(' · ');
 
     // Pagination can read the same path many times. Preserve distinct
@@ -150,6 +151,7 @@ class LocalTurnReport {
   final String status;
   final String? code;
   final LocalAccess? access;
+  final String? commandMode;
   final String usage;
   late final String model;
   final List<LocalChildReport> children;
@@ -157,7 +159,7 @@ class LocalTurnReport {
   final reads = <LocalToolResult, int>{};
   final effects = <LocalToolResult>[];
 
-  static String? _command(Object? value) {
+  String? _command(Object? value) {
     if (value is! LocalPayload) return null;
     final reason = switch (value['code']) {
       'workspace_changed' => '命令输入已变化',
@@ -168,7 +170,8 @@ class LocalTurnReport {
       _ => null,
     };
     final items = [
-      if (value['failedStage'] case final int stage) '第 $stage 段',
+      if (value['failedStage'] case final int stage when commandMode != 'shell')
+        '第 $stage 段',
       if (value['exitCode'] case final int code) '退出码 $code',
       ?reason,
     ];
@@ -192,6 +195,15 @@ class LocalTurnReport {
     }
     return details.join(' · ');
   }
+
+  bool get checkShellFiles =>
+      commandMode == 'shell' &&
+      effects.any(
+        (result) =>
+            result.tool == 'execute' &&
+            (result.outcome == LocalToolOutcome.failed ||
+                result.outcome == LocalToolOutcome.unknown),
+      );
 
   bool get needsReview =>
       children.any((child) => child.status == 'failed') ||
@@ -226,7 +238,7 @@ class LocalTurnReport {
         _ => '待核实',
       };
       final kind = switch (action.tool) {
-        'execute' => '命令',
+        'execute' => commandMode == 'shell' ? 'Shell 命令' : '命令',
         'memory' => '本机记忆',
         'mcp_discover' => '外部目录',
         'mcp_call' => '外部查询',
@@ -250,6 +262,7 @@ class LocalTurnReport {
         );
         labels.add('${group.key} ${counts.join('、')}');
       }
+      if (checkShellFiles) labels.add('请核对项目文件');
       if (delegated != null) labels.add(delegated);
       if (!hasWithheld) labels.insert(0, '已批准');
       return labels.join(' · ');

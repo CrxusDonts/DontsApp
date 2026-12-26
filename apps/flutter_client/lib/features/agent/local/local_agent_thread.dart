@@ -80,6 +80,9 @@ class LocalThread {
         if (data['approval'] case final LocalPayload value) {
           approval = LocalApproval(value);
         }
+        // Approval is not its own proof of authorization. The task supplies
+        // its frozen mode even before the first assistant token arrives.
+        _activeMode = data['commandMode'] as String?;
       case 'interrupted':
         failure = const LocalAgentFailure('interrupted');
       case 'unknown':
@@ -122,9 +125,11 @@ class LocalThread {
   String draft = '';
   LocalAccess access = LocalAccess.read;
   String? commandMode;
-  bool? get commandAvailable =>
-      commandMode == null ? null : commandMode != 'none';
-  bool get textCommands => commandMode == 'pipeline';
+  bool? get commandAvailable => switch (commandMode) {
+    null => null,
+    'shell' || 'pipeline' => true,
+    _ => false,
+  };
   bool get commandBlocked =>
       access == LocalAccess.execute &&
       (commandAvailable != true ||
@@ -134,6 +139,19 @@ class LocalThread {
   String? activity;
   final children = <String, LocalChildReport>{};
   LocalApproval? approval;
+  String? _activeMode;
+
+  bool canApprove(LocalApproval request) =>
+      approval == request &&
+      request.id.isNotEmpty &&
+      request.preview.trim().isNotEmpty &&
+      !stopping &&
+      (request.tool != 'execute' ||
+          (workspace != null &&
+              workspaceIssue == null &&
+              (_activeMode == 'shell' || _activeMode == 'pipeline') &&
+              request.commandMode == _activeMode));
+
   LocalSubmission? pending;
   LocalAgentFailure? failure;
   LocalTurnReport? _latest;
@@ -164,6 +182,9 @@ class LocalThread {
 
   void begin(LocalSubmission submission) {
     operationId = submission.operationId;
+    _activeMode = submission.access == LocalAccess.execute
+        ? submission.commandMode
+        : null;
     _latest = null;
     children.clear();
     taskId = null;
@@ -188,6 +209,7 @@ class LocalThread {
     approval = null;
     taskId = null;
     operationId = null;
+    _activeMode = null;
   }
 
   bool apply(LocalPayload event) {

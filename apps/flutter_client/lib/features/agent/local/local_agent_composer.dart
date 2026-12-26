@@ -8,6 +8,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../ui/core/ui_core.dart';
 import '../agent_composer_action.dart';
 import '../agent_ui_kit.dart';
+import 'local_agent_access.dart';
 import 'local_agent_controller.dart';
 import 'local_agent_mcp.dart';
 import 'local_agent_models.dart';
@@ -15,8 +16,6 @@ import 'local_agent_process.dart';
 import 'local_agent_report.dart';
 import 'local_agent_storage.dart';
 import 'local_agent_thread.dart';
-
-const _commandWarning = '每次修改和执行命令都要确认。命令可改写或删除项目文件，停止不会撤销已有修改。';
 
 class LocalAgentComposer extends StatefulWidget {
   const LocalAgentComposer({super.key, required this.controller});
@@ -119,8 +118,8 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                 (vm.mcpChanged
                     ? const LocalAgentFailure('mcp_changed').message
                     : thread.commandBlocked
-                    ? '这条消息需要执行命令。请改为草稿并重新选择权限。'
-                    : '这条消息尚未确认发送。重试会沿用 ${pending.provider.label} 的 ${pending.model} 和${pending.access.label}权限。'),
+                    ? '执行模式已变化或无法核对。请改为草稿，重新选择项目权限。'
+                    : '这条消息尚未确认发送。重试会沿用 ${pending.provider.label} 的 ${pending.model} 和「${localAccessLabel(pending.access, pending.commandMode)}」权限。'),
             rounded: true,
             margin: const EdgeInsets.only(bottom: 8),
             trailing: TextButton(
@@ -229,24 +228,15 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                           if (path != null &&
                               workspaceIssue == null &&
                               !thread.commandBlocked)
-                            DaSelect<LocalAccess>(
+                            LocalAccessMenu(
+                              key: ValueKey((
+                                thread.id,
+                                thread.workspaceIdentity,
+                              )),
                               value: thread.access,
                               enabled: editable,
-                              expanded: false,
-                              semanticLabel: '项目权限',
-                              variant: DaSelectVariant.well,
-                              options: [
-                                for (final access in LocalAccess.values)
-                                  if (access != LocalAccess.execute ||
-                                      thread.commandAvailable == true)
-                                    DaSelectOption(
-                                      value: access,
-                                      label: access.label,
-                                    ),
-                              ],
-                              onChanged: (access) {
-                                if (access != null) vm.setAccess(access);
-                              },
+                              mode: thread.commandMode,
+                              onChanged: vm.setAccess,
                             ),
                           _ModelButton(controller: vm),
                           if (!vm.mcpChanged)
@@ -308,9 +298,7 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                         LocalAccess.read => '仅可读取项目文件。读取的内容可能发送给模型服务。',
                         LocalAccess.edit => '可读取项目文件，每次修改文件都要确认。',
                         LocalAccess.execute =>
-                          thread.textCommands
-                              ? '可用 cat、grep、wc 等只读文本命令和管道。执行和修改文件都要逐次确认。'
-                              : _commandWarning,
+                          '每条命令和直接编辑都需确认。${localCommandNotice(thread.commandMode)}',
                       },
                   ].join(),
               style: da.uiTextStyle(
@@ -439,6 +427,7 @@ class _ApprovalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final da = context.da;
     final command = approval.tool == 'execute';
+    final canApprove = vm.current.canApprove(approval);
     final project = switch (approval.tool) {
       'execute' || 'edit_file' || 'write_file' => true,
       _ => false,
@@ -455,9 +444,11 @@ class _ApprovalCard extends StatelessWidget {
             style: da.uiTextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
-          if (command && approval.commandMode != 'pipeline')
+          if (command)
             Text(
-              _commandWarning,
+              canApprove
+                  ? localCommandNotice(approval.commandMode)
+                  : '请求的命令模式与本轮授权不符，无法批准。请拒绝或停止任务。',
               style: da.uiTextStyle(color: da.accentFg, fontSize: 13),
             ),
           if (vm.current.workspace case final workspace? when project)
@@ -475,8 +466,11 @@ class _ApprovalCard extends StatelessWidget {
             selectable: true,
             highlightEnabled: false,
             headerLabel: switch (approval.tool) {
-              'execute' =>
-                approval.commandMode == 'pipeline' ? '只读文本命令' : '完整命令',
+              'execute' => switch (approval.commandMode) {
+                'pipeline' => '只读文本命令',
+                'shell' => '完整命令 · /bin/sh',
+                _ => '命令模式未知',
+              },
               'mcp_discover' => '外部服务与工具',
               'mcp_call' => '外部服务与外发参数',
               'memory' => '记忆内容与适用范围',
@@ -500,7 +494,7 @@ class _ApprovalCard extends StatelessWidget {
                 child: const Text('拒绝'),
               ),
               FilledButton(
-                onPressed: vm.available
+                onPressed: vm.available && canApprove
                     ? () => vm.decide(approval, true)
                     : null,
                 child: const Text('允许一次'),

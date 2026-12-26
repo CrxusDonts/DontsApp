@@ -205,6 +205,18 @@ class _TurnDetails extends StatelessWidget {
           for (final read in turn.reads.entries)
             _Step(result: read.key, count: read.value),
           for (final effect in turn.effects) _Step(result: effect),
+          if (turn.checkShellFiles)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Shell 命令可能已改动项目文件。退出码非零、停止或超时都不会回滚，请先核对文件再重试。',
+                style: da.uiTextStyle(
+                  fontSize: 12.5,
+                  height: 1.5,
+                  color: da.accentFg,
+                ),
+              ),
+            ),
           if (turn.children.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(

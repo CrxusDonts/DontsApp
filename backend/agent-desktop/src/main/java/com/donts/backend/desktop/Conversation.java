@@ -321,6 +321,10 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
     if (last().active()) {
       result.put("taskId", last().taskId());
       result.put("children", last().children());
+      // 首段模型正文可能尚未发出。恢复审批时仍要能独立核对受理时冻结的命令模式。
+      if (last().input().commandMode() != null) {
+        result.put(COMMAND_MODE, last().input().commandMode());
+      }
     }
     return result;
   }

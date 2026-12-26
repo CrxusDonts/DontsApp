@@ -440,7 +440,7 @@ class DesktopConversationTest {
 
   @Test
   @org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.MAC)
-  void macAppFreezesTextOnlyModeAndKeepsPipelineDiagnosticsWithoutItsContents() throws Exception {
+  void macAppWithoutBundledServiceFreezesPipelineAndRestoresPendingCommandMode() throws Exception {
     Files.writeString(project.resolve("notes.txt"), "这里没有匹配文本\n");
     String command = "cat notes.txt | grep -e -absent | wc -l";
     when(model.stream(anyList(), any(), any()))
@@ -463,6 +463,9 @@ class DesktopConversationTest {
       JsonNode approval = client.event("approval");
       assertThat(approval.path("commandMode").asString()).isEqualTo("pipeline");
       assertThat(approval.get("preview").asString()).endsWith(command);
+      JsonNode active = client.get();
+      assertThat(active.path("commandMode").asString()).isEqualTo("pipeline");
+      assertThat(active.at("/approval/approvalId")).isEqualTo(approval.get("approvalId"));
       client.ok("decide", decision(approval.get("approvalId").asString(), true));
       JsonNode done = client.event("done");
       assertThat(done.get("commandMode").asString()).isEqualTo("pipeline");

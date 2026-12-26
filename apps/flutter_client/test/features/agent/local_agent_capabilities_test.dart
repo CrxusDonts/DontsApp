@@ -7,6 +7,7 @@ import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_process.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_screen.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_storage.dart';
+import 'package:dontsapp_client/features/agent/local/local_agent_thread.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 import '../../support/local_agent_fixture.dart';
@@ -18,6 +19,163 @@ void main() {
     DaMotion.disableContinuousAnimations = true;
   });
   tearDown(() => DaMotion.disableContinuousAnimations = false);
+
+  testWidgets('授权前区分 Shell 和只读管道，逐条核对完整命令，非零退出后提示检查项目', (tester) async {
+    tester.view.physicalSize = const Size(1120, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final helper = LocalAgentFixture()
+      ..execute = true
+      ..mode = 'shell';
+    final vm = helper.start(
+      LocalAgentStorage(
+        'https://test.invalid',
+        'shell',
+        outbox: LocalAgentMemoryOutbox(),
+      ),
+    );
+    addTearDown(vm.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: workspaceTheme(Brightness.light),
+        home: LocalAgentScreen(controller: vm, onCloud: () {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
+    const workspace = '/tmp/示例 项目';
+    await vm.chooseWorkspace(pick: () async => workspace);
+    await tester.pumpAndSettle();
+
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    void expectShellNotice() {
+      expect(find.textContaining('可修改或删除项目文件'), findsOneWidget);
+      expect(find.textContaining('不能联网，输出会发给模型'), findsOneWidget);
+      expect(find.textContaining('退出码非零、停止或超时都不会回滚'), findsOneWidget);
+    }
+
+    await tap(find.byTooltip('项目权限'));
+    expect(vm.current.access, LocalAccess.read);
+    expectShellNotice();
+    await tap(find.text('可执行 · 任意 Shell（/bin/sh）'));
+    expect(vm.current.access, LocalAccess.execute);
+    expect(helper.sends, isEmpty);
+    await tester.enterText(
+      find.byKey(const ValueKey('local-agent-input')),
+      '写入检查结果，报告退出码',
+    );
+    await tester.pump();
+    await tap(find.byKey(const ValueKey('agent-composer-send')));
+    expect(helper.sends.single['commandMode'], 'shell');
+    expect(helper.decisions, isEmpty);
+
+    const preview = "限时 10 秒。\n\nprintf '%s' result > '检查 结果.txt'\nexit 7";
+    helper.event('approval', {
+      'approvalId': 'shell-1',
+      'tool': 'execute',
+      'path': '.',
+      'commandMode': 'shell',
+      'preview': preview,
+    });
+    await tester.pumpAndSettle();
+    expectShellNotice();
+    expect(find.text(workspace), findsOneWidget);
+    expect(find.text('完整命令 · /bin/sh'), findsOneWidget);
+    expect(tester.widget<DaCodeBlock>(find.byType(DaCodeBlock)).code, preview);
+    // Reopening before the first answer token still requires independent
+    // proof of the permission that was granted for this turn.
+    final checkpoint = <String, dynamic>{
+      ...helper.conversations[vm.current.id]!,
+      'status': 'awaiting_approval',
+      'taskId': vm.current.taskId!,
+      'commandMode': 'shell',
+      'approval': <String, dynamic>{
+        'approvalId': 'shell-1',
+        'tool': 'execute',
+        'path': '.',
+        'commandMode': 'shell',
+        'preview': preview,
+      },
+    };
+    final restored = LocalThread.read(checkpoint);
+    expect(restored.canApprove(restored.approval!), isTrue);
+    for (final mode in ['pipeline', null]) {
+      final changed = LocalThread.read({...checkpoint, 'commandMode': mode});
+      expect(changed.canApprove(changed.approval!), isFalse);
+    }
+    await tap(find.text('允许一次'));
+    expect(helper.decisions.single, {
+      'conversationId': vm.current.id,
+      'approvalId': 'shell-1',
+      'approved': true,
+    });
+    helper.event('delta', {'text': '检查结束'});
+    helper.event('done', {
+      'status': 'completed',
+      'effects': [
+        {
+          'state': 'resolved',
+          'tool': 'execute',
+          'path': '.',
+          'status': 'failed',
+          'command': {'exitCode': 7, 'code': 'command_failed'},
+        },
+      ],
+    });
+    await tester.pumpAndSettle();
+    expect(vm.current.access, LocalAccess.read);
+    helper.mode = 'pipeline';
+    await vm.chooseWorkspace(pick: () async => workspace);
+    await tester.pumpAndSettle();
+    await tap(find.text('已批准 · Shell 命令 1 次失败 · 请核对项目文件'));
+    expect(find.textContaining('隔离 Shell（/bin/sh）'), findsOneWidget);
+    expect(find.textContaining('退出码 7'), findsOneWidget);
+    expect(find.textContaining('可能已改动项目文件'), findsOneWidget);
+    expect(find.textContaining('检查 结果.txt'), findsNothing);
+    Navigator.of(tester.element(find.text('已失败'))).pop();
+    await tester.pumpAndSettle();
+
+    await tap(find.byTooltip('项目权限'));
+    expect(find.textContaining('任意 Shell'), findsNothing);
+    expect(find.textContaining('只读文本命令和管道'), findsOneWidget);
+    await tap(find.text('可执行 · 只读文本命令'));
+    await tester.enterText(
+      find.byKey(const ValueKey('local-agent-input')),
+      '读取检查结果',
+    );
+    await tester.pump();
+    await tap(find.byKey(const ValueKey('agent-composer-send')));
+    expect(helper.sends.last['commandMode'], 'pipeline');
+    helper.event('approval', {
+      'approvalId': 'unexpected-mode',
+      'tool': 'execute',
+      'path': '.',
+      'commandMode': 'shell',
+      'preview': preview,
+    });
+    await tester.pumpAndSettle();
+    expect(find.textContaining('与本轮授权不符'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, '允许一次'))
+          .onPressed,
+      isNull,
+    );
+    await vm.decide(vm.current.approval!, true);
+    expect(helper.decisions, hasLength(1));
+    await tester.pumpAndSettle();
+    await tap(find.text('拒绝'));
+    expect(helper.decisions.last['approved'], isFalse);
+    await vm.cancel();
+    await tester.pumpAndSettle();
+    expect(vm.current.access, LocalAccess.read);
+  });
 
   testWidgets('本机记忆只在账号内管理，停用保留条目，更正和遗忘按当前修订提交', (tester) async {
     tester.view.physicalSize = const Size(1120, 850);
