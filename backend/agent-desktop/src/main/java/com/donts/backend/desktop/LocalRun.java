@@ -94,7 +94,7 @@ final class LocalRun
     end = Instant.ofEpochMilli(admitted.deadlineMillis());
     terminal = !admitted.active();
     text.append(admitted.answer());
-    admitted.steps().forEach(step -> steps.put(UUID.randomUUID().toString(), step.close()));
+    admitted.steps().forEach(step -> steps.put(step.callId(), step));
     lease =
         RunLease.builder()
             .ownerId("desktop")
@@ -263,12 +263,16 @@ final class LocalRun
     }
     progress(current, item.name());
     if (TaskToolCatalog.LOCAL_READS.contains(item.name())) {
+      // 外部目录发现同样以 tool_search 开始。挂起时无法推断成败，由受控回执结算原步骤。
+      if (turn().effects().stream().anyMatch(e -> e.callId().equals(item.callId()))) {
+        return;
+      }
       String state =
           switch (item.status()) {
             case Conversation.COMPLETED, Conversation.RUNNING -> item.status();
             default -> Conversation.FAILED;
           };
-      steps.put(item.id(), new Step(item.name(), item.workspacePath(), state));
+      steps.put(item.callId(), new Step(item.callId(), item.name(), item.workspacePath(), state));
     }
   }
 
@@ -335,6 +339,12 @@ final class LocalRun
               .toolCount(toolCount)
               .build();
       persist(metered);
+    }
+  }
+
+  void settleRead(String callId, ApprovalState state) {
+    if (!state.uncertain() && state != ApprovalState.PENDING) {
+      steps.computeIfPresent(callId, (id, step) -> step.finish(state == ApprovalState.APPLIED));
     }
   }
 

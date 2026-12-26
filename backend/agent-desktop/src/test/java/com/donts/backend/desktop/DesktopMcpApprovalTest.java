@@ -60,6 +60,9 @@ class DesktopMcpApprovalTest extends DesktopScenario {
       assertThat(attempts.get()).isOne();
       next.ok("decide", decision(approval, false));
       var done = next.event("done");
+      assertThat(done.path("steps")).hasSize(1);
+      assertThat(done.at("/steps/0/tool").asString()).isEqualTo("tool_search");
+      assertThat(done.at("/steps/0/status").asString()).isEqualTo("failed");
       assertThat(done.path("effects")).hasSize(1);
       assertThat(done.at("/effects/0/state").asString()).isEqualTo("denied");
       assertThat(done.path("status").asString()).isEqualTo("completed");

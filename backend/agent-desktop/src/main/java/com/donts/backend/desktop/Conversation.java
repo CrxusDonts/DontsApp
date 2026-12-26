@@ -183,13 +183,18 @@ record Conversation(
   }
 
   /**
+   * @param callId 读取与后续审批回执共用的调用号，不暴露给客户端
    * @param tool 本机读工具名称
    * @param path 受限相对路径，不保存查询或正文
    * @param status 实际工具轨迹状态
    */
-  record Step(String tool, String path, String status) {
+  record Step(@JsonIgnore String callId, String tool, String path, String status) {
+    Step finish(boolean success) {
+      return new Step(callId, tool, path, success ? COMPLETED : FAILED);
+    }
+
     Step close() {
-      return RUNNING.equals(status) ? new Step(tool, path, FAILED) : this;
+      return RUNNING.equals(status) ? finish(false) : this;
     }
   }
 

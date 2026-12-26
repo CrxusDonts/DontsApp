@@ -338,7 +338,8 @@ def mcp(args, root, key, *, start=Desktop):
     profile = root / "account"
     with start(args, profile, key) as app:
         task, answer, actions = app.run(params, tuple(check(*pair) for pair in expected))
-        require("tool_search" in actions and "https://" + docs + "/" in answer, "external source")
+        require("tool_search" in actions, "external discovery receipt")
+        require("https://" + docs + "/" in answer, "external source")
         saved = app.call("get", conversationId=params["conversationId"])
         require(endpoint not in json.dumps(saved), "private connection configuration")
     with start(args, profile, key) as app:

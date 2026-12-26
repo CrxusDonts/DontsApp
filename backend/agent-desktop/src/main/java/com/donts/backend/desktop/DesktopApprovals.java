@@ -105,9 +105,9 @@ final class DesktopApprovals implements WorkspaceApproval {
         proposal = Effect.pending(UUID.randomUUID().toString(), request);
         List<Effect> effects = new ArrayList<>(run.turn().effects());
         effects.add(proposal);
-        run.recordEffect(
-            run.withText().toBuilder().status(Conversation.AWAITING).effects(effects).build(),
-            null);
+        Turn paused =
+            run.withText().toBuilder().status(Conversation.AWAITING).effects(effects).build();
+        run.recordEffect(paused, null);
       } else if (proposal.approval() != ApprovalState.PENDING
           || !request.callId().equals(resolving)
           || !proposal.tool().equals(request.tool())
@@ -175,7 +175,8 @@ final class DesktopApprovals implements WorkspaceApproval {
           pending()
               .filter(e -> e.id().equals(id) && id.equals(published) && run.keepRunning())
               .orElseThrow(() -> new DesktopFailure(DesktopFailure.EXPIRED));
-      replace(proposal.toBuilder().approved(approved).build(), null);
+      Effect decision = proposal.toBuilder().approved(approved).build();
+      replace(decision, null);
       published = null;
       previews.remove(id);
     }
@@ -284,13 +285,16 @@ final class DesktopApprovals implements WorkspaceApproval {
       ApprovalState state,
       CommandReceipt command,
       DesktopDatabase.Work<Void> mutation) {
-    replace(proposal.toBuilder().approval(state).approved(null).command(command).build(), mutation);
+    Effect updated = proposal.toBuilder().approval(state).approved(null).command(command).build();
+    run.settleRead(proposal.callId(), state);
+    replace(updated, mutation);
   }
 
   private Effect executing(WorkspaceRequest request) {
     if (stopping == null) {
       throw new DesktopFailure(DesktopFailure.EXPIRED);
     }
+    // 派发后即使收到取消也应记录已知回执。丢失租约时 verifyControl 会抛错，禁止旧执行者写入。
     stopping.getAsBoolean();
     return effect(request.callId())
         .filter(e -> e.approval() == ApprovalState.EXECUTING && request.digest().equals(e.digest()))

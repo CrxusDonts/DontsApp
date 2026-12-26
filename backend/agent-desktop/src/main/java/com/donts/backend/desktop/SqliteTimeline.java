@@ -59,6 +59,9 @@ final class SqliteTimeline {
   /** SQL 中的操作号字段。 */
   private static final String OPERATION = "operation_id";
 
+  /** 步骤和审批的工具调用号。 */
+  private static final String CALL_ID = "call_id";
+
   /** SQL 中的子任务号字段。 */
   private static final String CHILD = "child_id";
 
@@ -138,7 +141,12 @@ final class SqliteTimeline {
 
   private void step(ResultSet row) throws SQLException {
     Owner owner = new Owner(row.getString(OPERATION), row.getString(CHILD));
-    Step step = new Step(row.getString("tool"), row.getString("path"), row.getString(STATUS));
+    Step step =
+        new Step(
+            row.getString(CALL_ID),
+            row.getString("tool"),
+            row.getString("path"),
+            row.getString(STATUS));
     steps.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(step);
   }
 
@@ -152,7 +160,7 @@ final class SqliteTimeline {
             row.getString("tool"),
             row.getString("path"),
             row.getString("digest"),
-            row.getString("call_id"),
+            row.getString(CALL_ID),
             row.getString("basis"),
             row.getObject("approved") == null ? null : row.getBoolean("approved"),
             ApprovalState.valueOf(row.getString("state")),
@@ -177,7 +185,7 @@ final class SqliteTimeline {
             .usage(usage(row))
             .steps(steps.getOrDefault(new Owner(op, id), List.of()))
             .errorCode(row.getString("error_code"))
-            .callId(row.getString("call_id"))
+            .callId(row.getString(CALL_ID))
             .fingerprint(row.getString("fingerprint"))
             .jobId(row.getString("job_id"))
             .wakeId(row.getString("wake_id"))

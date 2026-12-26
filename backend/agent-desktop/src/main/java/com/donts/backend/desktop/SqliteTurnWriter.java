@@ -147,10 +147,10 @@ final class SqliteTurnWriter {
       update(
           db,
           """
-          INSERT INTO steps(conversation_id,operation_id,child_id,ordinal,tool,path,status)
-          VALUES(?,?,?,?,?,?,?)
+          INSERT INTO steps(conversation_id,operation_id,child_id,ordinal,tool,path,status,call_id)
+          VALUES(?,?,?,?,?,?,?,?)
           ON CONFLICT(conversation_id,operation_id,child_id,ordinal)
-          DO UPDATE SET status=excluded.status,tool=excluded.tool,path=excluded.path
+          DO UPDATE SET status=excluded.status,tool=excluded.tool,path=excluded.path,call_id=excluded.call_id
           """,
           conversation,
           op,
@@ -158,7 +158,8 @@ final class SqliteTurnWriter {
           i + 1,
           item.tool(),
           item.path(),
-          item.status());
+          item.status(),
+          item.callId());
     }
   }
 

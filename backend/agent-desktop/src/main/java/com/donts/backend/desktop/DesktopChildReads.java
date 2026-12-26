@@ -81,7 +81,7 @@ final class DesktopChildReads {
             DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(call.getInput())),
             false,
             false);
-    Step step = new Step(name, path(call.getInput().get("path")), Conversation.RUNNING);
+    Step step = new Step(id, name, path(call.getInput().get("path")), Conversation.RUNNING);
     int index;
     synchronized (run) {
       index = run.child(childId).steps().size();
@@ -109,10 +109,7 @@ final class DesktopChildReads {
               }
               List<Step> steps = new ArrayList<>(c.steps());
               Step step = steps.get(index);
-              steps.set(
-                  index,
-                  new Step(
-                      step.tool(), step.path(), ok ? Conversation.COMPLETED : Conversation.FAILED));
+              steps.set(index, step.finish(ok));
               return c.toBuilder().steps(steps).build();
             });
   }
