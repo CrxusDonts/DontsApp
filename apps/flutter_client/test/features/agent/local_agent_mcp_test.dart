@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_ui/shadcn_ui.dart' show ShadSwitch;
 
 import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/features/agent/agent_submission_store.dart';
@@ -90,6 +91,15 @@ void main() {
       authenticated: true,
       token: _token,
     );
+    expect(saved.publicDns, isFalse);
+    // Restoring an older connection must not opt a user into a new resolver.
+    final metadataKey = vault.keys.singleWhere(
+      (key) => key.startsWith('mcp.connection.'),
+    );
+    final legacy = jsonDecode(vault[metadataKey]!) as LocalPayload;
+    expect(legacy.remove('publicDns'), isFalse);
+    vault[metadataKey] = jsonEncode(legacy);
+    expect((await store.mcp())?.publicDns, isFalse);
     expect((await store.mcp())?.revision, saved.revision);
     expect(await LocalAgentStorage(_origin, 'two').mcp(), isNull);
     expect(
@@ -122,19 +132,35 @@ void main() {
       'mcp': {'endpoint': _endpoint, 'readTools': _tools, 'token': _token},
     });
     expect(vault.bearerReads, 1);
-    final updated = await reopened.saveMcp(
+    final dnsEnabled = await reopened.saveMcp(
       expectedRevision: saved.revision,
+      endpoint: _endpoint,
+      readTools: _tools,
+      authenticated: true,
+      publicDns: true,
+    );
+    expect(dnsEnabled.revision, isNot(saved.revision));
+    expect((await store.mcp())?.publicDns, isTrue);
+    expect(await store.request(_turn()), plain);
+    await expectLater(store.request(retry), _failure('mcp_changed'));
+    final updated = await reopened.saveMcp(
+      expectedRevision: dnsEnabled.revision,
       endpoint: _endpoint,
       readTools: const ['search_docs'],
       authenticated: true,
+      publicDns: true,
     );
-    expect(updated.revision, isNot(saved.revision));
-    await expectLater(store.request(retry), _failure('mcp_changed'));
+    await expectLater(
+      store.request(_turn(dnsEnabled.revision)),
+      _failure('mcp_changed'),
+    );
     expect(vault.bearerReads, 1);
-    expect(
-      (await store.request(_turn(updated.revision)))['mcp']['token'],
-      _token,
-    );
+    expect((await store.request(_turn(updated.revision)))['mcp'], {
+      'endpoint': _endpoint,
+      'readTools': ['search_docs'],
+      'token': _token,
+      'publicDns': true,
+    });
     final bearerKey = vault.keys.singleWhere(
       (key) => key.startsWith('mcp.bearer.'),
     );
@@ -173,11 +199,13 @@ void main() {
       List<String> tools = _tools,
       String token = '',
       bool authenticated = true,
+      bool publicDns = false,
     }) => store.saveMcp(
       expectedRevision: revision,
       endpoint: endpoint,
       readTools: tools,
       authenticated: authenticated,
+      publicDns: publicDns,
       token: token,
     );
 
@@ -196,6 +224,15 @@ void main() {
     ]) {
       await expectLater(save(endpoint: url), _failure('mcp_endpoint'));
     }
+    for (final url in [
+      'https://1.1.1.1/mcp',
+      'https://[2606:4700:4700::1111]/mcp',
+    ]) {
+      await expectLater(
+        save(endpoint: url, authenticated: false, publicDns: true),
+        _failure('mcp_endpoint'),
+      );
+    }
     for (final names in <List<String>>[
       [],
       ['*'],
@@ -212,7 +249,7 @@ void main() {
       save(token: _modelKey),
       _failure('mcp_credential_conflict'),
     );
-    final first = await save(token: _token);
+    final first = await save(token: _token, publicDns: true);
     await expectLater(
       store.configure(
         LocalProvider.gemini,
@@ -245,6 +282,7 @@ void main() {
       _failure('mcp_changed'),
     );
     final next = await update;
+    expect(next.publicDns, isFalse);
     await expectLater(store.forgetMcp(first.revision), _failure('mcp_changed'));
     expect((await store.request(_turn(next.revision)))['mcp'], {
       'endpoint': other,
@@ -303,25 +341,44 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    ShadSwitch dns() => tester.widget<ShadSwitch>(field('public-dns'));
     await tap(field('settings'));
     await tester.enterText(field('endpoint'), _endpoint);
+    await tester.pumpAndSettle();
+    expect(dns().value, isFalse);
+    await tap(field('public-dns'));
+    expect(dns().value, isTrue);
     await tester.enterText(field('tools'), 'search_docs，\nprojects.list');
     await tap(field('auth'));
     await tester.enterText(field('token'), _token);
     await tap(field('save'));
     expect(saved?.readTools, _tools);
+    expect(saved?.publicDns, isTrue);
     expect(selected, isFalse);
     await tap(field('select'));
     expect(selected, isTrue);
     final original = saved?.revision;
+    tester.view.physicalSize = const Size(390, 740);
+    await tester.pumpAndSettle();
     await tap(field('settings'));
+    expect(dns().value, isTrue);
+    expect(find.textContaining('1.1.1.1'), findsOneWidget);
     expect(tester.widget<TextField>(field('token')).controller!.text, isEmpty);
     await tester.enterText(field('endpoint'), 'https://new.example.org/mcp');
+    await tester.pumpAndSettle();
+    expect(dns().value, isFalse);
+    expect(dns().enabled, isTrue);
+    await tap(field('public-dns'));
+    await tester.enterText(field('endpoint'), 'https://1.1.1.1/mcp');
+    await tester.pumpAndSettle();
+    expect(dns().value, isFalse);
+    expect(dns().enabled, isFalse);
     await tap(field('save'));
     expect(find.textContaining('为这个地址输入'), findsOneWidget);
     await tap(find.text('取消'));
     expect((await storage.mcp())?.revision, original);
     await tap(field('settings'));
+    expect(dns().value, isTrue);
     await tap(find.text('移除连接'));
     await tap(find.text('取消'));
     await tester.enterText(field('token'), 'unsaved');

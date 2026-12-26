@@ -3,6 +3,7 @@ package com.donts.backend.agent.infrastructure.mcp.transport;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.net.OutboundProxyConfig;
+import com.donts.backend.common.net.OutboundTargetPolicy;
 import java.io.IOException;
 import java.net.*;
 import java.net.http.HttpClient;
@@ -79,6 +80,21 @@ public final class BoundedMcpHttpClient extends HttpClient {
       boolean allowProxyLoopback,
       IntConsumer status) {
     return new Builder(endpoint, local, authorize, dispatch, proxy, allowProxyLoopback, status);
+  }
+
+  /** 仅接受来自独立解析的一次性公网地址。仍按原始域名校验证书，不允许代理或回环。 */
+  public static HttpClient forPublicAddresses(
+      URI endpoint, List<InetAddress> resolved, Runnable authorize, Consumer<byte[]> dispatch) {
+    McpEndpointPolicy.validateTargetWithoutDns(endpoint.toString(), false);
+    List<InetAddress> addresses = List.copyOf(resolved);
+    if (addresses.isEmpty()
+        || addresses.size() > 64
+        || !addresses.stream().allMatch(OutboundTargetPolicy::isPublicAddress)) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    PinnedMcpHttpClient fixed =
+        new PinnedMcpHttpClient(endpoint, false, authorize, dispatch, null, false, addresses);
+    return new BoundedMcpHttpClient(fixed, endpoint, false, code -> {});
   }
 
   private <T> HttpResponse.BodyHandler<T> bounded(HttpResponse.BodyHandler<T> target) {
@@ -379,7 +395,7 @@ public final class BoundedMcpHttpClient extends HttpClient {
       built =
           new BoundedMcpHttpClient(
               new PinnedMcpHttpClient(
-                  endpoint, local, authorize, dispatch, proxy, allowProxyLoopback),
+                  endpoint, local, authorize, dispatch, proxy, allowProxyLoopback, List.of()),
               endpoint,
               local,
               status);

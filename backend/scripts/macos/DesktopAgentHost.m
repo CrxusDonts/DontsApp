@@ -79,7 +79,7 @@ int main(int argc, char **argv) {
     if (!selected && strcmp(argv[1], "--cold")) return 40;
     NSString *profiles = [NSHomeDirectory() stringByAppendingPathComponent:@"AgentProfile"];
     NSString *profile = @(argv[4]);
-    if (![@[@"command", @"memory", @"delegation"] containsObject:profile.lastPathComponent] ||
+    if (![@[@"command", @"memory", @"delegation", @"mcp"] containsObject:profile.lastPathComponent] ||
         ![profile isEqualToString:[profiles stringByAppendingPathComponent:profile.lastPathComponent]] ||
         chdir(NSHomeDirectory().fileSystemRepresentation)) return 41;
     if (!access(argv[2], R_OK)) return 42;

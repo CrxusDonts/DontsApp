@@ -2,8 +2,11 @@ package com.donts.backend.desktop.mcp;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.donts.backend.agent.infrastructure.engine.ToolSearch;
+import com.donts.backend.agent.infrastructure.mcp.transport.BoundedMcpHttpClient;
+import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.desktop.workspace.WorkspaceApproval;
 import com.donts.backend.desktop.workspace.WorkspaceRequest;
@@ -15,6 +18,7 @@ import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.ToolCallParam;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -315,6 +319,95 @@ class DesktopMcpTest {
     query(session, "approved", Map.of("ticket", "编号一"));
     assertThat(traffic.stream().filter("tools/call"::equals)).hasSize(1);
     assertThat(results).containsExactly("mcp_discover:ok", "mcp_call:ok");
+  }
+
+  @Test
+  void explicitlyChosenDnsOnlyResolvesApprovedHostAndRejectsTheEntireUnsafeAnswer()
+      throws Exception {
+    String host = "mcp.example.org";
+    String alias = "read.example.net";
+    var system = DesktopMcp.parse(Map.of("endpoint", SERVICE, "readTools", List.of(LOOKUP)));
+    var chosen =
+        DesktopMcp.parse(
+            Map.of(
+                "endpoint",
+                SERVICE,
+                "readTools",
+                List.of(LOOKUP),
+                "publicDns",
+                true,
+                "token",
+                token));
+    assertThat(chosen.fingerprint())
+        .isNotEqualTo(
+            DesktopMcp.parse(
+                    Map.of("endpoint", SERVICE, "readTools", List.of(LOOKUP), "token", token))
+                .fingerprint());
+    assertThat(system.fingerprint())
+        .isEqualTo(
+            DesktopMcp.parse(
+                    Map.of("endpoint", SERVICE, "readTools", List.of(LOOKUP), "publicDns", false))
+                .fingerprint());
+    var approvals = new ArrayList<WorkspaceRequest>();
+    var session =
+        chosen.bind(
+            request -> {
+              approvals.add(request);
+              return false;
+            },
+            () -> true,
+            (endpoint, check, mark) -> {
+              throw new AssertionError("Denied");
+            });
+    session.find(null, LOOKUP, "local", "read");
+    assertThat(approvals)
+        .singleElement()
+        .satisfies(
+            req ->
+                assertThat(req.preview())
+                    .contains(SERVICE, LOOKUP, "Cloudflare 1.1.1.1")
+                    .doesNotContain(token));
+    assertThat(McpPublicDns.query(host, 1).toString())
+        .isEqualTo("https://1.1.1.1/dns-query?name=mcp.example.org&type=1");
+    for (String address : List.of("https://1.1.1.1/mcp", "https://server.intranet/mcp")) {
+      assertThatIllegalArgumentException()
+          .isThrownBy(
+              () ->
+                  DesktopMcp.parse(
+                      Map.of(
+                          "endpoint", address, "readTools", List.of(LOOKUP), "publicDns", true)));
+    }
+    var answers = new ArrayList<Map<String, Object>>();
+    answers.add(Map.of("name", host, "type", 5, "data", alias + "."));
+    answers.add(Map.of("name", alias, "type", 1, "data", "1.1.1.1"));
+    Map<String, Object> reply =
+        Map.of(
+            "Status",
+            0,
+            "TC",
+            false,
+            "Question",
+            List.of(Map.of("name", host, "type", 1)),
+            "Answer",
+            answers);
+    InetAddress publicIp = InetAddress.ofLiteral("1.1.1.1");
+    assertThat(McpPublicDns.answers(reply, host, 1)).containsExactly(publicIp);
+    assertThatThrownBy(() -> McpPublicDns.answers(reply, alias, 1)).isInstanceOf(IOException.class);
+    for (String rejected :
+        List.of("10.0.0.1", "127.0.0.1", "198.18.0.1", "169.254.169.254", "::1")) {
+      answers.add(Map.of("name", alias, "type", 1, "data", rejected));
+      assertThatThrownBy(() -> McpPublicDns.answers(reply, host, 1))
+          .isInstanceOf(IOException.class);
+      answers.removeLast();
+      assertThatThrownBy(
+              () ->
+                  BoundedMcpHttpClient.forPublicAddresses(
+                      URI.create(SERVICE),
+                      List.of(publicIp, InetAddress.ofLiteral(rejected)),
+                      () -> {},
+                      body -> {}))
+          .isInstanceOf(BusinessException.class);
+    }
   }
 
   @Test

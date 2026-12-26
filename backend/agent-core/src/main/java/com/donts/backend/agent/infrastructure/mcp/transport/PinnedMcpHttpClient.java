@@ -110,6 +110,9 @@ final class PinnedMcpHttpClient extends HttpClient {
    */
   private final boolean allowProxyLoopback;
 
+  /** 仅在宿主显式选择并经过完整出站校验时提供，生命周期限本次短连接。 */
+  private final List<InetAddress> publicAddresses;
+
   /**
    * 尚未释放真实socket的请求集合，关闭时逐一取消。
    */
@@ -121,7 +124,7 @@ final class PinnedMcpHttpClient extends HttpClient {
   private volatile boolean closed;
 
   PinnedMcpHttpClient(URI endpoint, boolean local, Runnable authorize, Consumer<byte[]> dispatch) {
-    this(endpoint, local, authorize, dispatch, null, false);
+    this(endpoint, local, authorize, dispatch, null, false, List.of());
   }
 
   private static byte[] body(HttpRequest.BodyPublisher publisher) throws Exception {
@@ -240,7 +243,10 @@ final class PinnedMcpHttpClient extends HttpClient {
     URI outboundUri;
     if (proxy == null) {
       pinnedHost = endpoint.getHost();
-      addresses = McpEndpointPolicy.addresses(endpoint.toString(), local);
+      addresses =
+          publicAddresses.isEmpty()
+              ? McpEndpointPolicy.addresses(endpoint.toString(), local)
+              : publicAddresses.toArray(InetAddress[]::new);
       outboundUri = request.uri();
     } else {
       McpEndpointPolicy.validateTargetWithoutDns(endpoint.toString(), local);

@@ -126,6 +126,7 @@ class _McpFormState extends State<_McpForm> {
   bool saving = false;
   bool removing = false;
   bool authenticated = false;
+  bool publicDns = false;
   bool get canKeep =>
       previous?.authenticated == true &&
       previous?.endpoint == endpoint.text.trim();
@@ -160,6 +161,7 @@ class _McpFormState extends State<_McpForm> {
         endpoint.text = saved?.endpoint ?? '';
         tools.text = saved?.readTools.join('\n') ?? '';
         authenticated = saved?.authenticated == true;
+        publicDns = saved?.publicDns == true;
         loading = false;
         error = null;
       });
@@ -186,6 +188,7 @@ class _McpFormState extends State<_McpForm> {
           endpoint: endpoint.text,
           readTools: names,
           authenticated: authenticated,
+          publicDns: publicDns,
           token: secret.text,
         );
       }
@@ -216,6 +219,8 @@ class _McpFormState extends State<_McpForm> {
     final help = da.uiTextStyle(fontSize: 12.5, height: 1.6, color: da.fgMuted);
     final count = names.length;
     final editable = !saving && !removing;
+    final canChangeDns =
+        editable && LocalMcpConnection.supportsPublicDns(endpoint.text);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -239,7 +244,34 @@ class _McpFormState extends State<_McpForm> {
               labelText: '公网 HTTPS 地址',
               hintText: 'https://mcp.example.org/mcp',
             ),
-            onChanged: (_) => setState(secret.clear),
+            onChanged: (_) => setState(() {
+              secret.clear();
+              publicDns = false;
+            }),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '使用 Cloudflare DNS（1.1.1.1）',
+                  style: da.uiTextStyle(),
+                ),
+              ),
+              ShadSwitch(
+                key: const ValueKey('local-mcp-public-dns'),
+                value: publicDns,
+                enabled: canChangeDns,
+                onChanged: canChangeDns
+                    ? (value) => setState(() => publicDns = value)
+                    : null,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '默认使用系统 DNS。开启后，只有在你批准 MCP 连接后才向 Cloudflare 发送服务域名，不含查询参数和令牌。解析失败不自动回退。',
+            style: help,
           ),
           const SizedBox(height: 14),
           TextField(

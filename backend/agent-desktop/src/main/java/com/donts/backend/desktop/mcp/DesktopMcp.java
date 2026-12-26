@@ -38,6 +38,9 @@ public final class DesktopMcp {
   /** 本机 Bearer 字段。 */
   private static final String TOKEN = "token";
 
+  /** 明确选择后，批准时提示查询服务域名所用的外部解析器。 */
+  private static final String PUBLIC_DNS = "publicDns";
+
   /** 已筛选的发现结果。 */
   private static final String TOOLS = "tools";
 
@@ -57,7 +60,7 @@ public final class DesktopMcp {
   static final String LOCAL = "local";
 
   /** IPC 仅接受固定端点、逐项授权的工具名与可选 Bearer。 */
-  private static final Set<String> OPTIONS = Set.of("endpoint", "readTools", TOKEN);
+  private static final Set<String> OPTIONS = Set.of("endpoint", "readTools", TOKEN, PUBLIC_DNS);
 
   /** 仅含安全可见字符的独立 Bearer，绝不接受原始头或自定义请求头。 */
   private static final Pattern BEARER = Pattern.compile("[A-Za-z0-9._~+/-]+={0,2}");
@@ -71,7 +74,11 @@ public final class DesktopMcp {
   /** 用户在此设备单独提供的凭据。 */
   private final String token;
 
-  private DesktopMcp(URI endpoint, List<String> names, String token) {
+  /** 仅适用于本轮连接，不修改 JVM 或系统解析。 */
+  private final boolean publicDns;
+
+  private DesktopMcp(URI endpoint, List<String> names, String token, boolean publicDns) {
+    this.publicDns = publicDns;
     this.endpoint = endpoint;
     this.names = names;
     this.token = token;
@@ -94,7 +101,11 @@ public final class DesktopMcp {
       }
       String token = options.get(TOKEN) == null ? "" : (String) options.get(TOKEN);
       URI endpoint = endpoint(url, token);
-      return new DesktopMcp(endpoint, selectedNames(selected, endpoint, token), token);
+      boolean publicDns = options.containsKey(PUBLIC_DNS) && (boolean) options.get(PUBLIC_DNS);
+      if (publicDns) {
+        McpPublicDns.host(endpoint);
+      }
+      return new DesktopMcp(endpoint, selectedNames(selected, endpoint, token), token, publicDns);
     } catch (RuntimeException invalid) {
       // URI、字段和输入解码异常可能含凭据，不能透传异常或原因。
       throw new IllegalArgumentException("Invalid desktop MCP configuration");
@@ -134,7 +145,10 @@ public final class DesktopMcp {
   /** 仅对非机密配置和认证方式绑定幂等身份，不保存令牌或其哈希。 */
   public String fingerprint() {
     return DigestUtils.sha256Hex(
-        JsonUtils.toCanonicalJson(List.of(endpoint.toString(), names, !token.isEmpty())));
+        JsonUtils.toCanonicalJson(
+            publicDns
+                ? List.of(endpoint.toString(), names, !token.isEmpty(), PUBLIC_DNS)
+                : List.of(endpoint.toString(), names, !token.isEmpty())));
   }
 
   @Override
@@ -160,7 +174,7 @@ public final class DesktopMcp {
   }
 
   public Session bind(WorkspaceApproval approval, BooleanSupplier active) {
-    return bind(approval, active, McpReadClient::connect);
+    return bind(approval, active, publicDns ? McpPublicDns::connect : McpReadClient::connect);
   }
 
   Session bind(
@@ -293,7 +307,8 @@ public final class DesktopMcp {
 
     private WorkspaceRequest request(
         String id, String tool, String name, String note, String version) {
-      String preview = "服务地址 " + endpoint + "\n工具 " + name + "\n" + note;
+      String resolver = publicDns ? "通过 Cloudflare 1.1.1.1 解析此服务域名。\n" : "";
+      String preview = "服务地址 " + endpoint + "\n工具 " + name + "\n" + resolver + note;
       String digest =
           DigestUtils.sha256Hex(
               JsonUtils.toCanonicalJson(List.of(fingerprint(), id, tool, name, version, preview)));

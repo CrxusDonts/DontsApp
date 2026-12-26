@@ -9,6 +9,7 @@ abstract interface class LocalMcpSettings {
     required String endpoint,
     required List<String> readTools,
     required bool authenticated,
+    bool publicDns = false,
     String token = '',
   });
   Future<void> forgetMcp(String expectedRevision);
@@ -20,12 +21,21 @@ class LocalMcpConnection {
     this.endpoint,
     this.readTools,
     this.authenticated,
+    this.publicDns,
   );
 
   final String revision;
   final String endpoint;
   final List<String> readTools;
   final bool authenticated;
+  final bool publicDns;
+
+  static bool supportsPublicDns(String address) {
+    final uri = Uri.tryParse(address.trim());
+    return uri != null &&
+        uri.scheme == 'https' &&
+        _publicHost(uri.host, allowIp: false);
+  }
 
   String get host => Uri.parse(endpoint).host;
   bool _includes(String value) =>
@@ -43,7 +53,7 @@ String _mcpRevision(String revision) {
 
 // No DNS or network operations while editing. The helper independently checks
 // the target and pins the resolved public addresses after approval.
-String _mcpEndpoint(String input) {
+String _mcpEndpoint(String input, {required bool publicDns}) {
   final url = input.trim();
   final uri = Uri.tryParse(url);
   if (url.length > 2048 ||
@@ -55,13 +65,13 @@ String _mcpEndpoint(String input) {
       uri.port > 65535 ||
       url.contains('//', 8) ||
       url.split('/').any((part) => part == '.' || part == '..') ||
-      !_publicHost(uri.host)) {
+      !_publicHost(uri.host, allowIp: !publicDns)) {
     throw const LocalAgentFailure('mcp_endpoint');
   }
   return url;
 }
 
-bool _publicHost(String host) {
+bool _publicHost(String host, {required bool allowIp}) {
   final literal = InternetAddress.tryParse(host);
   if (literal == null) {
     final parts = host.split('.');
@@ -82,7 +92,10 @@ bool _publicHost(String host) {
               !part.endsWith('-'),
         );
   }
-  if (literal.isLoopback || literal.isLinkLocal || literal.isMulticast) {
+  if (!allowIp ||
+      literal.isLoopback ||
+      literal.isLinkLocal ||
+      literal.isMulticast) {
     return false;
   }
   final bytes = literal.rawAddress;
@@ -149,11 +162,13 @@ class _LocalMcpVault {
     final raw = await _secure.read(key: _metadata);
     if (raw == null) return null;
     final data = jsonDecode(raw) as LocalPayload;
+    final publicDns = data['publicDns'] as bool? ?? false;
     final connection = LocalMcpConnection._(
       _mcpRevision(data['revision'] as String),
-      _mcpEndpoint(data['endpoint'] as String),
+      _mcpEndpoint(data['endpoint'] as String, publicDns: publicDns),
       _mcpTools((data['readTools'] as List).cast<String>()),
       data['authenticated'] as bool,
+      publicDns,
     );
     final salt = data['salt'] as String?;
     final proof = data['proof'] as String?;
@@ -169,6 +184,7 @@ class _LocalMcpVault {
     required String endpoint,
     required List<String> readTools,
     required bool authenticated,
+    required bool publicDns,
     required String token,
     required LocalPayload models,
   }) async {
@@ -178,9 +194,10 @@ class _LocalMcpVault {
     }
     final next = LocalMcpConnection._(
       const Uuid().v4(),
-      _mcpEndpoint(endpoint),
+      _mcpEndpoint(endpoint, publicDns: publicDns),
       _mcpTools(readTools),
       authenticated,
+      publicDns,
     );
     String? salt;
     String? proof;
@@ -211,6 +228,7 @@ class _LocalMcpVault {
       'endpoint': next.endpoint,
       'readTools': next.readTools,
       'authenticated': authenticated,
+      'publicDns': publicDns,
       if (authenticated) ...{'salt': salt, 'proof': proof},
     });
     // A partial write cannot route the new token to the old service. A
@@ -251,6 +269,7 @@ class _LocalMcpVault {
     return {
       'endpoint': connection.endpoint,
       'readTools': connection.readTools,
+      if (connection.publicDns) 'publicDns': true,
       'token': ?credential,
     };
   }

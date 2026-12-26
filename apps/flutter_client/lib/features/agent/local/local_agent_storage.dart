@@ -124,6 +124,7 @@ class LocalAgentStorage implements LocalMcpSettings {
     required String endpoint,
     required List<String> readTools,
     required bool authenticated,
+    bool publicDns = false,
     String token = '',
   }) => _keychain(
     (models) => _mcp.save(
@@ -131,6 +132,7 @@ class LocalAgentStorage implements LocalMcpSettings {
       endpoint: endpoint,
       readTools: readTools,
       authenticated: authenticated,
+      publicDns: publicDns,
       token: token,
       models: models,
     ),

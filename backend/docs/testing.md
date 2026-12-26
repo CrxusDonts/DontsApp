@@ -119,7 +119,7 @@ python3 scripts/test_desktop_agent.py --mode native --provider gemini --model ge
 
 本机长期记忆可用 `python3 scripts/test_desktop_capabilities.py --mode native --provider openai --capability memory` 实测。也可使用 `--provider gemini` 或 `--mode jvm`。脚本会调用付费模型。在新项目保存一项随机偏好，重启后用两段新对话验证同项目召回和跨范围隔离，再更正、遗忘并核对磁盘结果。改用 `--capability delegation` 可要求父任务只做一次并行委派，由两个只读子任务提取各自文件内的随机代号，检查持久化读取记录和用量。
 
-外部工具实测可用 `python3 scripts/test_desktop_capabilities.py --mode native --provider openai --capability mcp`。使用 `openai` 时查询 [Microsoft Learn](https://learn.microsoft.com/en-us/training/support/mcp) 的 Blob 存储文档，改为 `gemini` 时查询 [Cloudflare](https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/) 的 Durable Objects 文档。会产生模型费用。测试只批准预设的公开地址、原生工具与固定参数，不为这两个外部服务提供凭据。核对返回的文档域名、发现和查询的两条独立回执、重启后的幂等性和改投拒绝。需要真实公网 DNS 与 HTTPS 可达。日常回归使用 `DesktopMcpTest` 的回环测试服务和 `DesktopConversationTest` 的模拟模型，不访问公网。
+外部工具实测可用 `python3 scripts/test_desktop_capabilities.py --mode native --provider openai --capability mcp`。使用 `openai` 时查询 [Microsoft Learn](https://learn.microsoft.com/en-us/training/support/mcp) 的 Blob 存储文档，改为 `gemini` 时查询 [Cloudflare](https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/) 的 Durable Objects 文档。会产生模型费用。测试只批准预设的公开地址、原生工具与固定参数，不为这两个外部服务提供凭据。核对返回的文档域名、发现和查询的两条独立回执、重启后的幂等性和改投拒绝。使用正常的系统公网解析时无须额外参数。在需要显式选择 Cloudflare 公共解析的网络上可加 `--public-dns`。签名宿主可用 `python3 scripts/test_macos_desktop_agent.py --real gemini --mcp --public-dns`，先检查命令，再在未授权项目的独立账号目录验证公开文档查询。脚本只提供用户目标和固定搜索词，由模型自行发现实际工具名。日常回归使用 `DesktopMcpTest` 的回环测试服务和 `DesktopConversationTest` 的模拟模型，不访问公网。
 
 ### Agent 端到端与专项场景（`test_agent.py`）
 

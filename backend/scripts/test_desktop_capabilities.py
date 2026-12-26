@@ -90,7 +90,7 @@ def delegation(args, root, key, *, start=Desktop):
                 "reopened child statuses and usage")
 
 
-def mcp(args, root, key):
+def mcp(args, root, key, *, start=Desktop):
     # Neither endpoint receives any credential. Only the fixed public query may leave the helper.
     if args.provider == "openai":
         endpoint = "https://learn.microsoft.com/api/mcp"
@@ -100,6 +100,10 @@ def mcp(args, root, key):
         name, query, docs = "search_cloudflare_documentation", "What are Durable Objects?", "developers.cloudflare.com"
     arguments = json.dumps({"query": query}, separators=(",", ":"))
     prefix = f"服务地址 {endpoint}\n工具 {name}\n"
+    connection = {"endpoint": endpoint, "readTools": [name]}
+    if args.public_dns:
+        connection["publicDns"] = True
+        prefix += "通过 Cloudflare 1.1.1.1 解析此服务域名。\n"
     expected = (
         ("mcp_discover", "只读取远程 MCP 目录并核对工具，不调用工具。"),
         ("mcp_call", "将重新核对目录，再把以下参数发送给外部 MCP 服务。只读声明由服务方提供，请仅信任已核实的服务。\n" + arguments),
@@ -109,18 +113,16 @@ def mcp(args, root, key):
         return lambda event: (event["tool"] == tool and event["path"] == name
                               and event["preview"] == prefix + preview)
 
-    prompt = (f"请查本轮的外部文档。先调用 tool_search，传 connectionId=local、kind=read、query={name}。"
-              f"按找到的定义调用一次 mcp_call，传 connectionId=local、mode=query、toolName={name}，"
-              f"arguments 严格使用 {arguments}。仅逐字返回查询结果中第一条文档的完整 https 链接。"
-              "如果没有查到，只回失败。不要使用其他工具，不要重试。")
-    params = turn(args, key, prompt, mcp={"endpoint": endpoint, "readTools": [name]})
+    prompt = (f"请用我本轮勾选的外部文档服务实际搜索一次。搜索词原样使用「{query}」，不要翻译或改写。"
+              "仅逐字返回查询结果中第一条文档的完整 https 链接。如果没有查到，只回失败。不要重试。")
+    params = turn(args, key, prompt, mcp=connection)
     profile = root / "account"
-    with Desktop(args, profile, key) as app:
+    with start(args, profile, key) as app:
         task, answer, actions = app.run(params, tuple(check(*pair) for pair in expected))
         require("tool_search" in actions and "https://" + docs + "/" in answer, "external source")
         saved = app.call("get", conversationId=params["conversationId"])
         require(endpoint not in json.dumps(saved), "private connection configuration")
-    with Desktop(args, profile, key) as app:
+    with start(args, profile, key) as app:
         require(app.call("send", **params)["taskId"] == task, "no duplicate external call")
         require(app.call("get", conversationId=params["conversationId"]) == saved,
                 "durable external receipts")
@@ -138,7 +140,11 @@ def main():
     parser.add_argument("--provider", choices=PROVIDERS, required=True)
     cases = {"memory": memory, "delegation": delegation, "mcp": mcp}
     parser.add_argument("--capability", choices=cases, required=True)
+    parser.add_argument("--public-dns", action="store_true",
+                        help="Resolve the public MCP hostname with Cloudflare 1.1.1.1.")
     args = parser.parse_args()
+    if args.public_dns and args.capability != "mcp":
+        parser.error("--public-dns requires --capability mcp")
     key = model_key(args.provider)
     with tempfile.TemporaryDirectory(prefix="desktop-capability-") as folder:
         cases[args.capability](args, Path(folder).resolve(), key)

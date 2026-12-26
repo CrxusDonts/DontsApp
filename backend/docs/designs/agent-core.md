@@ -74,9 +74,11 @@ Mac 应用通过 `--mac-app` 启动助手，固定仅探测文本命令，不尝
 [本机连接表单](../../../apps/flutter_client/lib/features/agent/local/local_agent_mcp.dart)只保存一个固定的公网 HTTPS 地址、1 至 16 个完整的原生工具名和可选的专用 Bearer。只在勾选的这一轮附加到私有 `send.mcp`。不传应用登录令牌、云端连接或模型密钥给 MCP。待发文件只增加随机连接版本，连接或凭据修改后该版本失效。无论是否选择项目，外部查询都不会改变项目访问权限。
 
 1. [DesktopMcp](../../agent-desktop/src/main/java/com/donts/backend/desktop/mcp/DesktopMcp.java)离线校验配置。模型只得到连接名 `local` 和用户选择的工具名。例子中的 `tool_search` 需指定 `connectionId=local`、`kind=read` 和 `query=microsoft_docs_search`。用户批准 `mcp_discover` 后才连接、初始化并读取目录。
-2. [McpReadClient](../../agent-desktop/src/main/java/com/donts/backend/desktop/mcp/McpReadClient.java)通过共享的 [BoundedMcpHttpClient](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/mcp/transport/BoundedMcpHttpClient.java) 发起 Streamable HTTP 请求。核对并固定公网解析地址，按原域名校验 TLS。拒绝重定向、系统代理、内网与保留地址。若网络使用 `198.18.0.0/15` 等合成解析，需在能直接解析真实公网地址的网络下使用。不会自动切换 DNS。仅支持有界 JSON 与 SSE 应答，目录最多 20 页、256 项、1 MiB。要求工具明确声明只读且无破坏性标记。服务端指令、示例和未授权的工具不会注入模型。
+2. [McpReadClient](../../agent-desktop/src/main/java/com/donts/backend/desktop/mcp/McpReadClient.java)通过共享的 [BoundedMcpHttpClient](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/mcp/transport/BoundedMcpHttpClient.java) 发起 Streamable HTTP 请求。核对并固定公网解析地址，按原域名校验 TLS。拒绝重定向、系统代理、内网与保留地址。默认使用系统解析，若网络返回 `198.18.0.0/15` 等合成地址，将拒绝连接。仅支持有界 JSON 与 SSE 应答，目录最多 20 页、256 项、1 MiB。要求工具明确声明只读且无破坏性标记。服务端指令、示例和未授权的工具不会注入模型。
 3. `mcp_call` 仅支持 `mode=query`。本机按筛选出的输入定义检查实际参数，显示服务地址、工具名和完整外发内容。只有批准该次操作才重新读取目录并验证定义。两端复用 [McpCallGuard](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/mcp/McpCallGuard.java) 在实际派发处核对目标和参数。更改定义、改投地址、审批过期或拒绝均不能沿用授权。单次审批后的执行预算为 30 秒。
 4. 历史保存操作种类、工具名、摘要和结果状态，不保存连接配置、原始参数或工具响应。模型对话正文可能引用用户输入与外部结果。查询已派发而未取得可验证的响应时标为结果待核实，不自动重发。删掉本机连接不会撤回已发出的请求。
+
+默认不启用外部 DNS。只有用户为该连接选择 `publicDns=true`，且本次审批写明解析方并获准时，[McpPublicDns](../../agent-desktop/src/main/java/com/donts/backend/desktop/mcp/McpPublicDns.java)才会向固定的 [Cloudflare 1.1.1.1](https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/make-api-requests/dns-json/) 查询服务域名的 A 和 AAAA 记录。该独立请求不含端点路径、MCP 查询或认证信息。只允许合法的公开注册域名，IP 字面量不启用此选项。校验问句和别名链，拒绝截断、无结果及混入私网或保留地址的应答。本次握手和调用使用核对过的同一组公网地址。解析失败不会自动切换，系统、模型和云端的解析不变。更改地址会重置该选项，更改解析方式会使旧待发授权失效。
 
 本机不启动 stdio 服务，也不接收远端写入、OAuth 或连接扩权请求。云端流程见[远程 MCP 连接](../../../docs/designs/agent-mcp-connections.md)。
 

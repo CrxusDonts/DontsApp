@@ -13,7 +13,7 @@ import tempfile
 import uuid
 
 from test_desktop_agent import Desktop, PROVIDERS, ROOT, TARGET, model_key, require
-from test_desktop_capabilities import delegation, memory
+from test_desktop_capabilities import delegation, mcp, memory
 
 RUNNER = ROOT.parent / "apps/flutter_client/macos/Runner"
 
@@ -156,11 +156,18 @@ def exercise_signed_agent(args, temp, identifier, profiles):
     cases = {"command": command}
     if args.capabilities:
         cases.update(memory=memory, delegation=delegation)
+    if args.mcp:
+        cases.update(mcp=mcp)
     for name, case in cases.items():
         root = temp / name
         root.mkdir()
         (root / "out-of-scope.txt").write_text("sibling")
-        case(args, root, key, start=start)
+        if name == "mcp":
+            # Assert that the signed helper can query a public service without any project grant.
+            (root / "project").mkdir()
+            case(args, root, key, start=partial(start, selected=False))
+        else:
+            case(args, root, key, start=start)
         print(f"Signed {name} passed.", flush=True)
 
 
@@ -170,9 +177,14 @@ def main():
     parser.add_argument("--real", dest="provider", choices=PROVIDERS)
     parser.add_argument("--capabilities", action="store_true",
                         help="Also run paid memory and delegation scenarios in the signed app.")
+    parser.add_argument("--mcp", action="store_true", help="Also query a public documentation MCP service.")
+    parser.add_argument("--public-dns", action="store_true",
+                        help="Use Cloudflare 1.1.1.1 for the public MCP hostname only.")
     args = parser.parse_args()
-    if args.capabilities and not args.provider:
-        parser.error("--capabilities requires --real openai or --real gemini")
+    if (args.capabilities or args.mcp) and not args.provider:
+        parser.error("Paid scenarios require --real openai or --real gemini")
+    if args.public_dns and not args.mcp:
+        parser.error("--public-dns requires --mcp")
     identifier = "dev.local.agentprobe." + secrets.token_hex(12)
     container = Path.home() / "Library/Containers" / identifier
     require(not container.exists() and not container.is_symlink(), "unused bundle ID")

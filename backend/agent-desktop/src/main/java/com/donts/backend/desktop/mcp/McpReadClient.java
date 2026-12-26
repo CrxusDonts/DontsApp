@@ -97,7 +97,7 @@ final class McpReadClient implements AutoCloseable {
 
   @FunctionalInterface
   interface Factory {
-    Channel open(URI endpoint, Runnable active, Consumer<byte[]> dispatch);
+    Channel open(URI endpoint, Runnable active, Consumer<byte[]> dispatch) throws Exception;
   }
 
   /**
@@ -279,7 +279,7 @@ final class McpReadClient implements AutoCloseable {
             .header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(JsonUtils.toJson(body)))
             .build();
-    HttpResponse<byte[]> reply = send(req);
+    HttpResponse<byte[]> reply = send(channel.client(), req, this::check);
     if (notification) {
       if (reply.statusCode() != 202) {
         throw new IOException();
@@ -353,13 +353,14 @@ final class McpReadClient implements AutoCloseable {
     throw new IOException();
   }
 
-  private HttpResponse<byte[]> send(HttpRequest request) throws Exception {
-    check();
+  static HttpResponse<byte[]> send(HttpClient client, HttpRequest request, Runnable check)
+      throws Exception {
+    check.run();
     CompletableFuture<HttpResponse<byte[]>> response =
-        channel.client().sendAsync(request, HttpResponse.BodyHandlers.ofByteArray());
+        client.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray());
     try {
       while (true) {
-        check();
+        check.run();
         try {
           return response.get(125, TimeUnit.MILLISECONDS);
         } catch (TimeoutException waiting) {
