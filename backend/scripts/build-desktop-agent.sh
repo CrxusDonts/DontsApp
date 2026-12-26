@@ -30,16 +30,25 @@ for jar in "${jars[@]}"; do
   cp "$jar" "$stage/input/"
 done
 
+modules="$(python3 -B scripts/desktop_modules.py "$stage/input" "$target/jdeps-missing.txt")"
+echo "jlink roots: $modules"
+# Load SQLite from the signed bundle. A transient extraction would be unsigned
+# and rejected by Hardened Runtime library validation.
+unzip -p "$stage/input"/sqlite-jdbc-*.jar org/sqlite/native/Mac/aarch64/libsqlitejdbc.dylib >"$stage/input/libsqlitejdbc.dylib"
+lipo "$stage/input/libsqlitejdbc.dylib" -verify_arch arm64
+codesign --force --sign - "$stage/input/libsqlitejdbc.dylib"
 # jpackage runs jlink, then supplies a launcher with a fixed main class and no system JDK lookup.
 jpackage --type app-image --name donts-agent --input "$stage/input" --dest "$stage" \
   --main-jar agent.jar --main-class com.donts.backend.desktop.DesktopMain \
   --mac-package-identifier com.ddonts.dontsapp.flutter.agent \
-  --add-modules java.sql,java.net.http,java.naming,java.management,java.desktop,java.security.jgss,jdk.unsupported,jdk.crypto.ec,jdk.zipfs \
+  --java-options '-Dorg.sqlite.lib.path=$APPDIR' \
+  --add-modules "$modules" \
   --jlink-options '--strip-native-commands --no-man-pages --no-header-files --strip-debug --compress zip-6' \
   --java-options '--enable-native-access=ALL-UNNAMED -XX:+DisableAttachMechanism -XX:-UsePerfData -Djava.awt.headless=true -Xmx512m'
 bundle="$stage/donts-agent.app"
 launcher="$bundle/Contents/MacOS/donts-agent"
 lipo "$launcher" -verify_arch arm64
+grep '^MODULES=' "$bundle/Contents/runtime/Contents/Home/release"
 # This private helper never requests microphone access or opens a Dock window.
 plutil -remove NSMicrophoneUsageDescription "$bundle/Contents/Info.plist" 2>/dev/null || true
 plutil -insert LSBackgroundOnly -bool true "$bundle/Contents/Info.plist"
@@ -66,7 +75,7 @@ cat >"$fixture" <<'EOF'
        "status":"success","gitRead":true,"command":{"exitCode":0}},
       {"id":"b","tool":"execute","path":".","digest":"b","state":"awaiting_approval","runtime":"java"}
     ],
-    "requests": 0, "usage": {"inputTokens":0,"outputTokens":0,"cachedTokens":0}, "settled": 0
+    "deadlineMillis": 1, "toolCount": 0, "requests": 0, "usage": {"inputTokens":0,"outputTokens":0,"cachedTokens":0}, "settled": 0
   }]
 }
 EOF

@@ -10,6 +10,7 @@ helpers="$2/Contents/Helpers"
 bundle="$helpers/donts-agent.app"
 launcher="$bundle/Contents/MacOS/donts-agent"
 runtime="$bundle/Contents/runtime"
+sqlite="$bundle/Contents/app/libsqlitejdbc.dylib"
 home="$runtime/Contents/Home"
 entitlements="$scripts/../macos/Runner/AgentRuntime.entitlements"
 identifier=com.ddonts.dontsapp.flutter.agent
@@ -53,7 +54,7 @@ grep -q '^JAVA_VERSION="25[."]' "$home/release"
 minimum_macos() {
   xcrun vtool -arch arm64 -show-build "$1" | awk '$1 == "minos" {print $2}'
 }
-for file in "$launcher" "$home/lib/server/libjvm.dylib" "$home/lib/jspawnhelper"; do
+for file in "$launcher" "$sqlite" "$home/lib/server/libjvm.dylib" "$home/lib/jspawnhelper"; do
   lipo "$file" -verify_arch arm64
   if [[ "$1" != embed ]]; then
     app_min="$(minimum_macos "$2/Contents/MacOS/DontsApp")"
@@ -68,6 +69,7 @@ done
 
 if [[ "$1" != verify ]]; then
   sign=(codesign --force --options runtime "$timestamp" --sign "$identity")
+  "${sign[@]}" "$sqlite"
   while IFS= read -r -d '' library; do
     "${sign[@]}" "$library"
   done < <(find "$home" -type f -name '*.dylib' -print0)
@@ -80,6 +82,7 @@ if [[ "$1" != verify ]]; then
     "${sign[@]}" --entitlements "$entitlements" "$bundle"
   fi
 fi
+codesign --verify --strict "$sqlite"
 codesign --verify --deep --strict "$runtime"
 codesign --verify --deep --strict -R "=identifier \"$identifier\"" "$bundle"
 codesign --display --entitlements - --xml "$bundle" | plutil -convert xml1 -o - - \
