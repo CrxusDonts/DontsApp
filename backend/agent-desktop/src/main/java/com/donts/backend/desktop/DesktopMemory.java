@@ -273,7 +273,7 @@ final class DesktopMemory {
       Entry next = null;
       if (!ACTION_FORGET.equals(input.action())) {
         PreferenceEvidence proposed = input.evidence();
-        String plain = PreferenceTextSanitizer.forReview(message);
+        String plain = PreferenceTextSanitizer.forEvidence(message);
         if (!quoted(proposed.assertion(), plain, null)
             || !quoted(proposed.topic(), plain, old == null ? null : old.memory().topic())
             || !quoted(proposed.scope(), plain, old == null ? null : old.memory().scope())) {
@@ -281,6 +281,12 @@ final class DesktopMemory {
               id, "memory_source", "正文、主题和场景只能摘录本轮用户原话中的连续短句，不能摘录引用、代码、文件或工具内容。更正时可省略不变的主题和场景。");
         }
         next = Entry.propose(root, old, proposed);
+        if (ACTION_SAVE.equals(input.action())) {
+          Entry existing = next.duplicateIn(saved.active(root));
+          if (existing != null) {
+            return receipt(id, MemoryToolProtocol.preferenceOutcome(unchanged(next, existing)));
+          }
+        }
       }
       Snapshot changed = saved.change(old, next);
       WorkspaceRequest request = approval(id, saved, old, next);
@@ -294,6 +300,18 @@ final class DesktopMemory {
               : PreferenceReceipt.saved(
                   next.memory().id(), next.memory().revision(), "本次记忆已保存至本机。");
       return receipt(id, MemoryToolProtocol.preferenceOutcome(result));
+    }
+
+    /** 仅同一主题可提示更正目标，回执不携带原文、目录或其他主题的标识。 */
+    private static PreferenceReceipt unchanged(Entry proposed, Entry existing) {
+      if (!proposed.sameTopic(existing)) {
+        return PreferenceReceipt.unchanged(null, null, "当前范围内已有相同内容的记忆，未重复新增。", null);
+      }
+      return PreferenceReceipt.unchanged(
+          existing.memory().id(),
+          existing.memory().revision(),
+          "当前范围内同一主题与场景已有记忆，未重复新增。",
+          "如用户明确要求更正，请使用 action=correct，id 取本回执的 memoryId，并传入本回执的 revision。更正仍需用户确认。");
     }
 
     private WorkspaceRequest approval(String id, Snapshot saved, Entry old, Entry next) {

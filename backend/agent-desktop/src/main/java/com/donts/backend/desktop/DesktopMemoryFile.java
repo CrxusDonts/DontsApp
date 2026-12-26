@@ -129,15 +129,31 @@ final class DesktopMemoryFile {
       return item;
     }
 
-    private boolean clashes(Entry next) {
-      if (!Objects.equals(root, next.root)) {
-        return false;
+    /** 同一目录身份与场景内优先命中主题，其次检查其他主题下的重复正文。 */
+    Entry duplicateIn(List<Entry> entries) {
+      String scope = key(memory.scope());
+      String content = contentKey();
+      Entry byContent = null;
+      for (Entry entry : entries) {
+        if (!Objects.equals(root, entry.root) || !scope.equals(key(entry.memory.scope()))) {
+          continue;
+        }
+        if (sameTopic(entry)) {
+          return entry;
+        }
+        if (byContent == null && content.equals(entry.contentKey())) {
+          byContent = entry;
+        }
       }
-      PreferenceCandidate other = next.memory;
-      return key(memory.scope()).equals(key(other.scope()))
-          && (key(memory.topic()).equals(key(other.topic()))
-              || key(PreferenceTextSanitizer.normalizeContent(memory.content()))
-                  .equals(key(PreferenceTextSanitizer.normalizeContent(other.content()))));
+      return byContent;
+    }
+
+    boolean sameTopic(Entry other) {
+      return key(memory.topic()).equals(key(other.memory.topic()));
+    }
+
+    private String contentKey() {
+      return key(PreferenceTextSanitizer.normalizeContent(memory.content()));
     }
 
     private static String key(String value) {
@@ -206,7 +222,7 @@ final class DesktopMemoryFile {
         throw new DesktopFailure(CONFLICT);
       }
       if (after != null) {
-        if (changed.stream().anyMatch(entry -> entry.clashes(after))) {
+        if (after.duplicateIn(changed) != null) {
           throw new DesktopFailure(DesktopFailure.INVALID);
         }
         changed.addFirst(after);

@@ -22,8 +22,9 @@ class PreferenceTextSanitizerTest {
         我挺反感那种“不是……而是……”的腔调
         """;
 
-    String cleaned = PreferenceTextSanitizer.forReview(message);
-    assertThat(cleaned)
+    String evidence = PreferenceTextSanitizer.forEvidence(message);
+    assertThat(PreferenceTextSanitizer.forReview(message)).isEqualTo(evidence);
+    assertThat(evidence)
         .contains("把刚才总结的博客写作规范记下来", "我挺反感那种“不是……而是……”的腔调")
         .doesNotContain("引用别人的规则", "以后文章全部用大写", "indented code block", "html", "super-secret-123");
   }
@@ -34,9 +35,12 @@ class PreferenceTextSanitizerTest {
     String middle = "正".repeat(12_000);
     String tail = "结尾补充：以后周报先列风险。";
 
-    String cleaned = PreferenceTextSanitizer.forReview(head + "\n" + middle + "\n" + tail);
+    String message = head + "\n" + middle + "\n" + tail;
+    String cleaned = PreferenceTextSanitizer.forReview(message);
     assertThat(cleaned.length()).isLessThanOrEqualTo(PreferenceTextSanitizer.MAX_REVIEW_CHARS);
     assertThat(cleaned).startsWith(head).endsWith(tail);
+    assertThat(PreferenceTextSanitizer.forEvidence(message)).isEqualTo(message);
+    assertThat(PreferenceTextSanitizer.forEvidence("正".repeat(65_537))).isEmpty();
   }
 
   @Test

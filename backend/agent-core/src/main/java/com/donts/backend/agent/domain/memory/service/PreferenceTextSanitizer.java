@@ -72,7 +72,30 @@ public final class PreferenceTextSanitizer {
                 + "\n...\n"
                 + message.substring(message.length() - MAX_INPUT_CHARS / 2)
             : message;
-    String stripped = stripExternalBlocks(bounded);
+    String result = clean(bounded);
+    if (result.length() <= MAX_REVIEW_CHARS) {
+      return result;
+    }
+    return result.substring(0, EDGE_KEEP_CHARS)
+        + "\n...\n"
+        + result.substring(result.length() - EDGE_KEEP_CHARS);
+  }
+
+  /**
+   * 核对用户原话时保留完整的安全正文。超出消息上限则拒绝取证，避免截断引用或代码围栏。
+   *
+   * @param message 用户原始消息
+   * @return 剥离外部文本与敏感行后的正文，无可用原话时返回空串
+   */
+  public static String forEvidence(String message) {
+    if (message == null || message.length() > MAX_INPUT_CHARS || message.isBlank()) {
+      return "";
+    }
+    return clean(message);
+  }
+
+  private static String clean(String message) {
+    String stripped = stripExternalBlocks(message);
     StringBuilder clean = new StringBuilder(stripped.length());
     for (String line : stripped.split("\\R", -1)) {
       String trimmed = line.strip();
@@ -84,13 +107,7 @@ public final class PreferenceTextSanitizer {
       }
       clean.append(trimmed);
     }
-    String result = clean.toString();
-    if (result.length() <= MAX_REVIEW_CHARS) {
-      return result;
-    }
-    return result.substring(0, EDGE_KEEP_CHARS)
-        + "\n...\n"
-        + result.substring(result.length() - EDGE_KEEP_CHARS);
+    return clean.toString();
   }
 
   private static String stripExternalBlocks(String message) {

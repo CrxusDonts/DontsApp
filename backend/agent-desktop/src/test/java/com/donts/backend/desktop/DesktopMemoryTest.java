@@ -16,6 +16,7 @@ import io.agentscope.core.tool.ToolCallParam;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -48,13 +49,20 @@ class DesktopMemoryTest {
       assertThat(memory.manage(LIST)).containsEntry("enabled", false);
       memory.manage(ENABLE);
       assertThat(disabled.session.tools()).isEmpty();
-      var turn = new Turn(files, memory, grant, "请记住，" + RULE + "。\n> 引用资料\n" + "~~~\n文件输出\n~~~");
+      String margin = "普通正文".repeat(1_200);
+      String message =
+          margin
+              + "\n请记住，"
+              + RULE
+              + "。\n> 引用资料\n~~~\n文件输出\n~~~\n记住我的密码：super-secret-123\n"
+              + margin;
+      var turn = new Turn(files, memory, grant, message);
       assertThat(turn.session.tools()).hasSize(1);
-      for (String invalid : List.of("引用资料", "文件输出", "不是本轮用户消息")) {
+      for (String invalid : List.of("引用资料", "文件输出", "super-secret-123", "不是本轮用户消息")) {
         var rejected = turn.call(Map.of("action", "save", "topic", "周报", "assertion", invalid));
         assertThat(rejected.path("code").asString()).isEqualTo("memory_source");
         for (String field : List.of("scope", "topic")) {
-          var altered = new java.util.HashMap<>(SAVE);
+          var altered = new HashMap<>(SAVE);
           altered.put(field, invalid);
           assertThat(turn.call(altered).path("code").asString()).isEqualTo("memory_source");
         }
@@ -77,7 +85,16 @@ class DesktopMemoryTest {
       id = stored.get("memoryId").asString();
       assertThat(stored.get("outcome").asString()).isEqualTo("SAVED");
       assertThat(stored.get("revision").asLong()).isEqualTo(1);
-      assertThat(turn.call(SAVE).get("code").asString()).isEqualTo("memory_rejected");
+      var snapshot = memory.manage(LIST);
+      var duplicate = turn.call(SAVE);
+      assertThat(duplicate.get("outcome").asString()).isEqualTo("UNCHANGED");
+      assertThat(duplicate.get("memoryId").asString()).isEqualTo(id);
+      assertThat(duplicate.get("revision").asLong()).isEqualTo(1);
+      var sameContent = turn.call(Map.of("action", "save", "topic", "风险", "assertion", RULE + "。"));
+      assertThat(sameContent.get("outcome").asString()).isEqualTo("UNCHANGED");
+      assertThat(sameContent.has("memoryId")).isFalse();
+      assertThat(sameContent.has("revision")).isFalse();
+      assertThat(memory.manage(LIST)).isEqualTo(snapshot);
       var visible = tree(memory.manage(LIST));
       assertThat(visible.at("/items/0/workspace").asString()).isEqualTo(grant.path());
       assertThat(visible.at("/items/0/content").asString()).isEqualTo(RULE);
@@ -106,8 +123,12 @@ class DesktopMemoryTest {
       var outside = new DesktopMemory(other);
       outside.manage(ENABLE);
       assertThat(new Turn(other, outside, grant, "同路径其他账号").recall()).isEmpty();
-      var reset = new Turn(files, memory, new Grant(grant.path(), "new-project"), "同名项目");
+      var reset =
+          new Turn(files, memory, new Grant(grant.path(), "new-project"), "同名项目，请记住" + RULE);
       assertThat(reset.recall()).isEmpty();
+      var separate = reset.request("new-project", SAVE);
+      reset.run.decide(reset.approval(RULE, "新增"), false);
+      assertThat(receipt(separate).get("code").asString()).isEqualTo("approval_denied");
       assertThat(
               reset
                   .call(Map.of("action", "forget", "id", id, "revision", 1))
@@ -120,13 +141,28 @@ class DesktopMemoryTest {
       assertThat(unbound.recall()).isEmpty();
       assertThat(unbound.call(LIST).get("items")).isEmpty();
       String replacement = "周报使用表格";
+      var proposed =
+          Map.<String, Object>of("action", "save", "topic", "周报", "assertion", replacement);
+      var conflict = hosted.call(proposed);
+      assertThat(conflict.get("outcome").asString()).isEqualTo("UNCHANGED");
+      assertThat(conflict.get("memoryId").asString()).isEqualTo(id);
+      assertThat(conflict.get("revision").asLong()).isEqualTo(1);
+      assertThat(conflict.get("hint").asString()).contains("action=correct");
+      assertThat(conflict.toString()).doesNotContain(RULE, replacement, grant.path());
+      assertThat(hosted.recall()).contains(RULE).doesNotContain(replacement);
+      var anotherScope = new HashMap<>(proposed);
+      anotherScope.put("scope", "表格");
+      var scoped = hosted.request("another-scope", anotherScope);
+      hosted.run.decide(hosted.approval("新增", "场景 表格"), false);
+      assertThat(receipt(scoped).get("code").asString()).isEqualTo("approval_denied");
       var update =
           Map.<String, Object>of(
               "action", "correct", "id", id, "revision", 1, "assertion", replacement);
-      var changedScope = new java.util.HashMap<>(update);
+      var changedScope = new HashMap<>(update);
       changedScope.put("scope", "工具提供的其他场景");
       assertThat(hosted.call(changedScope).get("code").asString()).isEqualTo("memory_source");
       assertThat(hosted.approve(update, RULE, replacement).get("revision").asLong()).isEqualTo(2);
+      assertThat(hosted.call(proposed).get("revision").asLong()).isEqualTo(2);
       assertThat(context.messages(messages).getFirst().getTextContent())
           .contains(replacement)
           .doesNotContain(RULE);
