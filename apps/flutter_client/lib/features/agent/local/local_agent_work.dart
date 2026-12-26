@@ -176,7 +176,9 @@ class LocalAgentWorkPanel extends StatelessWidget {
             controller.resume,
           );
     return DaBanner(
-      message: message,
+      message: controller.current.awaitingApproval
+          ? '任务待审批，恢复后可以核对原请求。$message'
+          : message,
       rounded: true,
       margin: const EdgeInsets.only(bottom: 8),
       trailing: TextButton(

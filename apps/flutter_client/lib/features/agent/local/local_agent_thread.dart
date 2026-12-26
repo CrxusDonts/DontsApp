@@ -76,8 +76,12 @@ class LocalThread {
         )) {
           throw const LocalAgentFailure('incompatible');
         }
-        if (data['approval'] case final LocalPayload value) {
-          approval = LocalApproval(value);
+        // An unbound conversation can announce a pending approval but may
+        // not restore its preview from the pre-authorization snapshot.
+        _waitingForApproval = data['status'] == 'awaiting_approval';
+        if (data['approval'] case final LocalPayload value
+            when resumeTarget == null && _waitingForApproval) {
+          _receiveApproval(value);
         }
         // Approval is not its own proof of authorization. The task supplies
         // its frozen mode even before the first assistant token arrives.
@@ -271,15 +275,31 @@ class LocalThread {
   bool get usingHost =>
       (running && !suspended(taskId)) ||
       children.values.any((child) => child.active && !suspended(child.taskId));
-  LocalApproval? approval;
+  bool _waitingForApproval = false;
+  bool get awaitingApproval => _waitingForApproval;
+  LocalApproval? _approval;
+  // The host can emit the restored preview before acknowledging resume.
+  // It becomes available for both inspection and decisions only on binding.
+  LocalApproval? get approval => suspended(taskId) ? null : _approval;
   String? _activeMode;
+
+  void _receiveApproval(LocalPayload data) {
+    final next = LocalApproval(data);
+    if (next.preview.trim().isEmpty || next.id.isEmpty) {
+      throw const LocalAgentFailure('incompatible');
+    }
+    _waitingForApproval = true;
+    _approval = next;
+  }
+
+  void clearApproval() {
+    _waitingForApproval = false;
+    _approval = null;
+  }
 
   bool canApprove(LocalApproval request) =>
       approval == request &&
-      request.id.isNotEmpty &&
-      request.preview.trim().isNotEmpty &&
       !stopping &&
-      !suspended(taskId) &&
       request.shellAccess != LocalShellAccess.invalid &&
       (request.tool != 'execute' ||
           (workspace != null &&
@@ -327,7 +347,7 @@ class LocalThread {
     taskId = null;
     activity = null;
     failure = null;
-    approval = null;
+    clearApproval();
     pending = null;
     draft = '';
     messages.add(
@@ -344,7 +364,7 @@ class LocalThread {
     failure = error;
     activity = null;
     children.removeWhere((_, child) => !child.active);
-    approval = null;
+    clearApproval();
     taskId = null;
     operationId = null;
     _activeMode = null;
@@ -434,11 +454,7 @@ class LocalThread {
         activity = null;
       case 'approval':
         if (stopping) return false;
-        final next = LocalApproval(event);
-        if (next.preview.isEmpty || next.id.isEmpty) {
-          throw const LocalAgentFailure('incompatible');
-        }
-        approval = next;
+        _receiveApproval(event);
       case 'done':
         contextUsage = event['contextUsage'] as LocalPayload?;
         final report = LocalTurnReport(event);

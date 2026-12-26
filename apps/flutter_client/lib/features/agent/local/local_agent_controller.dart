@@ -64,7 +64,7 @@ class LocalAgentController extends ChangeNotifier {
   bool get closed => _disposed;
   bool get running => _threads.values.any((thread) => thread.usingHost);
   bool get awaitingApproval =>
-      _threads.values.any((thread) => thread.approval != null);
+      _threads.values.any((thread) => thread.awaitingApproval);
 
   List<LocalPayload> get conversations => [
     for (final entry in _history.entries)
@@ -73,7 +73,7 @@ class LocalAgentController extends ChangeNotifier {
         if (_threads[entry.key] case final thread? when thread.hasWork)
           'attention': [
             {
-              'kind': thread.approval != null ? 'approval' : 'task',
+              'kind': thread.awaitingApproval ? 'approval' : 'task',
               'taskId':
                   thread.taskId ?? thread.children.values.firstOrNull?.taskId,
               'status': 'running',
@@ -477,7 +477,7 @@ class LocalAgentController extends ChangeNotifier {
     // An unbound run may receive done before the cancellation receipt.
     if (_disposed || thread.operationId != active) return;
     thread.stopping = true;
-    thread.approval = null;
+    thread.clearApproval();
   });
 
   Future<void> decide(LocalApproval approval, bool approved) => _perform(
@@ -497,11 +497,11 @@ class LocalAgentController extends ChangeNotifier {
         });
       } on LocalAgentFailure catch (failure) {
         if (failure.code == 'approval_expired' && thread.approval == approval) {
-          thread.approval = null;
+          thread.clearApproval();
         }
         rethrow;
       }
-      if (thread.approval == approval) thread.approval = null;
+      if (thread.approval == approval) thread.clearApproval();
     },
   );
 

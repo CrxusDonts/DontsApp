@@ -141,8 +141,7 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
     final workspaceIssue = thread.workspaceIssue;
     final editable = vm.available && !thread.running && pending == null;
     final work = LocalAgentWorkPanel(controller: vm);
-    if (thread.approval case final approval?
-        when !thread.suspended(thread.taskId)) {
+    if (thread.approval case final approval?) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

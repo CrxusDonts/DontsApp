@@ -84,7 +84,7 @@ class LocalAgentFixture {
   final stoppedChildren = <LocalPayload>[];
   final instructions = <LocalPayload>[];
   final resumes = <LocalPayload>[];
-  LocalPayload Function()? onResume;
+  FutureOr<LocalPayload> Function()? onResume;
   String? resumeFailure;
   LocalPayload Function(LocalPayload)? onStop;
   final processes = <LocalAgentTestPipe>[];
@@ -251,9 +251,14 @@ class LocalAgentFixture {
           reject(code);
           return;
         }
-        final receipt = onResume!();
-        if (receipt['taskIds'] != null) conversations[id]!['resumable'] = false;
-        reply(receipt);
+        unawaited(
+          Future.sync(onResume!).then((receipt) {
+            if (receipt['taskIds'] != null) {
+              conversations[id]!['resumable'] = false;
+            }
+            reply(receipt);
+          }),
+        );
       case 'cancelChild':
         stoppedChildren.add(params);
         reply(onStop?.call(params) ?? const {});
