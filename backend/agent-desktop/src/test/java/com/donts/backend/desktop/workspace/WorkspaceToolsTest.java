@@ -41,12 +41,18 @@ class WorkspaceToolsTest {
         .containsExactly("list_files", "read_file", "search_files");
     assertThat(tools).allMatch(AgentTool::isReadOnly);
 
-    JsonNode root = result(tools, "list_files", Map.of());
-    assertThat(root.get("entries").get(0).asString()).isEqualTo("docs/");
-    JsonNode names = result(tools, "list_files", Map.of("path", "docs"));
+    JsonNode root = result(tools, "list_files", Map.of("path", "./"));
+    String folder = root.get("entries").get(0).asString();
+    assertThat(folder).isEqualTo("docs/");
+    JsonNode names = result(tools, "list_files", Map.of("path", folder));
+    assertThat(names.get("path").asString()).isEqualTo("docs");
     assertThat(names.get("entries").get(0).asString()).isEqualTo("README.md");
-    Map<String, Object> path = Map.of("path", "docs/README.md");
+    JsonNode search = result(tools, "search_files", Map.of("path", "./" + folder, "query", "测试"));
+    String hit = search.get("matches").get(0).get("path").asString();
+    assertThat(hit).isEqualTo("docs/README.md");
+    Map<String, Object> path = Map.of("path", "./" + hit);
     JsonNode first = result(tools, "read_file", path);
+    assertThat(first.get("path").asString()).isEqualTo(hit);
     assertThat(first.get("truncated").asBoolean()).isTrue();
     JsonNode last =
         result(
@@ -56,6 +62,16 @@ class WorkspaceToolsTest {
     assertThat(last.get("truncated").asBoolean()).isFalse();
     assertThat(first.get("sha256")).isEqualTo(last.get("sha256"));
     assertThat(first.get("content").asString() + last.get("content").asString()).isEqualTo(readme);
+    for (String invalid : List.of(hit + "/", "docs//README.md", "docs/./README.md")) {
+      assertThat(result(tools, "read_file", Map.of("path", invalid)).get("status").asString())
+          .as(invalid)
+          .isEqualTo("denied");
+    }
+    for (String invalid : List.of("/", ".//", "././", "././docs/", "docs//", "docs/../")) {
+      assertThat(result(tools, "list_files", Map.of("path", invalid)).get("status").asString())
+          .as(invalid)
+          .isEqualTo("denied");
+    }
 
     active.set(false);
     assertThatThrownBy(() -> result(tools, "search_files", Map.of("query", "构建")))
@@ -83,6 +99,9 @@ class WorkspaceToolsTest {
         List.of(
             "../private.txt",
             outside.toString(),
+            "./../private.txt",
+            "./.env",
+            "./dir/private.txt",
             ".env",
             "id_rsa",
             "local.pem",
@@ -92,7 +111,7 @@ class WorkspaceToolsTest {
       assertThat(result(tools, "read_file", Map.of("path", path)).get("status").asString())
           .isEqualTo("denied");
     }
-    assertThat(result(tools, "list_files", Map.of("path", "dir")).get("status").asString())
+    assertThat(result(tools, "list_files", Map.of("path", "./dir/")).get("status").asString())
         .isEqualTo("denied");
 
     Files.write(project.resolve("binary"), new byte[] {(byte) 0xc0, (byte) 0xff});

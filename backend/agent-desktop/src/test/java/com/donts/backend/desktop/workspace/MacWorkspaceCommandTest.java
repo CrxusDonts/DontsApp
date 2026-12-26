@@ -187,6 +187,23 @@ class MacWorkspaceCommandTest {
     assertThat(command.execute("head", Map.of("command", "cat large.txt | head -n 1")))
         .containsEntry("output", "abcdefghijk\n")
         .containsEntry("exitCode", 0);
+    Path logs = Files.createDirectory(project.resolve("logs"));
+    Files.writeString(logs.resolve("build.log"), "header\nbefore\nERROR retry\nafter\ncomplete\n");
+    assertThat(command.execute("logs", Map.of("command", "ls ./logs/")))
+        .containsEntry("output", "build.log\n");
+    String context = "grep -n -C 1 ERROR ./logs/build.log | head -n20";
+    Map<String, Object> matched = command.execute("context", Map.of("command", context));
+    assertThat(matched.get("output").toString())
+        .contains("before", "3:ERROR retry", "after")
+        .doesNotContain("header", "complete");
+    assertThat(approvals.getLast().preview()).endsWith(context);
+    String sample = "tail -n +2 logs/build.log | grep -B1000 -A 1 ERROR | head -5";
+    assertThat(command.execute("sample", Map.of("command", sample)))
+        .containsEntry("output", "before\nERROR retry\nafter\n")
+        .containsEntry("exitCode", 0);
+    assertThat(approvals.getLast().preview()).endsWith(sample);
+    assertThat(command.execute("recent", Map.of("command", "tail -n2 logs/build.log | head -1")))
+        .containsEntry("output", "after\n");
     assertThat(command.execute("none", Map.of("command", "grep absent large.txt")))
         .containsEntry("exitCode", 1)
         .containsEntry("code", "command_failed");
@@ -228,6 +245,18 @@ class MacWorkspaceCommandTest {
             "cat large.txt | sh",
             "grep -f ../neighbor large.txt",
             "grep -in large.txt",
+            "grep -C 1001 ERROR logs/build.log",
+            "grep -B1001 ERROR logs/build.log",
+            "grep -nA -1 ERROR logs/build.log",
+            "grep -C 2 logs/build.log",
+            "grep -A 2 -f large.txt logs/build.log",
+            "head -n +2 logs/build.log",
+            "head -1000000 logs/build.log",
+            "tail -n +0 logs/build.log",
+            "tail -n2 large.txt logs/build.log",
+            "tail -f logs/build.log",
+            "ls ./logs//",
+            "cat ./logs/../large.txt",
             "cat large.txt | grep -E",
             "sort -o hacked large.txt",
             "cat large.txt | uniq hacked",

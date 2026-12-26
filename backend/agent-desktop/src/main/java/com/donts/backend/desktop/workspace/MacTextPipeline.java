@@ -43,6 +43,12 @@ record MacTextPipeline(Path source, boolean listing, List<List<String>> stages) 
   /** 一个命令最多顺序执行六段，每次只运行一个进程。 */
   private static final int MAX_STAGES = 6;
 
+  /** 行数简写一律还原为明确的选项与数量。 */
+  private static final String LINES = "-n";
+
+  /** grep 上下文选项可以紧接普通标志，行数可以紧接选项或作为独立参数。 */
+  private static final Pattern CONTEXT = Pattern.compile("(-[EFcinvwx]*[ABC])([0-9]{0,4})");
+
   /** 只接受单词、整词引号、管道。显式排除拼接、替换、重定向与脚本。 */
   private static final Pattern TOKEN =
       Pattern.compile(
@@ -52,8 +58,10 @@ record MacTextPipeline(Path source, boolean listing, List<List<String>> stages) 
   static final String DESCRIPTION =
       "经单次确认，用 Mac 系统工具处理一个项目 UTF-8 文件（≤1 MiB）或可见目录列表。"
           + "支持 cat、grep、wc、head、tail、sort、uniq、cut、cksum 和 ls，最多 6 段管道，每段中间结果限 1 MiB，非零退出时停止。"
-          + "首段给相对路径，例 grep -in 'todo' notes.txt | head -n 5 或 ls src | wc -l。"
-          + "grep 搜索以 - 开头的文本时请显式加 -e。不支持 shell、脚本、展开、重定向和写入。写文件另用 edit_file 或 write_file。";
+          + "首段给相对路径，例 ls ./src/ | wc -l 或 grep -in -C 2 'todo' notes.txt | head -5。"
+          + "grep 的 -A、-B、-C 各限 0 至 1000 行，搜索以 - 开头的文本时加 -e。"
+          + "可用 tail -n +2 data.tsv | head -n20 跳过表头取 20 行。"
+          + "不支持 shell、脚本、展开、重定向和写入。写文件另用 edit_file 或 write_file。";
 
   static MacTextPipeline parse(String command) throws WorkspaceFailure {
     List<List<String>> words = tokenize(command);
@@ -131,14 +139,7 @@ record MacTextPipeline(Path source, boolean listing, List<List<String>> stages) 
       case "sort" -> flags(args, "-[bdfinru]+");
       case "uniq" -> flags(args, "-[cdui]+");
       case "cksum" -> flags(args, "");
-      case "head", "tail" -> {
-        if (!args.isEmpty()
-            && !(args.size() == 2
-                && List.of("-n", "-c").contains(args.getFirst())
-                && args.getLast().matches("[1-9][0-9]{0,5}"))) {
-          throw unsupported();
-        }
-      }
+      case "head", "tail" -> slice(name, args);
       case "cut" -> {
         if (!(args.size() == 2
             && List.of("-c", "-f").contains(args.getFirst())
@@ -146,21 +147,65 @@ record MacTextPipeline(Path source, boolean listing, List<List<String>> stages) 
           throw unsupported();
         }
       }
-      case "grep" -> {
-        String pattern = takeLast(args);
-        if (!args.isEmpty() && List.of("--", "-e").contains(args.getLast())) {
-          args.removeLast();
-        } else if (pattern.startsWith("-")) {
-          throw unsupported();
-        }
-        flags(args, "-[EFcinvwx]+");
-        args.add("-e");
-        args.add(pattern);
-      }
+      case "grep" -> grep(args);
       default -> throw unsupported();
     }
     result.addAll(args);
     return List.copyOf(result);
+  }
+
+  private static void slice(String name, List<String> args) throws WorkspaceFailure {
+    if (args.isEmpty()) {
+      return;
+    }
+    if (args.size() == 1) {
+      String option = args.getFirst();
+      if (!option.matches("-n?[1-9][0-9]{0,5}")) {
+        throw unsupported();
+      }
+      args.set(0, option.substring(option.startsWith(LINES) ? 2 : 1));
+      args.addFirst(LINES);
+      return;
+    }
+    if (args.size() != 2 || !List.of(LINES, "-c").contains(args.getFirst())) {
+      throw unsupported();
+    }
+    boolean fromLine = name.equals("tail") && LINES.equals(args.getFirst());
+    if (!args.getLast().matches(fromLine ? "\\+?[1-9][0-9]{0,5}" : "[1-9][0-9]{0,5}")) {
+      throw unsupported();
+    }
+  }
+
+  private static void grep(List<String> args) throws WorkspaceFailure {
+    String pattern = takeLast(args);
+    if (!args.isEmpty() && List.of("--", "-e").contains(args.getLast())) {
+      args.removeLast();
+    } else if (pattern.startsWith("-")) {
+      throw unsupported();
+    }
+    for (int i = 0; i < args.size(); i++) {
+      String option = args.get(i);
+      if (option.matches("-[EFcinvwx]+")) {
+        continue;
+      }
+      Matcher context = CONTEXT.matcher(option);
+      if (!context.matches()) {
+        throw unsupported();
+      }
+      String count = context.group(2);
+      if (count.isEmpty()) {
+        if (i + 1 == args.size()) {
+          throw unsupported();
+        }
+        count = args.remove(i + 1);
+      }
+      if (!count.matches("0|[1-9][0-9]{0,2}|1000")) {
+        throw unsupported();
+      }
+      args.set(i, context.group(1) + count);
+    }
+    args.add("-e");
+    args.add(pattern);
   }
 
   private static void flags(List<String> args, String allowed) throws WorkspaceFailure {

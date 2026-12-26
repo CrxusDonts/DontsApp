@@ -102,10 +102,10 @@ def command(args, temp, key, *, start):
     project.mkdir()
     account = temp / "account"
     code = "PINE-" + secrets.token_hex(5)
-    (project / "check.txt").write_text(f"unrelated\nselected {code}\nselected skip\n")
+    (project / "check.txt").write_text(f"selected header\nselected {code}\nselected skip\n")
     cid = str(uuid.uuid4())
     provider = args.provider or "openai"
-    pipeline = "grep selected check.txt | head -n 1"
+    pipeline = "tail -n +2 ./check.txt | grep -A 1 selected | head -1"
     synthetic = secrets.token_hex(20)
     saved = None
     with start(args, account, key) as app:
@@ -125,7 +125,7 @@ def command(args, temp, key, *, start):
                         and event["preview"].partition("\n\n")[2] == pipeline)
 
             _, answer, _ = app.run(dict(params, operationId=str(uuid.uuid4()), apiKey=key), approve)
-            require(code in answer and "skip" not in answer, "actual signed command result")
+            require(code in answer and "skip" not in answer and "header" not in answer, "actual signed command result")
             saved = app.call("get", conversationId=cid)
             last = saved["messages"][-1]
             require(saved["workspaceIdentity"] == identity and last["commandMode"] == "pipeline"

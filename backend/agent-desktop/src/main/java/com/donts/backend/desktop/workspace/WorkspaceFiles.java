@@ -126,18 +126,20 @@ final class WorkspaceFiles {
   }
 
   static Path relative(Object value, boolean directory) throws WorkspaceFailure {
-    if (!(value instanceof String raw)) {
+    if (!(value instanceof String raw) || raw.length() > 4096 || raw.startsWith("/")) {
       throw WorkspaceFailure.denied();
     }
-    if (directory && raw.equals(".")) {
+    if (directory && (raw.equals(".") || raw.equals("./"))) {
       return Path.of(".");
     }
     try {
-      // 沿用共享路径段约束，同时容纳 Java 工程等较深的源文件树。
-      if (raw.length() > 4096 || raw.indexOf('/') == 0) {
-        throw WorkspaceFailure.denied();
+      // 只兼容一次 ./ 和目录列表返回的尾斜杠。保留其余空段及点段，交给逐段校验拒绝。
+      String input = raw.startsWith("./") ? raw.substring(2) : raw;
+      if (directory && input.endsWith("/")) {
+        input = input.substring(0, input.length() - 1);
       }
-      String[] parts = raw.split("/", -1);
+      // 沿用共享路径段约束，同时容纳 Java 工程等较深的源文件树。
+      String[] parts = input.split("/", -1);
       if (parts.length > 64) {
         throw WorkspaceFailure.denied();
       }

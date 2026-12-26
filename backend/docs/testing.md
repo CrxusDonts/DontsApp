@@ -115,7 +115,7 @@ python3 scripts/test_desktop_agent.py --mode native --provider gemini --model ge
 
 比较 JVM 与 Native 时给同一模型分别指定两种 `--mode`。要检查独立进程的隔离命令，可加 `--shell`，只批准临时项目中的 `cat check.txt`。签名应用的权限需要单独验证。需要补充反射信息时可用 GraalVM 和 `--mode trace` 生成本地候选元数据，审查后再调整[原生配置](../agent-desktop/src/main/resources/META-INF/native-image/com.donts/agent-desktop/reachability-metadata.json)。不要提交测试目录、原始追踪或本机密钥。
 
-在 Apple Silicon Mac 上运行 `python3 scripts/test_macos_desktop_agent.py`。脚本用发布版的应用和助手权限签名临时宿主，检查选中项目后只允许文本管道、拒绝 Shell、隔离相邻目录、无授权冷启动拒绝项目访问和重新授权后的目录身份。它只清理本次生成并核实身份的临时容器，不操作日常应用。默认无模型调用。加 `--real openai` 或 `--real gemini` 会收费，只批准 `grep selected check.txt | head -n 1`，核对随机输出、退出码和无授权重启后的历史。追加 `--capabilities` 会继续在该签名环境的独立项目和账号目录验证记忆与子任务。临时宿主使用一次性书签和本地临时签名，不覆盖真实选目录界面、Developer ID 或公证流程。
+在 Apple Silicon Mac 上运行 `python3 scripts/test_macos_desktop_agent.py`。脚本用发布版的应用和助手权限签名临时宿主，检查选中项目后只允许文本管道、拒绝 Shell、隔离相邻目录、无授权冷启动拒绝项目访问和重新授权后的目录身份。它只清理本次生成并核实身份的临时容器，不操作日常应用。默认无模型调用。加 `--real openai` 或 `--real gemini` 会收费，只批准 `tail -n +2 ./check.txt | grep -A 1 selected | head -1`，核对跳过表头、只返回第一条匹配的随机输出、退出码和无授权重启后的历史。追加 `--capabilities` 会继续在该签名环境的独立项目和账号目录验证记忆与子任务。临时宿主使用一次性书签和本地临时签名，不覆盖真实选目录界面、Developer ID 或公证流程。
 
 本机长期记忆可用 `python3 scripts/test_desktop_capabilities.py --mode native --provider openai --capability memory` 实测。也可使用 `--provider gemini` 或 `--mode jvm`。脚本会调用付费模型。在新项目保存一项随机偏好，重启后用两段新对话验证同项目召回和跨范围隔离，再更正、遗忘并核对磁盘结果。改用 `--capability delegation` 可要求父任务只做一次并行委派，由两个只读子任务提取各自文件内的随机代号，检查持久化读取记录和用量。
 
