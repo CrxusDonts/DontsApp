@@ -34,7 +34,7 @@
 | Agent 跨端协议 | [跨端 Agent 运行协议](../../docs/agent-runtime.md) | 产品交互行为、前端工作台接入与 SSE 消费规范（位于全仓 `docs/`） |
 | 技术决策 | [技术决策索引（ADR）](decisions/README.md) | `ADR 0001` 至 `ADR 0016` 状态索引与历史取舍 |
 | 已实施结构记录 | [Agent Java 工程结构](designs/agent-java-structure.md) | `agent` 模块解耦与契约重构的已实施设计记录 |
-| 设计提案 | [本机与云端共用 Agent Core](designs/agent-core.md) | 对话固定执行端、共享 Java 循环、工具权限和桌面接入，尚未实施 |
+| 执行架构 | [本机与云端共用 Agent Core](designs/agent-core.md) | 固定执行端、Java 共享循环、项目权限、macOS 进程与中断恢复 |
 
 ## 业务模块专题
 

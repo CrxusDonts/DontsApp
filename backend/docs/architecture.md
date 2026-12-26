@@ -9,7 +9,7 @@
 
 后端采用 Maven 多模块与单 Spring Boot 应用部署。外层按业务域拆模块，内部按需采用 DDD 分层并在层内按功能分包。只有 `backend-app` 打包可执行 JAR（`donts-backend.jar`），运行时依赖的模块以普通 JAR 打包。
 
-以下编译依赖图反映各模块 `pom.xml` 的实际声明，跨模块调用仅限公开 `*.api.*` 契约与纯值对象，模块间无环：
+图中箭头从使用方指向依赖。业务域之间通过公开 `*.api.*` 契约与纯值对象协作。`agent-core` 是两个宿主共用的执行库。`agent-desktop` 由桌面应用单独启动，云端可执行 JAR 不包含它。
 
 ```mermaid
 flowchart LR
@@ -18,6 +18,8 @@ flowchart LR
     App --> Capture["capture"]
     Agent --> Core["agent-core"]
     Core --> Common["common"]
+    Desktop["agent-desktop"] --> Core
+    Desktop --> Common
     Agent --> Blog
     Agent --> Capture
     Agent --> Knowledge["knowledge"]
@@ -37,6 +39,7 @@ flowchart LR
 | `capture` | 收集模块：幂等收集卡片、扩展 DOM 快照直传或服务端 SSRF 防护抓取、私有 S3 封面转存、可选 AI 理解 SPI（`CaptureAiEnricher`）、`user`/`ai` 双源标签、轻追记时间线、回收恢复与一步转正页面 |
 | `blog` | 博客站点配置、文章草稿、AI 发布资料建议、冻结预览、不可变公开快照、独立媒体清单授权、公开只读 API（含 RSS/sitemap）及 Java Thymeleaf 渲染与有界 HTML 缓存 |
 | `agent-core` | 共享执行循环、工具注册、模型 SDK、提示词、上下文压缩、用量和检查点契约。只依赖 common 与外部库，不引用其他业务实现 |
+| `agent-desktop` | [本机宿主](designs/agent-core.md)，通过私有管道为 Flutter 提供会话、项目工具、逐次审批和记录恢复。GraalVM Native Image 随 macOS 应用分发 |
 | `agent` | 基于 AgentScope Java `2.0.5` 的个人写作与研究助手：会话与任务编排、默认审批/Bypass 免审批与改前修订恢复、派生只读子 Agent、分层记忆与后台归并、工具输出限长与上下文摘要、远程 MCP 连接与受控写入、原会话定时任务、分支对话（Fork）、个人技能（`SKILL.md`）及按需 E2B 沙箱执行与作品渲染 |
 | `backend-app` | 启动组装、Flyway 迁移、HTTP 鉴权/异常/8 MiB 请求体上限、跨模块全局搜索（`GlobalSearchService`）、工作区首页活动汇总（`WorkspaceActivityService`）、离线维护 CLI（`MaintenanceMain`）及架构与集成测试 |
 

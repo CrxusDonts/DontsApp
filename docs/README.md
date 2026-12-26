@@ -38,6 +38,7 @@
 | --- | --- |
 | [上下文压缩](designs/agent-context-compaction.md) · [个人记忆](designs/agent-layered-memory.md) | 当前任务怎样控制长度，跨会话又能想起什么 |
 | [只读子任务](designs/agent-subagents.md) · [执行过程](designs/agent-execution-panel.md) | 怎样并行读资料、查看步骤和停止任务 |
+| [本机与云端](agent-runtime.md#一段对话在哪里运行) · [共享 Java 核心](../backend/docs/designs/agent-core.md) | Mac 如何选择项目、确认文件修改、找回原对话 |
 | [远程 MCP](designs/agent-mcp-connections.md) · [代码沙箱](../backend/docs/features/agent-sandbox.md) | 哪些授权会交给工具，文件和脚本在哪里运行 |
 | [CLI 使用指南](cli.md) · [工具契约审计](designs/agent-tool-contract-audit.md) | 外部编码助手如何接入，CLI 与内置工具有哪些区别 |
 
