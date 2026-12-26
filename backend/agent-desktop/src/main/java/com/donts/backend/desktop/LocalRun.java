@@ -16,6 +16,7 @@ import com.donts.backend.desktop.Conversation.Step;
 import com.donts.backend.desktop.Conversation.Turn;
 import com.donts.backend.desktop.workspace.WorkspaceApproval;
 import com.donts.backend.desktop.workspace.WorkspaceRequest;
+import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -27,6 +28,7 @@ import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import lombok.Getter;
 import lombok.Setter;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
@@ -93,7 +95,19 @@ final class LocalRun
   /** 审批标识字段。 */
   private static final String APPROVAL_ID = "approvalId";
 
+  /** 只绑定接纳时探测到的执行路径。重开历史不携带这次执行权。 */
+  @Getter private final CommandMode commandMode;
+
   LocalRun(Conversation conversation, DesktopStore files, Consumer<Map<String, Object>> output) {
+    this(conversation, files, output, CommandMode.NONE);
+  }
+
+  LocalRun(
+      Conversation conversation,
+      DesktopStore files,
+      Consumer<Map<String, Object>> output,
+      CommandMode commandMode) {
+    this.commandMode = commandMode;
     this.saved = conversation;
     this.files = files;
     this.output = output;

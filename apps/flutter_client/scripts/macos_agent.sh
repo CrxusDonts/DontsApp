@@ -16,6 +16,11 @@ case "$1" in
     # Local Flutter builds can run cloud-only. Never retain a stale helper after a clean.
     if [[ ! -e "$native" ]]; then
       if [[ -e "$helper" || -L "$helper" ]]; then unlink "$helper"; fi
+      shell_app="$2/Contents/Helpers/DontsShell.app"
+      if [[ -d "$shell_app" ]]; then
+        codesign --verify -R '=identifier "com.ddonts.dontsapp.flutter.shell"' "$shell_app"
+        rm -rf "$shell_app"
+      fi
       echo 'note: Skipping local Agent. Run bash backend/scripts/build-desktop-agent.sh to include it.'
       exit 0
     fi
@@ -63,3 +68,4 @@ fi
 codesign --verify --strict "$helper"
 codesign --display --entitlements - --xml "$helper" | plutil -convert xml1 -o - - \
   | diff - <(plutil -convert xml1 -o - "$entitlements")
+bash "$script_dir/macos_shell.sh" "$1" "$2" "${identity:--}"

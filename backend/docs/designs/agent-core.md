@@ -61,11 +61,23 @@ backend-app → agent ────────┐
 
 权限在每次发送后回到只读。首次未选目录的对话始终没有项目。系统目录授权失效后需要重新选择原项目。文件名过滤不能识别写在普通文档中的全部密钥，应只授权愿意提供给模型的工作区。
 
-Mac 应用通过 `--mac-app` 启动助手，固定仅探测文本命令，不尝试在 App Sandbox 中嵌套 `sandbox-exec`。执行器用固定输入测试 [MacTextPipeline](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/MacTextPipeline.java)。通过后，`pipeline` 模式允许一个可读的 UTF-8 文件或过滤后的目录列表，最多六段命令。比如 `grep -in 'todo' note.md | head -n 5`。工作区适配器负责路径和读入。审批时绑定输入版本，批准后复核，文件或目录列表变化时拒绝执行。系统程序只收标准输入与受限参数。中间输出每段最多 1 MiB，各段共用同一超时。错误输出不会送给下游程序。发送、授权事件与执行记录绑定 `commandMode`。命令回执中的 `command` 仅保留可用的退出码、失败段号和固定错误码。模型可能引用输出，回执不另存命令或输出。
+## Mac 应用如何运行 Shell
 
-支持 `cat`、`grep`、`head`、`tail`、`wc`、`sort`、`uniq`、`cut`、`cksum`，首段 `ls` 复用可见条目列表。目录尾部可以保留 `/`，开头可以带 `./`。例如 `ls ./logs/` 列出可见日志，`grep -n -C 2 ERROR ./logs/build.log | head -20` 读取报错行和前后两行，最多返回 20 行。前后文选项 `-A`、`-B`、`-C` 各接受 0 至 1000 行。搜索以连字符开头的文本时使用 `grep -e -in note.md`，缺少模式的 `grep -in note.md` 在批准前拒绝。
+[Codex 的沙箱实现](https://github.com/openai/codex/blob/main/codex-rs/core/README.md#macos)和 [Antigravity 的终端沙箱](https://antigravity.google/docs/sandbox/)在 macOS 上都使用 Seatbelt 约束命令进程。DontsApp 保留了 Flutter 主应用的 App Sandbox 和 GraalVM 助手的继承权限。直接在这层沙箱里再次调用 `sandbox-exec` 会在执行脚本前失败。本机实测退出码为 71。
 
-重定向、任意脚本和额外文件参数会被拒绝，项目修改继续走单独审批。独立执行器能通过额外隔离探针时使用 `shell` 模式，系统隔离禁止网络并限制路径，获准命令可以改写或删除项目文件。两种模式都不在失败后换一种方式重放。
+我们采用 [Apple 的应用内 XPC 服务](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingXPCServices.html)分开两层职责。用户仍在原对话内批准命令。以 `/bin/sh verify.sh && cat result.txt` 为例，执行经过以下步骤。
+
+1. 应用以 `--mac-app` 启动 Java。选目录和受理消息时，[MacAppShell](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/MacAppShell.java) 都走真实执行路径，用固定的无写入命令探测。只有返回预定内容和退出码，才显示 `shell`。Java 根据实际宿主固定启动方式。旧待发的命令模式必须与当前模式一致。
+2. Java 把完整脚本、目录身份、调用号和超时绑定到单次审批。批准并记录后复核目录，启动包内 [DontsShell 客户端](../../agent-desktop/src/main/macos/Client.m)。客户端同样继承 App Sandbox。它校验签名父进程、当前目录的设备号与 inode，传递打开的目录和输出管道。客户端和服务用[签名要求](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/)互验包内对端。
+3. [私有 XPC 服务](../../agent-desktop/src/main/macos/Service.m)由系统按需启动，使用当前用户身份和 Hardened Runtime。它独立签名，不继承主应用的 App Sandbox。没有常驻服务、监听端口、管理员授权或全局注册。[执行器](../../agent-desktop/src/main/macos/Execute.m)只允许固定入口 `/usr/bin/sandbox-exec` 加载编入服务的[权限规则](../../agent-desktop/src/main/resources/desktop/shell.sbpl)，然后交给 `/bin/sh -P -c`。外部不能替换策略、程序和环境。脚本由 Shell 解析。
+4. 每次调用有独立的进程组、临时 HOME 和 TMPDIR。固定 PATH 优先使用 `/Library/Developer/CommandLineTools/usr/bin`，再用 `/usr/bin:/bin`。禁止网络。允许读系统库和指定工具链，读写项目与本次临时目录。隐藏项和[敏感名称](../../agent-desktop/src/main/resources/desktop/private-name.regex)受保护。用户安装的工具与缓存可能不可用。命令仍能读取普通文件中未识别的隐私信息。只应授权可信项目。
+5. Java 持续排空输出，裁剪后交给模型。进程退出码通过独立管道返回。取消、连接中断、超时和前台进程退出都会触发进程组清理。未取得确定回执的操作按结果待核实处理。执行记录不另存命令或输出，消息正文可能包含它们。
+
+脚本可改删项目文件，批准整条命令后不会分别请求文件写入授权。审批冻结了命令文本与项目身份，不会冻结脚本文件或它调用的程序内容。命令结束后不会回滚磁盘变更。
+
+隔离服务不可用时，在用户选择权限前才探测 [MacTextPipeline](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/MacTextPipeline.java)。`pipeline` 只处理一个 UTF-8 文件或过滤后的目录列表，审批绑定输入版本。支持 `cat`、`grep`、`head`、`tail`、`wc`、`sort`、`uniq`、`cut`、`cksum`，首段 `ls` 复用可见条目。最多六段，输入与中间输出各限 1 MiB。可用 `tail -n +2 data.tsv | head -5` 跳过表头，或用 `grep -n -C 2 ERROR ./logs/build.log` 查前后文。非零退出码会终止整条管道。命令失败后不会切换模式重放。独立命令行宿主继续直接探测自身的 Seatbelt 能力。
+
+## 本机长期记忆
 
 本机工具使用 [MemoryToolProtocol](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/MemoryToolProtocol.java) 的个人偏好动作、校验和回执。云端额外支持历史任务查询。[DesktopMemory](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMemory.java) 按账号、项目路径与目录身份过滤，未选项目时只读同组条目。开启后每次模型请求前都经 [PersonalMemoryContext](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/PersonalMemoryContext.java) 临时注入召回内容。两端主任务由 [SelectedTaskModel](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/model/SelectedTaskModel.java) 在取得并发许可后读取当前偏好。没有输出的请求重试时，从原始历史重新构造上下文。子任务和摘要压缩不注入这份偏好。
 

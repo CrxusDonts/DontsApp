@@ -34,7 +34,14 @@ public final class WorkspaceTools {
     /** 只允许处理工作区标准输入的系统工具。 */
     PIPELINE,
     /** 独立进程可单独收紧网络和文件权限。 */
-    SHELL
+    SHELL,
+    /** App Sandbox 客户端只通过包内的独立签名 XPC 服务启动受限 Shell。 */
+    APP_SHELL;
+
+    /** 前端只选择权限。如何启动服务由 Java 宿主判定，不能由发送方指定。 */
+    public String wire() {
+      return (this == APP_SHELL ? SHELL : this).name().toLowerCase(java.util.Locale.ROOT);
+    }
   }
 
   /** 工具回执中的状态字段。 */
@@ -144,7 +151,7 @@ public final class WorkspaceTools {
                 AgentToolNames.EXECUTE,
                 mode == CommandMode.PIPELINE
                     ? MacTextPipeline.DESCRIPTION
-                    : "经用户单次批准，在本机工作区根目录执行受限 /bin/sh 命令。无网络，工作区外仅允许系统工具与运行库。默认 30 秒，最长 120 秒。",
+                    : MacWorkspaceCommand.description(mode),
                 Map.of(
                     "command",
                     ToolSchemas.stringRange(1, MacWorkspaceCommand.MAX_CHARS),
@@ -172,7 +179,7 @@ public final class WorkspaceTools {
     return commandMode(selected, false);
   }
 
-  /** Mac 应用只探测文本管道。独立执行器也可主动收窄到管道模式。 */
+  /** 应用探测私有 XPC 服务。独立执行器自行探测 Seatbelt。两者都可回到只读文本能力。 */
   public static CommandMode commandMode(Path selected, boolean app) {
     try {
       WorkspaceFiles workspace = new WorkspaceFiles(selected, () -> true);

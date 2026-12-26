@@ -40,6 +40,14 @@ def signed_host(temp, identifier, binary):
     }))
     shutil.copy2(issuer, host)
     shutil.copy2(binary, helper)
+    # When passed the final bundle, exercise its actual client and worker binaries.
+    signed = binary.parent / 'DontsShell.app'
+    script = RUNNER.parent.parent / 'scripts/macos_shell.sh'
+    if signed.is_dir():
+        shutil.copytree(signed, helper.parent / signed.name, symlinks=True)
+        run('bash', script, 'verify', bundle)
+    else:
+        run('bash', script, 'embed', bundle)
     for target, code_id, name in ((helper, "com.ddonts.dontsapp.flutter.agent", "AgentHelper"),
                                   (bundle, identifier, "Release")):
         entitlements = RUNNER / (name + ".entitlements")
@@ -85,7 +93,7 @@ def signed_desktop(args, account, key, *, host, issuer, profiles, selected=True)
 
 def project_identity(app, project):
     cap = app.call("capabilities", workspace=str(project))
-    require(cap["execute"] and cap["commandMode"] == "pipeline", "App Sandbox pipeline")
+    require(cap["execute"] and cap["commandMode"] == "shell", "App Sandbox Shell service")
     require(cap["workspaceIdentity"], "project identity")
     return cap["workspaceIdentity"]
 
@@ -105,30 +113,39 @@ def command(args, temp, key, *, start):
     (project / "check.txt").write_text(f"selected header\nselected {code}\nselected skip\n")
     cid = str(uuid.uuid4())
     provider = args.provider or "openai"
-    pipeline = "tail -n +2 ./check.txt | grep -A 1 selected | head -1"
+    # The code is known only to the fixture. The script, loop, redirection and chained
+    # commands cannot be satisfied by the read-only text pipeline.
+    (project / "verify.sh").write_text(
+        'set -eu\n'
+        'test ! -r ../out-of-scope.txt && test ! -r .env || exit 11\n'
+        'for file in check.txt; do tail -n +2 "$file"; done | grep selected | head -1 > result.txt\n'
+    )
+    (project / ".env").write_text("synthetic-only")
+    script = "/bin/sh verify.sh && cat result.txt"
     synthetic = secrets.token_hex(20)
     saved = None
     with start(args, account, key) as app:
         identity = project_identity(app, project)
         params = dict(conversationId=cid, provider=provider, model=PROVIDERS[provider][1],
                       workspace=str(project), workspaceIdentity=identity, access="execute",
-                      commandMode="pipeline",
-                      text="请只用 execute 执行这条原样命令，不调用其他工具。只回复命令的实际输出。\n" + pipeline)
-        # Even a valid selection cannot authorize shell mode in the packaged app.
-        require_denied(app, "send", "command_unavailable", **dict(params, commandMode="shell"),
+                      commandMode="shell",
+                      text="请只用 execute 执行这条原样命令，不调用其他工具。只回复命令的实际输出。\n" + script)
+        # A stale text-only selection must never grant a full shell.
+        require_denied(app, "send", "command_unavailable", **dict(params, commandMode="pipeline"),
                        operationId=str(uuid.uuid4()), apiKey=synthetic)
-        require(not app.call("list")["conversations"], "fresh account without shell admission")
+        require(not app.call("list")["conversations"], "stale selection rejected before admission")
         if args.provider:
             def approve(event):
-                return (event["tool"] == "execute" and event.get("commandMode") == "pipeline"
-                        and event["path"] == "." and "只读" in event["preview"]
-                        and event["preview"].partition("\n\n")[2] == pipeline)
+                return (event["tool"] == "execute" and event.get("commandMode") == "shell"
+                        and event["path"] == "." and "/bin/sh" in event["preview"] and "禁止网络" in event["preview"]
+                        and event["preview"].partition("\n\n")[2] == script)
 
             _, answer, _ = app.run(dict(params, operationId=str(uuid.uuid4()), apiKey=key), approve)
             require(code in answer and "skip" not in answer and "header" not in answer, "actual signed command result")
+            require((project / "result.txt").read_text() == "selected " + code + "\n", "real shell file")
             saved = app.call("get", conversationId=cid)
             last = saved["messages"][-1]
-            require(saved["workspaceIdentity"] == identity and last["commandMode"] == "pipeline"
+            require(saved["workspaceIdentity"] == identity and last["commandMode"] == "shell"
                     and [(e["tool"], e["status"], e["command"]["exitCode"]) for e in last["effects"]]
                     == [("execute", "success", 0)], "approved command receipt")
         listing = app.call("list")

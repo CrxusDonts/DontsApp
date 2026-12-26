@@ -144,7 +144,8 @@ final class DesktopEngine {
       return List.of();
     }
     WorkspaceApproval approval = "read".equals(request.access()) ? null : run;
-    WorkspaceTools workspace = new WorkspaceTools(root, run::keepRunning, approval, request.mode());
+    WorkspaceTools workspace =
+        new WorkspaceTools(root, run::keepRunning, approval, run.getCommandMode());
     if (!workspace.matchesRoot(grant.identity())) {
       throw new DesktopFailure(DesktopFailure.UNAVAILABLE);
     }

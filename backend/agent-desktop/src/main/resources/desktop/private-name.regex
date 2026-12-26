@@ -1,0 +1,1 @@
+(?:id_(?:rsa|dsa|ecdsa|ed25519)(?:_sk)?|netrc|credentials?|secrets?|tokens?|passwords?|kubeconfig|keychain|service[-_]account|private[-_]key|api[-_]key)(?:[._-].*)?|.*\.(?:pem|key|p12|pfx|pkcs12|jks|keystore|keychain|keychain-db|env|kdbx)

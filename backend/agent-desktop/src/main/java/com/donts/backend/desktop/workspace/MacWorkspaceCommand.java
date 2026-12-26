@@ -78,6 +78,9 @@ final class MacWorkspaceCommand {
       return CommandMode.NONE;
     }
     try {
+      if (app && MacAppShell.available(files)) {
+        return CommandMode.APP_SHELL;
+      }
       if (!app && shellAvailable(files)) {
         return CommandMode.SHELL;
       }
@@ -120,6 +123,16 @@ final class MacWorkspaceCommand {
     }
   }
 
+  static String description(CommandMode mode) {
+    String tools =
+        mode == CommandMode.APP_SHELL
+            ? "系统工具及已安装的 Apple 命令行工具（make、clang、python3）。临时 HOME 与 TMPDIR 每次重建。"
+            : "仅系统自带命令和运行库。";
+    return "逐条经用户批准，在本机项目根目录执行 /bin/sh 脚本，支持循环、管道、重定向及项目脚本。"
+        + tools
+        + "可读写或删除项目文件，不能联网或读取隐藏项和敏感路径。不加载用户环境。默认 30 秒，最长 120 秒。";
+  }
+
   Map<String, Object> execute(String id, Map<String, Object> args)
       throws IOException, InterruptedException {
     if (!(args.get("command") instanceof String command)
@@ -138,18 +151,24 @@ final class MacWorkspaceCommand {
           effects.request(id, AgentToolNames.EXECUTE, ".", details, "pipeline-v2/" + version);
       return effects.run(text, () -> pipeline.execute(files, timeout, version));
     }
-    if (mode != CommandMode.SHELL) {
+    if (mode != CommandMode.SHELL && mode != CommandMode.APP_SHELL) {
       throw WorkspaceFailure.denied();
     }
+    boolean app = mode == CommandMode.APP_SHELL;
+    String limits = app ? "可用系统工具、Apple 命令行工具和独立临时目录。" : "工作区外仅允许系统工具与运行库。";
     String preview =
         "仅此次允许在本机工作区执行 /bin/sh 命令，可读取、修改或删除项目文件。"
-            + "禁止网络，工作区外仅允许系统工具与运行库。命令输出会提交给当前模型。"
+            + "禁止网络，不读取用户环境。"
+            + limits
+            + "命令输出会提交给当前模型。"
             + "限时 "
             + timeout
             + " 秒，取消或超时不会回滚已有变更。\n\n"
             + command;
-    WorkspaceRequest request = effects.request(id, AgentToolNames.EXECUTE, ".", preview, POLICY);
-    return effects.run(request, () -> run(command, timeout));
+    WorkspaceRequest request =
+        effects.request(id, AgentToolNames.EXECUTE, ".", preview, app ? "xpc-shell-v1" : POLICY);
+    return effects.run(
+        request, () -> app ? MacAppShell.execute(files, command, timeout) : run(command, timeout));
   }
 
   private static boolean invisible(int c) {
@@ -160,7 +179,7 @@ final class MacWorkspaceCommand {
         || c == 0x2029;
   }
 
-  private static ProcessBuilder builder(WorkspaceFiles files, String command) throws IOException {
+  static Map<String, Object> identity(WorkspaceFiles files) throws IOException {
     Path root = files.getRoot();
     Map<String, Object> ids =
         Files.readAttributes(root, "unix:dev,ino,fileKey", LinkOption.NOFOLLOW_LINKS);
@@ -168,6 +187,12 @@ final class MacWorkspaceCommand {
       throw WorkspaceFailure.changed();
     }
     files.verifyDirectory(null, files.getRootKey());
+    return ids;
+  }
+
+  private static ProcessBuilder builder(WorkspaceFiles files, String command) throws IOException {
+    Path root = files.getRoot();
+    Map<String, Object> ids = identity(files);
     ProcessBuilder builder =
         new ProcessBuilder(
             PERL,
@@ -223,20 +248,11 @@ final class MacWorkspaceCommand {
       while (!process.waitFor(Duration.ofMillis(50))) {
         files.requireActive();
         if (System.nanoTime() - started >= TimeUnit.SECONDS.toNanos(timeout)) {
-          throw new WorkspaceFailure(
-              WorkspaceFailure.UNKNOWN, "command_timeout", "命令超时，已请求终止进程组，可能已有部分变更。请先核实工作区，不要重试。");
+          throw timeout();
         }
       }
       files.verifyDirectory(null, files.getRootKey());
-      Map<String, Object> result = new HashMap<>();
-      result.put("exitCode", process.exitValue());
-      result.put("output", output.get(2, TimeUnit.SECONDS));
-      if (process.exitValue() != 0) {
-        result.put(WorkspaceTools.STATUS, WorkspaceFailure.ERROR);
-        result.put("code", "command_failed");
-        result.put("message", "命令以非零状态退出，已有变更不会回滚。");
-      }
-      return result;
+      return result(process.exitValue(), output.get(2, TimeUnit.SECONDS));
     } catch (InterruptedException interrupted) {
       Thread.currentThread().interrupt();
       throw WorkspaceFailure.unknown();
@@ -251,6 +267,23 @@ final class MacWorkspaceCommand {
       terminate(process);
       output.cancel(true);
     }
+  }
+
+  static Map<String, Object> result(int exit, String text) {
+    Map<String, Object> result = new HashMap<>();
+    result.put("exitCode", exit);
+    result.put("output", text);
+    if (exit != 0) {
+      result.put(WorkspaceTools.STATUS, WorkspaceFailure.ERROR);
+      result.put("code", "command_failed");
+      result.put("message", "命令以非零状态退出，已有变更不会回滚。");
+    }
+    return result;
+  }
+
+  static WorkspaceFailure timeout() {
+    return new WorkspaceFailure(
+        WorkspaceFailure.UNKNOWN, "command_timeout", "命令超时，已请求终止进程组，可能已有部分变更。请先核实工作区，不要重试。");
   }
 
   static String capture(InputStream input) throws IOException {

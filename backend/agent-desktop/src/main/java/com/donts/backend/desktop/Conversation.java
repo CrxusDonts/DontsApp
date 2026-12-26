@@ -6,7 +6,6 @@ import com.donts.backend.agent.domain.task.model.ConversationExchange;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
 import com.donts.backend.agent.domain.task.model.TaskRef;
 import com.donts.backend.desktop.workspace.WorkspaceApproval.CommandReceipt;
-import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -80,14 +79,6 @@ record Conversation(int version, String id, Grant root, long updatedAt, List<Tur
       String mcpFingerprint) {
     Input(String operationId, String text, String provider, String model, String access) {
       this(operationId, text, provider, model, access, null, null);
-    }
-
-    CommandMode mode() {
-      return switch (commandMode) {
-        case "pipeline" -> CommandMode.PIPELINE;
-        case "shell" -> CommandMode.SHELL;
-        case null, default -> CommandMode.NONE;
-      };
     }
   }
 

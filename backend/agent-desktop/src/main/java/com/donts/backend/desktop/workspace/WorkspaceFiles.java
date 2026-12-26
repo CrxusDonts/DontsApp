@@ -38,11 +38,23 @@ final class WorkspaceFiles {
   private static final int MAX_ENTRIES = 10_000;
 
   /** 无需进一步解释即可识别的凭据文件、密钥及敏感目录。 */
-  static final Pattern PRIVATE_NAME =
-      Pattern.compile(
-          "(?:id_(?:rsa|dsa|ecdsa|ed25519)(?:_sk)?|netrc|credentials?|secrets?|tokens?|passwords?|"
-              + "kubeconfig|keychain|service[-_]account|private[-_]key|api[-_]key)(?:[._-].*)?"
-              + "|.*\\.(?:pem|key|p12|pfx|pkcs12|jks|keystore|keychain|keychain-db|env|kdbx)");
+  static final Pattern PRIVATE_NAME = privateNamePattern();
+
+  private static Pattern privateNamePattern() {
+    // 同一份敏感名称规则也会编入 Mac 的签名服务，服务不接受调用方提供的权限配置。
+    try {
+      String rule =
+          org.apache.commons.io.IOUtils.resourceToString(
+                  "/desktop/private-name.regex", StandardCharsets.UTF_8)
+              .strip();
+      if (rule.isEmpty()) {
+        throw new IllegalStateException("缺少本机隐私规则。");
+      }
+      return Pattern.compile(rule);
+    } catch (IOException missing) {
+      throw new IllegalStateException("无法加载本机隐私规则。", missing);
+    }
+  }
 
   /** 禁止把凭据目录内的普通子目录重新选作工作区。 */
   private static final Set<String> PRIVATE_DIRS =

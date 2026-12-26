@@ -4460,6 +4460,9 @@
   ],
   "resources": [
     {
+      "glob": "desktop/private-name.regex"
+    },
+    {
       "glob": "META-INF/services/io.opentelemetry.context.ContextStorageProvider"
     },
     {

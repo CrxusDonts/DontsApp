@@ -14,7 +14,6 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -60,7 +59,7 @@ final class DesktopHost implements AutoCloseable {
   /** 一个账号目录只允许一个记忆管理实例，在并发会话间协调修订和原子持久化。 */
   private final DesktopMemory memory;
 
-  /** Flutter 应用进程只允许只读文本命令。 */
+  /** Flutter 应用只允许使用包内签名服务或只读文本管道。 */
   private final boolean macApp;
 
   /** 仅在本进程内有效的运行代次。 */
@@ -83,7 +82,7 @@ final class DesktopHost implements AutoCloseable {
                 AgentToolNames.EXECUTE,
                 mode != CommandMode.NONE,
                 Conversation.COMMAND_MODE,
-                mode.name().toLowerCase(Locale.ROOT)));
+                mode.wire()));
       }
       case "memory" -> reply(request, memory.manage(params));
       case "list" -> reply(request, Map.of("conversations", files.list()));
@@ -185,29 +184,30 @@ final class DesktopHost implements AutoCloseable {
         || !key.chars().allMatch(c -> c > 32 && c < 127)) {
       throw new DesktopFailure(DesktopFailure.INVALID);
     }
-    requireGrant(workspace, expected, input);
+    CommandMode mode = requireGrant(workspace, expected, input);
     Conversation before =
         found.orElseGet(() -> new Conversation(Conversation.VERSION, id, expected, 0, List.of()));
     Conversation admitted = before.admit(input);
-    LocalRun current = new LocalRun(admitted, files, output);
+    LocalRun current = new LocalRun(admitted, files, output, mode);
     files.admit(admitted);
     runs.put(id, current);
     reply(request, Map.of(TASK_ID, current.lease().taskId()));
     executor.execute(() -> execute(current, admitted, key, mcp));
   }
 
-  private void requireGrant(String workspace, Grant expected, Input input) {
+  private CommandMode requireGrant(String workspace, Grant expected, Input input) {
     // 用户选中目录后到首次受理前也可能发生同名替换。重试沿用选择时的身份。
     if (!Objects.equals(expected, grant(workspace))) {
       throw new DesktopFailure(MISMATCH);
     }
-    if (input.commandMode() != null) {
-      boolean pipeline = "pipeline".equals(input.commandMode());
-      if ((macApp && !pipeline)
-          || WorkspaceTools.commandMode(Path.of(workspace), pipeline) != input.mode()) {
-        throw new DesktopFailure("command_unavailable");
-      }
+    if (input.commandMode() == null) {
+      return CommandMode.NONE;
     }
+    CommandMode actual = WorkspaceTools.commandMode(Path.of(workspace), macApp);
+    if (!actual.wire().equals(input.commandMode())) {
+      throw new DesktopFailure("command_unavailable");
+    }
+    return actual;
   }
 
   private void execute(LocalRun current, Conversation admitted, String key, DesktopMcp mcp) {
