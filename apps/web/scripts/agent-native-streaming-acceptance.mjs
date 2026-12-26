@@ -57,7 +57,8 @@ try {
   await expect(transcript).toContainText(retained);
   await expect(transcript).toContainText('等待中的合约片段。');
   await page.getByRole('button', { name: /^执行轨迹/ }).click();
-  await expect(page.getByText('contract-only', { exact: true })).toBeVisible();
+  const trace = page.getByRole('region', { name: '执行过程', exact: true });
+  await expect(trace.getByText(/^contract-only · 模型 1 次 · 工具 0 次/)).toBeVisible();
   await page.screenshot({ path: join(evidence, 'screenshots', 'stopped-partial.png'), animations: 'disabled' });
 
   // The provider sends only a reasoning summary and tool arguments before the gate opens.
