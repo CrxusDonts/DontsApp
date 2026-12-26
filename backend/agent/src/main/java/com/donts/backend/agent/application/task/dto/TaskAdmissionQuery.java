@@ -1,11 +1,12 @@
 package com.donts.backend.agent.application.task.dto;
 
+import com.donts.backend.agent.application.conversation.MessageAdmission;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import java.util.List;
 import lombok.Builder;
 
 /**
- * 任务准入幂等重放查询对象，替换旧版五层重载的 admitted 签名。
+ * 本次消息的完整准入输入，按同一份规范化快照核对重投。
  *
  * @param ownerId 可信账号标识
  * @param conversationId 所属会话标识
@@ -33,10 +34,11 @@ public record TaskAdmissionQuery(
     String workflowDigest,
     List<String> skillIds,
     String parentTaskId,
-    String reworkOfTaskId) {
+    String reworkOfTaskId)
+    implements MessageAdmission {
   public TaskAdmissionQuery {
     contextIds = contextIds == null ? List.of() : List.copyOf(contextIds);
     executionInputs = executionInputs == null ? ExecutionInputs.empty() : executionInputs;
-    skillIds = skillIds == null ? List.of() : List.copyOf(skillIds);
+    skillIds = skillIds == null ? List.of() : skillIds.stream().distinct().sorted().toList();
   }
 }

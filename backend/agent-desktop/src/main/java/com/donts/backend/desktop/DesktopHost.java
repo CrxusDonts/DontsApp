@@ -245,14 +245,11 @@ final class DesktopHost implements AutoCloseable {
       if (!Objects.equals(expected, existing.root())) {
         throw new DesktopFailure(MISMATCH);
       }
-      for (Turn turn : existing.turns()) {
-        if (turn.input().operationId().equals(input.operationId())) {
-          if (turn.waking() || !turn.input().equals(input)) {
-            throw new DesktopFailure("operation_conflict");
-          }
-          reply(request, Map.of(TASK_ID, turn.taskId()));
-          return;
-        }
+      Optional<Turn> prior =
+          input.replay(existing::findOperation, turn -> turn.waking() ? null : turn.input());
+      if (prior.isPresent()) {
+        reply(request, Map.of(TASK_ID, prior.get().taskId()));
+        return;
       }
       if (existing.last().active()
           || (session == null

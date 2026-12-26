@@ -21,6 +21,13 @@ import lombok.RequiredArgsConstructor;
 /** 两端共用的主线程准入。用户消息和后台唤醒使用同一 FIFO，重启按原业务号核对。 */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class DurableTurns {
+  /** 业务任务可有多个回合，原请求及其重投必须使用同一个受理号。 */
+  public interface Command {
+    String taskId();
+
+    String operationId();
+  }
+
   /** 由本机账户或云端服务持有的执行数据库。 */
   private final SessionBackend backend;
 
@@ -42,8 +49,8 @@ public final class DurableTurns {
   }
 
   /** 重投仍然使用框架自身的输入冲突检查，不能仅凭业务号复用不同内容的回执。 */
-  public TurnReceipt submit(String requestId, Object input) {
-    return backend.submit(main, requestId, DurableJson.value(input));
+  public TurnReceipt submit(Command input) {
+    return backend.submit(main, input.operationId(), DurableJson.value(input));
   }
 
   public void cancel(String requestId) {

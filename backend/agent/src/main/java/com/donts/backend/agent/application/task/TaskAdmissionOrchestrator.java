@@ -24,7 +24,6 @@ import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
@@ -73,27 +72,29 @@ public class TaskAdmissionOrchestrator {
     if (query == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    Optional<TaskAdmissionRecord> found =
-        tasks.findAdmission(query.ownerId(), query.conversationId(), query.operationId());
-    if (found.isEmpty()) {
-      return Optional.empty();
-    }
-    TaskAdmissionRecord existing = found.get();
-    String taskId = existing.view().id();
-    List<String> requestedSkills = query.skillIds().stream().distinct().sorted().toList();
-    List<String> existingSkills = capabilityAdmission.pinnedSkillIds(query.ownerId(), taskId);
-    if (!sandboxes.options(query.ownerId(), taskId).equals(query.executionInputs())
-        || !existing.originalGoal().equals(query.goal())
-        || !Objects.equals(existing.expectedSelectionRevision(), query.expectedSelectionRevision())
-        || !Objects.equals(existing.expectedApprovalMode(), query.expectedApprovalMode())
-        || !Objects.equals(existing.workflowDigest(), query.workflowDigest())
-        || !existingSkills.equals(requestedSkills)
-        || !Objects.equals(existing.view().parentTaskId(), query.parentTaskId())
-        || !Objects.equals(existing.view().reworkOfTaskId(), query.reworkOfTaskId())
-        || !existing.contextIds().equals(query.contextIds())) {
-      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
-    }
-    return Optional.of(existing.view());
+    return query
+        .<TaskAdmissionRecord>replay(
+            operation -> tasks.findAdmission(query.ownerId(), query.conversationId(), operation),
+            record -> frozen(query, record))
+        .map(TaskAdmissionRecord::view);
+  }
+
+  private TaskAdmissionQuery frozen(TaskAdmissionQuery key, TaskAdmissionRecord record) {
+    String taskId = record.view().id();
+    return TaskAdmissionQuery.builder()
+        .ownerId(key.ownerId())
+        .conversationId(key.conversationId())
+        .operationId(key.operationId())
+        .goal(record.originalGoal())
+        .contextIds(record.contextIds())
+        .executionInputs(sandboxes.options(key.ownerId(), taskId))
+        .expectedSelectionRevision(record.expectedSelectionRevision())
+        .expectedApprovalMode(record.expectedApprovalMode())
+        .workflowDigest(record.workflowDigest())
+        .skillIds(capabilityAdmission.pinnedSkillIds(key.ownerId(), taskId))
+        .parentTaskId(record.view().parentTaskId())
+        .reworkOfTaskId(record.view().reworkOfTaskId())
+        .build();
   }
 
   public boolean atConversationLimit(String ownerId, String conversationId) {

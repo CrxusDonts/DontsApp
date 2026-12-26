@@ -8,8 +8,14 @@ package com.donts.backend.agent.infrastructure.engine.durable;
  * @param goalRevision 分工发起时的目标修订，普通主回合为零
  * @param wakeId 一组已结束分工的稳定唤醒号，普通主回合为空
  */
-record CloudTaskInput(String taskId, int budgetEpoch, long goalRevision, String wakeId) {
+record CloudTaskInput(String taskId, int budgetEpoch, long goalRevision, String wakeId)
+    implements DurableTurns.Command {
   CloudTaskInput(String taskId, int budgetEpoch) {
     this(taskId, budgetEpoch, 0L, null);
+  }
+
+  @Override
+  public String operationId() {
+    return wakeId == null ? taskId + ":" + budgetEpoch : wakeId;
   }
 }

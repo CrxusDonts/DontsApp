@@ -7,13 +7,11 @@ import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.model.AgentTask;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
-import com.donts.backend.agent.infrastructure.engine.checkpoint.DurableCheckpoint;
 import com.donts.backend.agent.infrastructure.execution.task.AgentWorker;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import io.agentscope.durable.DurableException;
-import io.agentscope.durable.DurableJson;
 import io.agentscope.durable.DurableTypes.Commit;
 import io.agentscope.durable.DurableTypes.Frame;
 import io.agentscope.durable.DurableTypes.Lease;
@@ -23,19 +21,16 @@ import io.agentscope.durable.DurableTypes.RunStatus;
 import io.agentscope.durable.DurableTypes.Signal;
 import io.agentscope.durable.DurableTypes.TurnStatus;
 import io.agentscope.durable.DurableTypes.WaitCondition;
-import io.agentscope.durable.HarnessAdapter;
 import io.agentscope.durable.HarnessContext;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /** 主回合的框架适配器。只有 Durable 签发的执行权能绑定任务并发起推理。 */
 @Component
-@RequiredArgsConstructor
-public class CloudTaskAdapter implements HarnessAdapter {
+public class CloudTaskAdapter extends MainTurnHarness<CloudTaskInput> {
   /** 任务执行权绑定、工作集冻结及业务收尾。 */
   private final TaskCoordinator coordinator;
 
@@ -48,37 +43,18 @@ public class CloudTaskAdapter implements HarnessAdapter {
   /** 一次受控执行。 */
   private final AgentWorker worker;
 
-  @Override
-  public Capabilities capabilities() {
-    return new Capabilities(
-        CloudTaskHandoff.BINDING.stateVersion(),
-        RecoveryBoundary.CHECKPOINT,
-        EventDelivery.DELTA,
-        false,
-        List.of("text"));
+  public CloudTaskAdapter(
+      TaskCoordinator coordinator, TaskStore tasks, TaskMapper projection, AgentWorker worker) {
+    super(CloudTaskHandoff.BINDING, CloudTaskInput.class);
+    this.coordinator = coordinator;
+    this.tasks = tasks;
+    this.projection = projection;
+    this.worker = worker;
   }
 
   @Override
-  public void execute(HarnessContext context) {
-    try {
-      invoke(context, null);
-    } catch (DurableException failure) {
-      throw failure;
-    } catch (RuntimeException failure) {
-      // Durable 将错误消息写入恢复记录。只传递稳定分类，不持久化 SQL、模型请求或工具参数。
-      throw new DurableException(
-          DurableException.Code.UNAVAILABLE, failure.getClass().getSimpleName(), failure);
-    }
-  }
-
-  @Override
-  public void settle(HarnessContext context, TurnStatus status, String error) {
-    invoke(context, status);
-  }
-
-  private void invoke(HarnessContext context, TurnStatus settlement) {
+  protected void invoke(HarnessContext context, CloudTaskInput input, TurnStatus settlement) {
     Frame frame = context.initialFrame();
-    CloudTaskInput input = DurableJson.convert(frame.input(), CloudTaskInput.class);
     Lease claim = context.lease();
     String owner = claim.session().namespace();
     AgentTask task = tasks.loadAggregate(owner, input.taskId());
@@ -148,12 +124,10 @@ public class CloudTaskAdapter implements HarnessAdapter {
     if (task.hasPendingProposals()) {
       return TaskBlockerCode.APPROVAL_REQUIRED;
     }
-    if (task.hasUnknownDelivery()
-        || task.hasInFlightExternalAction()
-        || DurableCheckpoint.hasUnconfirmedAction(frame, lease)) {
+    if (task.hasUnknownDelivery() || task.hasInFlightExternalAction()) {
       return TaskBlockerCode.EXTERNAL_OUTCOME_UNKNOWN;
     }
-    return settlement == null ? null : TaskBlockerCode.EXECUTION_INTERRUPTED;
+    return recoveryBlocker(frame, lease, settlement);
   }
 
   private static void startRun(HarnessContext context, Frame frame) {

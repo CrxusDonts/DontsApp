@@ -1,5 +1,7 @@
 package com.donts.backend.desktop;
 
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -95,10 +97,16 @@ public final class DesktopMain {
       }
       id = packet.id();
       host.handle(id, packet.method(), packet.params());
-    } catch (DesktopFailure failure) {
-      output.accept(Map.of("id", id, "error", DesktopFailure.error(failure.getMessage())));
-    } catch (RuntimeException invalid) {
-      output.accept(Map.of("id", id, "error", DesktopFailure.error(DesktopFailure.INVALID)));
+    } catch (RuntimeException failure) {
+      String code =
+          switch (failure) {
+            case DesktopFailure known -> known.getMessage();
+            case BusinessException business
+                when business.getCode() == ErrorCode.OPERATION_CONFLICT ->
+                ErrorCode.OPERATION_CONFLICT.getCode();
+            default -> DesktopFailure.INVALID;
+          };
+      output.accept(Map.of("id", id, "error", DesktopFailure.error(code)));
     }
   }
 

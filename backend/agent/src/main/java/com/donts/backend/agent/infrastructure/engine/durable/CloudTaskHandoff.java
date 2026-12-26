@@ -64,7 +64,7 @@ public class CloudTaskHandoff implements CloudHandoff {
         tasks.pendingConversationHandoffs(session.namespace(), session.sessionId())) {
       publishAndConfirm(row);
     }
-    DurableTurns.open(backend, session, BINDING).submit(input.wakeId(), input);
+    DurableTurns.open(backend, session, BINDING).submit(input);
   }
 
   private void publishAndConfirm(TaskHandoffRow row) {
@@ -77,8 +77,8 @@ public class CloudTaskHandoff implements CloudHandoff {
     SessionKey session = new SessionKey(task.ownerId(), task.conversationId());
     DurableTurns turns = DurableTurns.open(backend, session, BINDING);
     TaskStatus status = TaskStatus.fromCode(task.status());
-    String requestId =
-        task.wakeId() == null ? requestId(task.id(), task.budgetEpoch()) : task.wakeId();
+    CloudTaskInput input = new CloudTaskInput(task.id(), task.budgetEpoch(), 0L, task.wakeId());
+    String requestId = input.operationId();
     if (task.superseded() || status == TaskStatus.CANCELLED) {
       turns.cancel(requestId);
       return;
@@ -94,14 +94,15 @@ public class CloudTaskHandoff implements CloudHandoff {
       int previous = task.budgetEpoch() - 1;
       String lastWake = tasks.lastWake(task.ownerId(), task.id(), previous);
       turns
-          .admission(lastWake == null ? requestId(task.id(), previous) : lastWake)
+          .admission(
+              lastWake == null ? new CloudTaskInput(task.id(), previous).operationId() : lastWake)
           .ifPresent(receipt -> notifyDecision(task, receipt));
     }
     if (admitted.isEmpty()) {
       if (task.wakeId() != null) {
         throw new IllegalStateException("Missing accepted background turn");
       }
-      turns.submit(requestId, new CloudTaskInput(task.id(), task.budgetEpoch()));
+      turns.submit(input);
     } else if (status == TaskStatus.STOPPING) {
       turns.cancel(requestId);
     } else if (status == TaskStatus.QUEUED && task.fence() > 0) {
@@ -116,9 +117,5 @@ public class CloudTaskHandoff implements CloudHandoff {
     String id = "decision:" + task.id() + ":" + task.fence() + ":" + task.goalRevision();
     Signal signal = new Signal(id, DECISION, DurableJson.value(task.goalRevision()));
     backend.signal(receipt.thread(), receipt.turnId(), signal);
-  }
-
-  static String requestId(String taskId, int budgetEpoch) {
-    return taskId + ":" + budgetEpoch;
   }
 }

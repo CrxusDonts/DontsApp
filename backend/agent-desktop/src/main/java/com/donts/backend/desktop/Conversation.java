@@ -1,5 +1,6 @@
 package com.donts.backend.desktop;
 
+import com.donts.backend.agent.application.conversation.MessageAdmission;
 import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
 import com.donts.backend.agent.domain.approval.ApprovalState;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.Builder;
@@ -86,7 +88,8 @@ record Conversation(long revision, String id, Grant root, long updatedAt, List<T
       String model,
       String access,
       String commandMode,
-      String mcpFingerprint) {
+      String mcpFingerprint)
+      implements MessageAdmission {
     Input(String operationId, String text, String provider, String model, String access) {
       this(operationId, text, provider, model, access, null, null);
     }
@@ -397,11 +400,14 @@ record Conversation(long revision, String id, Grant root, long updatedAt, List<T
         Math.incrementExact(revision), id, root, System.currentTimeMillis(), all);
   }
 
-  Turn operation(String operationId) {
-    return turns.stream()
+  Optional<Turn> findOperation(String operationId) {
+    return turns.reversed().stream()
         .filter(item -> item.operation().equals(operationId))
-        .findFirst()
-        .orElseThrow(() -> new DesktopFailure("not_found"));
+        .findFirst();
+  }
+
+  Turn operation(String operationId) {
+    return findOperation(operationId).orElseThrow(() -> new DesktopFailure("not_found"));
   }
 
   Turn turn(String taskId) {

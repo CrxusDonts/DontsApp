@@ -1,7 +1,8 @@
 package com.donts.backend.desktop;
 
-import com.donts.backend.agent.infrastructure.engine.checkpoint.DurableCheckpoint;
+import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.agent.infrastructure.engine.durable.DurableTurns;
+import com.donts.backend.agent.infrastructure.engine.durable.MainTurnHarness;
 import com.donts.backend.desktop.Conversation.Input;
 import com.donts.backend.desktop.Conversation.Turn;
 import com.donts.backend.desktop.DesktopEngine.Binding;
@@ -9,13 +10,11 @@ import com.donts.backend.desktop.DesktopEngine.Credentials;
 import com.donts.backend.desktop.mcp.DesktopMcp;
 import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
 import io.agentscope.durable.DurableException;
-import io.agentscope.durable.DurableJson;
 import io.agentscope.durable.DurableRuntime;
 import io.agentscope.durable.DurableTypes.LeaseControl;
 import io.agentscope.durable.DurableTypes.SessionKey;
 import io.agentscope.durable.DurableTypes.ThreadBinding;
 import io.agentscope.durable.DurableTypes.TurnStatus;
-import io.agentscope.durable.HarnessAdapter;
 import io.agentscope.durable.HarnessContext;
 import io.agentscope.durable.SessionBackend;
 import java.time.Duration;
@@ -29,7 +28,7 @@ import java.util.function.Function;
 import lombok.Getter;
 
 /** 会话只在原账号和项目重新授权后启动，主回答和后台续跑由同一个 Durable 主线程串行执行。 */
-final class DesktopSession implements HarnessAdapter {
+final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
   /** 执行定义和检查点版本。 */
   private static final ThreadBinding DEFINITION = new ThreadBinding("donts-local", "1", "1");
 
@@ -71,7 +70,8 @@ final class DesktopSession implements HarnessAdapter {
    * @param operationId 对应用户输入或一次整批唤醒的稳定受理号
    * @param wakeFrom 发起分工的上一轮操作号，用户输入为空
    */
-  private record Command(String taskId, String operationId, String wakeFrom) {}
+  record Command(String taskId, String operationId, String wakeFrom)
+      implements DurableTurns.Command {}
 
   DesktopSession(
       DesktopStore files,
@@ -80,6 +80,7 @@ final class DesktopSession implements HarnessAdapter {
       Consumer<Map<String, Object>> output,
       DesktopMemory memory,
       Function<Input, CommandMode> verifyGrant) {
+    super(DEFINITION, Command.class);
     this.engine = engine;
     this.memory = memory;
     this.verifyGrant = verifyGrant;
@@ -226,7 +227,7 @@ final class DesktopSession implements HarnessAdapter {
   }
 
   private void submit(Turn turn) {
-    main.submit(turn.operation(), new Command(turn.taskId(), turn.operation(), turn.wakeFrom()));
+    main.submit(new Command(turn.taskId(), turn.operation(), turn.wakeFrom()));
   }
 
   /** 同一目标本次派出的分工全部落定后才提交一次。Durable 校验受理号与输入一致性。 */
@@ -239,7 +240,7 @@ final class DesktopSession implements HarnessAdapter {
       bindings.remove(taskId);
     } else if (turn.ready() && bindings.containsKey(taskId)) {
       String id = turn.wakeOperation();
-      main.submit(id, new Command(taskId, id, turn.operation()));
+      main.submit(new Command(taskId, id, turn.operation()));
     }
   }
 
@@ -279,27 +280,7 @@ final class DesktopSession implements HarnessAdapter {
   }
 
   @Override
-  public Capabilities capabilities() {
-    return new Capabilities(
-        DEFINITION.stateVersion(),
-        RecoveryBoundary.CHECKPOINT,
-        EventDelivery.DELTA,
-        false,
-        List.of("text"));
-  }
-
-  @Override
-  public void execute(HarnessContext context) {
-    invoke(context, null);
-  }
-
-  @Override
-  public void settle(HarnessContext context, TurnStatus status, String error) {
-    invoke(context, status);
-  }
-
-  private void invoke(HarnessContext context, TurnStatus settlement) {
-    Command cmd = DurableJson.convert(context.initialFrame().input(), Command.class);
+  protected void invoke(HarnessContext context, Command cmd, TurnStatus settlement) {
     Binding binding = prepare(cmd, context, settlement);
     if (closed) {
       return;
@@ -383,13 +364,14 @@ final class DesktopSession implements HarnessAdapter {
     String answer = null;
     String failure = null;
     try {
-      if (settlement != null) {
+      TaskBlockerCode blocker = recoveryBlocker(context.initialFrame(), run.lease(), settlement);
+      if (blocker != null) {
         failure =
-            settlement == TurnStatus.CANCELLED
-                ? DesktopFailure.CANCELLED
-                : Conversation.INTERRUPTED;
-      } else if (DurableCheckpoint.hasUnconfirmedAction(context.initialFrame(), run.lease())) {
-        failure = DesktopFailure.UNCERTAIN;
+            switch (blocker) {
+              case EXECUTION_STOPPED -> DesktopFailure.CANCELLED;
+              case EXTERNAL_OUTCOME_UNKNOWN -> DesktopFailure.UNCERTAIN;
+              default -> Conversation.INTERRUPTED;
+            };
       } else {
         run.assertActive(run.lease());
         run.setVerifyApproval(
