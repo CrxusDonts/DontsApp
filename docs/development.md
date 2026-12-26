@@ -51,6 +51,8 @@ corepack pnpm --filter @dontsapp/editor-host build
 corepack pnpm --filter @dontsapp/blog build:desktop-preview
 ```
 
+开发 Mac 本机助手时，在 `backend/` 运行 `./mvnw -pl agent-desktop -am package`。要构建随包 JVM 助手，在 Apple 芯片 Mac 上用含 `jpackage` 和 `jlink` 的 arm64 JDK 25 运行 `bash scripts/build-desktop-agent.sh`。产物是 `agent-desktop/target/donts-agent.app`，与云端应用 JAR 分开。改动共享 [Agent Core](../backend/docs/designs/agent-core.md) 时，两端都要验证。构建和验收命令见[本机 Agent 与随包 JVM](../backend/docs/testing.md#本机-agent-与随包-jvm)。
+
 macOS 联调、打包与 Sparkle 更新看[Flutter 原生客户端](../apps/flutter_client/README.md)；Android 折叠屏、签名证书与 APK 构建看[Android 客户端](android.md)。
 
 ## 设计系统与样式边界

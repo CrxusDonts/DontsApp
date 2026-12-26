@@ -2,7 +2,9 @@
 
 [首页](../../README.md) / [文档中心](../README.md) / Agent 设计
 
-新账号第一次聊天就能记住偏好。用户可以在聊天里保存、更正或忘记，也可以在「设置 → Agent」查看、更正、撤销、清空或关闭长期记忆。关闭后停止个性化读写和跨会话经历检索，当前会话仍能接着聊，已保存的技能仍由技能目录管理。
+云端新账号第一次聊天就能记住偏好。用户可以在聊天里保存、更正或忘记，也可以在「设置 → Agent」查看、更正、撤销、清空或关闭长期记忆。关闭后停止个性化读写和跨会话经历检索，当前会话仍能接着聊，已保存的技能仍由技能目录管理。
+
+Mac 的[本机记忆](../../backend/docs/designs/agent-core.md#本机长期记忆)默认关闭。开启后按服务地址、账号、项目路径和目录身份隔离，未选项目的对话单独成组。保存和更正偏好需要用户批准。新版偏好存入账号 SQLite 库，旧 `personal-memory.json` 原地保留，不自动导入。下表中的跨会话经历、向量检索和后台归并适用于云端。
 
 | 层次 | 什么时候写入 | 什么时候召回 |
 | --- | --- | --- |
@@ -58,7 +60,9 @@
 
 ## AgentScope 的职责
 
-项目使用 AgentScope Java 2.0.5。读路径通过原生 `MemoryGetTool` 读取当前请求的只读 `MEMORY.md` 投影（不打开宿主文件或 SQLite，每次请求临时注入且不写入检查点）；写路径与检索由统一 `memory` 工具映射到带安全、配额与版本校验的 PostgreSQL 事务。
+两端共享 AgentScope Java `2.1.0-beta2` 和[请求级偏好注入](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/PersonalMemoryContext.java)。主模型取得并发许可后才召回当前偏好，零输出重试时重新读取。偏好只附加到本次请求，不写入执行检查点。后台分工和摘要压缩不会收到这份偏好。
+
+[`memory` 工具](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/MemoryToolProtocol.java)共用动作定义、输入校验和回执格式。云端以 PostgreSQL 事务保存，本机由 SQLite 事务保存。工具不会把两端的偏好相互复制。
 
 ## 验证
 

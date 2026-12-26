@@ -70,7 +70,7 @@
 
       <rect x="58" y="194" width="188" height="72" rx="16" fill="#18181C" stroke="#303034" stroke-width="0.75" />
       <text x="74" y="222" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="13" font-weight="600">Flutter 原生客户端</text>
-      <text x="74" y="245" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="11">macOS · Android 折叠屏</text>
+      <text x="74" y="245" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="11">Mac 随包 JVM · Android</text>
 
       <rect x="58" y="280" width="188" height="72" rx="16" fill="#18181C" stroke="#303034" stroke-width="0.75" />
       <text x="74" y="308" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="13" font-weight="600">扩展 · CLI · SDK</text>
@@ -123,17 +123,17 @@
       <rect x="562" y="108" width="270" height="98" rx="18" fill="#18181C" stroke="#303034" stroke-width="0.75" />
       <text x="578" y="134" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="13" font-weight="600">业务 API 与统一鉴权</text>
       <rect x="752" y="118" width="66" height="22" rx="11" fill="#2A2A2E" />
-      <text x="785" y="133" text-anchor="middle" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif" font-size="10.5" font-weight="500">153 路径</text>
+      <text x="785" y="133" text-anchor="middle" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif" font-size="10.5" font-weight="500">OpenAPI</text>
       <text x="578" y="160" fill="#98989F" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6">knowledge · capture · asset · identity</text>
       <text x="578" y="185" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="11">版本化正文 · 首页活动 · 事务级咨询锁</text>
 
       <rect x="562" y="220" width="270" height="106" rx="18" fill="#18181C" stroke="#5A4523" stroke-width="0.9" />
       <circle cx="582" cy="245" r="3.8" fill="#E9B45C" />
-      <text x="594" y="249" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="13" font-weight="600">个人 Agent 引擎</text>
+      <text x="594" y="249" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="13" font-weight="600">AgentScope 助手</text>
       <rect x="716" y="233" width="102" height="22" rx="11" fill="url(#ao-glow-pill-dark)" />
-      <text x="767" y="248" text-anchor="middle" fill="#111113" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif" font-size="10.2" font-weight="600">AgentScope 2.0.5</text>
-      <text x="578" y="278" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="11">虚拟线程调度 · 30s 租约守护 · SSE 推流</text>
-      <text x="578" y="303" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="11">子代理 · 分层记忆 · 四层压缩 · 提案审批</text>
+      <text x="767" y="248" text-anchor="middle" fill="#111113" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif" font-size="10.2" font-weight="600">2.1.0-beta2</text>
+      <text x="578" y="278" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="11">DurableRuntime · 后台分工 · SSE 推流</text>
+      <text x="578" y="303" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="11">共享 agent-core · 分层记忆 · 提案审批</text>
 
       <rect x="562" y="340" width="270" height="104" rx="18" fill="url(#ao-blog-card-dark)" stroke="#294052" stroke-width="0.85" />
       <path d="M578 355 H585 V370 L581.5 367 L578 370 Z" fill="#6CB4D9" />

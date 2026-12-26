@@ -45,8 +45,10 @@ python3 backend/scripts/test_blog.py --client-root "$PWD" --caddy # 隔离博客
 | --- | --- | --- |
 | Agent 提示词、模型与工具 | `python3 backend/scripts/test_agent.py --scenario behavior` | [13 项行为评测](../backend/docs/features/agent-behavior.md)覆盖日志与代码分析、只读、审批、失败恢复、交付和费用对比。每题使用独立账号，默认使用脚本模拟模型。 |
 | Agent 综合体验 | `corepack pnpm test:agent` | 对同一份 JAR 验证交付与审批、队列、会话流式输出与恢复、模型设置。见[场景与专项入口](../backend/docs/testing.md#agent-端到端与专项场景test_agentpy)。 |
-| 派生子 Agent（Web） | `python3 backend/scripts/test_agent.py --client-root "$PWD" --scenario delegation` | 双账号隔离、并行阅读、父任务汇总、取消与分栏详情 |
-| 派生子 Agent（macOS 原生） | `python3 apps/flutter_client/scripts/test_java_workspace.py --agent-delegation --jar backend/backend-app/target/donts-backend.jar --flutter "$(command -v flutter)"` | macOS 原生界面发起分工并重进会话核对 |
+| 云端后台分工（Web） | `python3 backend/scripts/test_agent.py --client-root "$PWD" --scenario delegation` | 双账号隔离、并行读取、在途追加与单停、原会话汇总和重载后的详情 |
+| 云端后台分工（Flutter macOS） | `python3 apps/flutter_client/scripts/test_java_workspace.py --agent-delegation --jar backend/backend-app/target/donts-backend.jar --flutter "$(command -v flutter)"` | 通过云端 API 检查原生界面的分工与会话重开 |
+| Mac 本机助手 | 在 `backend/` 下运行 `./mvnw -pl agent-desktop -am package`，再按[随包 JVM 检查](../backend/docs/testing.md#本机-agent-与随包-jvm)验证签名应用 | Java 测试使用模型替身。账号 SQLite、执行检查点、重启与审批恢复应在独立临时目录核对 |
+| 云端真实模型分工 | `python3 backend/scripts/test_agent.py --scenario real-core --real-provider openai --real-delegation-only` | 付费调用。三项后台读取、汇总写入提案、批准前后和重复确认。改用 `gemini` 验证另一供应商。要测在途追加与停止，把末尾开关换成 `--real-delegation-controls` |
 | 排队与引导交互 | `python3 backend/scripts/test_agent.py --client-root "$PWD" --scenario queue` | 真实 HTTP + 桌面/移动 Chromium 验证队列编辑与补充 |
 | 输出截断与检查点续作 | `python3 backend/scripts/test_agent.py --client-root "$PWD" --scenario gemini-stream` | 本机模拟 Gemini 断流与截断、检查点复用、自动改策；原生端另跑 `flutter test -d macos integration_test/agent_progress_test.dart` |
 | 分层记忆与后台归并 | `python3 backend/scripts/test_agent.py --scenario memory --skip-browser` 与 `--scenario memory-consolidation --skip-browser` | 偏好写入、跨会话召回、静默窗口归并、更正/忘记与重启恢复 |

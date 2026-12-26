@@ -13,6 +13,8 @@
 
 在装有本机执行器的 Apple 芯片 Mac 上，先在 Agent 侧栏选择「本机」或「云端」，再开始对话。切换标签只切换历史列表。**每段对话始终在创建它的那一端运行。** 云端对话在已登录的设备间可见，本机对话留在原 Mac，按服务地址和登录账号分别保存。Web、Android 和 Intel Mac 继续使用云端。
 
+Mac 应用随包提供 JVM，使用助手无需另装 Java。新版用 SQLite 保存本机会话和偏好。旧版 JSON 文件留在原处，不会导入或出现在新版列表。重启后，只有原模型、项目和外部工具授权仍然匹配的任务才可继续。
+
 假设你要把项目中 `note.md` 的「周二」改为「周三」。
 
 1. 选择「本机」，打开「本机模型」。首次设置 GPT Responses 和 Gemini 时分别预填 `gpt-6.2-sol` 和 `gemini-4-hydrogen`。按自己有权使用的模型填写 ID 和 API Key。密钥存入本机钥匙串。**使用在线模型时，消息、相关历史和读入上下文的项目内容会直接发给模型服务，按该服务的用量计费。**
@@ -33,7 +35,7 @@ Git 查询需要 Apple 命令行工具。请选择含普通 `.git` 目录的仓�
 
 需要运行 `javac Sample.java && java Sample` 或 `node --test sample.test.js` 时，可以要求助手使用对应的 Java 或 Node.js 工具链。审批会标明仅本次可用的工具。项目仍可改删。Java 只读 JDK 工具和必要运行库。Node.js 还可查询主机名等系统信息。工具链权限不会带到下一条命令，也不会与 Git 只读权限合并。安装在非标准目录、经符号链接引入或未通过签名检查的工具可能不可用。个人 Maven 缓存、全局 npm 包和登录终端配置不在授权内。
 
-两份计划可以分别检查。发送“请分两个子任务，各自核对一份计划的截止日期，最后汇总差异”。每项只能读当前项目，可以在进度行单独停止其中一项。父任务会收到其余结果。点回答下方的子任务摘要，可核对每项读过的文件、状态和用量。子任务会产生额外的模型请求，已计入本轮合计。
+两份计划可以分别检查。发送“请分两个子任务，各自核对一份计划的截止日期，最后汇总差异”。收到受理回执后可以继续发消息。点开一项仍在进行的分工，追加“只核对正文中的日期”或单独停止它。后台任务只能读取当前项目，不能修改文件。两项都结束且有可用结果时，主 Agent 会在原对话里汇总一次。若还需要保存文件，仍须核对预览并批准。每项的用量已计入原任务总额。
 
 本机对话右上角的「本机记忆」默认关闭。打开后，试着说“请记住，计划标题先写日期”。核对原话和项目范围，批准后同一项目的新对话会收到这项偏好。其他项目不会收到。未选项目的对话共享单独的一组记忆。同一场景下再次请求保存同一主题，不会多出一条或覆盖原值。想换成按项目命名时，可以说“请把计划标题的偏好改成先写项目名”，再核对更正预览。你也可以直接在面板更正、遗忘或清空。关闭后已有条目仍保留，删除记忆不会修改旧对话，也无法收回已经提供给模型的内容。项目文件的只读权限与记忆开关分开管理。
 
@@ -145,16 +147,19 @@ Agent 不能跳过服务端直接改写你的知识库。凡是涉及正式文�
 
 ## 派生子 Agent
 
-遇到可以并行拆分的工作（例如同时核对两批文档再汇总差异），主 Agent 会通过 `delegate_tasks` 派生单层只读子 Agent，各自跑完后再由主 Agent 合并答复。完整交互和后端容错设计见[派生子 Agent 设计](designs/agent-subagents.md)。
+遇到可以拆开的工作时，`delegate_tasks` 先返回后台分工的受理回执。主 Agent 可以先答复，用户也可以继续在原对话发消息。后台工作结束且有可用结果时，原会话按顺序接收一次汇总，主 Agent 可继续查资料或发起提案。已显示的初次答复会保留，后续执行沿用原任务权限和剩余预算。参见[三项核对后保存文章的例子](designs/agent-subagents.md)。以下接口用于云端任务。
 
-- **执行限制**。单次分派最多并行 3 项，同一 `goalRevision` 累计最多 9 项，失败或取消后可重派。每项最多 12 轮，计算出的 300 至 600 秒超时还要受父任务剩余预算限制。
+- **执行限制**。单次分派 1 至 3 项，同一 `goalRevision` 累计最多 9 项，失败或取消也计入。每项最多 12 轮，云端分工期限为 300 至 600 秒，还受原任务剩余预算限制。
 - **只读范围**。子任务只可使用 `search`、`read_doc`、`read_ref` 与父任务权限的交集。禁止写入、联网、MCP、沙箱和再次派生。
-- **按需读取**。主会话只推送角色、状态、当前动作、轮次、耗时和 `traceVersion` 等摘要。展开时按 `GET /tasks/{id}/delegated/{childId}?afterStep={n}` 取步骤和结果。超过 4,000 字时查看 `truncated` 和可用的 `fullResultRef`。
-- **停止**。`POST /tasks/{id}/delegated/{childId}/cancel` 只停止指定子任务。停止父任务会一起中止仍在运行的子任务。
+- **按需读取**。主会话只推送角色、状态、当前动作、轮次、耗时和 `traceVersion` 等摘要。展开时按 `GET /tasks/{id}/delegated/{childId}?afterStep={n}` 取步骤和结果。超过 4,000 个 Unicode 码点时查看 `truncated` 和可用的 `fullResultRef`。
+- **追加指令**。向 `POST /tasks/{id}/delegated/{childId}/steer` 传入 `operationId`（UUID）和 `content`（1 至 4,096 个字符，不能全为空白）。在途补充进入原分工。重发同一指令时沿用操作号，分工结束后不能再提交新指令。
+- **停止**。`POST /tasks/{id}/delegated/{childId}/cancel` 只停止指定子任务。停止父任务会一起中止仍在运行的子任务。 全部停止时不会再唤醒主 Agent。
 
 ## 上下文窗口与压缩
 
-[上下文压缩机制](designs/agent-context-compaction.md)介绍窗口公式、工具输出限制、图片和摘要的保留规则。客户端主要处理三个信号。
+Mac 本机对话先显示最近 30 轮。向上滚动会加载更早的记录，正在阅读的位置保持不变。输入框旁的表盘估算模型可用窗口。对话空闲时，可用「压缩上下文」或发送 `/compact 保留项目代号和未完成的决定`。压缩会请求一次模型，使用历史记录，包含尚未翻到的部分。完成后可以继续提问，也能翻阅原文。重启后摘要仍在本机账号库中。
+
+[上下文压缩机制](designs/agent-context-compaction.md)介绍窗口公式、工具输出限制、图片和摘要的保留规则。云端客户端主要处理三个信号。
 
 | 信号 | 含义与展示 |
 | --- | --- |
@@ -246,7 +251,7 @@ Gemini 适配器按模型系列使用 `thinkingLevel` 或 `thinkingBudget`。模
 | 会话与消息 | `GET/POST /conversations`、`PUT /conversations/{id}/title`、`GET /conversations/{id}/snapshot`、`POST /conversations/{id}/messages` | 会话列表（含 `attention`）、幂等创建、重命名（推送 `title_changed`）、一致快照（含 `contextUsage`、`memoryUpdates`）与统一消息受理 |
 | 审批、压缩与分支 | `GET/PUT /approval-settings`、`PUT /conversations/{id}/approval-mode`、`POST /conversations/{id}/compactions`、`POST /conversations/{id}/forks` | 账号默认审批策略、单会话切换模式、手动上下文压缩与另开对话 |
 | 任务控制与明细 | `PATCH /tasks/{id}`、`POST /tasks/{id}/queue-action`、`POST /tasks/{id}/cancel`、`GET /tasks/{id}/messages`、`GET /tasks/{id}/materials/{materialId}`、`GET /tasks/{id}/workspace` | 队列编辑/移除/补充、停止任务、按固定序列读历史消息、冻结材料分页与工作区聚合 |
-| 执行项、引用与子任务 | `GET /conversations/{id}/references`、`GET /context-documents`、`GET /tasks/{id}/execution-items`、`GET /tasks/{id}/execution-items/{itemId}`、`GET /tasks/{id}/delegated/{childId}`、`POST /tasks/{id}/delegated/{childId}/cancel` | 工作引用检索、可选上下文文章、执行时间线摘要/详情、子任务按需详情与单停 |
+| 执行项、引用与子任务 | `GET /conversations/{id}/references`、`GET /context-documents`、`GET /tasks/{id}/execution-items`、`GET /tasks/{id}/execution-items/{itemId}`、`GET /tasks/{id}/delegated/{childId}`、`POST /tasks/{id}/delegated/{childId}/steer`、`POST /tasks/{id}/delegated/{childId}/cancel` | 工作引用检索、可选上下文文章、执行时间线摘要/详情、分工详情、追加与单停 |
 | 提案与回执核实 | `GET /proposals/{id}`、`POST /proposals/{id}/confirm`、`POST /proposals/{id}/respond`、`POST /proposals/{id}/authorize-mcp`、`POST /proposals/{id}/reject`、`GET /operations/{operationId}` | 查看完整候选与回执、确认写入、回复提问、授权 MCP、拒绝与按操作号核实结果 |
 | 定时任务 | `GET /schedules`、`GET /schedules/runs`、`GET /conversations/{id}/schedules`、`POST /conversations/{id}/schedules/{scheduleId}/changes` | 跨会话计划目录与运行历史、单会话计划查询与编辑/暂停/恢复/取消 |
 | 记忆与收集授权 | `GET/DELETE /memories`、`PATCH/DELETE /memories/{id}`、`GET/PUT /memory-settings`、`GET/PUT /embedding-settings`、`POST /embedding-settings/test`、`GET/POST /conversations/{id}/capture-grants`、`DELETE /capture-grants/{id}` | 个人长期记忆管理与开关、语义检索 Embedding 配置/进度/连通测试、会话级临时收集授权 |

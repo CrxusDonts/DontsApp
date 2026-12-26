@@ -7,7 +7,8 @@ DontsApp 在同一代码仓库中维护多端客户端（`apps/`、`packages/`�
 ## 职责划分
 
 - **客户端与共享包（`apps/`、`packages/`）**：维护 Web、Flutter 原生客户端（macOS / Android）、内嵌编辑器宿主、浏览器扩展与 CLI，以及公共 UI、编辑器模型、API 客户端和 SDK。Node 只用于这些包的构建和测试，不再运行业务 API。
-- **唯一业务后端（`backend/`）**：Java 25 / Spring Boot 4.1.2 / Spring MVC 模块化单体，集中负责业务接口、Flyway 迁移、数据库/Redis/S3 存取、AgentScope 2.0.5 引擎、博客渲染以及开发和停写维护工具。
+- **唯一业务后端（`backend/`）**：Java 25 / Spring Boot 4.1.2 / Spring MVC 模块化单体，集中负责业务接口、Flyway 迁移、数据库/Redis/S3 存取、云端 Agent 任务与审批、博客渲染以及开发和停写维护工具。
+- **内置助手**。云端 `agent` 与 Mac 的 `agent-desktop` 复用 [`agent-core`](../backend/docs/designs/agent-core.md) 和 AgentScope Java `2.1.0-beta2`。每段对话在创建时固定执行端。Mac 通过应用自带的 JVM 和私有管道访问项目与账号 SQLite 库，模型凭据保存在钥匙串。桌面进程不提供 HTTP 接口，云端不能通过项目路径读取本机文件。
 - **权威契约与类型生成**：服务端静态 OpenAPI 文件 [openapi.yaml](../backend/backend-app/src/main/resources/static/openapi.yaml) 是唯一 HTTP 协议源。修改服务端接口后，通过生成脚本同步 [backend-openapi.yaml](../packages/api-client/backend-openapi.yaml)、[backend-schema.d.ts](../packages/api-client/src/backend-schema.d.ts) 及 CLI schema，不手改生成产物。`@dontsapp/sdk` 通过根入口导出 `createClient`。
 
 ## 开发、部署与 Origin 边界

@@ -8,8 +8,14 @@
 | --- | --- | --- |
 | 触发 | 模型请求前估算超出阈值，或上游在可见输出前拒绝超长请求 | 会话空闲、有新历史，用户提交 `/compact` |
 | 改动范围 | 当前任务的 AgentScope 上下文与断点 | 此后取历史时使用的会话摘要和锚点 |
-| 在哪里看 | 执行时间线中的 `context_compaction` | 对话中的 `system/compaction_summary` 分隔条 |
+| 在哪里看 | 执行时间线中的 `context_compaction` | 云端对话显示 `system/compaction_summary` 分隔条，Mac 本机显示压缩结果和更新后的用量表盘 |
 | 原始会话 | 保留 | 保留，可向上翻阅 |
+
+## 上下文和翻页的关系
+
+两端用同一份 [HistoryWindow](../../backend/agent-core/src/main/java/com/donts/backend/agent/domain/task/model/HistoryWindow.java) 选择摘要锚点之后的完整问答。最近最多 12 轮、合计 24,000 个字符，再补充最多 10 轮的目标和结果摘录。后台唤醒产生的助手续答保留独立位置。页面先加载了多少条，不影响模型选择哪些历史。
+
+假设第一轮约定了项目代号，此后已有 34 轮讨论。向上翻页能看见代号，下一次向模型提问仍可能超出原文窗口。此时可以输入 `/compact 逐字保留最初的项目代号`。摘要会参考最近压缩点之后的历史，模型生成的摘要可能遗漏或误记细节，关键内容仍应核对原文。
 
 ## 读懂窗口表盘
 
@@ -25,7 +31,7 @@
 
 例如硬窗口 128,000，预留输出 16,000，工具定义约 2,000，主动阈值就是 88,000。会话表盘计算触发线时没有本次调用的工具定义，按 0 估算。执行时再计入实际工具，触发点可能比表盘提示得早。
 
-[ConversationContextUsageCalculator](../../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationContextUsageCalculator.java) 组织快照和事件中的 `contextUsage`。最近一次主模型调用有完整输入用量时，可按实际输入校准。估算的当前占用、历次调用累计消耗和提示词缓存命中率是三个指标。压缩摘要本身也会调用模型。
+[ConversationContextBudget](../../backend/agent-core/src/main/java/com/donts/backend/agent/application/conversation/ConversationContextBudget.java) 统一计算窗口预算、历史用量和可压缩轮数。本机显示估算值。云端由 [ConversationContextUsageCalculator](../../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationContextUsageCalculator.java) 组织快照和事件中的 `contextUsage`。最近一次主模型调用有完整输入用量时，可按实际输入校准。估算的当前占用、历次调用累计消耗和提示词缓存命中率是三个指标。压缩摘要本身也会调用模型。
 
 ## 自动压缩如何保留最近的操作
 
@@ -37,7 +43,9 @@
 
 ## 手动压缩为何需要空闲会话
 
-客户端提交 `POST /api/v1/agent/conversations/{id}/compactions`，附带 `operationId` 和可选的 `instruction`（最多 500 个 Unicode 码点）。[ConversationCompactionService](../../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationCompactionService.java) 分三步工作。
+Mac 本机通过私有管道提交 `compact`。客户端传入本轮模型、项目身份、操作号和可选要求，独立线程调用摘要模型，用户仍可翻页。保存前复核会话修订和上次压缩位置。摘要存入 `agent.db`，不生成一条虚构的助手回复。重试同一操作可取回原结果。详见[本机执行端](../../backend/docs/designs/agent-core.md#页面和模型分别读取哪些历史)。
+
+云端客户端提交 `POST /api/v1/agent/conversations/{id}/compactions`，附带 `operationId` 和可选的 `instruction`（最多 500 个 Unicode 码点）。[ConversationCompactionService](../../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationCompactionService.java) 分三步工作。
 
 1. 在短事务内锁定会话，检查账号、设备会话和重复请求。仍有活动任务会返回 `409`，没有可压缩的新历史会返回 `400`。
 2. 释放锁，用会话绑定模型总结上次锚点之后的已结束任务和分支历史。摘要最多 8,000 字符。相同操作 ID 的在途请求合并处理。

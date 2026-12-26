@@ -116,11 +116,11 @@
       <rect x="624" y="172" width="66" height="22" rx="11" fill="#E9B45C" fill-opacity="0.16" />
       <circle cx="635" cy="183" r="3" fill="#E9B45C" />
       <text x="662" y="186.5" text-anchor="middle" fill="#F3CB84" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600">agent</text>
-      <text x="862" y="186.5" text-anchor="end" fill="#E9B45C" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="11" font-weight="500">AgentScope 2.0.5</text>
+      <text x="862" y="186.5" text-anchor="end" fill="#E9B45C" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="11" font-weight="500">AgentScope 2.1.0-beta2</text>
 
       <rect x="624" y="202" width="238" height="74" rx="14" fill="#18181C" stroke="#303034" stroke-width="0.75" />
-      <text x="636" y="222" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="12" font-weight="600">长程推理循环 · 提案与 Bypass 审批</text>
-      <text x="636" y="242" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="11">只读子代理 · 分层记忆 · 四层上下文压缩</text>
+      <text x="636" y="222" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="12" font-weight="600">共享 agent-core · 审批与改前检查点</text>
+      <text x="636" y="242" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="11">后台分工 · 分层记忆 · 上下文压缩</text>
       <text x="636" y="262" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="11">远程 MCP · 定时 / Fork · 按需 E2B 沙箱</text>
     </g>
 
@@ -206,7 +206,7 @@
       <text x="52" y="476" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="12.5" font-weight="600">PostgreSQL 17.6</text>
       <text x="290" y="476" text-anchor="end" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="10.5">权威数据</text>
       <text x="52" y="496" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="11">Flyway V1-V29 增量迁移 · JSONB</text>
-      <text x="52" y="513" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="11">事务级咨询锁 · Agent 任务持久租约</text>
+      <text x="52" y="513" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif" font-size="11">事务级咨询锁 · Durable 执行记录</text>
     </g>
 
     <!-- Tile 4.2: Redis / Redisson -->

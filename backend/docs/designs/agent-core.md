@@ -4,6 +4,8 @@
 
 **对话创建时确定执行端，之后只回到原处。** 一个人可以同时有一段本机对话和一段云端对话。切换侧栏标签只改变当前显示的列表。两边可以使用相同的模型，也可以逐轮改选模型。目录授权、任务、审批、历史和待发消息始终归原来的宿主管理。
 
+[工程锁定的版本](../../pom.xml)是 AgentScope Java `2.1.0-beta2`，属于预发布版。云端和本机都通过同一份 `agent-core` 执行模型循环，分别将 DurableRuntime 连接到 PostgreSQL 和 SQLite。这里的持久化只覆盖各自宿主。
+
 ## 一次文件修改如何完成
 
 假设用户在 Mac 选择「春季计划」项目，请助手把 `note.md` 里的周二改成周三。
@@ -26,13 +28,21 @@ backend-app → agent ────────┐
 
 | 模块 | 负责什么 | 入口 |
 | --- | --- | --- |
-| `agent-core` | 直接依赖 `common` 与外部库。共享 AgentScope 的运行循环、模型 SDK、流式事件处理、上下文、工具发现、技能、交互演示、偏好召回、子任务、MCP 传输与调用校验、重试和用量契约 | [AgentScopeLoop](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java)、[LeaseStream](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java)、[HistoryMessages](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/HistoryMessages.java) |
-| `agent` | 云端 Spring 宿主。处理 HTTP、SSE、身份、Worker、持久租约、提案、数据库、知识库和外部服务 | [AgentScopeEngine](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java)、[CloudRunTools](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/CloudRunTools.java) |
-| `agent-desktop` | Java 25 独立进程。负责私有管道、账号目录、工作区、单次批准和本机记录。与云端复用 Java 核心，应用内自带运行时 | [DesktopMain](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java)、[DesktopEngine](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java)、[LocalModels](../../agent-desktop/src/main/java/com/donts/backend/desktop/LocalModels.java) |
+| `agent-core` | 直接依赖 `common` 与外部库。共享 AgentScope 主循环、Durable 检查点、Super Agent 后台分工、模型 SDK、流式事件处理、上下文、工具发现、技能、交互演示、偏好召回、MCP 传输与调用校验、重试和预算规则 | [AgentScopeLoop](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java)、[LeaseStream](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java)、[HistoryMessages](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/HistoryMessages.java) |
+| `agent` | 云端 Spring 宿主。处理 HTTP、SSE、身份、框架租约与任务投影、提案、PostgreSQL、知识库和外部服务 | [AgentScopeEngine](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java)、[CloudRunTools](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/CloudRunTools.java) |
+| `agent-desktop` | 使用随包 JVM 的 Java 25 独立进程。负责私有管道、账号目录、工作区、单次批准和 SQLite 存储 | [DesktopMain](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java)、[DesktopEngine](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java)、[LocalModels](../../agent-desktop/src/main/java/com/donts/backend/desktop/LocalModels.java) |
 
 [RunBindings](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/RunBindings.java)让宿主提供注册、Harness 构造、检查点恢复和外部执行处理。[RunToolRegistry](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/RunToolRegistry.java)和 [TaskToolCatalog](../../agent-core/src/main/java/com/donts/backend/agent/application/capability/TaskToolCatalog.java)核对本轮快照、审批分类与真实工具。添加一项两端能力时，参数语义、模型提示和回执解释尽量留在核心。依赖本地路径、服务端鉴权、数据库或网络资源的实际操作留在各自宿主。
 
 例如 `show_interactive` 两端共用校验和展示格式。`tool_search` 的成功回执才会公开其参数。文件里出现工具名不会扩权。两端的 `edit_file` 虽同名，云端操作会话沙箱，本机要核对用户选定目录和读过的版本，不能共用同一文件访问实现。
+
+## 消息、接续与审批
+
+两端先用 [MessageAdmission](../../agent-core/src/main/java/com/donts/backend/agent/application/conversation/MessageAdmission.java) 核对操作号和冻结输入。重发同一条消息只取原任务号，换了内容则拒绝。用户追问和后台接续都由 [DurableTurns](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/DurableTurns.java) 交给原会话的主线程。[MainTurnHarness](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/MainTurnHarness.java) 统一解码、检查中断点和处理框架收尾。任务归属、项目授权或云端设备会话仍由宿主核实。两端把落盘结果交给同一个回合收尾入口，按 [TaskStatus](../../agent-core/src/main/java/com/donts/backend/agent/domain/task/model/TaskStatus.java) 决定完成、等待、停止或受阻。等待期间新到的审批信号留到下一次执行处理。
+
+例如第一轮派出三个分工，第二轮单独问天气。三个分工完成后，主 Agent 回到第一轮的目标和原预算，使用新的操作号接续。模型可以继续查资料、申请写入，或再次分工。续答按实际发生顺序展示，不凭相同任务号覆盖原答。中途的天气问题不会进入第一轮的原始目标。后台模型请求的用量只结算原任务为该分工预留的额度，分工不能写入前台任务的进度或接管其执行权。
+
+[ApprovalState](../../agent-core/src/main/java/com/donts/backend/agent/domain/approval/ApprovalState.java) 决定是否授予一次执行权及如何结算。云端把文档修改与回执放在同一事务，重复确认读取原回执。本机对同一审批号只允许决定一次，重复决定返回已过期。当外部操作已经派发却没有确定结果时，两端都要求先核实。停止任务仍保留这项提示，不能通过恢复或修改最后一条消息重复派发。
 
 ## Flutter 路由和管道
 
@@ -44,11 +54,22 @@ backend-app → agent ────────┐
 
 | 操作 | 保证 |
 | --- | --- |
-| `hello`、`capabilities` | 先核对私有协议版本 2。目录探测返回 `workspaceIdentity`、`execute` 和 `commandMode`（`none` 或 `shell`）。新建与继续消息都要带上选中时的目录身份。旧待发缺少身份时必须明确重新授权。可执行的待发同时冻结命令模式，缺少或不匹配时须改为草稿后重新选择权限 |
+| `hello`、`capabilities` | 先核对私有协议版本 4。目录探测返回 `workspaceIdentity`、`execute` 和 `commandMode`（`none` 或 `shell`）。发送时复核原目录身份和授权模式。权限不匹配时，先改回草稿并重新选择 |
 | `list`、`get`、`send` | 断线先读取原记录，再按操作号与内容确认是否已经受理。未确认的消息留给用户选择重试或编辑。清理旧回执失败也应保留新草稿 |
+| `history` | 从 `get` 返回的 `beforeOperationId` 向前翻 30 轮。游标对应的轮次不重复返回，结果按时间正序排列。没有更早记录时游标为空 |
+| `compact` | 空闲对话可按操作号和可选的 `instruction` 压缩。模型处理时仍可翻页。成功后，后续模型请求使用摘要及此后的新轮次 |
+| `resume`、`steerChild`、`cancelChild` | 恢复时重新提供匹配的模型和项目授权。追加指令和单停绑定原会话、原任务和指定分工 |
 | `decide`、`cancel`、`delete` | 批准绑定到当前会话和一次性审批号。停止或断开后旧批准失效。运行中拒绝删除会话，删除本机历史不会回滚项目文件 |
 
-进程最多并行运行 4 段对话，每段同时只运行一轮。每轮最长 15 分钟，最多 24 次模型请求、80 次工具调用。单次模型请求上限为 8,192 个输出 token、180 秒。关闭进程会取消运行，重新打开恢复已保存的历史。桌面端的 AgentScope 检查点位于当次进程内存中，进程退出后不能从中间一步自动继续。原文窗口最多 12 轮、24,000 个字符。窗口外最多补充最近 4 轮目标摘录与状态，未完成的流式半句话不能当作成功回执。
+进程最多同时运行 4 段对话。每段对话的主回合串行执行，后台读取可以继续进行。每轮最长 15 分钟，最多 24 次模型请求、80 次工具调用。单次模型请求上限为 8,192 个输出 token、180 秒。后台结果唤醒原任务时延续原截止时间和已用额度。原文窗口最多 12 轮、24,000 个字符。窗口外最多补充最近 10 轮目标摘录与状态，未完成的流式半句话不能当作成功回执。
+
+[DesktopSession](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopSession.java) 在进程重启后重新核对供应商、模型、项目身份与本轮外部连接配置，再由 DurableRuntime 恢复仍可继续的工作。进程退出期间本机不会执行任务。审批、过期和结果不确定的操作仍由业务记录约束。
+
+### 页面和模型分别读取哪些历史
+
+以 35 轮对话为例，打开时显示第 6 至 35 轮，向上滚动才取第 1 至 5 轮。中间收到第 36 轮也不会移动旧游标。每轮用 `operationId` 定位，用户输入与助手回复共用该号，后台续答只有助手消息。页外未完成的分工仍可单独停止或追加要求。对于丢失发送回执的消息，`get` 可带 `pendingOperationId` 和 `pendingText` 直接核实是否已受理，无需翻遍历史。
+
+[SqliteHistory](../../agent-desktop/src/main/java/com/donts/backend/desktop/SqliteHistory.java) 按原目标的受理序号读取模型历史，和云端共用 [HistoryWindow](../../agent-core/src/main/java/com/donts/backend/agent/domain/task/model/HistoryWindow.java) 与 [ConversationContextBudget](../../agent-core/src/main/java/com/donts/backend/agent/application/conversation/ConversationContextBudget.java)。滚动不会改变模型输入。手动压缩可使用尚未翻到的早期消息。摘要与覆盖到的轮次一起保存，重启后仍可接续。原始消息继续保留。见[上下文与压缩](../../../docs/designs/agent-context-compaction.md)。
 
 ## 本机能力与限制
 
@@ -88,7 +109,7 @@ backend-app → agent ────────┐
 
 两种权限都只允许查询已授权路径上层目录的元数据，不能借此列出目录或读取相邻文件。项目仍可写，个人包缓存和全局依赖不会随工具链自动开放。
 
-隔离探测失败时不提供命令能力。旧 `pipeline` 只允许读取既有回执。原操作号重发可以查到原任务，换成 `shell` 会产生操作冲突。新操作必须按当前能力重新授权，不能复用旧的只读授权。
+隔离探测失败时不提供命令能力。原操作号只允许核对同一输入的回执。改变命令模式或授权范围时必须使用新操作号，重新确认权限。
 
 ## 本机长期记忆
 
@@ -96,9 +117,9 @@ backend-app → agent ────────┐
 
 模型提议新增或更改正文、主题、适用场景时，每个新值都必须是本轮用户原话的单行连续片段。在本机消息长度上限内按清洗后的完整消息核对，独立段落位于长消息中部也能命中。引用块、代码围栏、凭据行不会作为原话。更正时可省略原有主题或场景。更正、遗忘也需要独立批准。同一项目和场景里重复保存同一主题时，返回 `UNCHANGED` 和现有修订号。助手可以据此申请更正，不能直接覆盖。其他主题下已有相同内容时，仅提示未新增。
 
-[本机记忆管理](../../../apps/flutter_client/lib/features/agent/local/local_agent_memory.dart)使用私有 `memory` 请求，支持 `list`、`settings`、`correct`、`forget`、`clear`。启停与清空校验整个账号的修订，更正和遗忘校验单条修订。独立的 `personal-memory.json` 最多 256 条、2 MiB，权限 `0600`，原子更新。关闭不会清空。损坏或未来版本不参与召回，原件保留，普通对话可继续。
+[本机记忆管理](../../../apps/flutter_client/lib/features/agent/local/local_agent_memory.dart)使用私有 `memory` 请求，支持 `list`、`settings`、`correct`、`forget`、`clear`。启停与清空校验整个账号的修订，更正和遗忘校验单条修订。[SqliteMemory](../../agent-desktop/src/main/java/com/donts/backend/desktop/SqliteMemory.java) 在账号业务库内保存最多 256 条偏好。关闭不会清空，也不会同步到云端。
 
-云端继续提供知识库、附件、云端账号记忆、自定义技能、MCP OAuth 与写提案、定时与后台运行。本机当前没有这些能力，也没有启用模型视觉输入。框架独立实验与正式入口的能力应分别验证。
+云端另外提供知识库、附件、云端账号记忆、自定义技能、MCP OAuth 与写提案、定时运行。本机支持应用运行期间的后台分工，未启用视觉输入。
 
 ## 本机 MCP
 
@@ -115,18 +136,28 @@ backend-app → agent ────────┐
 
 ## 只读子任务
 
-云端和本机共用 [DelegatedTaskEngine](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/delegation/DelegatedTaskEngine.java) 的分工解码、AgentScope 子循环、超时、并发、取消信号和有序汇总。每批 1 至 3 项，一轮累计最多 9 项，每项最多 12 次迭代。本机同一轮共享 24 次模型请求和 80 次工具调用的上限，子任务和自动压缩不能用掉父回答的最后一次模型请求。
+[DelegatedTaskEngine](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/delegation/DelegatedTaskEngine.java) 解码主模型提交的分工并立即返回受理回执。[SuperAgentRouter](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentRouter.java) 通过 `AgentScopeAdapter.forHarness` 注册 `AsyncSubagent`，向已获准的工作发出 `start_job`，无需另一次供应商请求。AgentScope Durable Job 负责执行、追加、停止、检查点和完成通知。
+
+每批 1 至 3 项，同一目标累计最多 9 项，每项最多 12 轮。两端使用[同一预算规则](../../agent-core/src/main/java/com/donts/backend/agent/application/task/port/TaskBudgetStore.java)。即使只剩两次请求，分工和自动压缩也只能再取一次，必须留下主模型的一次完整回答额度。
 
 [DesktopDelegation](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopDelegation.java) 给每项分工单独的输入、上下文和项目授权。子任务不继承父对话、记忆或其他分工内容。未选项目时只能基于输入分析。已选项目时只能使用父任务已获准的列目录、读文件和搜索工具。子任务的读取不能代替父任务编辑前的版本检查。不能执行命令、联网使用外部工具、提议写入或再委派。云端任务的全局只读策略仍然禁止委派。
 
-每项分工由 `child` 事件更新，`cancelChild` 要同时匹配本机对话、父任务和子任务。停止其中一项先发送取消信号再记下回执，其他项照常执行。晚到的用量可以补记，旧的进度不能把已停止的任务改回运行中。终态与重启后的历史返回 `children`，包括序号、短标题、状态、已读路径和已有用量。失败时的可选字段 `errorCode` 区分超时、步骤上限和共享额度耗尽，旧记录可以省略。每项用量是父任务合计的一部分。中断后未完成的分工显示已停止，不自动重新执行。子任务结果超过 4,000 个码点时向父任务标记截断，桌面端不提供云端全文引用。
+每项分工由 `child` 事件更新。`steerChild` 把用户的补充发送到原分工。`cancelChild` 先记下停止意图，再请求框架取消。其他项照常进行。晚到的用量可以补记，旧进度不能恢复已停止的任务。终态与重启后的历史返回 `children`，包括序号、短标题、状态、已读路径和用量。每项用量已计入原任务合计。
 
-## 为什么还没有嵌入数据库
+各项结束后，有可用结果时，宿主按原分工顺序合并并唤醒原会话的主循环一次。全部停止不会再产生主答。结果超过 4,000 个码点时标记截断，桌面端不提供云端全文引用。需要写文件时，主 Agent 仍须在原项目内核验版本并申请批准。见[三项核对后保存一篇文章](../../../docs/designs/agent-subagents.md)。
 
-[DesktopStore](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopStore.java)只暴露本机会话所需的读写边界。[ConversationFiles](../../agent-desktop/src/main/java/com/donts/backend/desktop/ConversationFiles.java)在 `agent-local-v1` 下为各账号保存版本 1 的私有 JSON。目录权限为 `0700`，文件为 `0600`，进程持有写锁。同目录临时文件刷新后原子替换。每段上限 16 MiB，接纳新一轮时为回执预留 1 MiB。损坏、版本过新或恢复失败的记录单独标为不可打开，原件保留。启动时按会话读一次建立内存摘要索引。这个实现的成本是启动扫描和整份文件重写。
+## 本机数据库和执行检查点
+
+账号目录位于 `agent-local-v1/<scope>`。[DesktopDatabase](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopDatabase.java) 在进程内持有写锁，校验 SQLite 应用标识和版本，按顺序迁移 `agent.db`。[SqliteConversations](../../agent-desktop/src/main/java/com/donts/backend/desktop/SqliteConversations.java) 保存会话、消息、分工和操作回执，个人偏好也保存在同一账号库中。进程与 Flutter 之间仍使用逐行 JSON。
+
+[DesktopState](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopState.java) 为每段对话打开独立的 `<conversationId>.durable` 目录。AgentScope `LocalBackend` 在这里保存执行线程、检查点和后台 Job。业务库用原任务号和操作号核对受理与回执，框架恢复不能绕过原批准。
+
+业务库启用 WAL 和完整同步。会话、任务、轮次、步骤、审批回执、子任务、个人记忆、设置与摘要分别存储。追加消息和更新回执在短事务里检查会话修订号。记忆修改和批准成功的回执同事务写入，两端通过 [PreferenceChange](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/persistence/memory/PreferenceChange.java) 判断主题重复、版本冲突、更正和遗忘。删除会话先记录删除意图，再清理该会话的框架目录和业务记录。删除不会清空账号记忆。
+
+新版不会扫描或导入旧版会话 JSON 和 `personal-memory.json`，旧文件留在原处。打开新版时，旧文件中的会话和偏好不会出现在新库中。
 
 ## 验证入口
 
-- [随包 JVM 构建和模型验收](../testing.md#本机-agent-与随包-jvm)覆盖真实模型、同端重启、去重、文件字节、技能、交互演示和用量。
-- [桌面业务测试](../../agent-desktop/src/test/java/com/donts/backend/desktop/DesktopConversationTest.java)只替换模型边界，验证并发、审批、中断、目录替换和版本兼容。[Flutter 流程测试](../../../apps/flutter_client/test/features/agent/local_agent_test.dart)还检查账号分隔、待发与草稿。
+- [随包 JVM 构建和模型验收](../testing.md#本机-agent-与随包-jvm)列出打包、同端重启与付费模型的独立检查入口。打包通过不代表已经调用真实模型。
+- [桌面业务测试](../../agent-desktop/src/test/java/com/donts/backend/desktop/DesktopConversationTest.java)只替换模型边界，验证并发、审批、中断、目录替换和账号隔离。[Flutter 流程测试](../../../apps/flutter_client/test/features/agent/local_agent_test.dart)还检查账号分隔、待发与草稿。
 - [云端 HTTP 验收](../../backend-app/src/test/java/com/donts/backend/integration/UnifiedAgentIT.java)实际经过鉴权、工具发现、审批与后台调度。两端使用同一 Java 核心，云端应用仍只打包服务端模块。

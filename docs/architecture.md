@@ -11,8 +11,9 @@ Web、Flutter、浏览器扩展和 CLI 共享 [HTTP 契约](../backend/backend-a
 - **结构化数据**由 PostgreSQL 保存，涵盖正文、不可变版本、材料、提案与任务状态。Flyway 先初始化 V1，再应用[增量迁移](../backend/backend-app/src/main/resources/db/migration)。应用事务负责维护跨表规则和关联清理。
 - **会话和缓存**使用 Redis，覆盖登录会话、限流和公开博客 HTML 缓存。**文件字节**存放在私有 S3 兼容桶。客户端拿到短时上传票据后直接传给对象存储，由 Java 核验并确认。业务凭据只发给应用服务。
 - **公开阅读**和私有工作区共用应用，具有不同的读取规则。博客读取发布快照，单篇分享每次按令牌和有效期校验并读取活动文档的当前修订。Web 可由 Cloudflare Workers 或 Caddy 托管，两者都为公开阅读请求移除工作区凭据。见[生产拓扑](operations.md)。
-- **外部能力**由后端按配置连接模型、Tavily、E2B 和 MCP。默认审批下的文章编辑经过预览、暂停、用户决策与修订校验。见[一次改稿的代码路径](internal-agent.md#一次改稿经过哪些代码)。
-- **Mac 本机对话**通过应用自带的原生进程运行。它与云端共用 [Java 执行核心](../backend/docs/designs/agent-core.md)，自己持有会话、项目授权和文件操作记录，使用本机配置直接调用模型。创建后[执行位置固定](agent-runtime.md#一段对话在哪里运行)，无需在上述服务间同步本机任务。
+- **外部能力**在云端对话中由 Java 后端按配置连接模型、Tavily、E2B 和 MCP。默认审批下的文章编辑经过预览、暂停、用户决策与修订校验。见[一次改稿的代码路径](internal-agent.md#一次改稿经过哪些代码)。
+- **Mac 本机对话**使用应用内的 JVM，通过私有管道与 Flutter 通信，直接调用本机配置的模型。会话、项目授权、审批回执和偏好保存在原 Mac 的账号 SQLite 库中。创建后[执行位置固定](agent-runtime.md#一段对话在哪里运行)。
+- **共享执行核心**由云端 `agent` 和桌面 `agent-desktop` 一起使用。[`agent-core`](../backend/docs/designs/agent-core.md) 封装 AgentScope Java `2.1.0-beta2` 的主循环、后台分工、上下文与预算规则。DurableRuntime 在云端使用 PostgreSQL，在 Mac 使用独立的 SQLite 检查点。两端分别复核身份、权限和写入回执。
 
 ## 从一次操作追到负责的模块
 
