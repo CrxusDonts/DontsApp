@@ -32,9 +32,9 @@ import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
+import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Scheduler;
@@ -44,6 +44,7 @@ import reactor.core.scheduler.Scheduler;
  * 并在返回给模型的回执 JSON 中附带会话短句柄 {@code handle}（不修改 {@link WorkspaceOutputView} 公开 HTTP 契约）。
  */
 @Component
+@RequiredArgsConstructor
 public class WorkspaceSandboxTools {
   /** 沙箱路径参数名。 */
   private static final String FIELD_SANDBOX_PATH = "sandboxPath";
@@ -73,33 +74,6 @@ public class WorkspaceSandboxTools {
 
   /** 可选注入的会话引用存储端口，用于查询或兜底登记产物的 {@code o<n>} 短句柄。 */
   private final ObjectProvider<ConversationStore> conversations;
-
-  /**
-   * 生产装配构造器：同时注入会话引用存储端口，以便发布产物后立即返回 {@code o<n>} 句柄。
-   *
-   * @param outputs 工作区产物同步服务
-   * @param agentBlockingScheduler 阻塞工作线程调度器
-   * @param conversations 可选会话存储端口提供者
-   */
-  @Autowired
-  public WorkspaceSandboxTools(
-      WorkspaceOutputs outputs,
-      Scheduler agentBlockingScheduler,
-      ObjectProvider<ConversationStore> conversations) {
-    this.outputs = outputs;
-    this.agentBlockingScheduler = agentBlockingScheduler;
-    this.conversations = conversations;
-  }
-
-  /**
-   * 兼容既有单测与无会话索引装配的二参构造器。
-   *
-   * @param outputs 工作区产物同步服务
-   * @param agentBlockingScheduler 阻塞工作线程调度器
-   */
-  public WorkspaceSandboxTools(WorkspaceOutputs outputs, Scheduler agentBlockingScheduler) {
-    this(outputs, agentBlockingScheduler, null);
-  }
 
   /**
    * 按快照授权向工具箱注册工作台产物发布工具。
@@ -199,7 +173,7 @@ public class WorkspaceSandboxTools {
   }
 
   private String ensureOutputHandle(RunLease lease, WorkspaceOutputView published) {
-    ConversationStore convStore = conversations == null ? null : conversations.getIfAvailable();
+    ConversationStore convStore = conversations.getIfAvailable();
     if (convStore == null
         || lease == null
         || StringUtils.isBlank(lease.ownerId())

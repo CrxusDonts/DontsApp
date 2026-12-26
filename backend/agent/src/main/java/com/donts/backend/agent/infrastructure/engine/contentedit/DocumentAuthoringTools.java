@@ -32,9 +32,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.function.BooleanSupplier;
+import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Scheduler;
@@ -44,6 +44,7 @@ import reactor.core.scheduler.Scheduler;
  * Bypass 模式下直写返回 {@code applied}；Default 模式冻结提案后抛出 {@link ToolSuspendException} 单跳挂起。
  */
 @Component
+@RequiredArgsConstructor
 public class DocumentAuthoringTools {
   /** Default 审批挂起原因编码。 */
   public static final String SUSPEND_REASON = "awaiting_approval";
@@ -91,69 +92,6 @@ public class DocumentAuthoringTools {
   private final ObjectProvider<AssetApi> assets;
 
   /**
-   * 构造文档读写工具适配（供 Spring 容器装配）。
-   *
-   * @param authoring 无状态文档直写与编辑应用服务
-   * @param knowledge 知识库公开读取与 Markdown 渲染入口
-   * @param fence 运行租约围栏
-   * @param documentReads 文档阅读工作集登记服务
-   * @param agentBlockingScheduler 隔离阻塞 I/O 的有界调度器
-   * @param assets 私有附件读取入口提供者，可为空
-   */
-  @Autowired
-  public DocumentAuthoringTools(
-      DocumentAuthoringService authoring,
-      KnowledgeApi knowledge,
-      TaskFence fence,
-      ConversationDocumentReads documentReads,
-      Scheduler agentBlockingScheduler,
-      ObjectProvider<AssetApi> assets) {
-    this.authoring = authoring;
-    this.knowledge = knowledge;
-    this.fence = fence;
-    this.documentReads = documentReads;
-    this.agentBlockingScheduler = agentBlockingScheduler;
-    this.assets = assets;
-  }
-
-  /**
-   * 构造无私有附件提供者的文档读写工具适配（兼容既有单测装配）。
-   *
-   * @param authoring 无状态文档直写与编辑应用服务
-   * @param knowledge 知识库公开读取与 Markdown 渲染入口
-   * @param fence 运行租约围栏
-   * @param documentReads 文档阅读工作集登记服务
-   * @param agentBlockingScheduler 隔离阻塞 I/O 的有界调度器
-   */
-  public DocumentAuthoringTools(
-      DocumentAuthoringService authoring,
-      KnowledgeApi knowledge,
-      TaskFence fence,
-      ConversationDocumentReads documentReads,
-      Scheduler agentBlockingScheduler) {
-    this(authoring, knowledge, fence, documentReads, agentBlockingScheduler, null);
-  }
-
-  /**
-   * 装配 {@code read_doc}、{@code write_doc}、{@code edit_doc} 三个核心文档工具（默认不附带视觉图片）。
-   *
-   * @param lease 当前运行可信租约
-   * @param active 取消与活跃状态检查回调
-   * @param approvalMode 当前任务审批模式
-   * @param draftScope 可选草稿范围约束
-   * @param sandbox 可选沙箱访问句柄
-   * @return 装配好的 Toolkit
-   */
-  public Toolkit toolkit(
-      RunLease lease,
-      BooleanSupplier active,
-      ApprovalMode approvalMode,
-      DocumentDraftRequest draftScope,
-      SandboxFiles sandbox) {
-    return toolkit(lease, active, approvalMode, draftScope, sandbox, () -> false);
-  }
-
-  /**
    * 装配 {@code read_doc}、{@code write_doc}、{@code edit_doc} 三个核心文档工具，并透传当前会话视觉能力。
    *
    * @param lease 当前运行可信租约
@@ -176,17 +114,6 @@ public class DocumentAuthoringTools {
     registerWriteDoc(toolkit, lease, active, approvalMode, draftScope, sandbox);
     registerEditDoc(toolkit, lease, active, approvalMode, draftScope, sandbox);
     return toolkit;
-  }
-
-  /**
-   * 构造仅包含只读 {@code read_doc} 的工具箱，供并行只读子 Agent（{@code delegate_tasks}）复用，绝不暴露写入。
-   *
-   * @param lease 当前运行可信租约
-   * @param active 取消与活跃状态检查回调
-   * @return 仅含 read_doc 的 Toolkit
-   */
-  public Toolkit readOnlyToolkit(RunLease lease, BooleanSupplier active) {
-    return readOnlyToolkit(lease, active, () -> false);
   }
 
   /**
@@ -214,7 +141,7 @@ public class DocumentAuthoringTools {
             return Mono.fromCallable(
                     () -> {
                       authorizeRead(lease, active);
-                      AssetApi assetApi = assets == null ? null : assets.getIfAvailable();
+                      AssetApi assetApi = assets.getIfAvailable();
                       boolean allowVision =
                           visionSupported != null && visionSupported.getAsBoolean();
                       ToolResultBlock result =

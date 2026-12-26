@@ -195,8 +195,8 @@ class WorkspaceSandboxToolsPublishHandleTest {
               @Override
               public void boundary() {}
             },
-            resolver.liveResolver(lease),
-            resolver.liveInlineRefResolver(lease));
+            resolver.liveResolver(lease, List.of()),
+            resolver.liveInlineRefResolver(lease, List.of()));
     sink.accept("详见 [report.html](dontsapp-ref:o");
     sink.accept("3)。");
     sink.boundary();
@@ -227,8 +227,9 @@ class WorkspaceSandboxToolsPublishHandleTest {
 
     DocumentAuthoringTools docTools =
         new DocumentAuthoringTools(
-            authoring, mock(KnowledgeApi.class), fence, docReads, Schedulers.immediate());
-    Toolkit docToolkit = docTools.toolkit(lease, () -> true, ApprovalMode.BYPASS, null, null);
+            authoring, mock(KnowledgeApi.class), fence, docReads, Schedulers.immediate(), mock());
+    Toolkit docToolkit =
+        docTools.toolkit(lease, () -> true, ApprovalMode.BYPASS, null, null, () -> false);
     ToolUseBlock writeCall =
         ToolUseBlock.builder()
             .id("call-w1")

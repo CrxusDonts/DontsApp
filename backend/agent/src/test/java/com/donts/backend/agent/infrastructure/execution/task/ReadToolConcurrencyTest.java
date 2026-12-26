@@ -51,14 +51,20 @@ class ReadToolConcurrencyTest {
 
     DocumentAuthoringTools authoring =
         new DocumentAuthoringTools(
-            mock(), mock(KnowledgeApi.class), mock(TaskFence.class), null, Schedulers.immediate());
+            mock(),
+            mock(KnowledgeApi.class),
+            mock(TaskFence.class),
+            null,
+            Schedulers.immediate(),
+            mock());
     Toolkit docToolkit =
         authoring.toolkit(
             RunLease.builder().ownerId("owner").build(),
             () -> true,
             com.donts.backend.agent.domain.task.model.ApprovalMode.DEFAULT,
             null,
-            null);
+            null,
+            () -> false);
     assertThat(((ToolBase) docToolkit.getTool("read_doc")).isConcurrencySafe()).isTrue();
     assertThat(((ToolBase) docToolkit.getTool("write_doc")).isConcurrencySafe()).isFalse();
     assertThat(((ToolBase) docToolkit.getTool("edit_doc")).isConcurrencySafe()).isFalse();

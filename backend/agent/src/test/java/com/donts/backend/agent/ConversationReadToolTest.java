@@ -56,7 +56,12 @@ class ConversationReadToolTest {
     var facts = new ConversationDocumentReads(store, mock(ConversationStore.class), fence);
     var tools =
         new DocumentAuthoringTools(
-            mock(DocumentAuthoringService.class), api, fence, facts, Schedulers.immediate());
+            mock(DocumentAuthoringService.class),
+            api,
+            fence,
+            facts,
+            Schedulers.immediate(),
+            mock());
     var lease =
         RunLease.builder()
             .ownerId("owner")
@@ -68,7 +73,7 @@ class ConversationReadToolTest {
     var call = ToolUseBlock.builder().id("read").name(AgentToolNames.READ_DOC).input(input).build();
     var result =
         tools
-            .toolkit(lease, () -> true, ApprovalMode.DEFAULT, null, null)
+            .toolkit(lease, () -> true, ApprovalMode.DEFAULT, null, null, () -> false)
             .getTool(AgentToolNames.READ_DOC)
             .callAsync(ToolCallParam.builder().toolUseBlock(call).input(input).build())
             .block();

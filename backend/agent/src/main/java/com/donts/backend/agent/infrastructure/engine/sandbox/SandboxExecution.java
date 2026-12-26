@@ -22,7 +22,6 @@ import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.application.task.port.TaskStore;
-import com.donts.backend.agent.infrastructure.engine.AgentTool;
 import com.donts.backend.agent.infrastructure.engine.SandboxHarnessFactory;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
@@ -56,7 +55,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
-import reactor.core.scheduler.Schedulers;
 
 /**
  * 单任务沙箱装配与checkpoint时机；框架状态、业务回执和远端生命周期独立。
@@ -110,10 +108,6 @@ public class SandboxExecution {
 
   /** 当前会话模型视觉能力查询（用于 read_file 图片返回判定，测试可为空）。 */
   private final ObjectProvider<TaskModelSelections> modelSelections;
-
-  public DemandSandbox demand(RunLease lease, CapabilitySnapshot snapshot) {
-    return demand(lease, snapshot, Set.of());
-  }
 
   /**
    * 构造按需沙箱门面，预灌任务已持久化激活技能并绑定按需挂载与激活落库回调。
@@ -322,33 +316,13 @@ public class SandboxExecution {
       AgentStateStore state,
       Toolkit toolkit,
       TaskExecutionMiddleware execution,
-      RunLease lease,
-      DemandSandbox session,
-      BooleanSupplier active,
-      CapabilitySnapshot snapshot) {
-    return harness(model, state, toolkit, execution, null, null, lease, session, active, snapshot);
-  }
-
-  public HarnessAgent harness(
-      Model model,
-      AgentStateStore state,
-      Toolkit toolkit,
-      TaskExecutionMiddleware execution,
       ContextCompactionMiddleware compaction,
       LangfuseAgentMiddleware tracing,
       RunLease lease,
       DemandSandbox session,
       BooleanSupplier active,
       CapabilitySnapshot snapshot) {
-    WorkspaceSandboxTools effectiveWorkspaceTools = workspaceTools;
-    if (effectiveWorkspaceTools == null
-        && snapshot.toolNames().contains(AgentTool.PUBLISH_OUTPUT.getCode())) {
-      effectiveWorkspaceTools =
-          new WorkspaceSandboxTools(workspaceOutputs, Schedulers.boundedElastic());
-    }
-    if (effectiveWorkspaceTools != null) {
-      effectiveWorkspaceTools.attach(toolkit, lease, session, active, snapshot.toolNames());
-    }
+    workspaceTools.attach(toolkit, lease, session, active, snapshot.toolNames());
     if (execution != null) {
       execution.onSandboxBatchComplete(
           () -> checkpointAndSyncOutputs(lease, session, "turn:" + UUID.randomUUID()));

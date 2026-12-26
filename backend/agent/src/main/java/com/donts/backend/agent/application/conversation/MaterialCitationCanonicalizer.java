@@ -182,18 +182,6 @@ public final class MaterialCitationCanonicalizer {
   }
 
   /**
-   * 规范化完整 Markdown 正文中的短句柄材料引用，严格跳过围栏代码块与行内反引号代码段。
-   *
-   * @param markdown 原始 Markdown 文本
-   * @param handleToMaterialId 短句柄到权威材料 UUID 的解析函数
-   * @return 规范化后的 Markdown 文本
-   */
-  public static String canonicalizeMarkdown(
-      String markdown, Function<String, String> handleToMaterialId) {
-    return canonicalizeMarkdown(markdown, handleToMaterialId, null);
-  }
-
-  /**
    * 规范化完整 Markdown 正文中的材料引用（{@code dontsapp-material:}）与行内对象引用（{@code dontsapp-ref:}），
    * 严格跳过围栏代码块与行内反引号代码段。
    *
@@ -236,17 +224,6 @@ public final class MaterialCitationCanonicalizer {
       }
     }
     return out.toString();
-  }
-
-  /**
-   * 规范化单行或流式非代码片段中的短句柄材料引用，跳过成对反引号内的行内代码。
-   *
-   * @param text 待处理片段
-   * @param handleToMaterialId 短句柄到权威材料 UUID 的解析函数
-   * @return 展开后的文本片段
-   */
-  public static String canonicalizeLine(String text, Function<String, String> handleToMaterialId) {
-    return canonicalizeLine(text, handleToMaterialId, null);
   }
 
   /**

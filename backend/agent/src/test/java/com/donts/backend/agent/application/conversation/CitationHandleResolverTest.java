@@ -115,7 +115,7 @@ class CitationHandleResolverTest {
         .thenReturn(
             Optional.of(
                 new ConversationReadMaterial(new MaterialRef(PREV_TASK, MAT_ID, "hash"), 2L, 88)));
-    assertThat(resolver.liveResolver(lease).apply("d3")).isNull();
+    assertThat(resolver.liveResolver(lease, List.of()).apply("d3")).isNull();
     verify(materialStore, never()).saveMaterial(any(), any());
   }
 
@@ -129,7 +129,7 @@ class CitationHandleResolverTest {
     when(materialStore.saveMaterial(eq(lease), any()))
         .thenAnswer(inv -> inv.getArgument(1, MaterialContent.class));
 
-    Function<String, String> live = resolver.liveResolver(lease);
+    Function<String, String> live = resolver.liveResolver(lease, List.of());
     String first = live.apply("d3");
     String second = live.apply("D3");
 
@@ -168,7 +168,7 @@ class CitationHandleResolverTest {
     when(materialStore.saveMaterial(eq(lease), any()))
         .thenAnswer(inv -> inv.getArgument(1, MaterialContent.class));
 
-    String resolved = resolver.liveResolver(lease).apply("d3");
+    String resolved = resolver.liveResolver(lease, List.of()).apply("d3");
 
     assertThat(resolved).isNotBlank();
     verify(materialStore, times(1)).saveMaterial(eq(lease), any());
@@ -195,7 +195,7 @@ class CitationHandleResolverTest {
             null);
     when(materialStore.material(lease, DOC_ID, 1L)).thenReturn(Optional.of(preFrozenUnread));
 
-    String resolved = resolver.liveResolver(lease).apply("d1");
+    String resolved = resolver.liveResolver(lease, List.of()).apply("d1");
 
     assertThat(resolved).isNull();
     verify(materialStore, never()).saveMaterial(any(), any());
@@ -224,7 +224,7 @@ class CitationHandleResolverTest {
     when(materialStore.material(lease, DOC_ID, 2L)).thenReturn(Optional.of(existing));
     when(materialStore.readMaterialIds(OWNER, TASK, 1L)).thenReturn(Set.of(MAT_ID));
 
-    String resolved = resolver.liveResolver(lease).apply("d3");
+    String resolved = resolver.liveResolver(lease, List.of()).apply("d3");
 
     assertThat(resolved).isEqualTo(MAT_ID);
     verify(materialStore, never()).saveMaterial(any(), any());
@@ -241,7 +241,7 @@ class CitationHandleResolverTest {
             OWNER, CONV, MaterialView.CAPTURE_PREFIX + CAP_ID, 2L))
         .thenReturn(Optional.of(new ConversationReadMaterial(prevRef, 2L, 88)));
 
-    String resolved = resolver.liveResolver(lease).apply("c2");
+    String resolved = resolver.liveResolver(lease, List.of()).apply("c2");
 
     assertThat(resolved).isEqualTo(MAT_ID);
     verify(materialStore).recordCrossTaskRead(lease, prevRef, 88);
@@ -254,7 +254,7 @@ class CitationHandleResolverTest {
     when(conversations.findReferenceByHandle(OWNER, CONV, "c1"))
         .thenReturn(Optional.of(new IndexedWorkRef("c1", summary(capRef, "未读卡片", "r1"))));
 
-    Function<String, String> live = resolver.liveResolver(lease);
+    Function<String, String> live = resolver.liveResolver(lease, List.of());
     assertThat(live.apply("c1")).isNull();
     assertThat(live.apply("o1")).isNull();
     assertThat(live.apply("p2")).isNull();
@@ -273,7 +273,7 @@ class CitationHandleResolverTest {
     when(materialStore.saveMaterial(eq(lease), any()))
         .thenAnswer(inv -> inv.getArgument(1, MaterialContent.class));
 
-    String resolved = resolver.liveResolver(lease).apply("d5");
+    String resolved = resolver.liveResolver(lease, List.of()).apply("d5");
 
     assertThat(resolved).isNotBlank();
     ArgumentCaptor<MaterialContent> captor = ArgumentCaptor.forClass(MaterialContent.class);
@@ -297,7 +297,7 @@ class CitationHandleResolverTest {
         .thenReturn(Optional.empty())
         .thenReturn(Optional.of(new IndexedWorkRef("o3", summary(outRef, "report.html", "v1"))));
 
-    Function<String, String> liveRef = resolver.liveInlineRefResolver(lease);
+    Function<String, String> liveRef = resolver.liveInlineRefResolver(lease, List.of());
 
     assertThat(liveRef.apply("o3")).isNull();
     assertThat(liveRef.apply("O3")).isEqualTo("output:" + TASK + "/out-3");

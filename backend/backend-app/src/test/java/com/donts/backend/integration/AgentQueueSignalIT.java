@@ -679,8 +679,9 @@ class AgentQueueSignalIT extends ManualTaskRuns {
             wrappedKnowledge,
             fence,
             documentReads,
-            reactor.core.scheduler.Schedulers.boundedElastic());
-    var readToolkit = readTools.readOnlyToolkit(lease, () -> true);
+            reactor.core.scheduler.Schedulers.boundedElastic(),
+            org.mockito.Mockito.mock());
+    var readToolkit = readTools.readOnlyToolkit(lease, () -> true, () -> false);
     boolean concurrent =
         ((io.agentscope.core.tool.ToolBase)
                 readToolkit.getTool(

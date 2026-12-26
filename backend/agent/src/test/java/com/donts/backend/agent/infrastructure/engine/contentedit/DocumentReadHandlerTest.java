@@ -800,7 +800,7 @@ class DocumentReadHandlerTest {
     assertThat(delegatedVision).isNotNull();
     assertThat(delegatedVision.getOutput()).anyMatch(ImageBlock.class::isInstance);
 
-    // 3. visionSupported=false（含 5 参默认重载）：仅返回元数据 TextBlock，不附带 ImageBlock
+    // 3. visionSupported=false：仅返回元数据 TextBlock，不附带 ImageBlock
     AssetApi unusedAssets = mock(AssetApi.class);
     DocumentAuthoringTools noVisionTools =
         new DocumentAuthoringTools(
@@ -811,7 +811,7 @@ class DocumentReadHandlerTest {
             Schedulers.immediate(),
             providerOf(unusedAssets));
     Toolkit defaultToolkit =
-        noVisionTools.toolkit(LEASE, () -> true, ApprovalMode.DEFAULT, null, null);
+        noVisionTools.toolkit(LEASE, () -> true, ApprovalMode.DEFAULT, null, null, () -> false);
     ToolResultBlock noVision =
         defaultToolkit
             .getTool(AgentToolNames.READ_DOC)

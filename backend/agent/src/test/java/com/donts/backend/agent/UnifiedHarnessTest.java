@@ -110,7 +110,7 @@ class UnifiedHarnessTest {
   final DocumentAuthoringService authoringService = mock(DocumentAuthoringService.class);
   final DocumentAuthoringTools authoringTools =
       new DocumentAuthoringTools(
-          authoringService, knowledgeApi, fence, null, Schedulers.immediate());
+          authoringService, knowledgeApi, fence, null, Schedulers.immediate(), mock());
   final DiagramRenderTool diagramRenderTool =
       new DiagramRenderTool(
           mock(ArtifactSources.class),
@@ -363,7 +363,8 @@ class UnifiedHarnessTest {
             new java.util.concurrent.atomic.AtomicReference<>());
     for (Toolkit source :
         List.of(
-            authoringTools.toolkit(lease, () -> true, ApprovalMode.DEFAULT, null, null),
+            authoringTools.toolkit(
+                lease, () -> true, ApprovalMode.DEFAULT, null, null, () -> false),
             diagramRenderTool.toolkit(lease, () -> true, null, () -> true),
             toolSearch.toolkit(lease, snapshot.toolNames(), false),
             mcpCall.toolkit(lease, ApprovalMode.DEFAULT, null),

@@ -94,7 +94,8 @@ class DocumentAuthoringAndSkillPersistenceIT extends ManualTaskRuns {
     SessionReference session = AgentPersistenceAcceptanceIT.activeSession(owner);
     RunLease lease = startTask(owner, session, "Bypass 直写测试");
 
-    var toolkit = authoringTools.toolkit(lease, () -> true, ApprovalMode.BYPASS, null, null);
+    var toolkit =
+        authoringTools.toolkit(lease, () -> true, ApprovalMode.BYPASS, null, null, () -> false);
     var writeInput =
         Map.<String, Object>of("title", "Harness v3 直写文章", "markdown", "第一段唯一原文\n\n重复段落\n\n重复段落");
     ToolResultBlock writeResult =
@@ -209,7 +210,8 @@ class DocumentAuthoringAndSkillPersistenceIT extends ManualTaskRuns {
     SessionReference session = AgentPersistenceAcceptanceIT.activeSession(owner);
     RunLease lease = startTask(owner, session, "Default 审批挂起测试");
 
-    var toolkit = authoringTools.toolkit(lease, () -> true, ApprovalMode.DEFAULT, null, null);
+    var toolkit =
+        authoringTools.toolkit(lease, () -> true, ApprovalMode.DEFAULT, null, null, () -> false);
     var writeInput = Map.<String, Object>of("title", "待审批文章", "markdown", "初始待审段落");
     var writeCall =
         toolkit
@@ -255,7 +257,7 @@ class DocumentAuthoringAndSkillPersistenceIT extends ManualTaskRuns {
     assertThat(saved.updatedAt()).isEqualTo(createConfirmed.updatedAt());
     assertThat(saved.receipt()).isEqualTo(createConfirmed.receipt());
     var resumedToolkit =
-        authoringTools.toolkit(resumed, () -> true, ApprovalMode.DEFAULT, null, null);
+        authoringTools.toolkit(resumed, () -> true, ApprovalMode.DEFAULT, null, null, () -> false);
     var editInput =
         Map.<String, Object>of(
             "documentId",

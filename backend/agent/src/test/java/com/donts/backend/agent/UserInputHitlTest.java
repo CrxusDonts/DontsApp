@@ -463,7 +463,8 @@ class UserInputHitlTest {
                 mock(KnowledgeApi.class),
                 fence,
                 null,
-                Schedulers.immediate()),
+                Schedulers.immediate(),
+                mock()),
             new DiagramRenderTool(
                 mock(ArtifactSources.class),
                 mock(ArtifactRenderer.class),

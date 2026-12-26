@@ -155,7 +155,7 @@ class PromptSnapshotHarnessTest {
     Toolkit toolkit = PromptFixtures.businessToolkit(snapshot, fixture);
     FencedSandbox remote = mock(FencedSandbox.class);
     new com.donts.backend.agent.infrastructure.engine.sandbox.WorkspaceSandboxTools(
-            null, Schedulers.immediate())
+            mock(), Schedulers.immediate(), mock())
         .attach(toolkit, fixture.lease, null, () -> true, snapshot.toolNames());
     AtomicInteger requests = new AtomicInteger();
     Model model =

@@ -127,7 +127,6 @@ class AgentWorkerReactorCancellationTest {
             mock(
                 com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools
                     .class);
-        when(authoring.toolkit(eq(lease), any(), any(), any(), any())).thenReturn(core);
         when(authoring.toolkit(eq(lease), any(), any(), any(), any(), any())).thenReturn(core);
         var selections = mock(com.donts.backend.agent.application.model.TaskModelSelections.class);
         var binding =

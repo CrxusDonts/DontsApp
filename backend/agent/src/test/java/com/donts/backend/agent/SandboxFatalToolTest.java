@@ -102,7 +102,7 @@ class SandboxFatalToolTest {
     var bridge = mock(E2bSessionBridge.class);
     when(bridge.open(fixture.lease)).thenReturn(session);
     var files = mock(WorkspaceFiles.class);
-    var workspaceTools = new WorkspaceSandboxTools(outputs, Schedulers.immediate());
+    var workspaceTools = new WorkspaceSandboxTools(outputs, Schedulers.immediate(), mock());
     var execution =
         new SandboxExecution(
             bridge,
@@ -171,7 +171,6 @@ class SandboxFatalToolTest {
         mock(
             com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools.class);
     var currentCore = CurrentEngineFixtures.core(fixture.lease, false);
-    when(authoring.toolkit(eq(fixture.lease), any(), any(), any(), any())).thenReturn(currentCore);
     when(authoring.toolkit(eq(fixture.lease), any(), any(), any(), any(), any()))
         .thenReturn(currentCore);
     var snapshot = CurrentEngineFixtures.snapshot(fixture.lease, true, false);

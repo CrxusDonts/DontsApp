@@ -173,7 +173,7 @@ class AgentReferenceAcceptanceIT extends ManualTaskRuns {
       assertThat(documentReads.resolve(lease.toBuilder().conversationId(id()).build(), "d1"))
           .isEmpty();
       assertThat(documentReads.resolve(lease.toBuilder().ownerId(id()).build(), "d1")).isEmpty();
-      var resolve = citationHandles.liveResolver(lease);
+      var resolve = citationHandles.liveResolver(lease, List.of());
       assertThat(resolve.apply("d1")).isNull();
       assertThat(references.open(lease, "d1", 0, 100).content()).contains("文章正文");
       assertThat(resolve.apply("d1")).isNotBlank();

@@ -91,9 +91,12 @@ class DocumentToolContractTest {
             mock(KnowledgeApi.class),
             mock(TaskFence.class),
             reads,
-            Schedulers.immediate());
+            Schedulers.immediate(),
+            mock());
     var edit =
-        tools.toolkit(LEASE, () -> true, ApprovalMode.BYPASS, null, null).getTool("edit_doc");
+        tools
+            .toolkit(LEASE, () -> true, ApprovalMode.BYPASS, null, null, () -> false)
+            .getTool("edit_doc");
     var use = ToolUseBlock.builder().id("call").name("edit_doc").input(Map.of()).build();
     for (String target : List.of("d9", "c1", "d1")) {
       var input =
@@ -182,8 +185,9 @@ class DocumentToolContractTest {
             mock(KnowledgeApi.class),
             mock(TaskFence.class),
             null,
-            Schedulers.immediate());
-    var toolkit = tools.toolkit(LEASE, () -> true, ApprovalMode.BYPASS, null, null);
+            Schedulers.immediate(),
+            mock());
+    var toolkit = tools.toolkit(LEASE, () -> true, ApprovalMode.BYPASS, null, null, () -> false);
     var input =
         Map.<String, Object>of(
             "documentId", "d", "baseRevision", 1, "operations", List.of(operation));

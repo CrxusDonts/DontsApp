@@ -723,8 +723,8 @@ class DocumentAuthoringServiceTest {
   @Test
   void writeDocToolSchemaDoesNotExposeUnusedParentId() {
     DocumentAuthoringTools tools =
-        new DocumentAuthoringTools(service, knowledge, fence, null, Schedulers.immediate());
-    var toolkit = tools.toolkit(LEASE, () -> true, ApprovalMode.DEFAULT, null, null);
+        new DocumentAuthoringTools(service, knowledge, fence, null, Schedulers.immediate(), mock());
+    var toolkit = tools.toolkit(LEASE, () -> true, ApprovalMode.DEFAULT, null, null, () -> false);
     @SuppressWarnings("unchecked")
     Map<String, Object> properties =
         (Map<String, Object>)

@@ -133,7 +133,6 @@ class TavilyHarnessTest {
     PersonalMemoryStore memory = mock(PersonalMemoryStore.class);
     Toolkit core = CurrentEngineFixtures.core(lease, true);
     DocumentAuthoringTools authoring = mock(DocumentAuthoringTools.class);
-    when(authoring.toolkit(eq(lease), any(), any(), any(), any())).thenReturn(core);
     when(authoring.toolkit(eq(lease), any(), any(), any(), any(), any())).thenReturn(core);
     ApprovalResumption approval = mock(ApprovalResumption.class);
     return new AgentScopeEngine(

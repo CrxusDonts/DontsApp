@@ -182,7 +182,7 @@ class WorkspaceRestoreOrderTest {
             .skills(List.of())
             .executionInputs(workspace.inputs(lease))
             .build();
-    try (var demand = execution.demand(lease, snapshot)) {
+    try (var demand = execution.demand(lease, snapshot, Set.of())) {
       demand.session();
       assertThat(actual).hasSize(empty ? 0 : 1);
       if (!empty) {
@@ -316,7 +316,7 @@ class WorkspaceRestoreOrderTest {
             .skills(List.of())
             .executionInputs(workspace.inputs(lease))
             .build();
-    try (var demand = execution.demand(lease, snapshot)) {
+    try (var demand = execution.demand(lease, snapshot, Set.of())) {
       demand.session();
       if (presignerAvailable) {
         verify(remote).restoreArchive(new ArchiveRestoreTarget(presignedUrl, tar.length, sha256));
@@ -400,7 +400,7 @@ class WorkspaceRestoreOrderTest {
             .build();
     assertThatThrownBy(
             () -> {
-              try (var demand = execution.demand(lease, snapshot)) {
+              try (var demand = execution.demand(lease, snapshot, Set.of())) {
                 demand.session();
               }
             })

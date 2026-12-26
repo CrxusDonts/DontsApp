@@ -124,7 +124,7 @@ class SandboxRecoveryE2bTest extends ManualTaskRuns {
             .skills(List.of())
             .executionInputs(ExecutionInputs.empty())
             .build();
-    var demand = execution.demand(lease, snapshot);
+    var demand = execution.demand(lease, snapshot, Set.of());
     String originalId = null;
     String replacementId = null;
     try {

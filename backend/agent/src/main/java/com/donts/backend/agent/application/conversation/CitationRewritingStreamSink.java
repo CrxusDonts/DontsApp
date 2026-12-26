@@ -52,17 +52,6 @@ public final class CitationRewritingStreamSink implements StreamSink {
   private int openBacktickRun;
 
   /**
-   * 构造仅展开材料引用的流式短句柄展开装饰器（保持向后兼容）。
-   *
-   * @param delegate 下游流汇聚器
-   * @param materialResolver 短句柄到权威材料 UUID 的解析器
-   */
-  public CitationRewritingStreamSink(
-      StreamSink delegate, Function<String, String> materialResolver) {
-    this(delegate, materialResolver, null);
-  }
-
-  /**
    * 构造同时支持材料引用与行内对象引用的流式短句柄展开装饰器。
    *
    * @param delegate 下游流汇聚器

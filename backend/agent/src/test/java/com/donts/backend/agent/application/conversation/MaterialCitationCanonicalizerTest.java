@@ -35,7 +35,8 @@ class MaterialCitationCanonicalizerTest {
         [ref]: dontsapp-material:m1
         [docref]: dontsapp-material:d3
         """;
-    String actual = MaterialCitationCanonicalizer.canonicalizeMarkdown(markdown, handles::get);
+    String actual =
+        MaterialCitationCanonicalizer.canonicalizeMarkdown(markdown, handles::get, null);
     assertThat(actual)
         .contains("[Codex 沙箱](dontsapp-material:" + UUID_1 + ")")
         .contains("[Jetson 报告](dontsapp-material:" + UUID_14 + ")")
@@ -80,7 +81,8 @@ class MaterialCitationCanonicalizerTest {
           }
         };
 
-    CitationRewritingStreamSink sink = new CitationRewritingStreamSink(delegate, handles::get);
+    CitationRewritingStreamSink sink =
+        new CitationRewritingStreamSink(delegate, handles::get, null);
     sink.thinking("思考过程");
     sink.accept("这是一段普通正文。");
     assertThat(emitted.toString()).isEqualTo("这是一段普通正文。");
@@ -127,7 +129,8 @@ class MaterialCitationCanonicalizerTest {
           @Override
           public void boundary() {}
         };
-    CitationRewritingStreamSink sink = new CitationRewritingStreamSink(delegate, handle -> null);
+    CitationRewritingStreamSink sink =
+        new CitationRewritingStreamSink(delegate, handle -> null, null);
     sink.accept("[产物](dontsapp-material:o1");
     assertThat(emitted.toString()).isEqualTo("[产物](dontsapp-material:o1");
     sink.accept(") [提案](dontsapp-material:p2");

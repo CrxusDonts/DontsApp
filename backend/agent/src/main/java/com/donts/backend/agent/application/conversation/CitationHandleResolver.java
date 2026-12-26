@@ -59,16 +59,6 @@ public class CitationHandleResolver {
   private final KnowledgeMaterials knowledgeMaterials;
 
   /**
-   * 构造绑定当前运行租约的实时短句柄解析器。
-   *
-   * @param lease 当前运行可信租约
-   * @return 线程安全的短句柄到权威材料 UUID 解析函数
-   */
-  public Function<String, String> liveResolver(RunLease lease) {
-    return liveResolver(lease, List.of());
-  }
-
-  /**
    * 构造绑定当前运行租约与冻结工作集可见引用的实时短句柄解析器。
    *
    * @param lease 当前运行可信租约
@@ -86,16 +76,6 @@ public class CitationHandleResolver {
     seedMaterialCache(lease, cache);
     Object resolveLock = new Object();
     return rawHandle -> resolveHandle(lease, safeVisible, cache, resolveLock, rawHandle);
-  }
-
-  /**
-   * 构造绑定当前运行租约的实时行内对象短句柄解析器（支持 {@code o<n>}/{@code d<n>}/{@code c<n>}）。
-   *
-   * @param lease 当前运行可信租约
-   * @return 线程安全的短句柄到行内对象规范 URI 目标段解析函数
-   */
-  public Function<String, String> liveInlineRefResolver(RunLease lease) {
-    return liveInlineRefResolver(lease, List.of());
   }
 
   /**

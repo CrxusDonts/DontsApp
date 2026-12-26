@@ -210,7 +210,8 @@ class SandboxCommandWorkspaceConsistencyTest {
                 .mcpScopes(List.of())
                 .skills(List.of())
                 .executionInputs(ExecutionInputs.empty())
-                .build());
+                .build(),
+            Set.of());
     var facade = demand.materialize();
     fixture.remote.renewalFailed(new SandboxFailure("sandbox_verification_unavailable"));
     demand.throwIfFailed();
@@ -568,7 +569,7 @@ class SandboxCommandWorkspaceConsistencyTest {
               .executionInputs(
                   com.donts.backend.agent.application.sandbox.dto.ExecutionInputs.empty())
               .build();
-      try (var demand = execution.demand(lease, snapshot)) {
+      try (var demand = execution.demand(lease, snapshot, Set.of())) {
         demand.session();
       }
     }
