@@ -123,6 +123,14 @@
       </resource>
     </resources>
     <plugins>
+      <!-- 仅依赖模块变化时，仍为 Spring Boot 重新生成未打包的主 JAR，避免沿用旧的嵌套模块。 -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <forceCreation>true</forceCreation>
+        </configuration>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-enforcer-plugin</artifactId>

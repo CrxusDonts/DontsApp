@@ -9,7 +9,9 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
+import java.util.jar.JarFile;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
@@ -90,6 +92,7 @@ class ContainerStartupIT {
 
   @Test
   void packagedImageMigratesStartsAndConnectsToRealDependencies() throws Exception {
+    assertCurrentModulesPackaged();
     String origin = "http://" + BACKEND.getHost() + ":" + BACKEND.getMappedPort(8080);
     HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
     HttpResponse<String> ready =
@@ -120,5 +123,40 @@ class ContainerStartupIT {
     assertThat(failure.get("data").isNull()).isTrue();
     assertThat(BACKEND.execInContainer("id", "-u").getStdout().strip()).isEqualTo("10001");
     Files.writeString(Path.of("target", "container-startup.log"), BACKEND.getLogs());
+  }
+
+  // 增量构建不能只测到上一次的服务。逐项核对正式镜像复制的 JAR 与本轮同仓模块。
+  private static void assertCurrentModulesPackaged() throws Exception {
+    try (JarFile app = new JarFile("target/donts-backend.jar")) {
+      List<String> libraries =
+          app.stream()
+              .map(entry -> entry.getName())
+              .filter(name -> name.startsWith("BOOT-INF/lib/"))
+              .toList();
+      assertThat(libraries).noneMatch(name -> name.startsWith("BOOT-INF/lib/agent-desktop-"));
+      for (String module :
+          List.of(
+              "common",
+              "identity",
+              "asset",
+              "knowledge",
+              "capture",
+              "blog",
+              "agent-core",
+              "agent")) {
+        String library =
+            libraries.stream()
+                .filter(name -> name.matches("BOOT-INF/lib/" + module + "-[0-9].*\\.jar"))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Missing application module " + module));
+        Path current = Path.of("..", module, "target", Path.of(library).getFileName().toString());
+        try (var packaged = app.getInputStream(app.getJarEntry(library));
+            var built = Files.newInputStream(current)) {
+          assertThat(java.util.Arrays.equals(packaged.readAllBytes(), built.readAllBytes()))
+              .as(module)
+              .isTrue();
+        }
+      }
+    }
   }
 }
