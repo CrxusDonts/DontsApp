@@ -44,7 +44,15 @@ class DelegateTasksToolTest {
   private static final String SECOND = UUID.randomUUID().toString();
   private static final Task SOURCE = new Task(OWNER, "conversation", TASK);
   private static final RunLease LEASE =
-      new RunLease("run", TASK, "conversation", OWNER, "digest", 1, 1);
+      RunLease.builder()
+          .runId("run")
+          .taskId(TASK)
+          .conversationId("conversation")
+          .ownerId(OWNER)
+          .sessionDigest("digest")
+          .fencing(1)
+          .goalRevision(1)
+          .build();
 
   private final BackgroundJobMapper bindings = mock(BackgroundJobMapper.class);
   private final DelegatedTaskMapper mapper = mock(DelegatedTaskMapper.class);
@@ -94,7 +102,8 @@ class DelegateTasksToolTest {
     var first = DelegatedTaskView.builder().id(FIRST).goal("甲").status("running").build();
     var second = DelegatedTaskView.builder().id(SECOND).goal("乙").status("running").build();
     var assignments =
-        List.of(new DelegatedAssignment("甲", "私有内容"), new DelegatedAssignment("乙", null));
+        List.of(
+            new DelegatedAssignment("甲", "私有内容", null), new DelegatedAssignment("乙", null, null));
     when(tasks.start(LEASE, "batch", assignments))
         .thenReturn(
             new DelegatedTaskBatch(List.of(first, second), true),
@@ -146,8 +155,8 @@ class DelegateTasksToolTest {
             SOURCE,
             "dispatch",
             List.of(
-                new Assignment(FIRST, new DelegatedAssignment("任务1", null)),
-                new Assignment(SECOND, new DelegatedAssignment("任务2", null))));
+                new Assignment(FIRST, new DelegatedAssignment("任务1", null, null)),
+                new Assignment(SECOND, new DelegatedAssignment("任务2", null, null))));
     verifyNoMoreInteractions(jobs);
   }
 

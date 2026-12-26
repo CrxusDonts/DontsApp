@@ -36,7 +36,16 @@ import org.junit.jupiter.api.Test;
 class BypassWorkflowExecutorTest {
   @Test
   void documentWorkflowExecutorAutoAppliesInBypassAndPausesInDefault() {
-    RunLease lease = new RunLease("run-1", "task-1", "conv-1", "owner-1", "sess-1", 1L, 1L);
+    RunLease lease =
+        RunLease.builder()
+            .runId("run-1")
+            .taskId("task-1")
+            .conversationId("conv-1")
+            .ownerId("owner-1")
+            .sessionDigest("sess-1")
+            .fencing(1L)
+            .goalRevision(1L)
+            .build();
     TaskFence directFence =
         new TaskFence() {
           @Override

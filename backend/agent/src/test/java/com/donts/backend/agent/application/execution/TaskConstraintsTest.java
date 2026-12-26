@@ -27,7 +27,15 @@ class TaskConstraintsTest {
   private static final String EDIT = "document_edit";
   private static final String ANSWER = "全部保存，文件已生成。";
   private static final RunLease LEASE =
-      new RunLease("run", "task", "conv", "owner", "session", 1, 1);
+      RunLease.builder()
+          .runId("run")
+          .taskId("task")
+          .conversationId("conv")
+          .ownerId("owner")
+          .sessionDigest("session")
+          .fencing(1)
+          .goalRevision(1)
+          .build();
 
   @Test
   void readOnlyRemovesEveryUnclassifiedCapabilityAndDisablesBypass() {

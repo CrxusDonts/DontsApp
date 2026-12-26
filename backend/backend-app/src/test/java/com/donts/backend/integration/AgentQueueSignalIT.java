@@ -313,7 +313,7 @@ class AgentQueueSignalIT extends ManualTaskRuns {
       children.start(
           original,
           UUID.randomUUID().toString(),
-          java.util.List.of(new DelegatedAssignment("继续查阅材料", null)));
+          java.util.List.of(new DelegatedAssignment("继续查阅材料", null, null)));
     }
     complete(original, "已安排核对");
     reports.wake(first);
@@ -513,7 +513,7 @@ class AgentQueueSignalIT extends ManualTaskRuns {
         children.start(
             parent,
             UUID.randomUUID().toString(),
-            java.util.List.of(new DelegatedAssignment(goal, null)));
+            java.util.List.of(new DelegatedAssignment(goal, null, null)));
     String child = batch.tasks().getFirst().id();
     String id = UUID.randomUUID().toString();
     assertThat(jobs.accept(parent.ownerId(), parent.conversationId(), parent.taskId(), child, id))

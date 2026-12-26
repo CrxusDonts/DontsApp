@@ -21,7 +21,15 @@ class DesktopModelBudgetTest {
   @Test
   void concurrentCompactionLeavesRoomForTheMainAnswer() throws Exception {
     var run = mock(LocalRun.class);
-    var lease = new RunLease("run", "task", "conversation", "desktop", null, 2, 1);
+    var lease =
+        RunLease.builder()
+            .runId("run")
+            .taskId("task")
+            .conversationId("conversation")
+            .ownerId("desktop")
+            .fencing(2)
+            .goalRevision(1)
+            .build();
     var prior =
         Conversation.Turn.builder()
             .requests(22)

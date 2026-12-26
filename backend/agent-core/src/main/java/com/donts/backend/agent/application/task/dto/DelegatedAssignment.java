@@ -17,16 +17,6 @@ public record DelegatedAssignment(String goal, String context, String role) {
   /** 每个独立只读 Agent 的模型迭代上限。 */
   public static final int MAX_ITERATIONS = 12;
 
-  /**
-   * 兼容省略角色短标签的分工构造入口。
-   *
-   * @param goal 本项分工的可展示目标
-   * @param context 仅供派生执行使用的背景材料，可为空
-   */
-  public DelegatedAssignment(String goal, String context) {
-    this(goal, context, null);
-  }
-
   @Override
   public String toString() {
     return "DelegatedAssignment[redacted]";

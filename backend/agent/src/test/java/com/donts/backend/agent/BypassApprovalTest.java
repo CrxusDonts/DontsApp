@@ -72,7 +72,15 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 class BypassApprovalTest {
   private static final RunLease LEASE =
-      new RunLease("run-1", "task-1", "conv-1", "owner-1", "sess-1", 1L, 1L);
+      RunLease.builder()
+          .runId("run-1")
+          .taskId("task-1")
+          .conversationId("conv-1")
+          .ownerId("owner-1")
+          .sessionDigest("sess-1")
+          .fencing(1L)
+          .goalRevision(1L)
+          .build();
 
   private static TaskFence directFence() {
     return new TaskFence() {

@@ -28,6 +28,17 @@ import org.junit.jupiter.params.provider.MethodSource;
 import reactor.core.scheduler.Schedulers;
 
 class DocumentToolContractTest {
+  private static final RunLease LEASE =
+      RunLease.builder()
+          .runId("r")
+          .taskId("t")
+          .conversationId("c")
+          .ownerId("owner")
+          .sessionDigest("session")
+          .fencing(1)
+          .goalRevision(1)
+          .build();
+
   @Test
   @SuppressWarnings("unchecked")
   void eachTypeIsDescribedOnceAndExactArgumentCombinationsAreEnforced() {
@@ -71,10 +82,9 @@ class DocumentToolContractTest {
 
   @Test
   void editsResolveTheSameConversationHandleAndRejectWrongRevisionsBeforeBypass() {
-    var lease = new RunLease("r", "t", "c", "owner", "session", 1, 1);
     var authoring = mock(DocumentAuthoringService.class);
     var reads = mock(ConversationDocumentReads.class);
-    when(reads.resolve(lease, "d1")).thenReturn(Optional.of(new DocumentRef("doc", 3)));
+    when(reads.resolve(LEASE, "d1")).thenReturn(Optional.of(new DocumentRef("doc", 3)));
     var tools =
         new DocumentAuthoringTools(
             authoring,
@@ -83,7 +93,7 @@ class DocumentToolContractTest {
             reads,
             Schedulers.immediate());
     var edit =
-        tools.toolkit(lease, () -> true, ApprovalMode.BYPASS, null, null).getTool("edit_doc");
+        tools.toolkit(LEASE, () -> true, ApprovalMode.BYPASS, null, null).getTool("edit_doc");
     var use = ToolUseBlock.builder().id("call").name("edit_doc").input(Map.of()).build();
     for (String target : List.of("d9", "c1", "d1")) {
       var input =
@@ -112,7 +122,7 @@ class DocumentToolContractTest {
     assertThat(result.getState()).isEqualTo(ToolResultState.SUCCESS);
     verify(authoring)
         .edit(
-            eq(lease),
+            eq(LEASE),
             eq("call"),
             argThat(cmd -> "doc".equals(cmd.documentId()) && cmd.baseRevision() == 3),
             eq(ApprovalMode.BYPASS),
@@ -157,7 +167,6 @@ class DocumentToolContractTest {
   @ParameterizedTest
   @MethodSource("invalidOperations")
   void invalidEditsNeverReachBypass(Map<String, Object> operation) {
-    var lease = new RunLease("r", "t", "c", "owner", "session", 1, 1);
     var authoring = mock(DocumentAuthoringService.class);
     var applied =
         DocumentWriteResult.Applied.builder()
@@ -174,7 +183,7 @@ class DocumentToolContractTest {
             mock(TaskFence.class),
             null,
             Schedulers.immediate());
-    var toolkit = tools.toolkit(lease, () -> true, ApprovalMode.BYPASS, null, null);
+    var toolkit = tools.toolkit(LEASE, () -> true, ApprovalMode.BYPASS, null, null);
     var input =
         Map.<String, Object>of(
             "documentId", "d", "baseRevision", 1, "operations", List.of(operation));

@@ -87,7 +87,7 @@ class AgentExecutionTracingIntegrationTest {
     OpenTelemetrySdk sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build();
     try {
       AgentTracer tracer = AgentTracer.forTesting(sdk, "test");
-      RunLease lease = new RunLease("run-1", "task-1", "conv-1", "owner-1", "sess-1", 1L, 1L);
+      RunLease lease = traceLease("1");
       TaskModelSelections selections = mock(TaskModelSelections.class);
       AgentModelFactory factory = mock(AgentModelFactory.class);
       ModelView view = new ModelView("profile-1", "Gemini 2.5 Pro", "ver-1", true, "gemini");
@@ -284,7 +284,7 @@ class AgentExecutionTracingIntegrationTest {
     OpenTelemetrySdk sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build();
     try {
       AgentTracer tracer = AgentTracer.forTesting(sdk, "prod");
-      RunLease lease = new RunLease("run-wf", "task-wf", "conv-wf", "owner-wf", "sess-wf", 1L, 1L);
+      RunLease lease = traceLease("wf");
       TaskFence directFence =
           new TaskFence() {
             @Override
@@ -381,7 +381,7 @@ class AgentExecutionTracingIntegrationTest {
     OpenTelemetrySdk sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build();
     try {
       AgentTracer tracer = AgentTracer.forTesting(sdk, "test");
-      RunLease lease = new RunLease("run-c", "task-c", "conv-c", "owner-c", "sess-c", 1L, 1L);
+      RunLease lease = traceLease("c");
       Model compactionModel =
           tracer.wrapModel(
               new Model() {
@@ -462,6 +462,18 @@ class AgentExecutionTracingIntegrationTest {
     } finally {
       provider.close();
     }
+  }
+
+  private static RunLease traceLease(String suffix) {
+    return RunLease.builder()
+        .runId("run-" + suffix)
+        .taskId("task-" + suffix)
+        .conversationId("conv-" + suffix)
+        .ownerId("owner-" + suffix)
+        .sessionDigest("sess-" + suffix)
+        .fencing(1L)
+        .goalRevision(1L)
+        .build();
   }
 
   private static SpanData findByName(List<SpanData> spans, String name) {

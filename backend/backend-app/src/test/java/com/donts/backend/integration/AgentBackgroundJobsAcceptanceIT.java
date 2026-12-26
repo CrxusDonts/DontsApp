@@ -136,7 +136,8 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
             parent,
             "verify",
             List.of(
-                new DelegatedAssignment("核对背景资料", null), new DelegatedAssignment("应该被停止", null)));
+                new DelegatedAssignment("核对背景资料", null, null),
+                new DelegatedAssignment("应该被停止", null, null)));
     String first = batch.tasks().getFirst().id();
     String second = batch.tasks().getLast().id();
     var assessment =

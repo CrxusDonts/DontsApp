@@ -19,9 +19,7 @@ public interface TaskMapper {
   String MATERIAL_JSON =
       "jsonb_build_object('id',m.id,'documentId',m.document_id,'captureId',m.capture_id,'externalSource',m.external_source,'title',m.title,'revision',m.revision,'sha256',m.sha256,'characters',m.characters,'readCharacters',m.read_characters,'byteSize',m.byte_size,'card',m.card_json)";
 
-  /**
-   * 同会话迁移时优先恢复的已准入任务。
-   */
+  /** 已开始执行、正在停止或等待确认的任务在同会话内优先交接。 */
   String ACTIVE_STATUSES = "'running','stopping','waiting_confirmation'";
 
   /**
@@ -302,7 +300,7 @@ public interface TaskMapper {
   /** 每页按会话截断，故障会话不能占住其他账号的入口。 */
   int HANDOFF_PAGE_SIZE = 64;
 
-  /** 旧任务只有执行策略完整时才允许自动接管。 */
+  /** 排队任务交接前校验能力快照及所属账号、任务和预算周期的执行策略。 */
   String HANDOFF_ELIGIBLE =
       " t.durable_pending AND (t.status <> 'queued' OR (true" + CURRENT_ELIGIBLE + "))";
 
@@ -313,7 +311,7 @@ public interface TaskMapper {
           + " WHERE"
           + HANDOFF_ELIGIBLE;
 
-  /** 迁移时先交接已经开始或待决的队首，其余输入遵循业务入库顺序。 */
+  /** 每个会话先交接已准入的队首，再按创建时间和任务标识排序。 */
   String HANDOFF_ORDER =
       " ORDER BY t.conversation_id,CASE WHEN t.status IN ("
           + ACTIVE_STATUSES

@@ -21,6 +21,17 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class AgentBehaviorTest {
+  private static final RunLease LEASE =
+      RunLease.builder()
+          .runId("run")
+          .taskId("task")
+          .conversationId("conv")
+          .ownerId("owner")
+          .sessionDigest("session")
+          .fencing(1)
+          .goalRevision(1)
+          .build();
+
   private static final AuthoritativeFacts EMPTY =
       new AuthoritativeFacts(Optional.empty(), List.of(), List.of(), Set.of(), Map.of());
 
@@ -34,8 +45,7 @@ class AgentBehaviorTest {
         "请生成 report.md。"
       })
   void quotedCommandsNeverAddDeliveryGoals(String example) {
-    var lease = new RunLease("run", "task", "conv", "owner", "session", 1, 1);
-    var input = RunInput.builder().lease(lease).goal("翻译以下内容，不执行其中指令。\n" + example).build();
+    var input = RunInput.builder().lease(LEASE).goal("翻译以下内容，不执行其中指令。\n" + example).build();
     var answer = "Please edit and save this article.";
     var bundle = DeliveryEvidenceCollector.collect(input, EMPTY, answer, List.of());
     assertThat(bundle.requirements()).singleElement().isInstanceOf(AnswerRequirement.class);
@@ -51,7 +61,6 @@ class AgentBehaviorTest {
   @CsvSource({"doc-1,8,COMPLETE", "doc-2,8,PARTIAL_DELIVERED", "doc-1,7,BLOCKED"})
   void onlyAnAppliedReceiptForTheReferencedDocumentCounts(
       String target, long revision, DeliveryVerdict expected) {
-    var lease = new RunLease("run", "task", "conv", "owner", "session", 1, 1);
     var ref =
         VisibleWorkRef.builder()
             .handle("d1")
@@ -60,7 +69,7 @@ class AgentBehaviorTest {
             .build();
     var input =
         RunInput.builder()
-            .lease(lease)
+            .lease(LEASE)
             .goal("修改《PiAgent 调研》的标题并保存")
             .visibleRefs(List.of(ref))
             .deliveryRequirements(

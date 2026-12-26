@@ -28,18 +28,6 @@ public record RunLease(
     long goalRevision,
     String childId) {
 
-  /** 主任务的租约保持与后台分工隔离。 */
-  public RunLease(
-      String runId,
-      String taskId,
-      String conversationId,
-      String ownerId,
-      String sessionDigest,
-      long fencing,
-      long goalRevision) {
-    this(runId, taskId, conversationId, ownerId, sessionDigest, fencing, goalRevision, null);
-  }
-
   public RunLease {
     if (fencing < 0 || goalRevision < 0) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);

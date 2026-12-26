@@ -422,7 +422,7 @@ class SuperAgentJobsTest {
   }
 
   private static Assignment item(String childId) {
-    return new Assignment(childId, new DelegatedAssignment("核实 " + childId, null));
+    return new Assignment(childId, new DelegatedAssignment("核实 " + childId, null, null));
   }
 
   private static Flux<ChatResponse> say(String text) {

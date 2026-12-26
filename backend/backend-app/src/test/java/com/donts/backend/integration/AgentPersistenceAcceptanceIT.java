@@ -191,8 +191,8 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
     String conversation = conversation();
     var parent = submit(conversation, UUID.randomUUID().toString(), "核对");
     RunLease lease = claimRun().orElseThrow();
-    var first = new DelegatedAssignment("先核对资料", "工作上下文不出现在父任务");
-    var second = new DelegatedAssignment("再归纳差异", "独立方式");
+    var first = new DelegatedAssignment("先核对资料", "工作上下文不出现在父任务", null);
+    var second = new DelegatedAssignment("再归纳差异", "独立方式", null);
     var started = delegation.start(lease, "batch-1", List.of(first, second));
     assertThat(started.started()).isTrue();
     assertThat(started.tasks()).extracting("goal").containsExactly(first.goal(), second.goal());
@@ -211,10 +211,10 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
                     lease,
                     "too-many-in-one-call",
                     List.of(
-                        new DelegatedAssignment("第三份", ""),
-                        new DelegatedAssignment("第四份", ""),
-                        new DelegatedAssignment("第五份", ""),
-                        new DelegatedAssignment("第六份", ""))))
+                        new DelegatedAssignment("第三份", "", null),
+                        new DelegatedAssignment("第四份", "", null),
+                        new DelegatedAssignment("第五份", "", null),
+                        new DelegatedAssignment("第六份", "", null))))
         .isInstanceOf(BusinessException.class);
     String firstId = started.tasks().getFirst().id();
     delegation.finish(lease, firstId, "succeeded", "核对完成");
@@ -243,7 +243,9 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
     var parent = submit(conversation(), UUID.randomUUID().toString(), "阅读报告");
     RunLease before = claimRun().orElseThrow();
     var assignments =
-        List.of(new DelegatedAssignment("读第一份", "上下文 A"), new DelegatedAssignment("读第二份", "上下文 B"));
+        List.of(
+            new DelegatedAssignment("读第一份", "上下文 A", null),
+            new DelegatedAssignment("读第二份", "上下文 B", null));
     var initial = delegation.start(before, "batch", assignments);
     String ready = initial.tasks().getFirst().id();
     String unfinished = initial.tasks().getLast().id();
@@ -273,14 +275,16 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
     delegation.start(
         previous,
         "old-batch",
-        List.of(new DelegatedAssignment("旧调研 A", ""), new DelegatedAssignment("旧调研 B", "")));
+        List.of(
+            new DelegatedAssignment("旧调研 A", "", null),
+            new DelegatedAssignment("旧调研 B", "", null)));
     var updated = tasks.steer(session, parent.id(), UUID.randomUUID().toString(), 1, "新目标");
     assertThat(updated.goalRevision()).isEqualTo(2);
     assertThat(updated.delegatedTasks()).isEmpty();
     assertThatThrownBy(
             () ->
                 delegation.start(
-                    previous, "late", List.of(new DelegatedAssignment("不允许继续旧目标", ""))))
+                    previous, "late", List.of(new DelegatedAssignment("不允许继续旧目标", "", null))))
         .isInstanceOf(BusinessException.class);
     finishAssessed(previous, "旧任务收尾");
 
@@ -292,15 +296,15 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
               current,
               "rev2-batch-" + batch,
               List.of(
-                  new DelegatedAssignment("新调研 " + (base + 1), ""),
-                  new DelegatedAssignment("新调研 " + (base + 2), ""),
-                  new DelegatedAssignment("新调研 " + (base + 3), "")));
+                  new DelegatedAssignment("新调研 " + (base + 1), "", null),
+                  new DelegatedAssignment("新调研 " + (base + 2), "", null),
+                  new DelegatedAssignment("新调研 " + (base + 3), "", null)));
       assertThat(started.started()).isTrue();
     }
     assertThatThrownBy(
             () ->
                 delegation.start(
-                    current, "rev2-overflow", List.of(new DelegatedAssignment("第十项", ""))))
+                    current, "rev2-overflow", List.of(new DelegatedAssignment("第十项", "", null))))
         .isInstanceOf(BusinessException.class);
     assertThat(tasks.findView(owner, parent.id()).orElseThrow().delegatedTasks()).hasSize(9);
     finishAssessed(current, "新任务汇总");
@@ -389,7 +393,8 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
   void delegationRejectsStaleLeaseAndCancelsUnfinishedChildrenWithTheParent() {
     var parent = submit(conversation(), UUID.randomUUID().toString(), "生成报告");
     RunLease lease = claimRun().orElseThrow();
-    var started = delegation.start(lease, "plan", List.of(new DelegatedAssignment("读取引用", "")));
+    var started =
+        delegation.start(lease, "plan", List.of(new DelegatedAssignment("读取引用", "", null)));
     String child = started.tasks().getFirst().id();
     assertThatThrownBy(
             () ->
