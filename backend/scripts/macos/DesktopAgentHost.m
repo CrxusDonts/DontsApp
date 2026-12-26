@@ -48,7 +48,7 @@ static NSURL *openGrant(void) {
 
 static int runAgent(char *profile) {
   NSString *binary = [NSBundle.mainBundle.bundlePath
-      stringByAppendingPathComponent:@"Contents/Helpers/donts-agent"];
+      stringByAppendingPathComponent:@"Contents/Helpers/donts-agent.app/Contents/MacOS/donts-agent"];
   NSString *home = [@"HOME=" stringByAppendingString:NSHomeDirectory()];
   NSString *tmp = [@"TMPDIR=" stringByAppendingString:NSTemporaryDirectory()];
   NSString *user = [@"USER=" stringByAppendingString:NSUserName()];

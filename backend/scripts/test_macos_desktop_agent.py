@@ -1,4 +1,4 @@
-"""Real macOS App Sandbox + inherited GraalVM helper. Model calls require --real."""
+"""Real macOS App Sandbox + bundled JVM. Model calls require --real."""
 import argparse
 from contextlib import contextmanager
 from functools import partial
@@ -13,7 +13,7 @@ import tempfile
 import uuid
 
 from macos_git_fixture import repository
-from test_desktop_agent import Desktop, PROVIDERS, ROOT, TARGET, model_key, require
+from test_desktop_agent import Desktop, PROVIDERS, ROOT, model_key, require
 from test_desktop_capabilities import delegation, mcp, memory
 
 RUNNER = ROOT.parent / "apps/flutter_client/macos/Runner"
@@ -25,10 +25,10 @@ def run(*args):
                                if k in os.environ}).stdout
 
 
-def signed_host(temp, identifier, binary):
+def signed_host(temp, identifier, app=None, *, stub=None):
     bundle = temp / "AgentAcceptance.app"
     host = bundle / "Contents/MacOS/AgentHost"
-    helper = bundle / "Contents/Helpers/donts-agent"
+    helper = bundle / "Contents/Helpers/donts-agent.app"
     host.parent.mkdir(parents=True)
     helper.parent.mkdir()
     issuer = temp / "IssueBookmark"
@@ -40,22 +40,32 @@ def signed_host(temp, identifier, binary):
         "CFBundleVersion": "1", "LSBackgroundOnly": True,
     }))
     shutil.copy2(issuer, host)
-    shutil.copy2(binary, helper)
-    # When passed the final bundle, exercise its actual client and worker binaries.
-    signed = binary.parent / 'DontsShell.app'
-    script = RUNNER.parent.parent / 'scripts/macos_shell.sh'
-    packaged = binary.parent.name == "Helpers" and binary.parent.parent.name == "Contents"
-    if packaged:
-        require(signed.is_dir() and not signed.is_symlink(), "packaged shell service")
-        shutil.copytree(signed, helper.parent / signed.name, symlinks=True)
-        run('bash', script, 'verify', bundle)
+    scripts = RUNNER.parent.parent / "scripts"
+    if stub:
+        # The isolation test replaces the parent only, retaining the actual client and worker.
+        executable = helper / "Contents/MacOS/donts-agent"
+        executable.parent.mkdir(parents=True)
+        shutil.copy2(stub, executable)
+        (helper / "Contents/Info.plist").write_bytes(plistlib.dumps({
+            "CFBundleIdentifier": "com.ddonts.dontsapp.flutter.agent",
+            "CFBundleExecutable": executable.name, "CFBundlePackageType": "APPL",
+            "CFBundleVersion": "1", "LSBackgroundOnly": True,
+        }))
+        run("codesign", "--force", "--options", "runtime", "--timestamp=none", "--sign", "-",
+            "--entitlements", RUNNER / "AgentHelper.entitlements", helper)
+        run("bash", scripts / "macos_shell.sh", "embed", bundle)
+    elif app:
+        # Keep the actual launcher's, runtime's and XPC peers' signatures, including their Team IDs.
+        run("bash", scripts / "macos_agent.sh", "verify", app)
+        for name in (helper.name, "DontsShell.app"):
+            run("ditto", app / "Contents/Helpers" / name, helper.parent / name)
     else:
-        run('bash', script, 'embed', bundle)
-    for target, code_id, name in ((helper, "com.ddonts.dontsapp.flutter.agent", "AgentHelper"),
+        run("bash", scripts / "macos_agent.sh", "embed", bundle)
+    runtime = "AgentHelper" if stub else "AgentRuntime"
+    for target, code_id, name in ((helper, "com.ddonts.dontsapp.flutter.agent", runtime),
                                   (bundle, identifier, "Release")):
         entitlements = RUNNER / (name + ".entitlements")
-        # Keep a packaged helper's signature so all three peers still have the original Team ID.
-        if target != helper or not packaged:
+        if target == bundle:
             run("codesign", "--force", "--options", "runtime", "--timestamp=none", "--sign", "-",
                 "--identifier", code_id, "--entitlements", entitlements, target)
         run("codesign", "--verify", "--strict", "-R", f'=identifier "{code_id}"', target)
@@ -232,7 +242,7 @@ def command(args, temp, key, *, start):
 
 
 def exercise_signed_agent(args, temp, identifier, profiles):
-    host, issuer = signed_host(temp, identifier, args.binary)
+    host, issuer = signed_host(temp, identifier, args.app)
     start = partial(signed_desktop, host=host, issuer=issuer, profiles=profiles)
     key = model_key(args.provider) if args.provider else secrets.token_hex(20)
     cases = {"command": command}
@@ -255,7 +265,7 @@ def exercise_signed_agent(args, temp, identifier, profiles):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--binary", type=Path, default=TARGET / "donts-agent")
+    parser.add_argument("--app", type=Path, help="Verify the finished Flutter app and its signed peers.")
     parser.add_argument("--real", dest="provider", choices=PROVIDERS)
     parser.add_argument("--git", action="store_true", help="Also run a paid read-only Git query.")
     parser.add_argument("--runtimes", action="store_true", help="Also run paid JDK and Node.js commands.")

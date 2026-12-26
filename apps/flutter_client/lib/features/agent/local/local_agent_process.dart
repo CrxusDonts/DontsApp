@@ -78,7 +78,7 @@ class LocalAgentProcess {
     final contents = File(Platform.resolvedExecutable).parent.parent;
     final executable = kDebugMode && override.startsWith('/')
         ? override
-        : '${contents.path}/Helpers/donts-agent';
+        : '${contents.path}/Helpers/donts-agent.app/Contents/MacOS/donts-agent';
     if (!await File(executable).exists()) {
       throw const LocalAgentFailure('missing_helper');
     }

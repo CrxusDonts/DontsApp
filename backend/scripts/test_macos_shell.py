@@ -46,7 +46,7 @@ class SignedShell:
         run("xcrun", "clang", "-Wall", "-Wextra", "-Werror",
             "-DPROJECT_DIR=" + json.dumps(str(self.root), ensure_ascii=False),
             ROOT / "scripts/macos/ShellTestAgent.c", "-o", binary)
-        host, issuer = signed_host(base, identifier, binary)
+        host, issuer = signed_host(base, identifier, stub=binary)
         self.launch = [host, "--selected", self.root, "--data-dir", container / "Data/AgentProfile/command"]
         self.bookmark = run(issuer, "issue", self.root)
 

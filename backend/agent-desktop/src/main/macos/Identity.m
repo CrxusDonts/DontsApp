@@ -37,7 +37,7 @@ BOOL DAIsAgentParent(void) {
   pid_t pid = getppid();
   if (pid <= 1) return NO;
   NSURL *helpers = NSBundle.mainBundle.bundleURL.URLByDeletingLastPathComponent;
-  NSURL *agent = [helpers URLByAppendingPathComponent:@"donts-agent"];
+  NSURL *agent = [helpers URLByAppendingPathComponent:@"donts-agent.app"];
   NSString *requirement = DAPeerRequirement(agent, DA_AGENT);
   SecRequirementRef check = NULL;
   if (!requirement ||

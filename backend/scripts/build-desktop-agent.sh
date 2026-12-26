@@ -1,41 +1,51 @@
 #!/bin/bash
-# Build a standalone helper from the same Maven reactor as the cloud service.
+# Ship only the desktop host, its Maven runtime jars and a private Java runtime.
 set -euo pipefail
-
 cd "$(dirname "$0")/.."
-export JAVA_HOME="${GRAALVM_HOME:-${JAVA_HOME:-}}"
-if [[ -z "$JAVA_HOME" || ! -x "$JAVA_HOME/bin/native-image" ]] ||
-   ! grep -q '^JAVA_VERSION="25[."]' "$JAVA_HOME/release"; then
-  echo 'Set GRAALVM_HOME to a GraalVM JDK 25 installation with native-image.' >&2
+if [[ "$(uname -sm)" != 'Darwin arm64' ]]; then
+  echo 'The desktop Agent requires an Apple Silicon macOS builder.' >&2
+  exit 2
+fi
+export JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home -v 25)}"
+if [[ ! -x "$JAVA_HOME/bin/jpackage" ]] || ! grep -q '^JAVA_VERSION="25[."]' "$JAVA_HOME/release"; then
+  echo 'Set JAVA_HOME to a macOS arm64 JDK 25 installation with jpackage and jlink.' >&2
   exit 2
 fi
 
 export PATH="$JAVA_HOME/bin:$PATH"
-linker=()
-if [[ "$(uname -s)" == Darwin ]]; then
-  # Match the deployment target of the macOS Runner, including on newer builders.
-  # App Sandbox denies CSunMiscSignal.open. The parent already owns EOF and cancellation.
-  linker=(-R:-EnableSignalHandling -H:+UnlockExperimentalVMOptions -H:NativeLinkerOption=-mmacosx-version-min=14.4 -H:-UnlockExperimentalVMOptions)
-fi
-
 ./mvnw -B -q -pl agent-desktop -am package -DskipTests
 target="$PWD/agent-desktop/target"
-stage="$(mktemp -d "$target/native.XXXXXXXX")"
+stage="$(mktemp -d "$target/bundle.XXXXXXXX")"
 trap 'rm -rf "$stage"' EXIT
-classpath="$target/classes:$(cat "$target/runtime-classpath")"
-java -cp "$classpath" scripts/native/DesktopRecordMetadata.java "$stage/generated" \
-  "$target/classes/META-INF/native-image/com.donts/agent-desktop/reachability-metadata.json"
-native-image "${linker[@]}" --no-fallback -Ob -march=compatibility --enable-native-access=ALL-UNNAMED \
-  --parallelism="${NATIVE_IMAGE_THREADS:-6}" -J-Xmx"${NATIVE_IMAGE_HEAP:-7g}" \
-  -cp "$stage/generated:$classpath" \
-  -o "$stage/donts-agent" com.donts.backend.desktop.DesktopMain
+mkdir "$stage/input"
+cp "$target"/agent-desktop-*.jar "$stage/input/agent.jar"
+# Keep the reactor's classpath order, including when two SDKs ship different OkHttp artifacts.
+IFS=':' read -r -a jars <<<"$(cat "$target/runtime-classpath")"
+for jar in "${jars[@]}"; do
+  [[ -r "$jar" && -f "$jar" ]] || { echo "Missing Maven runtime jar: $jar" >&2; exit 1; }
+  if [[ -e "$stage/input/${jar##*/}" ]]; then
+    echo "Duplicate desktop dependency: ${jar##*/}" >&2
+    exit 1
+  fi
+  cp "$jar" "$stage/input/"
+done
 
-# Flutter ships only this executable. Probe it without any sibling libraries
-# left by native-image before replacing the last working build.
-mkdir "$stage/standalone"
-mv "$stage/donts-agent" "$stage/standalone/donts-agent"
-# Exercise a restart with a real command receipt and a pending approval. A changed
-# Jackson record constructor can compile on the JVM but fail in a native image.
+# jpackage runs jlink, then supplies a launcher with a fixed main class and no system JDK lookup.
+jpackage --type app-image --name donts-agent --input "$stage/input" --dest "$stage" \
+  --main-jar agent.jar --main-class com.donts.backend.desktop.DesktopMain \
+  --mac-package-identifier com.ddonts.dontsapp.flutter.agent \
+  --add-modules java.sql,java.net.http,java.naming,java.management,java.desktop,java.security.jgss,jdk.unsupported,jdk.crypto.ec,jdk.zipfs \
+  --jlink-options '--strip-native-commands --no-man-pages --no-header-files --strip-debug --compress zip-6' \
+  --java-options '--enable-native-access=ALL-UNNAMED -XX:+DisableAttachMechanism -XX:-UsePerfData -Djava.awt.headless=true -Xmx512m'
+bundle="$stage/donts-agent.app"
+launcher="$bundle/Contents/MacOS/donts-agent"
+lipo "$launcher" -verify_arch arm64
+# This private helper never requests microphone access or opens a Dock window.
+plutil -remove NSMicrophoneUsageDescription "$bundle/Contents/Info.plist" 2>/dev/null || true
+plutil -insert LSBackgroundOnly -bool true "$bundle/Contents/Info.plist"
+codesign --force --sign - "$bundle"
+
+# Verify old and current receipts, expiry and a second cold start before replacing the build.
 mkdir -m 700 "$stage/profile"
 fixture="$stage/profile/49cabdee-1095-4d85-a40c-1c0fd8721f97.json"
 cat >"$fixture" <<'EOF'
@@ -61,28 +71,31 @@ cat >"$fixture" <<'EOF'
 }
 EOF
 chmod 600 "$fixture"
-if ! "$stage/standalone/donts-agent" --data-dir "$stage/profile" >"$stage/check" <<'EOF'
+if ! "$launcher" --data-dir "$stage/profile" >"$stage/check" <<'EOF'
 {"id":"smoke","method":"hello","params":{}}
 {"id":"history","method":"get","params":{"conversationId":"49cabdee-1095-4d85-a40c-1c0fd8721f97"}}
 {"id":"enable","method":"memory","params":{"action":"settings","revision":1,"enabled":true}}
 {"id":"read","method":"memory","params":{"action":"list"}}
 EOF
 then
-  echo 'Native profile startup failed. Check desktop record reachability metadata.' >&2
+  echo 'Desktop profile startup failed.' >&2
   exit 1
 fi
 grep -F '"version":2' "$stage/check" >/dev/null
 # Read the recovered profile in a second process. A pre-Git receipt has no permission fields.
-"$stage/standalone/donts-agent" --data-dir "$stage/profile" >"$stage/reopen" <<'EOF'
+"$launcher" --data-dir "$stage/profile" >"$stage/reopen" <<'EOF'
 {"id":"history","method":"get","params":{"conversationId":"49cabdee-1095-4d85-a40c-1c0fd8721f97"}}
 EOF
 for expected in '"gitRead":true' '"exitCode":0' '"exitCode":7' '"state":"expired"' '"runtime":"java"'; do
   if ! grep -F '"id":"history"' "$stage/check" | grep -F "$expected" >/dev/null ||
       ! grep -F '"id":"history"' "$stage/reopen" | grep -F "$expected" >/dev/null; then
-    echo 'Native approval recovery failed. Check desktop record reachability metadata.' >&2
+    echo 'Desktop approval recovery failed.' >&2
     exit 1
   fi
 done
 grep -F '"id":"read"' "$stage/check" | grep -F '"enabled":true' >/dev/null
-mv "$stage/standalone/donts-agent" "$target/donts-agent"
-echo "Built $target/donts-agent"
+if [[ -e "$target/donts-agent.app" ]]; then
+  mv "$target/donts-agent.app" "$stage/previous.app"
+fi
+mv "$bundle" "$target/donts-agent.app"
+echo "Built $target/donts-agent.app"

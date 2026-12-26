@@ -22,7 +22,7 @@ trap 'rm -rf "$stage"' EXIT
 app="$stage/${source_app##*/}"
 ditto "$source_app" "$app"
 
-if [[ -e "$app/Contents/Helpers/donts-agent" || -L "$app/Contents/Helpers/donts-agent" ]]; then
+if [[ -e "$app/Contents/Helpers/donts-agent.app" || -L "$app/Contents/Helpers/donts-agent.app" ]]; then
   bash "$script_dir/macos_agent.sh" sign "$app" "$identity"
 fi
 

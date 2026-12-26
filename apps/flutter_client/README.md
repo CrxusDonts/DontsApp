@@ -55,7 +55,7 @@ python3 scripts/test_java_workspace.py \
 
 ## 本机 Agent 与 macOS 构建
 
-Apple Silicon 上，先照上面的命令准备 Web 资源与 Flutter 依赖。在仓库根目录把 `GRAALVM_HOME` 指向 GraalVM JDK 25 的 `Contents/Home`，然后执行以下命令。
+Apple Silicon 上，先照上面的命令准备 Web 资源与 Flutter 依赖。构建机需要带 `jpackage` 和 `jlink` 的 arm64 JDK 25。安装多个版本时用 `JAVA_HOME` 指定。请在仓库根目录执行以下命令。
 
 ```bash
 bash backend/scripts/build-desktop-agent.sh
@@ -66,9 +66,9 @@ bash scripts/macos_agent.sh verify "$app"
 codesign --verify --deep --strict "$app"
 ```
 
-Xcode 将 `donts-agent` 装入 `Contents/Helpers`，单独签名并继承应用沙箱。修改 Java 核心或本机宿主后需要先重建这个程序。没有二进制时，普通 Flutter 本地构建仍能使用云端，本机入口提示缺少执行器。发布工作流要求主应用包含 Intel 和 arm64 两个架构，同时检查 arm64 执行器的最低系统版本和权限。Intel、Android 和 Web 继续使用云端。
+`jpackage` 调用 `jlink` 裁剪并压缩 Java 25 运行时。Xcode 将 `donts-agent.app` 装入 `Contents/Helpers`，由内向外签名。执行器继承应用沙箱，只有 JVM 启动器需要 JIT 权限。用户无需安装 Java。若要编译项目里的 Java 源码，另需本机 JDK 并逐次批准工具链。修改 Java 核心或本机宿主后需要先重建这个程序。没有二进制时，普通 Flutter 本地构建仍能使用云端，本机入口提示缺少执行器。发布工作流要求主应用包含 Intel 和 arm64 两个架构，同时检查 arm64 执行器的最低系统版本和权限。Intel、Android 和 Web 继续使用云端。
 
-测试私有管道可在本目录执行 `flutter test --no-pub --dart-define=DONTS_AGENT_EXECUTABLE="$PWD/../../backend/agent-desktop/target/donts-agent" test/features/agent/local_agent_test.dart test/app/local_agent_navigation_test.dart`。发布版本只从应用包启动。另见[模型验收](../../backend/docs/testing.md#本机-agent-与原生镜像)和[本机权限与恢复](../../backend/docs/designs/agent-core.md)。
+测试私有管道可在本目录执行 `flutter test --no-pub --dart-define=DONTS_AGENT_EXECUTABLE="$PWD/../../backend/agent-desktop/target/donts-agent.app/Contents/MacOS/donts-agent" test/features/agent/local_agent_test.dart test/app/local_agent_navigation_test.dart`。发布版本只从应用包启动。另见[模型验收](../../backend/docs/testing.md#本机-agent-与随包-jvm)和[本机权限与恢复](../../backend/docs/designs/agent-core.md)。
 
 ## macOS 签名与自动更新
 

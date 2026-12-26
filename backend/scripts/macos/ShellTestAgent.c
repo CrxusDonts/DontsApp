@@ -13,7 +13,7 @@ int main(void) {
   char path[PATH_MAX], client[PATH_MAX];
   uint32_t length = sizeof path;
   if (_NSGetExecutablePath(path, &length) || chdir(PROJECT_DIR)) return 50;
-  int written = snprintf(client, sizeof client, "%s/DontsShell.app/Contents/MacOS/DontsShell",
+  int written = snprintf(client, sizeof client, "%s/../../../DontsShell.app/Contents/MacOS/DontsShell",
                          dirname(path));
   if (written <= 0 || written >= (int)sizeof client) return 51;
   char *args[] = {client, NULL};

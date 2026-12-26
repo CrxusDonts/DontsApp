@@ -45,10 +45,11 @@ final class MacAppShell {
   private static Path client() throws IOException {
     String binary = ProcessHandle.current().info().command().orElseThrow(MacAppShell::unavailable);
     Path agent = Path.of(binary).toRealPath();
-    if (!agent.endsWith("Contents/Helpers/donts-agent")) {
+    if (!agent.endsWith("Contents/Helpers/donts-agent.app/Contents/MacOS/donts-agent")) {
       throw unavailable();
     }
-    Path executable = agent.resolveSibling("DontsShell.app/Contents/MacOS/DontsShell");
+    Path executable =
+        agent.resolveSibling("../../../DontsShell.app/Contents/MacOS/DontsShell").normalize();
     if (!executable.toRealPath().equals(executable)
         || !Files.isExecutable(executable)
         || !Files.isRegularFile(executable, LinkOption.NOFOLLOW_LINKS)) {
