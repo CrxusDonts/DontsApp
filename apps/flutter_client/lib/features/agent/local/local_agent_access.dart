@@ -5,18 +5,11 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../../ui/core/ui_core.dart';
 import 'local_agent_storage.dart';
 
-String localAccessLabel(LocalAccess access, String? mode) => switch (access) {
-  LocalAccess.execute when mode == 'shell' => '可执行 · Shell',
-  LocalAccess.execute when mode == 'pipeline' => '可执行 · 只读命令',
-  _ => access.label,
-};
+String localAccessLabel(LocalAccess access) =>
+    access == LocalAccess.execute ? '可执行 · Shell' : access.label;
 
-String localCommandNotice(String? mode) => switch (mode) {
-  'shell' =>
-    '任意 Shell 命令可修改或删除项目文件。批准整条命令后不会逐个文件再确认。命令不能联网，输出会发给模型。退出码非零、停止或超时都不会回滚。',
-  'pipeline' => '仅可用 cat、grep、wc 等只读文本命令和管道，不能运行脚本或联网。输出会发给模型。',
-  _ => '无法核对命令模式，请拒绝这次请求或停止任务。',
-};
+const localShellNotice =
+    '任意 Shell 命令可修改或删除项目文件。批准整条命令后不会逐个文件再确认。命令不能联网，输出会发给模型。退出码非零、停止或超时都不会回滚。';
 
 /// Keep the scope visible inside the permission menu, before selection.
 class LocalAccessMenu extends StatelessWidget {
@@ -24,13 +17,13 @@ class LocalAccessMenu extends StatelessWidget {
     super.key,
     required this.value,
     required this.enabled,
-    required this.mode,
+    required this.shellAvailable,
     required this.onChanged,
   });
 
   final LocalAccess value;
   final bool enabled;
-  final String? mode;
+  final bool shellAvailable;
   final ValueChanged<LocalAccess> onChanged;
 
   @override
@@ -39,7 +32,7 @@ class LocalAccessMenu extends StatelessWidget {
     final color = enabled ? da.ink : da.ink3;
     return DaPopupMenuButton<LocalAccess>(
       // Dispose any open menu if the probe or the active turn has changed.
-      key: ValueKey((mode, enabled)),
+      key: ValueKey((shellAvailable, enabled)),
       enabled: enabled,
       tooltip: '项目权限',
       constraints: const BoxConstraints(maxWidth: 324),
@@ -53,7 +46,7 @@ class LocalAccessMenu extends StatelessWidget {
             label: access.label,
             selected: value == access,
           ),
-        if (mode == 'shell' || mode == 'pipeline')
+        if (shellAvailable)
           PopupMenuItem(
             value: LocalAccess.execute,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -65,9 +58,7 @@ class LocalAccessMenu extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        mode == 'shell'
-                            ? '可执行 · 任意 Shell（/bin/sh）'
-                            : '可执行 · 只读文本命令',
+                        '可执行 · 任意 Shell（/bin/sh）',
                         style: da.uiTextStyle(fontSize: 13.5, color: da.ink),
                       ),
                     ),
@@ -77,11 +68,11 @@ class LocalAccessMenu extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '每条命令需单独确认。${localCommandNotice(mode)}',
+                  '每条命令需单独确认。$localShellNotice',
                   style: da.uiTextStyle(
                     fontSize: 12.5,
                     height: 1.5,
-                    color: mode == 'shell' ? da.accentFg : da.ink2,
+                    color: da.accentFg,
                   ),
                 ),
               ],
@@ -101,7 +92,7 @@ class LocalAccessMenu extends StatelessWidget {
           children: [
             Flexible(
               child: Text(
-                localAccessLabel(value, mode),
+                localAccessLabel(value),
                 style: da.uiTextStyle(fontSize: 12.5, color: color),
               ),
             ),

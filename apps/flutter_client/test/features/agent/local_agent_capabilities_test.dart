@@ -20,14 +20,12 @@ void main() {
   });
   tearDown(() => DaMotion.disableContinuousAnimations = false);
 
-  testWidgets('授权前区分 Shell 和只读管道，逐条核对完整命令，非零退出后提示检查项目', (tester) async {
+  testWidgets('逐条核对 Shell 命令，非零退出后提示检查项目，探测失败时保留读写权限', (tester) async {
     tester.view.physicalSize = const Size(1120, 760);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final helper = LocalAgentFixture()
-      ..execute = true
-      ..mode = 'shell';
+    final helper = LocalAgentFixture()..execute = true;
     final vm = helper.start(
       LocalAgentStorage(
         'https://test.invalid',
@@ -124,7 +122,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(vm.current.access, LocalAccess.read);
-    helper.mode = 'pipeline';
+    helper.execute = false;
     await vm.chooseWorkspace(pick: () async => workspace);
     await tester.pumpAndSettle();
     await tap(find.text('已批准 · Shell 命令 1 次失败 · 请核对项目文件'));
@@ -137,15 +135,16 @@ void main() {
 
     await tap(find.byTooltip('项目权限'));
     expect(find.textContaining('任意 Shell'), findsNothing);
-    expect(find.textContaining('只读文本命令和管道'), findsOneWidget);
-    await tap(find.text('可执行 · 只读文本命令'));
+    expect(find.textContaining('可执行'), findsNothing);
+    await tap(find.text('可编辑'));
     await tester.enterText(
       find.byKey(const ValueKey('local-agent-input')),
       '读取检查结果',
     );
     await tester.pump();
     await tap(find.byKey(const ValueKey('agent-composer-send')));
-    expect(helper.sends.last['commandMode'], 'pipeline');
+    expect(helper.sends.last['access'], 'edit');
+    expect(helper.sends.last, isNot(contains('commandMode')));
     helper.event('approval', {
       'approvalId': 'unexpected-mode',
       'tool': 'execute',
@@ -184,6 +183,7 @@ void main() {
       'preview': 'java --version',
     };
     for (final request in [
+      {...first, 'commandMode': 'pipeline'},
       {...git, 'commandMode': 'pipeline'},
       {...git, 'tool': 'edit_file'},
       {...git, 'runtime': 'node'},
@@ -198,7 +198,7 @@ void main() {
       });
       expect(invalid.canApprove(invalid.approval!), isFalse);
     }
-    helper.mode = 'shell';
+    helper.execute = true;
     await vm.newConversation();
     await vm.chooseWorkspace(pick: () async => workspace);
     vm.setAccess(LocalAccess.execute);

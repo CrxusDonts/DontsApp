@@ -64,7 +64,6 @@ class LocalAgentFixture {
   final processes = <LocalAgentTestPipe>[];
   LocalAgentReplyLoss? drop;
   bool execute = false;
-  String mode = 'pipeline';
   LocalPayload Function(LocalPayload)? onMemory;
   String workspaceIdentity = 'directory-1';
   String? probeFailure;
@@ -107,7 +106,7 @@ class LocalAgentFixture {
         }
         reply({
           'execute': execute,
-          'commandMode': execute ? mode : 'none',
+          'commandMode': execute ? 'shell' : 'none',
           'workspaceIdentity': workspaceIdentity,
         });
       case 'send':

@@ -128,16 +128,11 @@ class LocalThread {
 
   String draft = '';
   LocalAccess access = LocalAccess.read;
-  String? commandMode;
-  bool? get commandAvailable => switch (commandMode) {
-    null => null,
-    'shell' || 'pipeline' => true,
-    _ => false,
-  };
+  bool? commandAvailable;
   bool get commandBlocked =>
       access == LocalAccess.execute &&
       (commandAvailable != true ||
-          (pending != null && pending!.commandMode != commandMode));
+          (pending != null && pending!.commandMode != 'shell'));
   String? operationId;
   String? taskId;
   String? activity;
@@ -154,7 +149,7 @@ class LocalThread {
       (request.tool != 'execute' ||
           (workspace != null &&
               workspaceIssue == null &&
-              (_activeMode == 'shell' || _activeMode == 'pipeline') &&
+              _activeMode == 'shell' &&
               request.commandMode == _activeMode));
 
   LocalSubmission? pending;

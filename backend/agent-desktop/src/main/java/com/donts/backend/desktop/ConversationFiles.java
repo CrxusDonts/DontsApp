@@ -21,6 +21,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
+import org.apache.commons.lang3.StringUtils;
 
 /** 一份账号目录只允许一个 helper 持有写锁。会话、操作收据和审批状态同文件原子提交。 */
 final class ConversationFiles implements DesktopStore {
@@ -170,7 +171,9 @@ final class ConversationFiles implements DesktopStore {
                           || turn.input().operationId() == null
                           || turn.answer() == null
                           || turn.status() == null
-                          || turn.taskId() == null)) {
+                          || turn.taskId() == null
+                          || turn.effects().stream()
+                              .anyMatch(effect -> StringUtils.isBlank(effect.state())))) {
         throw new DesktopFailure(DesktopFailure.STORAGE);
       }
       return Optional.of(conversation);

@@ -44,7 +44,7 @@ backend-app → agent ────────┐
 
 | 操作 | 保证 |
 | --- | --- |
-| `hello`、`capabilities` | 先核对私有协议版本 2。目录探测返回 `workspaceIdentity`、`execute` 和 `commandMode`（`none`、`pipeline`、`shell`）。新建与继续消息都要带上选中时的目录身份。旧待发缺少身份时必须明确重新授权。可执行的待发同时冻结命令模式，缺少或不匹配时须改为草稿后重新选择权限 |
+| `hello`、`capabilities` | 先核对私有协议版本 2。目录探测返回 `workspaceIdentity`、`execute` 和 `commandMode`（`none` 或 `shell`）。新建与继续消息都要带上选中时的目录身份。旧待发缺少身份时必须明确重新授权。可执行的待发同时冻结命令模式，缺少或不匹配时须改为草稿后重新选择权限 |
 | `list`、`get`、`send` | 断线先读取原记录，再按操作号与内容确认是否已经受理。未确认的消息留给用户选择重试或编辑。清理旧回执失败也应保留新草稿 |
 | `decide`、`cancel`、`delete` | 批准绑定到当前会话和一次性审批号。停止或断开后旧批准失效。运行中拒绝删除会话，删除本机历史不会回滚项目文件 |
 
@@ -57,7 +57,7 @@ backend-app → agent ────────┐
 | 无项目 | 文字对话、工具发现、`technical-writing` 和 `interactive-visual` 两个内置技能、交互演示 |
 | 只读 | 另可 `list_files`、`search_files`、`read_file`。只接受相对路径，拒绝符号链接、隐藏项、已识别的敏感文件和越界访问。单个文本文件最多 1 MiB |
 | 可编辑 | 另可用 `write_file` 在已有目录新建、`edit_file` 精确替换。每项变更预览最多 64 KiB，分别审批 |
-| 可执行 | 仅在 [macOS 隔离探测](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/MacWorkspaceCommand.java)成功时另可用 `execute`。命令逐条确认，默认 30 秒，最长 120 秒。工具与审批预览说明本次命令模式，两种探测都失败时不提供命令工具 |
+| 可执行 | 仅在 [macOS 隔离探测](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/MacWorkspaceCommand.java)成功时另可用 `execute`。命令逐条确认，默认 30 秒，最长 120 秒。工具与审批预览说明本次命令模式，隔离探测失败时不提供命令工具 |
 
 权限在每次发送后回到只读。首次未选目录的对话始终没有项目。系统目录授权失效后需要重新选择原项目。文件名过滤不能识别写在普通文档中的全部密钥，应只授权愿意提供给模型的工作区。
 
@@ -88,7 +88,7 @@ backend-app → agent ────────┐
 
 两种权限都只允许查询已授权路径上层目录的元数据，不能借此列出目录或读取相邻文件。项目仍可写，个人包缓存和全局依赖不会随工具链自动开放。
 
-隔离服务不可用时，在用户选择权限前才探测 [MacTextPipeline](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/MacTextPipeline.java)。`pipeline` 只处理一个 UTF-8 文件或过滤后的目录列表，审批绑定输入版本。支持 `cat`、`grep`、`head`、`tail`、`wc`、`sort`、`uniq`、`cut`、`cksum`，首段 `ls` 复用可见条目。最多六段，输入与中间输出各限 1 MiB。可用 `tail -n +2 data.tsv | head -5` 跳过表头，或用 `grep -n -C 2 ERROR ./logs/build.log` 查前后文。非零退出码会终止整条管道。命令失败后不会切换模式重放。独立命令行宿主继续直接探测自身的 Seatbelt 能力。
+隔离探测失败时不提供命令能力。旧 `pipeline` 只允许读取既有回执。原操作号重发可以查到原任务，换成 `shell` 会产生操作冲突。新操作必须按当前能力重新授权，不能复用旧的只读授权。
 
 ## 本机长期记忆
 

@@ -84,9 +84,7 @@ final class WorkspaceEffects {
         if (AgentToolNames.EXECUTE.equals(request.tool())) {
           command =
               new CommandReceipt(
-                  (Integer) receipt.get("failedStage"),
-                  (Integer) receipt.get("exitCode"),
-                  (String) receipt.get("code"));
+                  null, (Integer) receipt.get("exitCode"), (String) receipt.get("code"));
         }
         return receipt;
       } finally {

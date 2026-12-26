@@ -31,8 +31,6 @@ public final class WorkspaceTools {
   public enum CommandMode {
     /** 未通过任何探针。 */
     NONE,
-    /** 只允许处理工作区标准输入的系统工具。 */
-    PIPELINE,
     /** 独立进程可单独收紧网络和文件权限。 */
     SHELL,
     /** App Sandbox 客户端只通过包内的独立签名 XPC 服务启动受限 Shell。 */
@@ -40,7 +38,10 @@ public final class WorkspaceTools {
 
     /** 前端只选择权限。如何启动服务由 Java 宿主判定，不能由发送方指定。 */
     public String wire() {
-      return (this == APP_SHELL ? SHELL : this).name().toLowerCase(java.util.Locale.ROOT);
+      return switch (this) {
+        case NONE -> "none";
+        case SHELL, APP_SHELL -> "shell";
+      };
     }
   }
 
@@ -155,9 +156,7 @@ public final class WorkspaceTools {
         available.add(
             bind(
                 AgentToolNames.EXECUTE,
-                mode == CommandMode.PIPELINE
-                    ? MacTextPipeline.DESCRIPTION
-                    : MacWorkspaceCommand.description(mode),
+                MacWorkspaceCommand.description(mode),
                 Map.copyOf(fields),
                 List.of("command"),
                 false,
@@ -181,7 +180,7 @@ public final class WorkspaceTools {
     return commandMode(selected, false);
   }
 
-  /** 应用探测私有 XPC 服务。独立执行器自行探测 Seatbelt。两者都可回到只读文本能力。 */
+  /** 应用只探测私有 XPC 服务，独立执行器只探测 Seatbelt。探测失败时不提供命令。 */
   public static CommandMode commandMode(Path selected, boolean app) {
     try {
       WorkspaceFiles workspace = new WorkspaceFiles(selected, () -> true);

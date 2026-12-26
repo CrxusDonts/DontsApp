@@ -59,7 +59,7 @@ final class DesktopHost implements AutoCloseable {
   /** 一个账号目录只允许一个记忆管理实例，在并发会话间协调修订和原子持久化。 */
   private final DesktopMemory memory;
 
-  /** Flutter 应用只允许使用包内签名服务或只读文本管道。 */
+  /** Flutter 应用只允许通过包内签名服务执行命令。 */
   private final boolean macApp;
 
   /** 仅在本进程内有效的运行代次。 */
@@ -156,6 +156,8 @@ final class DesktopHost implements AutoCloseable {
             : new Grant(workspace, string(params, Conversation.WORKSPACE_IDENTITY, 512));
     DesktopMcp mcp = DesktopMcp.parse(params.get("mcp"));
     Input input = input(params, workspace, mcp);
+    // 接纳串行，执行线程只会移除已结束的任务。读盘前冻结占用状态，避免用终态写入前的旧快照接纳下一轮。
+    boolean busy = runs.containsKey(id);
     Optional<Conversation> found = files.load(id);
     if (found.isPresent()) {
       Conversation existing = found.get();
@@ -171,11 +173,11 @@ final class DesktopHost implements AutoCloseable {
           return;
         }
       }
-      if (existing.last().active() && !runs.containsKey(id)) {
+      if (existing.last().active() && !busy) {
         throw new DesktopFailure(DesktopFailure.STORAGE);
       }
     }
-    if (runs.containsKey(id) || runs.size() >= MAX_RUNS) {
+    if (busy || runs.size() >= MAX_RUNS) {
       throw new DesktopFailure(DesktopFailure.BUSY);
     }
     String key = string(params, "apiKey", 8192);
@@ -203,11 +205,14 @@ final class DesktopHost implements AutoCloseable {
     if (input.commandMode() == null) {
       return CommandMode.NONE;
     }
-    CommandMode actual = WorkspaceTools.commandMode(Path.of(workspace), macApp);
-    if (!actual.wire().equals(input.commandMode())) {
-      throw new DesktopFailure("command_unavailable");
+    // 旧 pipeline 只参与已接纳操作的幂等比对，不能触发 Shell 探测或获得新的命令授权。
+    if (CommandMode.SHELL.wire().equals(input.commandMode())) {
+      CommandMode actual = WorkspaceTools.commandMode(Path.of(workspace), macApp);
+      if (actual != CommandMode.NONE) {
+        return actual;
+      }
     }
-    return actual;
+    throw new DesktopFailure("command_unavailable");
   }
 
   private void execute(LocalRun current, Conversation admitted, String key, DesktopMcp mcp) {

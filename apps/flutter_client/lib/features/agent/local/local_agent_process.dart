@@ -151,10 +151,7 @@ class LocalAgentProcess {
           'execute': final bool execute,
           'commandMode': final String mode,
         }
-        when identity.isNotEmpty &&
-            (execute
-                ? (mode == 'pipeline' || mode == 'shell')
-                : mode == 'none')) {
+        when identity.isNotEmpty && mode == (execute ? 'shell' : 'none')) {
       return (identity: identity, mode: mode);
     }
     throw const LocalAgentFailure('incompatible');

@@ -84,7 +84,7 @@ void main() {
     await vm.chooseWorkspace(pick: () async => '/tmp/示例 项目');
     vm.setAccess(LocalAccess.execute);
     await tester.pumpAndSettle();
-    expect(find.textContaining('只读文本命令和管道'), findsOneWidget);
+    expect(find.textContaining('可修改或删除项目文件'), findsOneWidget);
     expect(find.textContaining('停止不会撤销已有修改'), findsNothing);
     const input = ValueKey('local-agent-input');
     await tester.enterText(find.byKey(input), '查看并修改\n项目说明');
@@ -96,7 +96,7 @@ void main() {
     expect(helper.sends.single['workspace'], '/tmp/示例 项目');
     expect(helper.sends.single['workspaceIdentity'], helper.workspaceIdentity);
     expect(helper.sends.single['access'], 'execute');
-    expect(helper.sends.single['commandMode'], 'pipeline');
+    expect(helper.sends.single['commandMode'], 'shell');
     expect(helper.sends.single['provider'], 'openai');
     expect(helper.sends.single['apiKey'], 'test-secret');
     expect(helper.sends.single.containsKey('content'), isFalse);
@@ -128,11 +128,11 @@ void main() {
       'approvalId': 'cmd-2',
       'tool': 'execute',
       'path': '.',
-      'commandMode': 'pipeline',
+      'commandMode': 'shell',
       'preview': 'cat README.md | grep missing',
     });
     await tester.pumpAndSettle();
-    expect(find.text('只读文本命令'), findsOneWidget);
+    expect(find.text('完整命令 · /bin/sh'), findsOneWidget);
     expect(find.text('.'), findsNothing);
     vm.newConversation();
     await tester.pumpAndSettle();
@@ -173,11 +173,7 @@ void main() {
           'tool': 'execute',
           'path': '.',
           'status': 'failed',
-          'command': {
-            'exitCode': 1,
-            'failedStage': 2,
-            'code': 'command_failed',
-          },
+          'command': {'exitCode': 1, 'code': 'command_failed'},
         },
       ],
       'usage': {'inputTokens': 202, 'outputTokens': 7, 'cachedTokens': 4},
@@ -189,13 +185,13 @@ void main() {
     expect(answer.data, '检查完成');
     expect(answer.isStreaming, isFalse);
     expect(vm.current.access, LocalAccess.read);
-    await tester.tap(find.text('已批准 · 命令 1 次失败'));
+    await tester.tap(find.text('已批准 · Shell 命令 1 次失败 · 请核对项目文件'));
     await tester.pumpAndSettle();
     expect(
-      find.text('GPT Responses · test-model · 可执行 · 只读文本命令'),
+      find.text('GPT Responses · test-model · 可执行 · 隔离 Shell（/bin/sh）'),
       findsOneWidget,
     );
-    expect(find.textContaining('第 2 段 · 退出码 1'), findsOneWidget);
+    expect(find.textContaining('退出码 1'), findsOneWidget);
     expect(find.text('搜索文件 · src'), findsOneWidget);
     expect(find.text('读取文件 · README.md · 3 次'), findsOneWidget);
     expect(find.textContaining('不应展示的原文'), findsNothing);
@@ -216,7 +212,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(vm.current.id, conversation);
     expect(vm.current.messages.last.text, '检查完成');
-    expect(find.text('已批准 · 命令 1 次失败'), findsOneWidget);
+    expect(find.text('已批准 · Shell 命令 1 次失败 · 请核对项目文件'), findsOneWidget);
     expect(find.textContaining('无法访问项目'), findsOneWidget);
     helper.probeFailure = null;
     await vm.chooseWorkspace(pick: () async => '/tmp/示例 项目');
@@ -231,7 +227,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('agent-composer-stop')));
     await tester.pumpAndSettle();
     expect(vm.current.failure?.code, 'cancelled');
-    expect(find.text('已批准 · 命令 1 次失败'), findsNothing);
+    expect(find.text('已批准 · Shell 命令 1 次失败 · 请核对项目文件'), findsNothing);
     await vm.delete(conversation);
     await tester.pumpAndSettle();
     expect(vm.conversations, isEmpty);
@@ -446,6 +442,30 @@ void main() {
   test('重新打开未确认的命令时，原管道授权不能升级到 Shell，旧版待发须改回草稿', () async {
     final outbox = LocalAgentMemoryOutbox();
     final helper = LocalAgentFixture()..execute = true;
+    helper.conversations['saved'] = {
+      'id': 'saved',
+      'status': 'idle',
+      'updatedAt': 10,
+      'messages': [
+        {'role': 'user', 'operationId': 'old', 'text': '读取项目'},
+        {
+          'role': 'assistant',
+          'operationId': 'old',
+          'text': '查询失败',
+          'status': 'completed',
+          'access': 'execute',
+          'commandMode': 'pipeline',
+          'effects': [
+            {
+              'tool': 'execute',
+              'state': 'resolved',
+              'status': 'failed',
+              'command': {'exitCode': 1, 'failedStage': 2},
+            },
+          ],
+        },
+      ],
+    };
     final storage = LocalAgentStorage(
       'https://test.invalid',
       'mode',
@@ -454,14 +474,21 @@ void main() {
     final vm = helper.start(storage);
     addTearDown(vm.dispose);
     await vm.connect();
+    await vm.select('saved');
+    final report = vm.current.latest!;
+    expect(report.model, '可执行 · 只读文本命令');
+    expect(report.effects.single.diagnostic, '第 2 段 · 退出码 1');
+    expect(report.checkShellFiles, isFalse);
+    await vm.newConversation();
     await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
     await vm.chooseWorkspace(pick: () async => '/tmp/项目');
     vm.setAccess(LocalAccess.execute);
     vm.current.draft = '检查项目';
     helper.drop = LocalAgentReplyLoss.beforeCommit;
     await vm.send();
-    expect(outbox.values.values.single['commandMode'], 'pipeline');
-    helper.mode = 'shell';
+    expect(outbox.values.values.single['commandMode'], 'shell');
+    // A pre-upgrade pending operation keeps the original command scope.
+    outbox.values.values.single['commandMode'] = 'pipeline';
     await vm.connect();
     expect(vm.current.commandBlocked, isTrue);
     await vm.send();

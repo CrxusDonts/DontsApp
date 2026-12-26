@@ -262,17 +262,12 @@ class LocalAgentController extends ChangeNotifier {
         thread.workspaceIdentity = result.identity;
       }
       thread.workspaceFailure = null;
-      if (thread.commandMode != result.mode &&
-          thread.pending == null &&
-          thread.access == LocalAccess.execute) {
-        thread.access = LocalAccess.read;
-      }
-      thread.commandMode = result.mode;
+      thread.commandAvailable = result.mode == 'shell';
     } on LocalAgentFailure catch (failure) {
       if (!_process.connected) rethrow;
       if (thread.workspace == path) {
         thread.workspaceFailure = failure;
-        thread.commandMode = null;
+        thread.commandAvailable = null;
       }
       if (selected != null) rethrow;
     }
@@ -359,7 +354,7 @@ class LocalAgentController extends ChangeNotifier {
     current.workspace = null;
     current.workspaceIdentity = null;
     current.workspaceFailure = null;
-    current.commandMode = null;
+    current.commandAvailable = null;
     current.access = LocalAccess.read;
     _notify();
   }
@@ -435,9 +430,7 @@ class LocalAgentController extends ChangeNotifier {
           workspace: thread.workspace,
           workspaceIdentity: thread.workspaceIdentity,
           mcpRevision: _selectedMcp,
-          commandMode: thread.access == LocalAccess.execute
-              ? thread.commandMode
-              : null,
+          commandMode: thread.access == LocalAccess.execute ? 'shell' : null,
           access: thread.workspace == null ? LocalAccess.read : thread.access,
           provider: models.selected,
           model: models.model ?? (throw const LocalAgentFailure('missing_key')),

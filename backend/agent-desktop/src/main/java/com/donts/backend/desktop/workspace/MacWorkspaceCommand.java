@@ -78,21 +78,14 @@ final class MacWorkspaceCommand {
       return CommandMode.NONE;
     }
     try {
-      if (app && MacAppShell.available(files)) {
-        return CommandMode.APP_SHELL;
+      if (app) {
+        return MacAppShell.available(files) ? CommandMode.APP_SHELL : CommandMode.NONE;
       }
-      if (!app && shellAvailable(files)) {
-        return CommandMode.SHELL;
-      }
-      if (MacTextPipeline.available(files)) {
-        return CommandMode.PIPELINE;
-      }
+      return shellAvailable(files) ? CommandMode.SHELL : CommandMode.NONE;
     } catch (InterruptedException interrupted) {
       Thread.currentThread().interrupt();
-    } catch (IOException | UnsupportedOperationException | SecurityException unavailable) {
       return CommandMode.NONE;
     }
-    return CommandMode.NONE;
   }
 
   private static boolean shellAvailable(WorkspaceFiles files) {
@@ -150,15 +143,6 @@ final class MacWorkspaceCommand {
     }
     int timeout = ToolInputSchema.integer(args, "timeout_seconds", 30, 1, MAX_SECONDS);
     ShellAccess access = ShellAccess.parse(mode, args);
-    if (mode == CommandMode.PIPELINE) {
-      MacTextPipeline pipeline = MacTextPipeline.parse(command);
-      String version = pipeline.version(files);
-      String details =
-          "仅此次允许本机系统工具处理项目文本。命令只读，不运行脚本，不联网。输出会提交给当前模型。" + "限时 " + timeout + " 秒。\n\n" + command;
-      WorkspaceRequest text =
-          effects.request(id, AgentToolNames.EXECUTE, ".", details, "pipeline-v2/" + version);
-      return effects.run(text, () -> pipeline.execute(files, timeout, version));
-    }
     if (mode != CommandMode.SHELL && mode != CommandMode.APP_SHELL) {
       throw WorkspaceFailure.denied();
     }

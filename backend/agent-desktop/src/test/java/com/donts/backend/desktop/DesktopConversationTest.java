@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import reactor.core.publisher.Flux;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /** 只在供应商处模拟模型响应。客户端、运行循环、文件工具、审批和重启均走真实边界。 */
 class DesktopConversationTest {
@@ -159,7 +161,8 @@ class DesktopConversationTest {
             call("edit_file", Map.of("path", "todo.txt", "old_string", "领取", "new_string", "签收")),
             answer("已拒绝"));
     Map<String, Object> create = send("写入提醒", "edit");
-    try (Client client = new Client(profile)) {
+    // 应用在没有签名 Shell 服务时也能按原有审批进行文件操作。
+    try (Client client = new Client(profile, true)) {
       client.ok("send", create);
       JsonNode approval = client.event("approval");
       assertThat(approval.get("preview").asString()).contains("领取材料");
@@ -283,6 +286,54 @@ class DesktopConversationTest {
   }
 
   @Test
+  void finishingDuringAdmissionCannotOverwriteThePreviousAnswerWithARunningSnapshot()
+      throws Exception {
+    var reading = new CountDownLatch(1);
+    var done = new CountDownLatch(1);
+    DesktopEngine engine = mock(DesktopEngine.class);
+    when(engine.execute(any(), any(), any(), any(), any(), any()))
+        .thenAnswer(
+            invocation -> {
+              assertThat(reading.await(5, TimeUnit.SECONDS)).isTrue();
+              return "已交付的正文";
+            })
+        .thenReturn("补充正文");
+    try (var files = spy(new ConversationFiles(profile));
+        var host =
+            new DesktopHost(
+                files,
+                engine,
+                frame -> {
+                  if ("done".equals(frame.get("event"))) {
+                    done.countDown();
+                  }
+                },
+                new DesktopMemory(files),
+                false)) {
+      host.handle("1", "send", send("原始任务", "read"));
+      doAnswer(
+              invocation -> {
+                Object running = invocation.callRealMethod();
+                reading.countDown();
+                assertThat(done.await(5, TimeUnit.SECONDS)).isTrue();
+                return running;
+              })
+          .doCallRealMethod()
+          .when(files)
+          .load(id);
+      var next = send("追加要求", "read");
+      assertThatThrownBy(() -> host.handle("2", "send", next))
+          .isInstanceOf(DesktopFailure.class)
+          .hasMessage(DesktopFailure.BUSY);
+      host.handle("3", "send", next);
+      var turns = files.require(id).turns();
+      assertThat(turns).hasSize(2);
+      assertThat(turns.getFirst().status()).isEqualTo("completed");
+      assertThat(turns.getFirst().answer()).isEqualTo("已交付的正文");
+    }
+  }
+
+  @Test
   void unsupportedHistoryDoesNotBlockOtherConversationsOrAllowOverwrite() throws Exception {
     when(model.stream(anyList(), any(), any())).thenReturn(answer("这是当前对话。"));
     try (Client first = new Client(profile)) {
@@ -291,20 +342,28 @@ class DesktopConversationTest {
     }
     String future = UUID.randomUUID().toString();
     String damaged = UUID.randomUUID().toString();
+    String invalidEffect = UUID.randomUUID().toString();
     Path good = profile.resolve(id + ".json");
     Path unsupported = profile.resolve(future + ".json");
     String content =
         Files.readString(good).replace(id, future).replace("\"version\":1", "\"version\":2");
     Files.writeString(unsupported, content);
     Files.writeString(profile.resolve(damaged + ".json"), "{");
+    ObjectNode broken = JsonUtils.fromJson(Files.readString(good), ObjectNode.class);
+    broken.put("id", invalidEffect);
+    ObjectNode active = (ObjectNode) broken.at("/turns/0");
+    active.put("status", "running");
+    active.putArray("effects").addObject().put("tool", "execute").putNull("state");
+    Path brokenPath =
+        Files.writeString(profile.resolve(invalidEffect + ".json"), broken.toString());
     try (Client client = new Client(profile)) {
       JsonNode history = client.ok("list", Map.of()).path("conversations");
-      assertThat(history).hasSize(3);
+      assertThat(history).hasSize(4);
       assertThat(history)
           .filteredOn(item -> item.path("unavailable").asBoolean(false))
           .extracting(item -> item.get("id").asString())
-          .containsExactlyInAnyOrder(future, damaged);
-      for (String problem : List.of(future, damaged)) {
+          .containsExactlyInAnyOrder(future, damaged, invalidEffect);
+      for (String problem : List.of(future, damaged, invalidEffect)) {
         Map<String, Object> request = new HashMap<>(send("新消息", "read"));
         request.put("conversationId", problem);
         client.error("send", request, "storage_error");
@@ -312,8 +371,9 @@ class DesktopConversationTest {
       }
       assertThat(client.get().at("/messages/1/text").asString()).contains("当前对话");
       client.ok("delete", ref());
-      assertThat(client.ok("list", Map.of()).path("conversations")).hasSize(2);
+      assertThat(client.ok("list", Map.of()).path("conversations")).hasSize(3);
     }
+    assertThat(brokenPath).hasContent(broken.toString());
     assertThat(unsupported).hasContent(content);
     assertThat(profile.resolve(damaged + ".json")).hasContent("{");
     verify(model).stream(anyList(), any(), any());
@@ -439,50 +499,63 @@ class DesktopConversationTest {
   }
 
   @Test
-  @org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.MAC)
-  void macAppWithoutBundledServiceFreezesPipelineAndRestoresPendingCommandMode() throws Exception {
-    Files.writeString(project.resolve("notes.txt"), "这里没有匹配文本\n");
-    String command = "cat notes.txt | grep -e -absent | wc -l";
-    when(model.stream(anyList(), any(), any()))
-        .thenReturn(call("execute", Map.of("command", command)), answer("没找到。"));
-    Map<String, Object> params = new HashMap<>(send("核对计划", "execute"));
-    String task;
+  void appWithoutBundledServiceDoesNotOfferOrAdmitCommands() throws Exception {
+    var params = new HashMap<>(send("核对计划", "execute"));
     try (Client client = new Client(profile, true)) {
-      assertThat(
-              client
-                  .ok("capabilities", Map.of("workspace", project.toString()))
-                  .get("commandMode")
-                  .asString())
-          .isEqualTo("pipeline");
+      JsonNode capabilities = client.ok("capabilities", Map.of("workspace", project.toString()));
+      assertThat(capabilities.get("commandMode").asString()).isEqualTo("none");
+      assertThat(capabilities.get("execute").asBoolean()).isFalse();
       client.error("send", params, "invalid_request");
-      params.put("commandMode", "shell");
-      client.error("send", params, "command_unavailable");
+      for (String mode : List.of("shell", "pipeline")) {
+        params.put("commandMode", mode);
+        client.error("send", params, "command_unavailable");
+      }
       assertThat(client.ok("list", Map.of()).get("conversations")).isEmpty();
-      params.put("commandMode", "pipeline");
-      task = client.ok("send", params).get("taskId").asString();
-      JsonNode approval = client.event("approval");
-      assertThat(approval.path("commandMode").asString()).isEqualTo("pipeline");
-      assertThat(approval.get("preview").asString()).endsWith(command);
-      JsonNode active = client.get();
-      assertThat(active.path("commandMode").asString()).isEqualTo("pipeline");
-      assertThat(active.at("/approval/approvalId")).isEqualTo(approval.get("approvalId"));
-      client.ok("decide", decision(approval.get("approvalId").asString(), true));
-      JsonNode done = client.event("done");
-      assertThat(done.get("commandMode").asString()).isEqualTo("pipeline");
-      assertThat(done.at("/effects/0/status").asString()).isEqualTo("failed");
-      assertThat(done.at("/effects/0/command/failedStage").asInt()).isEqualTo(2);
-      assertThat(done.at("/effects/0/command/exitCode").asInt()).isEqualTo(1);
     }
-    try (Client client = new Client(profile, true)) {
+    verifyNoInteractions(model);
+  }
+
+  @Test
+  void oldPipelineReceiptsCanBeReadAndReplayedButCannotAuthorizeAnotherCommand() throws Exception {
+    var params = new HashMap<>(send("核对计划", "execute"));
+    params.put("commandMode", "pipeline");
+    String task = UUID.randomUUID().toString();
+    String receipt =
+        """
+        {"version":1,"id":"%s","root":%s,"updatedAt":1,"turns":[
+          {"input":{"operationId":"%s","text":"核对计划","provider":"openai",
+                    "model":"%s","access":"execute","commandMode":"pipeline"},
+           "taskId":"%s","status":"completed","answer":"没找到。","requests":2,"settled":0,
+           "effects":[{"id":"old","tool":"execute","path":".","digest":"hash",
+                       "state":"resolved","status":"failed",
+                       "command":{"failedStage":2,"exitCode":1,"code":"command_failed"}}]}]}
+        """
+            .formatted(
+                id,
+                JsonUtils.toJson(new Conversation.Grant(project.toString(), identity)),
+                params.get("operationId"),
+                MODEL_NAME,
+                task);
+    Files.createDirectory(
+        profile,
+        PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
+    Path path = Files.writeString(profile.resolve(id + ".json"), receipt);
+    try (Client client = new Client(profile)) {
+      JsonNode message = client.get().at("/messages/1");
+      assertThat(message.get("commandMode").asString()).isEqualTo("pipeline");
+      JsonNode command = message.at("/effects/0/command");
+      assertThat(command.get("failedStage").asInt()).isEqualTo(2);
+      assertThat(command.get("exitCode").asInt()).isEqualTo(1);
+      assertThat(command.get("code").asString()).isEqualTo("command_failed");
       assertThat(client.ok("send", params).get("taskId").asString()).isEqualTo(task);
-      assertThat(client.get().at("/messages/1/effects/0/command/code").asString())
-          .isEqualTo("command_failed");
       params.put("commandMode", "shell");
       client.error("send", params, "operation_conflict");
+      params.put("operationId", UUID.randomUUID().toString());
+      params.put("commandMode", "pipeline");
+      client.error("send", params, "command_unavailable");
     }
-    assertThat(Files.readString(profile.resolve(id + ".json")))
-        .doesNotContain(command, "这里没有匹配文本", SECRET);
-    verify(model, times(2)).stream(anyList(), any(), any());
+    assertThat(path).hasContent(receipt);
+    verifyNoInteractions(model);
   }
 
   @Test
@@ -498,6 +571,10 @@ class DesktopConversationTest {
       task = client.ok("send", params).get("taskId").asString();
       JsonNode approval = client.event("approval");
       assertThat(approval.path("preview").asString()).endsWith(command);
+      assertThat(approval.get("commandMode").asString()).isEqualTo("shell");
+      JsonNode active = client.get();
+      assertThat(active.get("commandMode").asString()).isEqualTo("shell");
+      assertThat(active.at("/approval/approvalId")).isEqualTo(approval.get("approvalId"));
       client.ok("decide", decision(approval.get("approvalId").asString(), true));
       JsonNode done = client.event("done");
       assertThat(done.path("status").asString()).isEqualTo("unknown");

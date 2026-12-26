@@ -17,7 +17,7 @@ public interface WorkspaceApproval {
   }
 
   /**
-   * @param failedStage 失败的管道段号，从 1 开始
+   * @param failedStage 只读兼容旧版文本管道的失败段号，新命令为空
    * @param exitCode 系统进程实际退出码，未取得时为空
    * @param code 执行器产生的固定错误码
    */

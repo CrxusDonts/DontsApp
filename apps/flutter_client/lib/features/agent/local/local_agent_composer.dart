@@ -119,7 +119,7 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                     ? const LocalAgentFailure('mcp_changed').message
                     : thread.commandBlocked
                     ? '执行模式已变化或无法核对。请改为草稿，重新选择项目权限。'
-                    : '这条消息尚未确认发送。重试会沿用 ${pending.provider.label} 的 ${pending.model} 和「${localAccessLabel(pending.access, pending.commandMode)}」权限。'),
+                    : '这条消息尚未确认发送。重试会沿用 ${pending.provider.label} 的 ${pending.model} 和「${localAccessLabel(pending.access)}」权限。'),
             rounded: true,
             margin: const EdgeInsets.only(bottom: 8),
             trailing: TextButton(
@@ -235,7 +235,7 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                               )),
                               value: thread.access,
                               enabled: editable,
-                              mode: thread.commandMode,
+                              shellAvailable: thread.commandAvailable == true,
                               onChanged: vm.setAccess,
                             ),
                           _ModelButton(controller: vm),
@@ -298,7 +298,7 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                         LocalAccess.read => '仅可读取项目文件。读取的内容可能发送给模型服务。',
                         LocalAccess.edit => '可读取项目文件，每次修改文件都要确认。',
                         LocalAccess.execute =>
-                          '每条命令和直接编辑都需确认。${localCommandNotice(thread.commandMode)}',
+                          '每条命令和直接编辑都需确认。$localShellNotice',
                       },
                   ].join(),
               style: da.uiTextStyle(
@@ -429,7 +429,6 @@ class _ApprovalCard extends StatelessWidget {
     final command = approval.tool == 'execute';
     final canApprove = vm.current.canApprove(approval);
     final access = canApprove ? approval.shellAccess : LocalShellAccess.invalid;
-    final notice = localCommandNotice(approval.commandMode);
     final project = switch (approval.tool) {
       'execute' || 'edit_file' || 'write_file' => true,
       _ => false,
@@ -455,9 +454,10 @@ class _ApprovalCard extends StatelessWidget {
               LocalShellAccess.invalid => '请求的命令权限与本轮授权不符。请拒绝或停止任务。',
               LocalShellAccess.git =>
                 '本次项目文件和 Git 仓库均为只读。允许读取索引和提交历史，其中可能包含以往的敏感内容。命令不能联网，输出会发给模型。',
-              LocalShellAccess.java => 'JDK 程序和运行库只读。$notice',
-              LocalShellAccess.node => 'Node.js 程序只读，可读取主机名等系统信息。$notice',
-              LocalShellAccess.standard => notice,
+              LocalShellAccess.java => 'JDK 程序和运行库只读。$localShellNotice',
+              LocalShellAccess.node =>
+                'Node.js 程序只读，可读取主机名等系统信息。$localShellNotice',
+              LocalShellAccess.standard => localShellNotice,
             }, style: da.uiTextStyle(color: da.accentFg, fontSize: 13)),
           if (vm.current.workspace case final workspace? when project)
             SelectableText(
@@ -474,11 +474,8 @@ class _ApprovalCard extends StatelessWidget {
             selectable: true,
             highlightEnabled: false,
             headerLabel: switch (approval.tool) {
-              'execute' => switch (approval.commandMode) {
-                'pipeline' => '只读文本命令',
-                'shell' => '完整命令 · /bin/sh',
-                _ => '命令模式未知',
-              },
+              'execute' when canApprove => '完整命令 · /bin/sh',
+              'execute' => '命令权限不符',
               'mcp_discover' => '外部服务与工具',
               'mcp_call' => '外部服务与外发参数',
               'memory' => '记忆内容与适用范围',
