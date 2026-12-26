@@ -27,6 +27,16 @@ import reactor.core.scheduler.Schedulers;
 
 /** 单次本地任务可见的 AgentScope 工具。IO 和审批等待均在有界工作线程上运行。 */
 public final class WorkspaceTools {
+  /** 经实际执行探测的本机命令范围。 */
+  public enum CommandMode {
+    /** 未通过任何探针。 */
+    NONE,
+    /** 只允许处理工作区标准输入的系统工具。 */
+    PIPELINE,
+    /** 独立进程可单独收紧网络和文件权限。 */
+    SHELL
+  }
+
   /** 工具回执中的状态字段。 */
   static final String STATUS = "status";
 
@@ -117,12 +127,15 @@ public final class WorkspaceTools {
               List.of(PATH, "old_string", "new_string"),
               false,
               editor::edit));
-      if (allowExecute && MacWorkspaceCommand.available(files)) {
-        MacWorkspaceCommand command = new MacWorkspaceCommand(files, effects);
+      CommandMode mode = allowExecute ? MacWorkspaceCommand.detect(files) : CommandMode.NONE;
+      if (mode != CommandMode.NONE) {
+        MacWorkspaceCommand command = new MacWorkspaceCommand(files, effects, mode);
         available.add(
             bind(
                 AgentToolNames.EXECUTE,
-                "经用户单次批准，在本机工作区根目录执行受限 /bin/sh 命令。无网络，工作区外仅允许系统工具与运行库。默认 30 秒，最长 120 秒。",
+                mode == CommandMode.PIPELINE
+                    ? MacTextPipeline.DESCRIPTION
+                    : "经用户单次批准，在本机工作区根目录执行受限 /bin/sh 命令。无网络，工作区外仅允许系统工具与运行库。默认 30 秒，最长 120 秒。",
                 Map.of(
                     "command",
                     ToolSchemas.stringRange(1, MacWorkspaceCommand.MAX_CHARS),
@@ -146,12 +159,12 @@ public final class WorkspaceTools {
   }
 
   /** 在请求命令权限前探测当前工作区能否建立所需的系统隔离。 */
-  public static boolean canExecute(Path selected) {
+  public static CommandMode commandMode(Path selected) {
     try {
       WorkspaceFiles workspace = new WorkspaceFiles(selected, () -> true);
-      return MacWorkspaceCommand.available(workspace);
+      return MacWorkspaceCommand.detect(workspace);
     } catch (IllegalArgumentException | SecurityException invalid) {
-      return false;
+      return CommandMode.NONE;
     }
   }
 

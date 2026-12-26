@@ -58,13 +58,13 @@ def command(args):
 
 
 class Desktop:
-    def __init__(self, args, data, key):
+    def __init__(self, args, data, key, *, launcher=None):
         self.counter = 0
         self.key = key.encode()
         self.lines = queue.Queue()
         self.data = data
         self.process = subprocess.Popen(
-            command(args) + ["--data-dir", str(data)],
+            (launcher or command(args)) + ["--data-dir", str(data)],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             env={k: os.environ[k] for k in ("HOME", "TMPDIR", "LANG", "PATH", "USER") if k in os.environ})
         self.reader = threading.Thread(target=self.read, daemon=True)

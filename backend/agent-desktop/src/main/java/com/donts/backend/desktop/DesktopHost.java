@@ -64,13 +64,16 @@ final class DesktopHost implements AutoCloseable {
       case "hello" -> reply(request, Map.of("version", 2));
       case "capabilities" -> {
         Grant selected = grant(string(params, WORKSPACE, 4096));
+        WorkspaceTools.CommandMode mode = WorkspaceTools.commandMode(Path.of(selected.path()));
         reply(
             request,
             Map.of(
                 Conversation.WORKSPACE_IDENTITY,
                 selected.identity(),
                 "execute",
-                WorkspaceTools.canExecute(Path.of(selected.path()))));
+                mode != WorkspaceTools.CommandMode.NONE,
+                "commandMode",
+                mode.name().toLowerCase(java.util.Locale.ROOT)));
       }
       case "list" -> reply(request, Map.of("conversations", files.list()));
       case "get" -> get(request, conversationId(params));

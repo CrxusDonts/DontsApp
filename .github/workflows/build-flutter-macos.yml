@@ -107,6 +107,8 @@ jobs:
           echo "GRAALVM_HOME=$RUNNER_TEMP/graalvm-ce/Contents/Home" >> "$GITHUB_ENV"
       - name: Build native Agent for Apple Silicon
         run: bash backend/scripts/build-desktop-agent.sh
+      - name: Check the signed Agent in App Sandbox
+        run: python3 -B backend/scripts/test_macos_desktop_agent.py
       - name: Build Flutter macOS release
         working-directory: apps/flutter_client
         env:

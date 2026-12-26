@@ -254,7 +254,10 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                       switch (thread.access) {
                         LocalAccess.read => '仅可读取项目文件。读取的内容可能发送给模型服务。',
                         LocalAccess.edit => '可读取项目文件，每次修改文件都要确认。',
-                        LocalAccess.execute => _commandWarning,
+                        LocalAccess.execute =>
+                          thread.textCommands
+                              ? '可用 cat、grep、wc 等只读文本命令和管道。执行和修改文件都要逐次确认。'
+                              : _commandWarning,
                       },
                   ].join(),
               style: da.uiTextStyle(

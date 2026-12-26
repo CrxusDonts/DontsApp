@@ -287,6 +287,7 @@ class LocalAgentController extends ChangeNotifier {
       }
       thread.workspaceFailure = null;
       thread.commandAvailable = result.execute;
+      thread.textCommands = result.pipeline;
     } on LocalAgentFailure catch (failure) {
       if (!_process.connected) rethrow;
       if (thread.workspace == path) {

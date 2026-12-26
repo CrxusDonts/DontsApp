@@ -136,7 +136,9 @@ class LocalAgentProcess {
     }
   }
 
-  Future<({String identity, bool execute})> capabilities(String path) async {
+  Future<({String identity, bool execute, bool pipeline})> capabilities(
+    String path,
+  ) async {
     final result = await request('capabilities', {'workspace': path});
     if (result
         case {
@@ -144,7 +146,11 @@ class LocalAgentProcess {
           'execute': final bool execute,
         }
         when identity.isNotEmpty) {
-      return (identity: identity, execute: execute);
+      return (
+        identity: identity,
+        execute: execute,
+        pipeline: result['commandMode'] == 'pipeline',
+      );
     }
     throw const LocalAgentFailure('incompatible');
   }

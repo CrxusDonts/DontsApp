@@ -115,6 +115,7 @@ class LocalThread {
   String draft = '';
   LocalAccess access = LocalAccess.read;
   bool? commandAvailable;
+  bool textCommands = false;
   bool get commandBlocked =>
       access == LocalAccess.execute && commandAvailable != true;
   String? operationId;

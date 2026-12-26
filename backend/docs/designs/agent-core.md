@@ -44,7 +44,7 @@ backend-app → agent ────────┐
 
 | 操作 | 保证 |
 | --- | --- |
-| `hello`、`capabilities` | 先核对私有协议版本 2。目录探测返回 `workspaceIdentity` 和 `execute`。新建与继续消息都要带上选中时的目录身份。旧待发缺少身份时必须明确重新授权 |
+| `hello`、`capabilities` | 先核对私有协议版本 2。目录探测返回 `workspaceIdentity`、`execute` 和 `commandMode`（`none`、`pipeline`、`shell`）。新建与继续消息都要带上选中时的目录身份。旧待发缺少身份时必须明确重新授权 |
 | `list`、`get`、`send` | 断线先读取原记录，再按操作号与内容确认是否已经受理。未确认的消息留给用户选择重试或编辑。清理旧回执失败也应保留新草稿 |
 | `decide`、`cancel`、`delete` | 批准绑定到当前会话和一次性审批号。停止或断开后旧批准失效。运行中拒绝删除会话，删除本机历史不会回滚项目文件 |
 
@@ -57,9 +57,11 @@ backend-app → agent ────────┐
 | 无项目 | 文字对话、工具发现、`technical-writing` 和 `interactive-visual` 两个内置技能、交互演示 |
 | 只读 | 另可 `list_files`、`search_files`、`read_file`。只接受相对路径，拒绝符号链接、隐藏项、已识别的敏感文件和越界访问。单个文本文件最多 1 MiB |
 | 可编辑 | 另可用 `write_file` 在已有目录新建、`edit_file` 精确替换。每项变更预览最多 64 KiB，分别审批 |
-| 可执行 | 仅在 [macOS 隔离探测](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/MacWorkspaceCommand.java)成功时另可用 `execute`。命令可改变或删除项目内容，需逐条确认，最长 120 秒。隔离策略不授予网络访问，探测失败则没有命令工具 |
+| 可执行 | 仅在 [macOS 隔离探测](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/MacWorkspaceCommand.java)成功时另可用 `execute`。命令逐条确认，默认 30 秒，最长 120 秒。工具与审批预览说明本次命令模式，两种探测都失败时不提供命令工具 |
 
-权限在每次发送后回到只读。首次未选目录的对话始终没有项目。系统目录授权失效后需要重新选择原项目。文件名过滤不能识别写在普通文档中的全部密钥，应只授权愿意提供给模型的工作区。应用沙箱可能阻止再次建立命令隔离，独立运行通过的命令不能据此视为应用内可用。
+权限在每次发送后回到只读。首次未选目录的对话始终没有项目。系统目录授权失效后需要重新选择原项目。文件名过滤不能识别写在普通文档中的全部密钥，应只授权愿意提供给模型的工作区。
+
+签名应用的 App Sandbox 可以阻止第二次应用 `sandbox-exec`。此时执行器用固定输入测试 [MacTextPipeline](../../agent-desktop/src/main/java/com/donts/backend/desktop/workspace/MacTextPipeline.java)。通过后，`pipeline` 模式允许一个可读的 UTF-8 文件或过滤后的目录列表，最多六段命令。比如 `grep -in 'todo' note.md | head -n 5`。工作区适配器负责路径和读入，系统程序只收标准输入与受限参数。支持 `cat`、`grep`、`head`、`tail`、`wc`、`sort`、`uniq`、`cut`、`cksum`，首段 `ls` 复用可见条目列表。重定向、任意脚本和额外文件参数会被拒绝，项目修改继续走单独审批。独立执行器能通过额外隔离探针时使用 `shell` 模式，系统隔离禁止网络并限制路径，获准命令可以改写或删除项目文件。两种模式都不在失败后换一种方式重放。
 
 云端继续提供知识库、附件、账号记忆、自定义技能、MCP、子任务、定时与后台运行。本机当前没有这些能力，也没有启用模型视觉输入。框架独立实验与正式入口的能力应分别验证。
 

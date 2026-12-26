@@ -3,6 +3,7 @@ package com.donts.backend.desktop.workspace;
 import com.donts.backend.agent.application.execution.tool.ToolInputSchema;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.context.BoundedToolOutput;
+import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -69,10 +70,30 @@ final class MacWorkspaceCommand {
   /** 单次审批与操作回执。 */
   private final WorkspaceEffects effects;
 
-  static boolean available(WorkspaceFiles files) {
-    if (!SystemUtils.IS_OS_MAC_OSX
-        || !Files.isExecutable(Path.of(SANDBOX))
-        || !Files.isExecutable(Path.of(PERL))) {
+  /** 实际探针选中的命令能力，同一次审批不会在两种执行方式之间重试。 */
+  private final CommandMode mode;
+
+  static CommandMode detect(WorkspaceFiles files) {
+    if (!SystemUtils.IS_OS_MAC_OSX) {
+      return CommandMode.NONE;
+    }
+    try {
+      if (shellAvailable(files)) {
+        return CommandMode.SHELL;
+      }
+      if (MacTextPipeline.available(files)) {
+        return CommandMode.PIPELINE;
+      }
+    } catch (InterruptedException interrupted) {
+      Thread.currentThread().interrupt();
+    } catch (IOException | UnsupportedOperationException | SecurityException unavailable) {
+      return CommandMode.NONE;
+    }
+    return CommandMode.NONE;
+  }
+
+  private static boolean shellAvailable(WorkspaceFiles files) {
+    if (!Files.isExecutable(Path.of(SANDBOX)) || !Files.isExecutable(Path.of(PERL))) {
       return false;
     }
     // 签名 App 可能已受另一层沙箱限制。运行固定无副作用探针，不能仅凭可执行文件存在就宣告支持。
@@ -108,6 +129,17 @@ final class MacWorkspaceCommand {
       throw new IllegalArgumentException("命令必须是可完整预览的普通文本。");
     }
     int timeout = ToolInputSchema.integer(args, "timeout_seconds", 30, 1, MAX_SECONDS);
+    if (mode == CommandMode.PIPELINE) {
+      MacTextPipeline pipeline = MacTextPipeline.parse(command);
+      String details =
+          "仅此次允许本机系统工具处理项目文本。命令只读，不运行脚本，不联网。输出会提交给当前模型。" + "限时 " + timeout + " 秒。\n\n" + command;
+      WorkspaceRequest text =
+          effects.request(id, AgentToolNames.EXECUTE, ".", details, "pipeline-v1");
+      return effects.run(text, () -> pipeline.execute(files, timeout));
+    }
+    if (mode != CommandMode.SHELL) {
+      throw WorkspaceFailure.denied();
+    }
     String preview =
         "仅此次允许在本机工作区执行 /bin/sh 命令，可读取、修改或删除项目文件。"
             + "禁止网络，工作区外仅允许系统工具与运行库。命令输出会提交给当前模型。"
@@ -220,7 +252,7 @@ final class MacWorkspaceCommand {
     }
   }
 
-  private static String capture(InputStream input) throws IOException {
+  static String capture(InputStream input) throws IOException {
     // 持续排空管道，不让大量输出阻塞子进程或占用无界内存。使用共享规则保留日志开头与末尾。
     try (input) {
       int window = BoundedToolOutput.MAX_READ_BYTES;

@@ -113,7 +113,9 @@ python3 scripts/test_desktop_agent.py --mode jvm --provider openai --model gpt-6
 python3 scripts/test_desktop_agent.py --mode native --provider gemini --model gemini-4-hydrogen --edits --features
 ```
 
-比较 JVM 与 Native 时给同一模型分别指定两种 `--mode`。要检查独立进程的隔离命令，可加 `--shell`，只批准临时项目中的 `cat check.txt`。这个检查无法代替签名应用内的权限探测。需要补充反射信息时可用 GraalVM 和 `--mode trace` 生成本地候选元数据，审查后再调整[原生配置](../agent-desktop/src/main/resources/META-INF/native-image/com.donts/agent-desktop/reachability-metadata.json)。不要提交测试目录、原始追踪或本机密钥。
+比较 JVM 与 Native 时给同一模型分别指定两种 `--mode`。要检查独立进程的隔离命令，可加 `--shell`，只批准临时项目中的 `cat check.txt`。签名应用的权限需要单独验证。需要补充反射信息时可用 GraalVM 和 `--mode trace` 生成本地候选元数据，审查后再调整[原生配置](../agent-desktop/src/main/resources/META-INF/native-image/com.donts/agent-desktop/reachability-metadata.json)。不要提交测试目录、原始追踪或本机密钥。
+
+在 Apple Silicon Mac 上运行 `python3 scripts/test_macos_desktop_agent.py`。脚本用发布版的应用和助手权限签名临时宿主，检查授权前后的目录访问、相邻文件隔离、实际管道探测和重启。它只清理本次生成并核实身份的临时容器，不操作日常应用。默认无模型调用。加 `--real openai` 或 `--real gemini` 会收费，只批准 `grep selected check.txt | head -n 1`，核对随机输出与重启后的执行回执。临时宿主使用一次性书签和本地临时签名，不覆盖真实选目录界面、Developer ID 或公证流程。
 
 ### Agent 端到端与专项场景（`test_agent.py`）
 
