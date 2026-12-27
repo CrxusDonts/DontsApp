@@ -149,7 +149,7 @@ public interface ConversationContract {
   default void backgroundResultContinuesTheOriginalTaskAfterAnInterveningQuestion()
       throws Exception {
     Input first = new Input("在后台核实蓝本并告诉我结果");
-    script().delegate();
+    Runnable completeReader = script().delegate("核对蓝本编号", "蓝本编号 GW-907", "已交给后台核实");
     String parent = post(first);
     assertThat(terminal(parent)).isEqualTo("completed");
 
@@ -161,7 +161,7 @@ public interface ConversationContract {
     assertThat(charge(other)).isEqualTo(metered(1));
 
     script().reply("已确认 GW-907");
-    script().release();
+    completeReader.run();
     awaitWake(parent);
     assertThat(terminal(parent)).isEqualTo("completed");
     assertThat(script().prompts().getLast())
@@ -192,6 +192,56 @@ public interface ConversationContract {
         .asString()
         .containsSubsequence(first.text(), "已交给后台核实", middle.text(), "会议十点开始", "已确认 GW-907")
         .containsOnlyOnce(first.text());
+  }
+
+  @Test
+  default void secondWakeRetainsBothBatchesAcrossAnInterveningQuestion() throws Exception {
+    Input original = new Input("先核对蓝本编号，再查签发月份，最后一起汇报");
+    String first = "已请同事核对编号";
+    String second = "已收到第一项，等待第二项";
+    String number = "蓝本编号 GW-907";
+    String month = "签发月份 2024-03";
+    Runnable completeNumber = script().delegate("核对蓝本编号", number, first);
+    String parent = post(original);
+    assertThat(terminal(parent)).isEqualTo("completed");
+
+    // 第一批证据只存在于主执行上下文，不能靠复述上一条答复找回。
+    Runnable completeMonth = script().delegate("查询签发月份", month, second);
+    completeNumber.run();
+    awaitWake(parent);
+    assertThat(terminal(parent)).isEqualTo("completed");
+    assertThat(script().prompts())
+        .anySatisfy(prompt -> assertThat(prompt).contains(original.text(), number));
+
+    Input question = new Input("中间问题：下一班船几点出发");
+    String departure = "明天八点开船";
+    script().reply(departure);
+    String other = post(question);
+    assertThat(other).isNotEqualTo(parent);
+    assertThat(terminal(other)).isEqualTo("completed");
+    assertThat(charge(other)).isEqualTo(metered(1));
+
+    String report = "编号和签发月份均已核实";
+    script().reply(report);
+    completeMonth.run();
+    awaitWake(parent);
+    assertThat(terminal(parent)).isEqualTo("completed");
+    assertThat(script().prompts().getLast())
+        .contains(original.text(), number, second, month)
+        .doesNotContain(question.text(), departure);
+    assertThat(script().prompts()).hasSize(8);
+    assertThat(charge(parent)).isEqualTo(metered(7));
+    assertThat(charge(other)).isEqualTo(metered(1));
+
+    reopen();
+    assertThat(post(original)).isEqualTo(parent);
+    assertThat(script().prompts()).hasSize(8);
+    assertThat(compact(UUID.randomUUID().toString()).compactedTurns()).isEqualTo(4);
+    assertThat(script().transcripts())
+        .singleElement()
+        .asString()
+        .containsSubsequence(original.text(), first, second, question.text(), departure, report)
+        .containsOnlyOnce(original.text());
   }
 
   private static Charge metered(long attempts) {

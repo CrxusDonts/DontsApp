@@ -26,17 +26,17 @@ public final class ContractModel implements Model {
   private final List<String> transcripts = new ArrayList<>();
   private String answer;
   private String pendingWrite;
-  private final Sinks.One<Void> release = Sinks.one();
-  private boolean delegate;
-  private boolean assigned;
 
-  public synchronized void delegate() {
-    delegate = true;
-    answer = "已交给后台核实";
-  }
+  private record Assignment(String goal, String result, Sinks.One<Void> release) {}
 
-  public void release() {
-    release.tryEmitEmpty();
+  private Assignment pending;
+  private Assignment assigned;
+
+  /** 每批独立放行，允许测试先指定接续动作，再发出上一项分工的结果。 */
+  public synchronized Runnable delegate(String goal, String result, String acknowledgement) {
+    pending = new Assignment(goal, result, Sinks.one());
+    reply(acknowledgement);
+    return pending.release()::tryEmitEmpty;
   }
 
   public ContractModel(String model, String writer) {
@@ -78,14 +78,16 @@ public final class ContractModel implements Model {
       block = TextBlock.builder().text(SUMMARY).build();
     } else {
       prompts.add(prompt);
-      if (delegate) {
-        delegate = false;
-        assigned = true;
-        block = tool("delegate_tasks", Map.of("assignments", List.of(Map.of("goal", "核对蓝本编号"))));
-      } else if (assigned
+      if (assigned != null
           && tools.stream().noneMatch(tool -> tool.getName().equals("delegate_tasks"))) {
+        // 云端按线程推进，第一项 Worker 可能在主模型已准备好下一项分工后才发出请求。
         worker = true;
-        block = TextBlock.builder().text("蓝本编号 GW-907").build();
+        block = TextBlock.builder().text(assigned.result()).build();
+      } else if (pending != null) {
+        assigned = pending;
+        pending = null;
+        block =
+            tool("delegate_tasks", Map.of("assignments", List.of(Map.of("goal", assigned.goal()))));
       } else if (pendingWrite == null) {
         block = TextBlock.builder().text(answer).build();
       } else if (tools.stream().noneMatch(tool -> writer.equals(tool.getName()))) {
@@ -106,7 +108,7 @@ public final class ContractModel implements Model {
             .usage(usage)
             .finishReason(block instanceof ToolUseBlock ? "tool_calls" : "stop")
             .build();
-    return worker ? release.asMono().thenMany(Flux.just(response)) : Flux.just(response);
+    return worker ? assigned.release().asMono().thenMany(Flux.just(response)) : Flux.just(response);
   }
 
   private static ToolUseBlock tool(String name, Map<String, ?> arguments) {

@@ -2,6 +2,9 @@ package com.donts.backend.agent.infrastructure.engine.checkpoint;
 
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
+import com.fasterxml.jackson.databind.JsonNode;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.ToolCallState;
 import io.agentscope.core.message.ToolResultBlock;
@@ -11,10 +14,15 @@ import io.agentscope.core.state.AgentState;
 import io.agentscope.core.state.InMemoryAgentStateStore;
 import io.agentscope.core.state.State;
 import io.agentscope.durable.DurableJson;
+import io.agentscope.durable.DurableTypes.CheckpointView;
 import io.agentscope.durable.DurableTypes.Commit;
 import io.agentscope.durable.DurableTypes.Frame;
+import io.agentscope.durable.DurableTypes.ThreadKey;
+import io.agentscope.durable.DurableTypes.TurnReceipt;
 import io.agentscope.durable.DurableTypes.TurnStatus;
+import io.agentscope.durable.DurableTypes.TurnView;
 import io.agentscope.durable.HarnessContext;
+import io.agentscope.durable.SessionBackend;
 import io.agentscope.harness.agent.observation.StoredActionObservation;
 import java.util.HashSet;
 import java.util.List;
@@ -62,10 +70,21 @@ public final class DurableCheckpoint extends InMemoryAgentStateStore {
    */
   private record Snapshot(String scope, String state, Set<String> pending) {}
 
-  public DurableCheckpoint(HarnessContext context, RunLease lease) {
+  /** 成功回合仅留下框架位置，避免另存一份模型上下文和工具回执。 */
+  public static JsonNode completed(Frame frame) {
+    return frame.checkpointMetadata() == null
+        ? null
+        : DurableJson.value(frame.checkpointMetadata().position());
+  }
+
+  public DurableCheckpoint(
+      SessionBackend backend, HarnessContext context, RunLease lease, String wakeFrom) {
     this.context = context;
     this.scope = FencedAgentStateStore.checkpointId(lease);
     Snapshot previous = read(context.initialFrame());
+    if (wakeFrom != null && (previous == null || !scope.equals(previous.scope()))) {
+      previous = predecessor(backend, wakeFrom);
+    }
     if (previous != null && scope.equals(previous.scope())) {
       nativeState = previous.state();
       pending.addAll(previous.pending());
@@ -73,6 +92,26 @@ public final class DurableCheckpoint extends InMemoryAgentStateStore {
     if (nativeState != null) {
       super.save(lease.ownerId(), scope, STATE, AgentState.fromJsonString(nativeState));
     }
+  }
+
+  /** 用户插问会推进同一主线程。只读原回合最后结算的位置，绝不回滚线程或复用插问状态。 */
+  private Snapshot predecessor(SessionBackend backend, String operationId) {
+    ThreadKey thread = context.lease().thread();
+    TurnReceipt receipt =
+        backend
+            .admission(thread, operationId)
+            .orElseThrow(() -> new BusinessException(ErrorCode.OPERATION_CONFLICT));
+    TurnView turn = backend.turn(thread, receipt.turnId());
+    if (turn.status() != TurnStatus.SUCCEEDED || !turn.output().isTextual()) {
+      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
+    }
+    CheckpointView view = backend.checkpoint(thread, Long.parseLong(turn.output().textValue()));
+    view.metadata().verify(context.initialFrame().definition(), view.checkpoint());
+    Snapshot prior = DurableJson.convert(view.checkpoint(), Snapshot.class);
+    if (!view.settled() || !scope.equals(prior.scope()) || !prior.pending().isEmpty()) {
+      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
+    }
+    return prior;
   }
 
   private static Snapshot read(Frame frame) {

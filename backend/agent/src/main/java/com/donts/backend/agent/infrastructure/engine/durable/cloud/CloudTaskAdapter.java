@@ -7,6 +7,7 @@ import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.model.AgentTask;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
+import com.donts.backend.agent.infrastructure.engine.checkpoint.DurableCheckpoint;
 import com.donts.backend.agent.infrastructure.engine.durable.DurableTurns;
 import com.donts.backend.agent.infrastructure.engine.durable.MainTurnHarness;
 import com.donts.backend.agent.infrastructure.execution.task.AgentWorker;
@@ -22,6 +23,7 @@ import io.agentscope.durable.DurableTypes.RunChange;
 import io.agentscope.durable.DurableTypes.RunStatus;
 import io.agentscope.durable.DurableTypes.TurnStatus;
 import io.agentscope.durable.HarnessContext;
+import io.agentscope.durable.SessionBackend;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -43,13 +45,21 @@ public class CloudTaskAdapter extends MainTurnHarness<CloudTaskInput> {
   /** 一次受控执行。 */
   private final AgentWorker worker;
 
+  /** 从当前会话的主线程读取已结算回合，恢复分工前的原生上下文。 */
+  private final SessionBackend backend;
+
   public CloudTaskAdapter(
-      TaskCoordinator coordinator, TaskStore tasks, TaskMapper projection, AgentWorker worker) {
+      TaskCoordinator coordinator,
+      TaskStore tasks,
+      TaskMapper projection,
+      AgentWorker worker,
+      SessionBackend backend) {
     super(CloudTaskHandoff.BINDING, CloudTaskInput.class);
     this.coordinator = coordinator;
     this.tasks = tasks;
     this.projection = projection;
     this.worker = worker;
+    this.backend = backend;
   }
 
   @Override
@@ -75,7 +85,7 @@ public class CloudTaskAdapter extends MainTurnHarness<CloudTaskInput> {
         } else {
           startRun(context, frame);
           started = true;
-          executeRun(context, lease);
+          executeRun(context, lease, input);
         }
         task = tasks.loadAggregate(owner, input.taskId());
       }
@@ -156,12 +166,13 @@ public class CloudTaskAdapter extends MainTurnHarness<CloudTaskInput> {
             List.of()));
   }
 
-  private void executeRun(HarnessContext context, RunLease lease) {
+  private void executeRun(HarnessContext context, RunLease lease, CloudTaskInput input) {
     AtomicLong deadline = new AtomicLong(context.lease().expiresAt());
     Runnable verify = () -> project(context, lease, deadline, true);
     verify.run();
+    String wakeFrom = input.goalRevision() == lease.goalRevision() ? input.wakeFrom() : null;
     CloudCheckpoint.run(
-        context,
+        current -> new DurableCheckpoint(backend, context, current, wakeFrom),
         () -> worker.execute(lease, () -> project(context, lease, deadline, false), verify));
   }
 

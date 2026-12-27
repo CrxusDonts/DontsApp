@@ -379,7 +379,7 @@ final class DesktopDelegation implements SuperAgentHost {
     }
     List<Outcome> outcomes =
         original.children().stream().map(item -> outcome(original, item)).toList();
-    return new BackgroundCompletion(turn.operation(), original.answer(), outcomes);
+    return new BackgroundCompletion(turn.operation(), outcomes);
   }
 
   private Outcome outcome(Turn original, DesktopChildReport item) {

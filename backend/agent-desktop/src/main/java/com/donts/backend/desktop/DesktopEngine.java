@@ -17,7 +17,6 @@ import com.donts.backend.agent.infrastructure.engine.LeaseExecutionContext;
 import com.donts.backend.agent.infrastructure.engine.RunBindings;
 import com.donts.backend.agent.infrastructure.engine.RunToolRegistry;
 import com.donts.backend.agent.infrastructure.engine.ToolSearch;
-import com.donts.backend.agent.infrastructure.engine.checkpoint.DurableCheckpoint;
 import com.donts.backend.agent.infrastructure.engine.context.AgentConversationCompactionSummarizer;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
@@ -27,8 +26,8 @@ import com.donts.backend.desktop.workspace.WorkspaceApproval;
 import com.donts.backend.desktop.workspace.WorkspaceTools;
 import io.agentscope.core.message.ContentBlock;
 import io.agentscope.core.message.ToolUseBlock;
+import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.core.tool.AgentTool;
-import io.agentscope.durable.HarnessContext;
 import java.nio.file.Path;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -132,10 +131,9 @@ final class DesktopEngine {
   }
 
   EngineRunResult execute(
-      Binding task, HarnessContext harness, AgentTool delegation, BackgroundCompletion completion) {
+      Binding task, AgentStateStore state, AgentTool delegation, BackgroundCompletion completion) {
     LocalRun run = task.run();
     RunInput input = input(run, task.snapshot()).toBuilder().background(completion).build();
-    DurableCheckpoint state = new DurableCheckpoint(harness, run.lease());
     List<AgentTool> tools = new ArrayList<>(task.tools());
     tools.add(delegation);
     ToolSearch search = ToolSearch.desktop(task.external(), Schedulers.boundedElastic());

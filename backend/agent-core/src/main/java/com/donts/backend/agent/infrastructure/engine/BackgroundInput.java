@@ -2,15 +2,13 @@ package com.donts.backend.agent.infrastructure.engine;
 
 import com.donts.backend.agent.application.execution.TraceText;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
 import io.agentscope.core.message.Msg;
-import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.UserMessage;
 import io.agentscope.core.state.AgentState;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import org.apache.commons.lang3.StringUtils;
 
 /** 沿用 AgentScope 的合成消息协议。只给主循环注入一次同批结果，不在会话里增加用户消息。 */
 final class BackgroundInput {
@@ -21,22 +19,14 @@ final class BackgroundInput {
     if (completed == null) {
       return original;
     }
-    Optional<AgentState> state = run.guarded().checkpoint();
+    AgentState state =
+        run.guarded()
+            .checkpoint()
+            .orElseThrow(() -> new BusinessException(ErrorCode.OPERATION_CONFLICT));
     String marker = "completion:" + completed.wakeId();
-    if (state.isPresent()
-        && state.get().getContext().stream().anyMatch(m -> marker.equals(m.getId()))) {
+    if (state.getContext().stream().anyMatch(m -> marker.equals(m.getId()))) {
       // 续跑中的审批、工具和中断恢复继续使用原生检查点内的这一条通知。
       return List.of();
-    }
-    List<Msg> messages = new ArrayList<>();
-    if (state.isEmpty()) {
-      // 主线程可能已处理后续用户消息。只用原任务冻结的历史和原回答恢复这次意图。
-      messages.addAll(original);
-      if (StringUtils.isNotBlank(completed.previousAnswer())) {
-        Msg prior =
-            Msg.builder().role(MsgRole.ASSISTANT).textContent(completed.previousAnswer()).build();
-        messages.add(prior);
-      }
     }
     String evidence = TraceText.json(completed.outcomes());
     String input =
@@ -50,7 +40,6 @@ final class BackgroundInput {
             .textContent(input)
             .metadata(Map.of(Msg.METADATA_SYNTHETIC, true, "wakeId", completed.wakeId()))
             .build();
-    messages.add(notification);
-    return messages;
+    return List.of(notification);
   }
 }

@@ -211,7 +211,7 @@ class AgentQueueSignalIT extends ManualTaskRuns {
     assertThat(input.policy()).isEqualTo(initial.policy());
     assertThat(input.capabilities()).isEqualTo(initial.capabilities());
     assertThat(input.previousOutput()).isEmpty();
-    assertThat(input.background().previousAnswer()).isEqualTo("已安排核对");
+    assertThat(input.background().wakeId()).isEqualTo(wakeId);
     assertThat(input.background().outcomes())
         .extracting(item -> item.summary())
         .containsExactly("已核对 第一章", "已核对 第二章");

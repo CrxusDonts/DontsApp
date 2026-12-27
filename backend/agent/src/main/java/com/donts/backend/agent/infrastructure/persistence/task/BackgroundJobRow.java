@@ -19,6 +19,7 @@ import lombok.Builder;
  * @param goalRevision 原目标修订
  * @param sessionDigest 原始设备会话摘要
  * @param budgetEpoch 原预算周期
+ * @param parentWakeId 原任务当前正在进行或已结束的接续，首轮为空
  * @param eligible 父任务未撤销，修订、预算与设备尚未变化
  * @param status 分工状态
  * @param dispatchId 业务交接批次
@@ -37,6 +38,7 @@ public record BackgroundJobRow(
     long goalRevision,
     String sessionDigest,
     int budgetEpoch,
+    String parentWakeId,
     boolean eligible,
     String status,
     String dispatchId,

@@ -73,8 +73,8 @@ public class CloudTaskHandoff implements CloudHandoff {
     SessionKey session = new SessionKey(task.ownerId(), task.conversationId());
     DurableTurns turns = DurableTurns.open(backend, session, BINDING);
     TaskStatus status = TaskStatus.fromCode(task.status());
-    CloudTaskInput input = new CloudTaskInput(task.id(), task.budgetEpoch(), 0L, task.wakeId());
-    String requestId = input.operationId();
+    CloudTaskInput input = new CloudTaskInput(task.id(), task.budgetEpoch());
+    String requestId = task.wakeId() == null ? input.operationId() : task.wakeId();
     if (task.superseded() || status == TaskStatus.CANCELLED) {
       turns.cancel(requestId);
       return;

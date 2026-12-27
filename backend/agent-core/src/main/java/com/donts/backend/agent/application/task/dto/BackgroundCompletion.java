@@ -9,10 +9,9 @@ import org.apache.commons.lang3.StringUtils;
  * 一次主任务续跑所需的分工证据，来自已确认同一目标、同一预算期的 Job。
  *
  * @param wakeId 当前批次的稳定受理号
- * @param previousAnswer 原主回答
  * @param outcomes 按原始分工顺序排列的结果，包含失败和单独取消的分工
  */
-public record BackgroundCompletion(String wakeId, String previousAnswer, List<Outcome> outcomes) {
+public record BackgroundCompletion(String wakeId, List<Outcome> outcomes) {
   public BackgroundCompletion {
     outcomes = List.copyOf(outcomes);
     if (StringUtils.isBlank(wakeId)

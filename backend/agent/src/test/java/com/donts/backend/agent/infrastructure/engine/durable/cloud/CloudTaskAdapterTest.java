@@ -53,7 +53,6 @@ class CloudTaskAdapterTest {
   private final AgentWorker worker = mock(AgentWorker.class);
   private final TaskMapper mapper = mock(TaskMapper.class);
   private final List<TaskRunBinding> bindings = new ArrayList<>();
-  private final CloudTaskAdapter adapter = new CloudTaskAdapter(coordinator, tasks, mapper, worker);
   private AgentTask task;
   private String wakeId;
   @TempDir Path directory;
@@ -153,14 +152,23 @@ class CloudTaskAdapterTest {
 
   @Test
   void approvalAfterBackgroundWakeResumesOnlyTheNewMainTurn() {
-    task = task.toBuilder().status(TaskStatus.COMPLETED).answer("已安排分工").build();
-    wakeId = "batch";
     CloudTaskInput input =
-        new CloudTaskInput(task.id(), task.budgetEpoch(), task.goalRevision(), wakeId);
+        new CloudTaskInput(task.id(), task.budgetEpoch(), task.goalRevision(), "batch", "task:1");
     doAnswer(
             invocation -> {
               AgentStateStore state = CloudCheckpoint.open(invocation.getArgument(0));
+              if (wakeId == null) {
+                state.save("account", "task", KEY, state("已安排分工"));
+                task =
+                    task.toBuilder()
+                        .status(TaskStatus.COMPLETED)
+                        .currentRunId(null)
+                        .answer("已安排分工")
+                        .build();
+                return null;
+              }
               if (bindings.size() == 1) {
+                assertThat(loaded(state)).isEqualTo("已安排分工");
                 state.save("account", "task", KEY, state("修改须确认"));
                 task =
                     task.toBuilder()
@@ -178,6 +186,11 @@ class CloudTaskAdapterTest {
     String turn;
     try (SessionBackend backend = LocalBackend.open(directory);
         DurableRuntime runtime = runtime(backend)) {
+      String first = submit(backend);
+      runtime.tick(MAIN);
+      assertThat(backend.turn(MAIN, first).status()).isEqualTo(TurnStatus.SUCCEEDED);
+      bindings.clear();
+      wakeId = input.wakeId();
       CloudTaskHandoff handoff = new CloudTaskHandoff(mapper, backend);
       handoff.wake(MAIN.session(), input);
       turn = backend.admission(MAIN, wakeId).orElseThrow().turnId();
@@ -194,7 +207,7 @@ class CloudTaskAdapterTest {
       assertThat(backend.turn(MAIN, turn).status()).isEqualTo(TurnStatus.SUCCEEDED);
       handoff.wake(MAIN.session(), input);
       runtime.tick(MAIN);
-      assertThat(backend.admission(MAIN, "task:1")).isEmpty();
+      assertThat(backend.admission(MAIN, "task:1")).isPresent();
       assertThat(bindings).allMatch(binding -> wakeId.equals(binding.wakeId()));
       assertResumed();
     }
@@ -301,7 +314,7 @@ class CloudTaskAdapterTest {
     String turn = submit(backend);
     Lease claim = backend.claim(MAIN, "lost-host", Duration.ofMillis(450)).orElseThrow();
     HarnessContext context = new HarnessContext(backend, claim, new AtomicBoolean());
-    assertThatThrownBy(() -> adapter.execute(context))
+    assertThatThrownBy(() -> adapter(backend).execute(context))
         .isInstanceOf(AssertionError.class)
         .hasMessage("模拟进程硬退出");
     Thread.sleep(Math.max(0L, claim.expiresAt() - System.currentTimeMillis()) + 25L);
@@ -320,8 +333,13 @@ class CloudTaskAdapterTest {
     return backend.admission(MAIN, "task:1").orElseThrow().turnId();
   }
 
+  private CloudTaskAdapter adapter(SessionBackend backend) {
+    return new CloudTaskAdapter(coordinator, tasks, mapper, worker, backend);
+  }
+
   private DurableRuntime runtime(SessionBackend backend) {
-    return new CloudRuntimeConfiguration().agentDurableRuntime(backend, adapter, List.of());
+    return new CloudRuntimeConfiguration()
+        .agentDurableRuntime(backend, adapter(backend), List.of());
   }
 
   private static AgentState state(String summary) {

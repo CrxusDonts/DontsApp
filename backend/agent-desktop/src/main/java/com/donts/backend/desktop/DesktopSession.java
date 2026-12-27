@@ -3,6 +3,7 @@ package com.donts.backend.desktop;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
+import com.donts.backend.agent.infrastructure.engine.checkpoint.DurableCheckpoint;
 import com.donts.backend.agent.infrastructure.engine.durable.DurableTurns;
 import com.donts.backend.agent.infrastructure.engine.durable.MainTurnHarness;
 import com.donts.backend.desktop.Conversation.Input;
@@ -342,9 +343,10 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
         if (Conversation.AWAITING.equals(run.turn().status())) {
           bindings.verify(run);
         }
+        DurableCheckpoint state =
+            new DurableCheckpoint(backend, context, run.lease(), run.turn().wakeFrom());
         EngineRunResult result =
-            engine.execute(
-                binding, context, delegation.tool(run), delegation.completion(run.turn()));
+            engine.execute(binding, state, delegation.tool(run), delegation.completion(run.turn()));
         switch (result) {
           case EngineRunResult.Completed(String text, _) when text != null && !text.isBlank() ->
               answer = text;

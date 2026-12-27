@@ -1,6 +1,7 @@
 package com.donts.backend.agent.infrastructure.engine.durable;
 
 import com.donts.backend.agent.domain.task.model.TaskStatus;
+import com.donts.backend.agent.infrastructure.engine.checkpoint.DurableCheckpoint;
 import io.agentscope.durable.DurableException;
 import io.agentscope.durable.DurableJson;
 import io.agentscope.durable.DurableTypes.Commit;
@@ -119,7 +120,7 @@ public final class DurableTurns {
             List.of(),
             status,
             wait,
-            null,
+            status == TurnStatus.SUCCEEDED ? DurableCheckpoint.completed(frame) : null,
             status == TurnStatus.FAILED ? blocker : null,
             null,
             run,

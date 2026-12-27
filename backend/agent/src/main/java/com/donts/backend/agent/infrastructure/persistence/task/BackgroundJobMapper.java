@@ -25,6 +25,7 @@ public interface BackgroundJobMapper {
       """
       SELECT d.owner_id,t.conversation_id,d.parent_task_id AS task_id,d.id AS child_id,d.run_id,
              r.fencing,d.goal_revision,d.dispatch_session_digest AS session_digest,r.budget_epoch,
+             t.wake_id AS parent_wake_id,
              (t.goal_revision=d.goal_revision AND t.budget_epoch=r.budget_epoch
                AND t.session_digest=d.dispatch_session_digest AND t.superseded_by_task_id IS NULL
                AND t.attributes->'executionPolicies'->(r.budget_epoch::text)

@@ -47,8 +47,12 @@ public class BackgroundCompletionDelivery {
     String key = wakeups.ready(row.ownerId(), row.taskId());
     if (key != null) {
       SessionKey session = new SessionKey(row.ownerId(), row.conversationId());
+      String predecessor =
+          row.parentWakeId() == null
+              ? new CloudTaskInput(row.taskId(), row.budgetEpoch()).operationId()
+              : row.parentWakeId();
       CloudTaskInput input =
-          new CloudTaskInput(row.taskId(), row.budgetEpoch(), row.goalRevision(), key);
+          new CloudTaskInput(row.taskId(), row.budgetEpoch(), row.goalRevision(), key, predecessor);
       handoff.wake(session, input);
     }
   }

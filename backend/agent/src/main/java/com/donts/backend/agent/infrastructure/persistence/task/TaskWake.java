@@ -67,9 +67,7 @@ public class TaskWake {
       // 原目标的接续证据缺失或授权不符，绝不能退化成无证据的普通主运行。
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
-    ConversationMessageView archive = previous(row, row.getWakeId());
-    return new BackgroundCompletion(
-        row.getWakeId(), archive == null ? null : archive.content(), items);
+    return new BackgroundCompletion(row.getWakeId(), items);
   }
 
   ConversationMessageView previous(TaskRow row, String wakeId) {

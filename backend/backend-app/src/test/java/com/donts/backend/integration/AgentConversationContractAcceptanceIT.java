@@ -211,6 +211,7 @@ class AgentConversationContractAcceptanceIT implements ConversationContract {
   public void awaitWake(String task) {
     // 只允许本次会话的官方 Router、Worker 和主线程继续；不启动全库定时扫描。
     var key = new SessionKey(session.ownerId(), conversation);
+    String previous = mapper.task(session.ownerId(), task).getWakeId();
     await()
         .atMost(10, TimeUnit.SECONDS)
         .until(
@@ -218,7 +219,8 @@ class AgentConversationContractAcceptanceIT implements ConversationContract {
               for (var item : backend.threads(key, null, 16).items()) {
                 tick(item.definition().key());
               }
-              return find(task).wakeStartedAt() != null;
+              String current = mapper.task(session.ownerId(), task).getWakeId();
+              return current != null && !current.equals(previous);
             });
   }
 
