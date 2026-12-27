@@ -326,9 +326,13 @@ def interleave(args, temp, key, *, start):
                     ("assistant", *routes[1]), ("assistant", *routes[2])]
                 and [first["text"], next_user["text"]] == [query, second["text"]]
                 and [early["text"], memo["text"], wake["text"]] == replies, "ordered live and saved answers")
-        require(marker in replies[1] and target.read_text().strip() == marker and marker not in replies[2]
-                and all(p in replies[2] and p not in replies[0] and p not in replies[1] for p in proofs.values()),
-                "independent answers from real evidence")
+        require(target.read_text().strip() == marker, "exact independent memo content")
+        require(marker in replies[1], "independent memo receipt in the second answer")
+        require(marker not in replies[2], "memo excluded from the original task's continuation")
+        for index, proof in enumerate(proofs.values(), start=1):
+            require(proof not in replies[0] and proof not in replies[1],
+                    f"reader {index} evidence kept out of both foreground answers")
+            require(proof in replies[2], f"reader {index} evidence in the continuation")
         require(wake["waking"] and not wake["effects"] and not early["effects"]
                 and not memo["children"] and [(e["id"], e["status"]) for e in memo["effects"]] == [(proposal, "success")]
                 and memo["requests"] == memo["settled"] > 0 and wake["requests"] == wake["settled"] > 0,

@@ -48,15 +48,19 @@ class DesktopRecoveryTest extends DesktopScenario {
               }
               return answer(messages.contains("中间追问") ? "先答中间问题" : "第一项回执");
             });
-    var initial = initial();
-    var turn = initial.last();
-    var parent = new SuperAgentHost.Task("desktop", id, turn.taskId());
+    // 通过生产入口结算首轮。接续必须从这次执行的真实检查点恢复原问题与回执。
+    String task;
+    try (Client client = new Client(profile)) {
+      task = client.ok("send", send("原始问题", "read")).path("taskId").asString();
+      assertThat(client.event("done").path("text").asString()).isEqualTo("第一项回执");
+    }
+    var parent = new SuperAgentHost.Task("desktop", id, task);
     var item =
         new SuperAgentHost.Assignment(
             UUID.randomUUID().toString(), new DelegatedAssignment("请核对来源", null, null));
     var projected =
         DesktopChildReport.builder()
-            .taskId(turn.taskId())
+            .taskId(task)
             .ordinal(1)
             .childId(item.childId())
             .title("请核对来源")
@@ -65,13 +69,13 @@ class DesktopRecoveryTest extends DesktopScenario {
             .status("running")
             .steps(List.of())
             .build();
-    var completed =
-        turn.toBuilder().answer("已派发").status("completed").children(List.of(projected)).build();
     // 模拟受理下一条消息的进程窗口。真实 Job 可写结果，但还不能在用户消息之前向主线程提交。
     try (var files = new SqliteConversations(profile);
         var backend = DesktopState.open(profile, id)) {
-      files.admit(initial.update(completed));
       var journal = new DesktopJournal(files, ignored -> {}, files.require(id));
+      var turn = journal.current().last();
+      var completed = turn.toBuilder().children(List.of(projected)).build();
+      journal.save(completed);
       var local = new LocalRun(journal, completed, CommandMode.NONE);
       var binding =
           new DesktopEngine(access -> factory)
@@ -93,11 +97,6 @@ class DesktopRecoveryTest extends DesktopScenario {
               .harness(host.getJobs())
               .allowCompletionWakeups(true)
               .build()) {
-        backend.create(
-            new io.agentscope.durable.DurableTypes.SessionSpec(
-                new io.agentscope.durable.DurableTypes.SessionKey("desktop", id),
-                new io.agentscope.durable.DurableTypes.ThreadBinding("donts-local", "1", "1"),
-                null));
         host.getJobs()
             .start(parent, turn.operation() + ":read", List.of(item))
             .forEach(host::accepted);
@@ -121,8 +120,10 @@ class DesktopRecoveryTest extends DesktopScenario {
       assertThat(user.path("operationId").asString()).isEqualTo(pending);
       assertThat(user.path("text").asString()).isEqualTo("先答中间问题");
       var wake = client.event("wake");
-      assertThat(wake.path("taskId").asString()).isEqualTo(turn.taskId());
-      assertThat(client.event("done").path("text").asString()).isEqualTo("继续完成第一项");
+      assertThat(wake.path("taskId").asString()).isEqualTo(task);
+      var resumed = client.event("done");
+      assertThat(resumed.path("status").asString()).as(resumed.toString()).isEqualTo("completed");
+      assertThat(resumed.path("text").asString()).isEqualTo("继续完成第一项");
       assertThat(client.get().path("messages").size()).isEqualTo(5);
     }
   }
