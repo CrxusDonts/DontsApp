@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -615,6 +616,46 @@ class RenameApi extends FakeApi {
   }
 }
 
+class _TaskRows extends UnmodifiableListView<Map<String, dynamic>> {
+  _TaskRows(super.source);
+
+  int reads = 0;
+  @override
+  Map<String, dynamic> operator [](int index) {
+    reads++;
+    return super[index];
+  }
+}
+
+class _SwitchingApi extends FakeApi {
+  final channels = <String, StreamController<List<int>>>{};
+
+  @override
+  Stream<List<int>> stream(
+    String path, {
+    Map<String, dynamic>? query,
+    CancelToken? cancelToken,
+  }) {
+    final conversation = path.split('/').reversed.elementAt(1);
+    final channel = StreamController<List<int>>.broadcast();
+    channels[conversation] = channel;
+    return channel.stream;
+  }
+
+  void emit(String id, int sequence, String text) {
+    final event = {
+      'schemaVersion': 2,
+      'eventId': '$id-$sequence',
+      'sequence': sequence,
+      'kind': 'message_delta',
+      'conversationId': id,
+      'taskId': 'shared',
+      'payload': {'messageId': 'm', 'text': text},
+    };
+    channels[id]!.add(utf8.encode('data: ${jsonEncode(event)}\n\n'));
+  }
+}
+
 class DelayedSnapshotApi extends FakeApi {
   bool first = true;
   @override
@@ -656,6 +697,84 @@ class TaskRetryApi extends RenameApi {
 }
 
 void main() {
+  test('长会话任务流按一次索引同步，重排后按任务编号更新', () {
+    final vm = AgentController(FakeApi());
+    addTearDown(vm.dispose);
+    const count = 256;
+    _TaskRows rows({required bool reversed}) => _TaskRows(
+      List.generate(count, (i) {
+        final index = reversed ? count - 1 - i : i;
+        return {'id': 'task-$index', 'currentText': '$reversed-$index'};
+      }),
+    );
+    final before = rows(reversed: false);
+    vm.snapshot = AgentSnapshot({'id': 'c'}, before, 1);
+    final streams = [
+      for (var i = 0; i < count; i++)
+        vm.taskStreamListenable('task-$i')..addListener(() {}),
+    ];
+    final after = rows(reversed: true);
+    vm.snapshot = AgentSnapshot({'id': 'c'}, after, 2);
+    expect(before.reads, lessThanOrEqualTo(count * 2));
+    expect(after.reads, lessThanOrEqualTo(count * 2));
+    for (var i = 0; i < count; i++) {
+      expect(streams[i].value.currentText, 'true-$i');
+    }
+  });
+
+  test('切换会话清空旧任务流，迟到事件和取消订阅都不会串用新内容', () async {
+    final api = _SwitchingApi();
+    final vm = AgentController(api);
+    addTearDown(() async {
+      vm.dispose();
+      for (final channel in api.channels.values) {
+        await channel.close();
+      }
+    });
+    Future<void> open(String id) async {
+      final snapshot = AgentSnapshot(
+        {'id': id},
+        [
+          {'id': 'shared', 'conversationId': id, 'thinkingSummary': '思考$id'},
+        ],
+        0,
+      );
+      await vm.select(id, initialSnapshot: snapshot);
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    await open('a');
+    final old = vm.taskStreamListenable('shared');
+    var retiredUpdates = 0;
+    void update() => retiredUpdates++;
+    old.addListener(update);
+    api.emit('a', 1, '甲');
+    await Future<void>.delayed(Duration.zero);
+    expect(old.value.currentText, '甲');
+    await open('b');
+    expect(old.value, agentTaskStreamStateFrom(null));
+    final retired = retiredUpdates;
+    final active = vm.taskStreamListenable('shared');
+    void listen() {}
+    active.addListener(listen);
+    expect(active, isNot(same(old)));
+    api.emit('a', 2, '迟到甲');
+    api.emit('b', 1, '乙');
+    await Future<void>.delayed(Duration.zero);
+    expect(active.value.currentText, '乙');
+    expect(active.value.thinkingSummary, '思考b');
+    expect(retiredUpdates, retired);
+    old.removeListener(update);
+    active.removeListener(listen);
+    api.emit('b', 2, '未订阅时到达');
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(active.value, agentTaskStreamStateFrom(null));
+    final latest = vm.taskStreamListenable('shared');
+    expect(latest, isNot(same(active)));
+    expect(latest.value.currentText, '乙未订阅时到达');
+    expect(vm.snapshot!.sequence, 2);
+  });
+
   test(
     'a failed conversation load retries its own snapshot without a selected ID',
     () async {
