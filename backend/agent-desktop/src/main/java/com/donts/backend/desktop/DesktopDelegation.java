@@ -322,7 +322,10 @@ final class DesktopDelegation implements SuperAgentHost {
   }
 
   private void stop(DesktopChildReport child) {
-    if (child.running() && child.jobId() != null) {
+    // 主答受阻时业务回执已关闭，仍须通知 Durable 取消正在等待的模型请求。
+    if (child.jobId() != null
+        && (child.running()
+            || DelegatedErrorCode.PARENT_CANCELLED.getCode().equals(child.errorCode()))) {
       jobs.cancel(new Job(task(child.taskId()), child.childId(), child.jobId()));
     }
   }

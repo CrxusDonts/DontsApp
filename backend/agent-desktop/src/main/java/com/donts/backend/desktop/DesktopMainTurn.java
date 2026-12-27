@@ -2,16 +2,13 @@ package com.donts.backend.desktop;
 
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
-import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.DurableCheckpoint;
 import com.donts.backend.agent.infrastructure.engine.durable.DurableTurns;
 import com.donts.backend.agent.infrastructure.engine.durable.MainTurn;
 import com.donts.backend.agent.infrastructure.engine.durable.MainTurnHarness;
-import com.donts.backend.desktop.Conversation.Turn;
 import com.donts.backend.desktop.DesktopEngine.Binding;
 import io.agentscope.durable.DurableException;
 import io.agentscope.durable.DurableTypes.ThreadBinding;
-import io.agentscope.durable.DurableTypes.TurnStatus;
 import io.agentscope.durable.SessionBackend;
 import java.util.Optional;
 
@@ -46,18 +43,12 @@ final class DesktopMainTurn extends MainTurnHarness<DesktopMainTurn.Command> {
     if (binding != null && !session.isClosed()) {
       executeMain(execution, binding);
     }
-    if (session.isClosed()) {
-      return Optional.empty();
-    }
-    Turn turn = session.getJournal().current().turn(cmd.taskId());
-    TaskStatus status =
-        cmd.operationId().equals(turn.operation()) ? turn.taskStatus() : TaskStatus.CANCELLED;
-    return Optional.of(new MainTurn.Result(status, turn.code(), turn.deadlineMillis()));
+    return session.settle(cmd);
   }
 
   @Override
-  protected void committed(Command cmd, TurnStatus status) {
-    session.committed(cmd, status);
+  protected void awaitingDecision(Command cmd) {
+    session.publishApproval(cmd);
   }
 
   private void executeMain(MainTurn execution, Binding binding) {

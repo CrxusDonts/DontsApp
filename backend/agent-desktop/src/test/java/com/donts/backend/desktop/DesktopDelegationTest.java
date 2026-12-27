@@ -30,6 +30,52 @@ import tools.jackson.databind.JsonNode;
 /** 同一个本机协议、框架数据库与真实文件访问，模型网络替身用来控制交错顺序。 */
 class DesktopDelegationTest extends DesktopScenario {
   @Test
+  void blockedParentStopsTheLiveReaderBeforeAnotherQuestion() throws Exception {
+    Sinks.Empty<Void> reading = Sinks.empty();
+    CountDownLatch stopped = new CountDownLatch(1);
+    AtomicInteger parent = new AtomicInteger();
+    when(model.stream(anyList(), any(), any()))
+        .thenAnswer(
+            invocation -> {
+              List<ToolSchema> tools = invocation.getArgument(1);
+              if (tools.stream().noneMatch(tool -> "delegate_tasks".equals(tool.getName()))) {
+                return Flux.<ChatResponse>never()
+                    .doOnSubscribe(ignored -> reading.tryEmitEmpty())
+                    .doOnCancel(stopped::countDown);
+              }
+              if (parent.incrementAndGet() == 1) {
+                return call(
+                    "delegate_tasks", Map.of("assignments", List.of(Map.of("goal", "核对材料"))));
+              }
+              List<Msg> messages = invocation.getArgument(0);
+              if (JsonUtils.toJson(messages).contains("另一个问题")) {
+                return answer("可以继续");
+              }
+              // 确保 Worker 已订阅，主答才因模型故障受阻。
+              return reading.asMono().thenMany(Flux.error(new IllegalArgumentException("failed")));
+            });
+    try (Client client = new Client(profile)) {
+      String task = client.ok("send", send("分工核对", "read")).path("taskId").asString();
+      JsonNode blocked = client.event("done");
+      assertThat(blocked.path("taskId").asString()).isEqualTo(task);
+      assertThat(blocked.path("status").asString()).isEqualTo("failed");
+      assertThat(blocked.at("/children/0/status").asString()).isEqualTo("cancelled");
+      assertThat(blocked.at("/children/0/requests").asInt()).isOne();
+      assertThat(blocked.at("/children/0/settled").asInt()).isZero();
+      assertThat(stopped.await(7, TimeUnit.SECONDS)).as("后台模型订阅已取消").isTrue();
+      String next = client.ok("send", send("另一个问题", "read")).path("taskId").asString();
+      JsonNode done = client.event("done");
+      assertThat(done.path("taskId").asString()).isEqualTo(next);
+      assertThat(done.path("text").asString()).isEqualTo("可以继续");
+      JsonNode saved = client.get();
+      assertThat(saved.path("messages").size()).isEqualTo(4);
+      assertThat(saved.path("children").size()).isZero();
+      assertThat(saved.at("/messages/1/children/0/requests").asInt()).isOne();
+      assertThat(client.frames).noneMatch(event -> "wake".equals(event.path("event").asString()));
+    }
+  }
+
+  @Test
   void aFinishedReaderReturnsEvidenceOnlyInTheScheduledContinuation() throws Exception {
     String proof = "原始凭据 RD-314";
     Sinks.Empty<Void> retry = Sinks.empty();

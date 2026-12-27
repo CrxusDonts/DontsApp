@@ -65,9 +65,8 @@ public abstract class MainTurnHarness<I extends DurableTurns.Command> implements
       I input = DurableJson.convert(context.initialFrame().input(), type);
       MainTurn turn = new MainTurn(backend, context, settlement);
       Optional<MainTurn.Result> result = invoke(turn, input);
-      if (result.isPresent()) {
-        TurnStatus status = turn.finish(result.get());
-        committed(input, status);
+      if (result.isPresent() && turn.finish(result.get()) == TurnStatus.WAITING) {
+        awaitingDecision(input);
       }
     } catch (DurableException failure) {
       throw failure;
@@ -81,6 +80,6 @@ public abstract class MainTurnHarness<I extends DurableTurns.Command> implements
   /** 仅宿主主动关闭、需由下次启动接管时返回空，保留当前检查点。 */
   protected abstract Optional<MainTurn.Result> invoke(MainTurn turn, I input);
 
-  /** 框架提交成功后才能发布审批或接收后续任务。 */
-  protected void committed(I input, TurnStatus status) {}
+  /** 只在框架成功挂起后通知宿主发布审批。 */
+  protected void awaitingDecision(I input) {}
 }

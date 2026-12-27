@@ -1,5 +1,6 @@
 package com.donts.backend.desktop;
 
+import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.agent.infrastructure.engine.durable.DurableTurns;
 import com.donts.backend.agent.infrastructure.engine.durable.MainTurn;
 import com.donts.backend.desktop.Conversation.Input;
@@ -13,7 +14,6 @@ import io.agentscope.durable.DurableException;
 import io.agentscope.durable.DurableRuntime;
 import io.agentscope.durable.DurableTypes.SessionKey;
 import io.agentscope.durable.DurableTypes.TurnReceipt;
-import io.agentscope.durable.DurableTypes.TurnStatus;
 import io.agentscope.durable.SessionBackend;
 import java.time.Duration;
 import java.util.List;
@@ -297,12 +297,28 @@ final class DesktopSession implements AutoCloseable {
     bindings.release(turn.taskId());
   }
 
-  /** 审批只能在框架已释放执行权后对外可见。 */
-  synchronized void committed(Command cmd, TurnStatus status) {
+  /**
+   * 业务回执已落盘，仍持有原主回合的框架租约。
+   * 分工若先于主答完成，在释放租约前幂等入队。交接失败时 Durable 可重新领取并仅补交接。
+   */
+  synchronized Optional<MainTurn.Result> settle(Command cmd) {
     if (closed) {
-      return;
+      return Optional.empty();
     }
-    if (status == TurnStatus.WAITING) {
+    Turn turn = journal.current().turn(cmd.taskId());
+    if (!cmd.operationId().equals(turn.operation())) {
+      return Optional.of(new MainTurn.Result(TaskStatus.CANCELLED, null, 0));
+    }
+    TaskStatus status = turn.taskStatus();
+    if (status == TaskStatus.BLOCKED || status == TaskStatus.CANCELLED) {
+      delegation.stopChildren(turn);
+    }
+    afterProgress(cmd.taskId());
+    return Optional.of(new MainTurn.Result(status, turn.code(), turn.deadlineMillis()));
+  }
+
+  synchronized void publishApproval(Command cmd) {
+    if (!closed) {
       LocalRun run = bindings.current();
       if (run != null
           && cmd.taskId().equals(run.lease().taskId())
@@ -310,14 +326,22 @@ final class DesktopSession implements AutoCloseable {
         run.approvals().publish();
       }
     }
-    afterProgress(cmd.taskId());
   }
 
   @Override
   public void close() {
-    closed = true;
-    bindings.close();
-    runtime.close();
-    backend.close();
+    synchronized (this) {
+      if (closed) {
+        return;
+      }
+      closed = true;
+    }
+    // 停机需要等待主线程归还执行权，不能持有准入锁。
+    try {
+      bindings.close();
+      runtime.close();
+    } finally {
+      backend.close();
+    }
   }
 }
