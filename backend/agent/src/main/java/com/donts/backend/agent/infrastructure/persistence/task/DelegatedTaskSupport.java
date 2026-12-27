@@ -1,25 +1,19 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
 import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
-import com.donts.backend.agent.application.task.dto.DelegatedTaskBatch;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskOutcome;
-import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
-import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.common.validation.UuidValidator;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
 
-/** 派生子任务持久化的入参规范化、终态校验、幂等重放与文本裁剪协作者。 */
+/** 派生子任务的初始投影、终态校验与文本裁剪。 */
 final class DelegatedTaskSupport {
   /** 尚在执行的分工状态编码。 */
   static final String RUNNING = "running";
@@ -73,19 +67,6 @@ final class DelegatedTaskSupport {
         .build();
   }
 
-  static DelegatedTaskBatch replayBatch(
-      String fingerprint, DelegationCall call, List<DelegatedTaskRow> current) {
-    if (!fingerprint.equals(call.fingerprint())) {
-      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
-    }
-    Map<String, DelegatedTaskView> children = new HashMap<>();
-    for (DelegatedTaskRow row : current) {
-      children.put(row.id(), row.view());
-    }
-    List<String> ids = List.of(JsonUtils.fromJson(call.childIds(), String[].class));
-    return new DelegatedTaskBatch(ids.stream().map(children::get).toList(), false);
-  }
-
   static DelegatedTaskOutcome validateOutcome(String id, DelegatedTaskOutcome outcome) {
     if (id == null
         || id.length() != 36
@@ -111,21 +92,6 @@ final class DelegatedTaskSupport {
         .fullResultChars(outcome.fullResultChars())
         .durationMs(outcome.durationMs())
         .build();
-  }
-
-  static DelegatedAssignment normalizeAssignment(DelegatedAssignment assignment) {
-    if (assignment == null) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
-    String goal = validatedText(assignment.goal(), 2000);
-    if (goal.isBlank()) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
-    String rawContext = assignment.context();
-    String context = StringUtils.isBlank(rawContext) ? null : validatedText(rawContext, 12000);
-    String rawRole = assignment.role();
-    String role = StringUtils.isBlank(rawRole) ? null : validatedText(rawRole, 40);
-    return new DelegatedAssignment(goal, context, role);
   }
 
   static Integer resolveDurationMs(Long explicit, Instant startedAt, Instant finishedAt) {
@@ -157,7 +123,7 @@ final class DelegatedTaskSupport {
     return CANCELLED.equals(status) ? "已取消" : "执行失败";
   }
 
-  static String validatedText(String value, int max) {
+  private static String validatedText(String value, int max) {
     if (value == null
         || value.codePointCount(0, value.length()) > max
         || value

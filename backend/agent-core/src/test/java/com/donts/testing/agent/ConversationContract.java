@@ -244,6 +244,29 @@ public interface ConversationContract {
         .containsOnlyOnce(original.text());
   }
 
+  @Test
+  default void askingForAnAlreadyConsumedResultReturnsTheEvidenceWithoutAnotherWorker()
+      throws Exception {
+    Input original = new Input("查明原始记录编号，完成后告诉我");
+    Runnable complete = script().delegate("查原始编号", "记录编号 WS-142", "正在查原始编号");
+    String parent = post(original);
+    assertThat(terminal(parent)).isEqualTo("completed");
+
+    // 接续时主模型换了调用号和首尾空白，仍是同一授权周期内已经完成的工作。
+    script().delegate("  查原始编号  ", "重复请求不应发出", "已核实 WS-142").run();
+    complete.run();
+    awaitWake(parent);
+    assertThat(terminal(parent)).isEqualTo("completed");
+    assertThat(script().prompts().getLast())
+        .contains("本次没有新派分工", "记录编号 WS-142", "truncated")
+        .doesNotContain("重复请求不应发出");
+    assertThat(charge(parent)).isEqualTo(metered(5));
+    reopen();
+    assertThat(post(original)).isEqualTo(parent);
+    assertThat(history()).extracting(Exchange::answer).containsExactly("正在查原始编号", "已核实 WS-142");
+    assertThat(script().prompts()).hasSize(5);
+  }
+
   private static Charge metered(long attempts) {
     return new Charge(attempts, attempts * 10, attempts * 5);
   }

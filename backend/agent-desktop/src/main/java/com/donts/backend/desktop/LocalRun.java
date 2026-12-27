@@ -202,11 +202,15 @@ final class LocalRun
   }
 
   private void persist(Turn turn) {
+    persist(turn, null);
+  }
+
+  private void persist(Turn turn, DesktopDatabase.Work<Void> mutation) {
     if (detached) {
       throw new CancellationException();
     }
     try {
-      journal.save(turn);
+      journal.save(turn, mutation);
     } catch (DesktopFailure error) {
       blocker = DesktopFailure.STORAGE;
       throw error;
@@ -297,12 +301,13 @@ final class LocalRun
     }
   }
 
-  synchronized void admitChildren(List<DesktopChildReport> batch) {
+  synchronized void admitChildren(
+      List<DesktopChildReport> batch, DesktopDatabase.Work<Void> receipt) {
     assertActive(lease);
     List<DesktopChildReport> entries = new ArrayList<>(turn().children());
     entries.addAll(batch);
     Turn changed = withText().toBuilder().children(entries).build();
-    persist(changed);
+    persist(changed, receipt);
     batch.forEach(item -> emit(CHILD, Map.of(CHILD, item.view())));
   }
 

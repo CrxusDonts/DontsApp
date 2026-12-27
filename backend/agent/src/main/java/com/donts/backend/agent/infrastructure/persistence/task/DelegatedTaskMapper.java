@@ -50,13 +50,9 @@ public interface DelegatedTaskMapper {
       @Param("taskId") String taskId,
       @Param("childId") String childId);
 
-  @Select(
-      """
-      SELECT count(*) FROM agent_delegated_tasks
-      WHERE parent_task_id=#{lease.taskId} AND owner_id=#{lease.ownerId}
-        AND goal_revision=#{lease.goalRevision}
-      """)
-  int countInGoalRevision(@Param("lease") RunLease lease);
+  /** 重放或复用仍需逐项符合当前预算与原设备授权。已消费的成功结果可直接返回。 */
+  @Select("SELECT d.id " + TaskWakeMapper.CURRENT_WORK)
+  List<String> authorized(String owner, String task);
 
   @Select(
       """

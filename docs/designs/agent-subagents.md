@@ -28,6 +28,16 @@
 
 另发问题和修改原目标有不同后果。云端对原任务修订目标、替换最近消息或另开预算周期后，旧分工结果不能接管新目标。遇到迟到的进度时，先核对它属于哪条任务。
 
+### 主 Agent 再次要求核对装箱记录时
+
+在同一任务、目标修订和授权下，分工的目标、背景材料和角色相同，就复用原来的分工。首尾空白不影响判断。比如主 Agent 再次要求核对装箱记录，同时新增一项运输检查。
+
+- 装箱还在核对时，沿用原来的分工编号，只新建运输检查。
+- 装箱已经完成时，主 Agent 立即收到原摘要和截断标记。如果只问已汇报过的装箱结果，这次调用不会再次唤醒主 Agent。
+- 装箱失败或已取消时，重放原调用仍返回原状态。主 Agent 可以发起新调用重新核对，重派会占用一项名额。
+
+同批提交两项完全相同的核对请求，整批都会被拒绝。重试同一调用时，分工内容和顺序必须保持一致。云端若发现相同的成功结果来自另一个设备授权或预算周期，会拒绝这次复用。要重新核对更新过的原文，可以把新的修订号写进分工背景。
+
 ## 资料在哪里读取
 
 每段会话固定在创建它的执行端。在 Apple 芯片 Mac 上做同样的核对，可以把三份记录放进授权的项目目录，让主 Agent 在查看预览并获得批准后新建 `review.md`。要保存文件，发送原请求时就需要授予编辑权限。
@@ -47,7 +57,7 @@
 
 [分工工具](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/delegation/DelegatedTaskEngine.java)每次受理 1 至 3 项，同一目标累计最多 9 项，失败和取消的也计入。每项最多 12 轮。分工和自动压缩都使用原任务的[剩余预算](../../backend/agent-core/src/main/java/com/donts/backend/agent/application/task/port/TaskBudgetStore.java)。假设只剩两次模型请求，分工和压缩同时申请，最多能用掉一次。最后一次请求及对应的完整输出额度留给主回答。未确认用量的请求仍占用预留，重启和自动接续不增加额度。
 
-1. 主模型决定分工。[Router](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentRouter.java) 在当前执行端把已受理的工作转换为 `start_job` 调用，使用 `HarnessAgent`、`AsyncSubagent` 和 `AgentScopeAdapter` 注册只读角色。路由这一步不额外请求供应商模型。
+1. 主模型决定分工。两端按[同一套准入规则](../../backend/agent-core/src/main/java/com/donts/backend/agent/application/task/DelegationAdmission.java)核对调用号和分工内容。[Router](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentRouter.java) 在当前执行端把新分工转换为 `start_job` 调用，使用 `HarnessAgent`、`AsyncSubagent` 和 `AgentScopeAdapter` 注册只读角色。路由这一步不额外请求供应商模型。
 2. [AgentScope Durable Job](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentJobs.java) 管理各项的执行、检查点、追加指令和取消。完成通知回到启动该 Job 的路由线程。
 3. [云端宿主](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/BackgroundCompletionDelivery.java)和[本机宿主](../../backend/agent-desktop/src/main/java/com/donts/backend/desktop/DesktopSession.java)核对原任务和授权。两端按[同一规则](../../backend/agent-core/src/main/java/com/donts/backend/agent/application/task/dto/BackgroundCompletion.java)等待所有尚未处理的分工结束，至少有一项成功且带回证据时，才把整组结果交给原会话的主线程。
 4. [主循环](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/BackgroundInput.java)把这组结果接回原任务。重复通知沿用同一个受理号，审批恢复时也会检查通知是否已经进入上下文。新一轮仍能调用原任务可用的工具。
@@ -59,6 +69,7 @@
 | 已受理，还没有 Job 编号 | 云端补交未确认的派发。本机按原调用号查询持久化回执，查不到则将相应分工记为失败，避免重复创建。 |
 | 进程在读取资料时退出 | 如果框架正等待确认这次读取的结果，[只读 Worker](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentWorker.java)会补交读取失败。模型仍需要这份证据时，可在剩余额度内重新读取。 |
 | 主任务正在等待批准 | 云端重新打开原提案。本机重新授权后再看预览。云端重复确认同一笔操作可以取回原回执，本机用过的审批号会返回 `approval_expired`。 |
+| 主任务执行受阻 | 尚在运行的分工停止，不能再请求模型或读取材料。已发出的请求仍可能产生用量，迟到的结果不会唤醒已受阻的任务。 |
 | 已派发写入或命令，但结果不明 | 先检查目标文件、业务回执或远端服务。系统不会因重启自动重发这次操作。 |
 
 ## 继续核对

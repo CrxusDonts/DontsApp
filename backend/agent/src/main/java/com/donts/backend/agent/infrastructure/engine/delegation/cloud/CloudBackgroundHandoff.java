@@ -17,7 +17,9 @@ import com.donts.backend.agent.infrastructure.persistence.task.DelegatedTaskRow;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.identity.api.ExecutionIdentity;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -41,11 +43,15 @@ public class CloudBackgroundHandoff
   private final ExecutionIdentity identity;
 
   void start(RunLease lease, List<DelegatedTaskView> views) {
+    // 新分工可能与上次仍待交接的分工混合，按各自原始批次幂等提交。
+    Set<String> submitted = new HashSet<>();
     for (DelegatedTaskView view : views) {
       BackgroundJobRow row = bindings.owned(lease.ownerId(), lease.taskId(), view.id());
-      if (row != null && row.jobId() == null && "running".equals(row.status())) {
+      if (row != null
+          && row.jobId() == null
+          && "running".equals(row.status())
+          && submitted.add(row.dispatchId())) {
         submit(row);
-        return;
       }
     }
   }

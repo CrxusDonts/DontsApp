@@ -29,6 +29,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 
@@ -253,9 +254,16 @@ class MybatisDelegatedTaskStoreTest {
             .status("failed")
             .maxIterations(12)
             .build();
-    when(mapper.current(lease)).thenReturn(List.of(priorFailed));
+    var failed =
+        IntStream.rangeClosed(1, 9)
+            .mapToObj(
+                n ->
+                    n == 1
+                        ? priorFailed
+                        : DelegatedTaskRow.builder().id("failed-" + n).status("failed").build())
+            .toList();
+    when(mapper.current(lease)).thenReturn(failed.subList(0, 8));
     when(mapper.call(lease, "retry-call")).thenReturn(null);
-    when(mapper.countInGoalRevision(lease)).thenReturn(8);
 
     var retried = store.start(lease, "retry-call", List.of(assignment));
     assertThat(retried.started()).isTrue();
@@ -265,7 +273,7 @@ class MybatisDelegatedTaskStoreTest {
     verify(mapper).insert(eq(lease), eq(9), any(), any(), any());
 
     // 第 10 项超出单目标修订 9 项配额，必须拒绝。
-    when(mapper.countInGoalRevision(lease)).thenReturn(9);
+    when(mapper.current(lease)).thenReturn(failed);
     assertThatThrownBy(() -> store.start(lease, "overflow", List.of(assignment)))
         .isInstanceOf(BusinessException.class)
         .extracting("code")

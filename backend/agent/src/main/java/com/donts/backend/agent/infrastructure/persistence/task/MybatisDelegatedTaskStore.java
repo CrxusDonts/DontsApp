@@ -3,6 +3,8 @@ package com.donts.backend.agent.infrastructure.persistence.task;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
 import com.donts.backend.agent.application.material.dto.ExecutionResultContent;
 import com.donts.backend.agent.application.material.port.ExecutionResultReader;
+import com.donts.backend.agent.application.task.DelegationAdmission;
+import com.donts.backend.agent.application.task.DelegationAdmission.Receipt;
 import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskBatch;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskDetailView;
@@ -19,7 +21,6 @@ import com.donts.backend.agent.domain.task.model.DelegatedStepStatus;
 import com.donts.backend.agent.infrastructure.engine.observability.BackgroundTraceContext;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
-import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
@@ -27,14 +28,13 @@ import com.donts.backend.common.validation.UuidValidator;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
@@ -42,7 +42,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.util.CollectionUtils;
 
 /**
  * 在父任务租约保护下管理派生子任务的准入、轨迹步骤落库、按需详情读取与运行中单停。
@@ -107,29 +106,52 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
   @Transactional
   public DelegatedTaskBatch start(
       RunLease lease, String callId, List<DelegatedAssignment> assignments) {
-    // 1. 校验调用标识、单批数量上限与每项分工字段，拒绝同批重复指纹。
-    String call = DelegatedTaskSupport.validatedText(callId, 200);
-    if (call.isBlank()
-        || CollectionUtils.isEmpty(assignments)
-        || assignments.size() > DelegatedAssignment.MAX_BATCH) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
-    List<DelegatedAssignment> normalized =
-        assignments.stream().map(DelegatedTaskSupport::normalizeAssignment).toList();
-    List<String> fingerprints =
-        normalized.stream().map(value -> DigestUtils.sha256Hex(JsonUtils.toJson(value))).toList();
-    if (new HashSet<>(fingerprints).size() != fingerprints.size()) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
-    // 2. 锁定父会话并核验活跃租约，同 callId 幂等重放，新 callId 按目标修订配额登记。
+    DelegationAdmission request = new DelegationAdmission(callId, assignments);
     lockLease(lease);
-    List<DelegatedTaskRow> current = delegated.current(lease);
-    DelegationCall existingCall = delegated.call(lease, call);
-    String fingerprint = DigestUtils.sha256Hex(String.join("", fingerprints));
-    if (existingCall != null) {
-      return DelegatedTaskSupport.replayBatch(fingerprint, existingCall, current);
+    Map<String, DelegatedTaskRow> current =
+        delegated.current(lease).stream()
+            .collect(Collectors.toMap(DelegatedTaskRow::id, Function.identity()));
+    DelegationCall call = delegated.call(lease, request.getCallId());
+    Receipt receipt =
+        call == null
+            ? null
+            : new Receipt(
+                call.fingerprint(), List.of(JsonUtils.fromJson(call.childIds(), String[].class)));
+    Instant startedAt = nowMicros();
+    List<DelegatedTaskRow> selected =
+        request.resolve(
+            current,
+            receipt,
+            item ->
+                DelegatedTaskSupport.newRunningRow(
+                    lease,
+                    item.fingerprint(),
+                    item.assignment(),
+                    DelegatedAssignment.MAX_ITERATIONS,
+                    startedAt));
+    List<String> ids = selected.stream().map(DelegatedTaskRow::id).toList();
+    List<String> reused = ids.stream().filter(current::containsKey).toList();
+    if (!reused.isEmpty()
+        && !delegated.authorized(lease.ownerId(), lease.taskId()).containsAll(reused)) {
+      // 旧成功行仍占用同目标的唯一指纹。不可跨授权泄露结果，也不能隐式重派。
+      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
-    return allocate(lease, call, normalized, fingerprints, fingerprint, current);
+    boolean started = reused.size() != ids.size();
+    if (started) {
+      int ordinal = current.size();
+      String dispatch = UUID.randomUUID().toString();
+      String trace = BackgroundTraceContext.capture();
+      for (DelegatedTaskRow row : selected) {
+        if (!current.containsKey(row.id())) {
+          delegated.insert(lease, ++ordinal, row, dispatch, trace);
+        }
+      }
+      appendProgress(lease);
+    }
+    if (receipt == null) {
+      delegated.record(lease, request.getCallId(), request.getFingerprint(), JsonUtils.toJson(ids));
+    }
+    return new DelegatedTaskBatch(selected.stream().map(DelegatedTaskRow::view).toList(), started);
   }
 
   @Override
@@ -448,59 +470,6 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
     appendProgress(lease);
     DelegatedTaskRow saved = delegated.get(lease, child.id());
     return saved == null ? child.view() : saved.view();
-  }
-
-  private DelegatedTaskBatch allocate(
-      RunLease lease,
-      String call,
-      List<DelegatedAssignment> assignments,
-      List<String> fingerprints,
-      String fingerprint,
-      List<DelegatedTaskRow> current) {
-    // 仅索引 running 与 succeeded 行，与部分唯一索引语义一致，允许失败或取消后重派同一目标。
-    Map<String, DelegatedTaskRow> activeOrSucceeded = new HashMap<>();
-    for (DelegatedTaskRow row : current) {
-      if (DelegatedTaskSupport.RUNNING.equals(row.status())
-          || DelegatedTaskSupport.SUCCEEDED.equals(row.status())) {
-        activeOrSucceeded.put(row.fingerprint(), row);
-      }
-    }
-    long newCount =
-        fingerprints.stream().filter(key -> !activeOrSucceeded.containsKey(key)).count();
-    boolean started = newCount > 0;
-    if (started
-        && fingerprints.stream()
-            .map(activeOrSucceeded::get)
-            .filter(Objects::nonNull)
-            .anyMatch(row -> DelegatedTaskSupport.RUNNING.equals(row.status()))) {
-      throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
-    }
-    int ordinal = delegated.countInGoalRevision(lease);
-    if (ordinal + newCount > DelegatedAssignment.MAX_PER_GOAL) {
-      throw new BusinessException(ErrorCode.PAYLOAD_TOO_LARGE);
-    }
-    Instant startedAt = nowMicros();
-    List<DelegatedTaskView> views = new ArrayList<>();
-    String dispatchId = UUID.randomUUID().toString();
-    String trace = BackgroundTraceContext.capture();
-    for (int i = 0; i < fingerprints.size(); i++) {
-      String key = fingerprints.get(i);
-      DelegatedTaskRow row = activeOrSucceeded.get(key);
-      if (row == null) {
-        DelegatedAssignment item = assignments.get(i);
-        row =
-            DelegatedTaskSupport.newRunningRow(
-                lease, key, item, DelegatedAssignment.MAX_ITERATIONS, startedAt);
-        delegated.insert(lease, ++ordinal, row, dispatchId, trace);
-      }
-      views.add(row.view());
-    }
-    String children = JsonUtils.toJson(views.stream().map(DelegatedTaskView::id).toList());
-    delegated.record(lease, call, fingerprint, children);
-    if (started) {
-      appendProgress(lease);
-    }
-    return new DelegatedTaskBatch(views, started);
   }
 
   private void notifyActiveRunCancelled(String childId) {

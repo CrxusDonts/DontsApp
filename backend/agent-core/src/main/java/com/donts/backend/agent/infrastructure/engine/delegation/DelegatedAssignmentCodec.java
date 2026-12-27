@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.Set;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * 委派子任务的输入解码与 JSON Schema 定义。
@@ -37,21 +36,6 @@ final class DelegatedAssignmentCodec {
   static final String ROLE = "role";
 
   /**
-   * 子任务目标字符上限。
-   */
-  static final int MAX_GOAL = 2000;
-
-  /**
-   * 子任务可选背景材料字符上限。
-   */
-  static final int MAX_CONTEXT = 12000;
-
-  /**
-   * 子任务可选角色短标签字符上限。
-   */
-  static final int MAX_ROLE = 40;
-
-  /**
    * 允许传入分工对象的键集合。
    */
   private static final Set<String> ASSIGNMENT_KEYS = Set.of(GOAL, CONTEXT, ROLE);
@@ -66,12 +50,15 @@ final class DelegatedAssignmentCodec {
         ToolSchemas.object(
             Map.of(
                 GOAL,
-                ToolSchemas.described(ToolSchemas.stringRange(1, MAX_GOAL), "独立目标和期望回传的依据或草稿"),
+                ToolSchemas.described(
+                    ToolSchemas.stringRange(1, DelegatedAssignment.MAX_GOAL), "独立目标和期望回传的依据或草稿"),
                 ROLE,
                 ToolSchemas.described(
-                    ToolSchemas.stringRange(1, MAX_ROLE), "可选子 Agent 角色短标签（如 知识调研、协议对照、内容审阅）"),
+                    ToolSchemas.stringRange(1, DelegatedAssignment.MAX_ROLE),
+                    "可选子 Agent 角色短标签（如 知识调研、协议对照、内容审阅）"),
                 CONTEXT,
-                ToolSchemas.described(ToolSchemas.stringMax(MAX_CONTEXT), "为完成该目标所需的背景材料")),
+                ToolSchemas.described(
+                    ToolSchemas.stringMax(DelegatedAssignment.MAX_CONTEXT), "为完成该目标所需的背景材料")),
             List.of(GOAL));
     return ToolSchemas.object(
         Map.of(ASSIGNMENTS, ToolSchemas.arrayRange(item, 1, DelegatedAssignment.MAX_BATCH)),
@@ -99,25 +86,10 @@ final class DelegatedAssignmentCodec {
     if (!(item instanceof Map<?, ?> map)
         || !ASSIGNMENT_KEYS.containsAll(map.keySet())
         || !(map.get(GOAL) instanceof String goal)
-        || StringUtils.isBlank(goal)
-        || goal.codePointCount(0, goal.length()) > MAX_GOAL) {
+        || (map.get(CONTEXT) != null && !(map.get(CONTEXT) instanceof String))
+        || (map.get(ROLE) != null && !(map.get(ROLE) instanceof String))) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    Object rawContext = map.get(CONTEXT);
-    if (rawContext != null
-        && (!(rawContext instanceof String context)
-            || context.codePointCount(0, context.length()) > MAX_CONTEXT)) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
-    Object rawRole = map.get(ROLE);
-    if (rawRole != null
-        && (!(rawRole instanceof String role)
-            || StringUtils.isBlank(role)
-            || role.codePointCount(0, role.length()) > MAX_ROLE)) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
-    String normalizedContext = rawContext == null ? null : ((String) rawContext).strip();
-    String normalizedRole = rawRole == null ? null : ((String) rawRole).strip();
-    return new DelegatedAssignment(goal.strip(), normalizedContext, normalizedRole);
+    return new DelegatedAssignment(goal, (String) map.get(CONTEXT), (String) map.get(ROLE));
   }
 }

@@ -139,6 +139,41 @@ class DelegateTasksToolTest {
   }
 
   @Test
+  void finishedReceiptOnlyReturnsSuccessfulEvidenceAndPromisesNoFurtherWake() {
+    var tasks = mock(DelegatedTaskStore.class);
+    var done =
+        DelegatedTaskView.builder()
+            .id(FIRST)
+            .goal("编号")
+            .status("succeeded")
+            .summary("装箱编号 PK-35")
+            .truncated(true)
+            .build();
+    var cancelled =
+        DelegatedTaskView.builder()
+            .id(SECOND)
+            .goal("月份")
+            .status("cancelled")
+            .summary("内部取消原因")
+            .errorMessage("诊断信息")
+            .build();
+    when(tasks.start(eq(LEASE), eq("replay"), any()))
+        .thenReturn(new DelegatedTaskBatch(List.of(done, cancelled), false));
+    var args =
+        Map.<String, Object>of(
+            "assignments", List.of(Map.of("goal", "编号", "context", "私有内容"), Map.of("goal", "月份")));
+    var use = new ToolUseBlock("replay", AgentToolNames.DELEGATE_TASKS, args);
+    var call = ToolCallParam.builder().toolUseBlock(use).input(args).build();
+    var tool = new DelegateTasksTool(tasks, commands, Schedulers.immediate()).tool(LEASE);
+    var response = tool.callAsync(call).block(Duration.ofSeconds(2));
+    assertThat(((TextBlock) response.getOutput().getFirst()).getText())
+        .contains("finished", "装箱编号 PK-35", "\"truncated\":true", "cancelled")
+        .containsSubsequence(FIRST, SECOND)
+        .doesNotContain("自动汇报", "私有内容", "内部取消原因", "诊断信息");
+    verifyNoInteractions(bindings, jobs);
+  }
+
+  @Test
   void replaysOriginalBatchOnceEvenWhenSomeMembersWereCancelledBeforeConfirmation() {
     var first = row(FIRST, "running", null);
     var second = row(SECOND, "running", null);

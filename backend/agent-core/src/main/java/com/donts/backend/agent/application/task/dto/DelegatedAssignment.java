@@ -1,5 +1,9 @@
 package com.donts.backend.agent.application.task.dto;
 
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
+import org.apache.commons.lang3.StringUtils;
+
 /**
  * 从父任务发起的独立调研分工。
  *
@@ -8,6 +12,15 @@ package com.donts.backend.agent.application.task.dto;
  * @param role 子 Agent 角色短标签（1～40 字符），可为空
  */
 public record DelegatedAssignment(String goal, String context, String role) {
+  /** 独立目标的最大码点数。 */
+  public static final int MAX_GOAL = 2000;
+
+  /** 单项背景材料的最大码点数。 */
+  public static final int MAX_CONTEXT = 12000;
+
+  /** 角色标签的最大码点数。 */
+  public static final int MAX_ROLE = 40;
+
   /** 同一批次允许并行执行的最多分工数。 */
   public static final int MAX_BATCH = 3;
 
@@ -16,6 +29,26 @@ public record DelegatedAssignment(String goal, String context, String role) {
 
   /** 每个独立只读 Agent 的模型迭代上限。 */
   public static final int MAX_ITERATIONS = 12;
+
+  public DelegatedAssignment {
+    goal = checked(goal, MAX_GOAL);
+    context = context == null ? null : StringUtils.stripToNull(checked(context, MAX_CONTEXT));
+    role = role == null ? null : checked(role, MAX_ROLE);
+    if (goal.isBlank() || (role != null && role.isBlank())) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+  }
+
+  private static String checked(String text, int max) {
+    if (text == null
+        || text.codePointCount(0, text.length()) > max
+        || text.codePoints()
+            .anyMatch(
+                c -> c == 0 || (c >= Character.MIN_SURROGATE && c <= Character.MAX_SURROGATE))) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    return text.strip();
+  }
 
   @Override
   public String toString() {

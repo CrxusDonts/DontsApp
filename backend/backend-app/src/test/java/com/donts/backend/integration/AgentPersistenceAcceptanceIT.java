@@ -239,6 +239,33 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
   }
 
   @Test
+  void delegationRejectsPriorBudgetEvidenceAndAllowsAnExplicitRetryOfCancelledWork() {
+    var task = submit(conversation(), UUID.randomUUID().toString(), "核对两项记录");
+    RunLease original = claimRun().orElseThrow();
+    var done = new DelegatedAssignment("编号", null, null);
+    var pending = new DelegatedAssignment("月份", null, null);
+    var assigned = delegation.start(original, "batch", List.of(done, pending));
+    delegation.finish(original, assigned.tasks().getFirst().id(), "succeeded", "上个授权周期的结果");
+    tasks.finish(original, null, "execution_interrupted");
+    tasks.resume(session, task.id(), UUID.randomUUID().toString(), task.goalRevision());
+    RunLease resumed = claimRun().orElseThrow();
+    assertThatThrownBy(() -> delegation.start(resumed, "batch", List.of(done, pending)))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            failure -> assertThat(failure.getCode()).isEqualTo(ErrorCode.OPERATION_CONFLICT));
+    assertThatThrownBy(() -> delegation.start(resumed, "new-call", List.of(pending, done)))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            failure -> assertThat(failure.getCode()).isEqualTo(ErrorCode.OPERATION_CONFLICT));
+    assertThat(tasks.findView(owner, task.id()).orElseThrow().delegatedTasks()).hasSize(2);
+    var retry = delegation.start(resumed, "retry", List.of(pending));
+    assertThat(retry.started()).isTrue();
+    assertThat(retry.tasks().getFirst().id()).isNotEqualTo(assigned.tasks().getLast().id());
+    delegation.finish(resumed, retry.tasks().getFirst().id(), "succeeded", "已重新核对月份");
+    finishAssessed(resumed, "已核对月份");
+  }
+
+  @Test
   void delegationRecoveryRetainsFinishedWorkAndRejectsLateChildCallbacks() {
     var parent = submit(conversation(), UUID.randomUUID().toString(), "阅读报告");
     RunLease before = claimRun().orElseThrow();

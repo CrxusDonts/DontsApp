@@ -1,6 +1,7 @@
 package com.donts.backend.desktop;
 
 import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
+import com.donts.backend.agent.application.task.DelegationAdmission;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
 import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;
 import java.util.LinkedHashMap;
@@ -20,7 +21,7 @@ import lombok.Builder;
  * @param steps 仅保存工具名和可见相对路径
  * @param errorCode 停止或失败分类
  * @param callId 原始调用号
- * @param fingerprint 规范化整批分工指纹
+ * @param fingerprint 规范化单项分工指纹
  * @param jobId 框架签发的任务标识
  * @param wakeId 待汇报的唤醒号，交付后清空
  * @param iteration 已开始的模型轮次
@@ -42,7 +43,7 @@ record DesktopChildReport(
     String jobId,
     String wakeId,
     int iteration)
-    implements BackgroundCompletion.Item {
+    implements BackgroundCompletion.Item, DelegationAdmission.Previous {
   DesktopChildReport {
     steps = List.copyOf(steps);
   }

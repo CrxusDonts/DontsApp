@@ -1,6 +1,8 @@
 package com.donts.backend.desktop;
 
 import com.donts.backend.agent.application.execution.TraceText;
+import com.donts.backend.agent.application.task.DelegationAdmission;
+import com.donts.backend.agent.application.task.DelegationAdmission.Receipt;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion.Outcome;
 import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
@@ -11,10 +13,8 @@ import com.donts.backend.agent.infrastructure.engine.delegation.DelegatedTaskEng
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentJobs;
-import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
-import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.desktop.Conversation.Turn;
 import com.donts.backend.desktop.DesktopEngine.Binding;
 import io.agentscope.core.tool.AgentTool;
@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.Getter;
 import org.apache.commons.lang3.StringUtils;
@@ -90,80 +91,96 @@ final class DesktopDelegation implements SuperAgentHost {
     return binding;
   }
 
+  /** @param selected 按调用顺序返回的全部分工
+   * @param fresh 仅本次首次登记、需要交给框架的新分工
+   */
+  private record Admission(List<DesktopChildReport> selected, List<Assignment> fresh) {}
+
   private List<DelegatedTaskView> start(LocalRun run, String id, List<DelegatedAssignment> items) {
-    Task task = task(run.lease().taskId());
-    List<DesktopChildReport> admitted = admit(run, id, items);
-    List<Assignment> work = new ArrayList<>();
-    for (int i = 0; i < items.size(); i++) {
-      work.add(new Assignment(admitted.get(i).childId(), items.get(i)));
-    }
-    // 不持有进度锁进入 SQLite。执行端可能在受理返回前就接到相同的 jobId。
-    if (admitted.stream().anyMatch(DesktopChildReport::running)) {
+    DelegationAdmission request = new DelegationAdmission(id, items);
+    Admission batch = admit(run, request);
+    // 读取已完成的 Job 或交接新 Job 都不能持有进度锁。
+    if (!batch.fresh().isEmpty()) {
       try {
-        jobs.start(task, run.getOperationId() + ":" + id, work).forEach(this::accepted);
+        Task task = task(run.lease().taskId());
+        jobs.start(task, run.getOperationId() + ":" + request.getCallId(), batch.fresh())
+            .forEach(this::accepted);
       } catch (RuntimeException failure) {
         // 提交回执可能在 SQLite 提交后丢失。只按原调用号核对，绝不另派一批。
-        repairAdmission(run, id, admitted);
+        repairAdmission(
+            run, request.getCallId(), batch.fresh().stream().map(Assignment::childId).toList());
         throw failure;
       }
     }
-    return admitted.stream()
+    return batch.selected().stream()
+        .map(this::outcome)
         .map(
             item ->
                 DelegatedTaskView.builder()
                     .id(item.childId())
-                    .goal(item.title())
+                    .goal(item.goal())
                     .status(item.status())
+                    .summary(item.summary())
+                    .truncated(item.truncated())
                     .build())
         .toList();
   }
 
-  private List<DesktopChildReport> admit(
-      LocalRun run, String call, List<DelegatedAssignment> items) {
-    String fingerprint = DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(items));
+  private Admission admit(LocalRun run, DelegationAdmission request) {
     synchronized (run) {
       run.assertActive(run.lease());
-      List<DesktopChildReport> existing = run.turn().children();
-      List<DesktopChildReport> same =
-          existing.stream().filter(c -> call.equals(c.callId())).toList();
-      if (!same.isEmpty()) {
-        if (same.size() != items.size()
-            || same.stream().anyMatch(c -> !fingerprint.equals(c.fingerprint()))) {
-          throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
-        }
-        return same;
-      }
-      int total =
+      String task = run.lease().taskId();
+      SqliteDelegationCall call =
+          new SqliteDelegationCall(run.lease().conversationId(), task, request.getCallId());
+      Receipt previous = call.find(run.database());
+      // 续跑沿用同一任务、目录授权和预算，先前批次的结果也可以按指纹复用。
+      Map<String, DesktopChildReport> current =
           journal.current().turns().stream()
-              .filter(t -> t.taskId().equals(run.lease().taskId()))
-              .mapToInt(t -> t.children().size())
-              .sum();
-      if (total + items.size() > DelegatedAssignment.MAX_PER_GOAL) {
-        throw new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED);
+              .filter(turn -> turn.taskId().equals(task))
+              .flatMap(turn -> turn.children().stream())
+              .collect(Collectors.toMap(DesktopChildReport::childId, Function.identity()));
+      int offset = run.turn().children().size();
+      List<DesktopChildReport> created = new ArrayList<>();
+      List<Assignment> fresh = new ArrayList<>();
+      List<DesktopChildReport> selected =
+          request.resolve(
+              current,
+              previous,
+              item -> {
+                DesktopChildReport child =
+                    newChild(task, request.getCallId(), offset + created.size() + 1, item);
+                created.add(child);
+                fresh.add(new Assignment(child.childId(), item.assignment()));
+                return child;
+              });
+      if (previous == null) {
+        Receipt receipt =
+            new Receipt(
+                request.getFingerprint(),
+                selected.stream().map(DesktopChildReport::childId).toList());
+        run.admitChildren(created, call.append(receipt));
       }
-      List<DesktopChildReport> batch = new ArrayList<>();
-      for (DelegatedAssignment item : items) {
-        String title =
-            TraceText.limit(
-                StringUtils.normalizeSpace(
-                    TraceText.scrub(item.goal()).replaceAll("[\\p{Cc}\\p{Cf}]", " ")),
-                80);
-        DesktopChildReport child =
-            DesktopChildReport.builder()
-                .taskId(run.lease().taskId())
-                .childId(UUID.randomUUID().toString())
-                .ordinal(existing.size() + batch.size() + 1)
-                .title(title)
-                .status(Conversation.RUNNING)
-                .callId(call)
-                .fingerprint(fingerprint)
-                .steps(List.of())
-                .build();
-        batch.add(child);
-      }
-      run.admitChildren(batch);
-      return batch;
+      return new Admission(selected, fresh);
     }
+  }
+
+  private static DesktopChildReport newChild(
+      String task, String call, int ordinal, DelegationAdmission.Item item) {
+    String title =
+        TraceText.limit(
+            StringUtils.normalizeSpace(
+                TraceText.scrub(item.assignment().goal()).replaceAll("[\\p{Cc}\\p{Cf}]", " ")),
+            80);
+    return DesktopChildReport.builder()
+        .taskId(task)
+        .childId(UUID.randomUUID().toString())
+        .ordinal(ordinal)
+        .title(title)
+        .status(Conversation.RUNNING)
+        .callId(call)
+        .fingerprint(item.fingerprint())
+        .steps(List.of())
+        .build();
   }
 
   @Override
@@ -302,7 +319,10 @@ final class DesktopDelegation implements SuperAgentHost {
     run.turn().children().stream()
         .filter(DesktopChildReport::running)
         .filter(c -> c.jobId() == null)
-        .collect(Collectors.groupingBy(DesktopChildReport::callId))
+        .collect(
+            Collectors.groupingBy(
+                DesktopChildReport::callId,
+                Collectors.mapping(DesktopChildReport::childId, Collectors.toList())))
         .forEach((id, batch) -> repairAdmission(run, id, batch));
     for (DesktopChildReport child : run.turn().children()) {
       if (child.running() && child.jobId() != null) {
@@ -311,8 +331,7 @@ final class DesktopDelegation implements SuperAgentHost {
     }
   }
 
-  private void repairAdmission(LocalRun run, String call, List<DesktopChildReport> batch) {
-    List<String> ids = batch.stream().map(DesktopChildReport::childId).toList();
+  private void repairAdmission(LocalRun run, String call, List<String> ids) {
     jobs.admitted(task(run.lease().taskId()), run.getOperationId() + ":" + call, ids)
         .ifPresentOrElse(
             jobs -> jobs.forEach(this::accepted),
@@ -377,16 +396,15 @@ final class DesktopDelegation implements SuperAgentHost {
         || !original.wakeOperation().equals(turn.operation())) {
       throw new DesktopFailure(CONFLICT);
     }
-    List<Outcome> outcomes =
-        original.children().stream().map(item -> outcome(original, item)).toList();
+    List<Outcome> outcomes = original.children().stream().map(this::outcome).toList();
     return new BackgroundCompletion(turn.operation(), outcomes);
   }
 
-  private Outcome outcome(Turn original, DesktopChildReport item) {
+  private Outcome outcome(DesktopChildReport item) {
     if (!SUCCEEDED.equals(item.status())) {
       return new Outcome(item.childId(), item.title(), item.status(), "", false);
     }
-    Result result = jobs.get(new Job(task(original.taskId()), item.childId(), item.jobId()));
+    Result result = jobs.get(new Job(task(item.taskId()), item.childId(), item.jobId()));
     if (!item.status().equals(result.status())) {
       throw new DesktopFailure(CONFLICT);
     }
