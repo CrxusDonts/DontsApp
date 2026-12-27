@@ -113,8 +113,8 @@ final class DesktopEngine {
         EnginePersistencePorts.builder()
             .fence(run)
             .budgets(models)
-            .history(run)
-            .streams(run)
+            .history(run.execution())
+            .streams(run.output())
             .personalMemory(personal)
             .build();
     AgentRuntime runtime =
@@ -137,7 +137,7 @@ final class DesktopEngine {
     tools.add(delegation);
     ToolSearch search = ToolSearch.desktop(task.external(), Schedulers.boundedElastic());
     Bindings bindings = new Bindings(run, tools, skills, search);
-    return task.runtime().execute(input, run, state, bindings);
+    return task.runtime().execute(input, run.output(), state, bindings);
   }
 
   private static List<AgentTool> workspaceTools(

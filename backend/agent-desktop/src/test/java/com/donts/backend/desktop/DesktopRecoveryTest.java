@@ -6,6 +6,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
+import com.donts.backend.agent.application.execution.dto.ExecutionItem;
+import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
 import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost;
 import com.donts.backend.common.json.JsonUtils;
@@ -16,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
@@ -33,6 +36,86 @@ class DesktopRecoveryTest extends DesktopScenario {
             .build();
     var root = new Conversation.Grant(project.toString(), identity);
     return Conversation.empty(id, root).admit(input);
+  }
+
+  @Test
+  void lateCallbacksCannotRewriteAnAnswerAfterItsWorkersWakeTheSameTask() throws Exception {
+    var events = new ArrayList<Map<String, Object>>();
+    try (var files = new SqliteConversations(profile)) {
+      var first = initial();
+      files.admit(first);
+      var journal = new DesktopJournal(files, events::add, first);
+      var run = new LocalRun(journal, first.last(), CommandMode.NONE);
+      var output = run.output();
+      output.thinking("私有内容一");
+      output.thinking("私有内容二");
+      output.accept("撤回这一段");
+      var stale = run.lease().toBuilder().runId(UUID.randomUUID().toString()).build();
+      assertThatThrownBy(() -> output.discardAnswer(stale))
+          .isInstanceOf(CancellationException.class);
+      output.retryAnswer(run.lease());
+      assertThat(files.require(id).last().answer()).isEqualTo("撤回这一段");
+      output.discardAnswer(run.lease());
+      assertThat(files.require(id).last().answer()).isEmpty();
+
+      var read =
+          ExecutionItem.builder()
+              .kind("tool")
+              .callId("lookup")
+              .name("read_file")
+              .workspacePath("note.md")
+              .status("completed")
+              .build();
+      var detail = new ExecutionItemDetail(read, "私有参数", "私有结果", false, false);
+      run.execution().toolExecution(run.lease(), detail);
+      String childId = UUID.randomUUID().toString();
+      var child =
+          DesktopChildReport.builder()
+              .taskId(run.lease().taskId())
+              .childId(childId)
+              .ordinal(1)
+              .title("核实日期")
+              .status("running")
+              .callId("delegate")
+              .fingerprint("date")
+              .steps(List.of())
+              .build();
+      run.children().admit(List.of(child), null);
+      run.finish("已交给后台核实", null, () -> {});
+      // 主答已交付，后台仍可登记只读步骤和结果。
+      int index =
+          run.children()
+              .startRead(childId, new Conversation.Step("date", "read_file", "date.md", "running"));
+      run.children().finishRead(childId, index, true);
+      run.children()
+          .update(childId, c -> c.toBuilder().status("succeeded").wakeId("ready").build());
+      var settled = files.require(id).last();
+      assertThat(settled.answer()).isEqualTo("已交给后台核实");
+      assertThat(settled.steps())
+          .singleElement()
+          .extracting(Conversation.Step::path)
+          .isEqualTo("note.md");
+      assertThat(settled.children().getFirst().steps().getFirst().status()).isEqualTo("completed");
+      run.detach();
+      var next = new LocalRun(journal, journal.wake(settled), CommandMode.NONE);
+      assertThat(next.lease().taskId()).isEqualTo(run.lease().taskId());
+      assertThat(next.getOperationId()).isNotEqualTo(run.getOperationId());
+      int seen = events.size();
+      assertThatThrownBy(() -> output.accept("旧答复")).isInstanceOf(CancellationException.class);
+      output.thinking("迟到的思考");
+      run.execution().toolExecution(run.lease(), detail);
+      run.children().update(childId, c -> c.toBuilder().iteration(99).build());
+      assertThat(events).hasSize(seen);
+      next.output().accept("周三");
+      next.finish("周三", null, () -> {});
+      assertThat(events.getLast())
+          .containsEntry("operationId", next.getOperationId())
+          .containsEntry("event", "done")
+          .containsEntry("text", "周三");
+      assertThat(events.stream().filter(event -> "thinking".equals(event.get("action"))))
+          .hasSize(1);
+      assertThat(JsonUtils.toJson(events)).doesNotContain("私有");
+    }
   }
 
   @Test

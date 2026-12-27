@@ -168,7 +168,7 @@ final class DesktopDelegation implements SuperAgentHost {
             new Receipt(
                 request.getFingerprint(),
                 selected.stream().map(DesktopChildReport::childId).toList());
-        run.admitChildren(created, call.append(receipt));
+        run.children().admit(created, call.append(receipt));
       }
       return new Admission(selected, fresh);
     }
@@ -202,7 +202,8 @@ final class DesktopDelegation implements SuperAgentHost {
     }
     binding
         .run()
-        .updateChild(
+        .children()
+        .update(
             job.childId(),
             current -> {
               if (current.jobId() != null && !current.jobId().equals(job.jobId())) {
@@ -225,7 +226,7 @@ final class DesktopDelegation implements SuperAgentHost {
     if (!owns(binding, job) || !binding.run().keepWorking()) {
       return false;
     }
-    DesktopChildReport item = binding.run().child(job.childId());
+    DesktopChildReport item = binding.run().children().get(job.childId());
     return item.running() && job.jobId().equals(item.jobId());
   }
 
@@ -239,19 +240,20 @@ final class DesktopDelegation implements SuperAgentHost {
             .runtime()
             .delegatedModel(
                 request -> {
-                  run.updateChild(id, c -> c.toBuilder().requests(c.requests() + 1).build());
+                  run.children().update(id, c -> c.toBuilder().requests(c.requests() + 1).build());
                   binding
                       .models()
                       .onChildReceipt(
                           request,
                           usage ->
-                              run.updateChild(
-                                  id,
-                                  c ->
-                                      c.toBuilder()
-                                          .settled(c.settled() + 1)
-                                          .usage(LocalModels.add(c.usage(), usage))
-                                          .build()));
+                              run.children()
+                                  .update(
+                                      id,
+                                      c ->
+                                          c.toBuilder()
+                                              .settled(c.settled() + 1)
+                                              .usage(LocalModels.add(c.usage(), usage))
+                                              .build()));
                 });
     model.setKeepRunning(() -> active(job));
     List<AgentTool> tools =
@@ -264,7 +266,8 @@ final class DesktopDelegation implements SuperAgentHost {
   public void progress(Job job, String turnId, int iteration) {
     require(job.task().taskId())
         .run()
-        .updateChild(
+        .children()
+        .update(
             job.childId(),
             c ->
                 c.running()
@@ -273,7 +276,7 @@ final class DesktopDelegation implements SuperAgentHost {
   }
 
   private Job job(String taskId, String id) {
-    DesktopChildReport current = require(taskId).run().child(id);
+    DesktopChildReport current = require(taskId).run().children().get(id);
     if (current.jobId() == null) {
       throw new DesktopFailure(CHILD_EXPIRED);
     }
@@ -295,21 +298,22 @@ final class DesktopDelegation implements SuperAgentHost {
 
   /** 尚未绑定凭据时也能放弃未送达的汇报，避免失去密钥后会话无法关闭。 */
   void cancel(LocalRun run, String id, boolean suspended) {
-    DesktopChildReport existing = run.child(id);
-    run.updateChild(
-        id,
-        c -> {
-          if (c.running() || (suspended && c.wakeId() != null)) {
-            return c.close().toBuilder()
-                .status(DesktopFailure.CANCELLED)
-                .errorCode(DelegatedErrorCode.CANCELLED_BY_USER.getCode())
-                .build();
-          }
-          if (DesktopFailure.CANCELLED.equals(c.status())) {
-            return c;
-          }
-          throw new DesktopFailure(CHILD_EXPIRED);
-        });
+    DesktopChildReport existing = run.children().get(id);
+    run.children()
+        .update(
+            id,
+            c -> {
+              if (c.running() || (suspended && c.wakeId() != null)) {
+                return c.close().toBuilder()
+                    .status(DesktopFailure.CANCELLED)
+                    .errorCode(DelegatedErrorCode.CANCELLED_BY_USER.getCode())
+                    .build();
+              }
+              if (DesktopFailure.CANCELLED.equals(c.status())) {
+                return c;
+              }
+              throw new DesktopFailure(CHILD_EXPIRED);
+            });
     stop(existing);
   }
 
@@ -346,15 +350,16 @@ final class DesktopDelegation implements SuperAgentHost {
             () ->
                 ids.forEach(
                     id ->
-                        run.updateChild(
-                            id,
-                            c ->
-                                c.running()
-                                    ? c.toBuilder()
-                                        .status(Conversation.FAILED)
-                                        .errorCode(DelegatedErrorCode.INTERNAL_ERROR.getCode())
-                                        .build()
-                                    : c)));
+                        run.children()
+                            .update(
+                                id,
+                                c ->
+                                    c.running()
+                                        ? c.toBuilder()
+                                            .status(Conversation.FAILED)
+                                            .errorCode(DelegatedErrorCode.INTERNAL_ERROR.getCode())
+                                            .build()
+                                        : c)));
   }
 
   @Override
@@ -366,7 +371,8 @@ final class DesktopDelegation implements SuperAgentHost {
     }
     binding
         .run()
-        .updateChild(
+        .children()
+        .update(
             job.childId(),
             c -> {
               if (!c.running() || !job.jobId().equals(c.jobId())) {

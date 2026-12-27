@@ -426,7 +426,8 @@ class DesktopConversationTest extends DesktopScenario {
               .build();
       run.recordEffect(run.turn().toBuilder().effects(List.of(effect)).build(), null);
       run.cancel();
-      assertThatThrownBy(() -> run.accept("迟到的答复")).isInstanceOf(CancellationException.class);
+      assertThatThrownBy(() -> run.output().accept("迟到的答复"))
+          .isInstanceOf(CancellationException.class);
     }
     try (Client client = new Client(profile)) {
       JsonNode original = client.get();

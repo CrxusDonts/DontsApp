@@ -12,7 +12,6 @@ import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.ToolBase;
 import io.agentscope.core.tool.ToolCallParam;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.function.BooleanSupplier;
@@ -81,36 +80,13 @@ final class DesktopChildReads {
             DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(call.getInput())),
             false);
     Step step = new Step(id, name, path(call.getInput().get("path")), Conversation.RUNNING);
-    int index;
-    synchronized (run) {
-      index = run.child(childId).steps().size();
-      run.updateChild(
-          childId,
-          c -> {
-            List<Step> steps = new ArrayList<>(c.steps());
-            steps.add(step);
-            return c.toBuilder().steps(steps).build();
-          });
-    }
+    DesktopChildren children = run.children();
+    int index = children.startRead(childId, step);
     return tool.callAsync(call)
-        .doOnNext(result -> finish(index, result.getState() != ToolResultState.ERROR))
-        .doOnError(error -> finish(index, false));
-  }
-
-  private void finish(int index, boolean ok) {
-    binding
-        .run()
-        .updateChild(
-            childId,
-            c -> {
-              if (!c.running()) {
-                return c;
-              }
-              List<Step> steps = new ArrayList<>(c.steps());
-              Step step = steps.get(index);
-              steps.set(index, step.finish(ok));
-              return c.toBuilder().steps(steps).build();
-            });
+        .doOnNext(
+            result ->
+                children.finishRead(childId, index, result.getState() != ToolResultState.ERROR))
+        .doOnError(error -> children.finishRead(childId, index, false));
   }
 
   private static String path(Object value) {

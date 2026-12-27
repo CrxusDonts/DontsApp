@@ -106,7 +106,7 @@ final class DesktopApprovals implements WorkspaceApproval {
         List<Effect> effects = new ArrayList<>(run.turn().effects());
         effects.add(proposal);
         Turn paused =
-            run.withText().toBuilder().status(Conversation.AWAITING).effects(effects).build();
+            run.snapshot().toBuilder().status(Conversation.AWAITING).effects(effects).build();
         run.recordEffect(paused, null);
       } else if (proposal.approval() != ApprovalState.PENDING
           || !request.callId().equals(resolving)
@@ -279,7 +279,7 @@ final class DesktopApprovals implements WorkspaceApproval {
         effects.stream().anyMatch(e -> e.approval() == ApprovalState.PENDING)
             ? Conversation.AWAITING
             : Conversation.RUNNING;
-    return run.withText().toBuilder().status(status).effects(effects).build();
+    return run.snapshot().toBuilder().status(status).effects(effects).build();
   }
 
   private void change(
@@ -288,7 +288,7 @@ final class DesktopApprovals implements WorkspaceApproval {
       CommandReceipt command,
       DesktopDatabase.Work<Void> mutation) {
     Effect updated = proposal.toBuilder().approval(state).approved(null).command(command).build();
-    run.settleRead(proposal.callId(), state);
+    run.execution().settleRead(proposal.callId(), state);
     run.recordEffect(replacing(updated), mutation);
   }
 

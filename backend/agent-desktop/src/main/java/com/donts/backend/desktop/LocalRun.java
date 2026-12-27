@@ -1,43 +1,26 @@
 package com.donts.backend.desktop;
 
-import com.donts.backend.agent.application.capability.TaskToolCatalog;
-import com.donts.backend.agent.application.execution.dto.ExecutionItem;
-import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
-import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
 import com.donts.backend.agent.application.execution.port.RunControl;
 import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.AnswerControl;
-import com.donts.backend.agent.application.task.port.StreamSink;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.approval.ApprovalState;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
-import com.donts.backend.desktop.Conversation.Step;
 import com.donts.backend.desktop.Conversation.Turn;
 import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
-import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.function.Supplier;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.experimental.Accessors;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
 /** 单轮租约。控制面和模型回调共享同一把锁，终态落盘后迟到的信号没有写权限。 */
-final class LocalRun
-    implements RunControl, TaskFence, StreamSink, AnswerControl, ExecutionRecorder {
-  /** 主回答增量与最终正文。 */
-  private static final String TEXT = "text";
-
-  /** 本机协议中的child。 */
-  private static final String CHILD = "child";
-
+final class LocalRun implements RunControl, TaskFence {
   /** 本机每轮的墙钟预算，包含审批等待。 */
   private final Instant end;
 
@@ -51,21 +34,31 @@ final class LocalRun
   private final DesktopJournal journal;
 
   /** 已退出的宿主不能生成新回执或提交工作区修改。 */
+  @Getter(AccessLevel.PACKAGE)
   private volatile boolean detached;
 
   /** 此轮工具的单次审批账本，与消息、用量和分工共用同一把写锁。 */
-  @Getter(lombok.AccessLevel.PACKAGE)
-  @lombok.experimental.Accessors(fluent = true)
+  @Getter(AccessLevel.PACKAGE)
+  @Accessors(fluent = true)
   private final DesktopApprovals approvals = new DesktopApprovals(this);
 
   /** 通知共享循环取消订阅。 */
   private final Sinks.Empty<Void> stopped = Sinks.empty();
 
-  /** 正文按流追加，边界和审批前持久化。 */
-  private final StringBuilder text = new StringBuilder();
+  /** 仅供本轮使用的正文流与候选回答控制。 */
+  @Getter(AccessLevel.PACKAGE)
+  @Accessors(fluent = true)
+  private final DesktopOutput output;
 
-  /** 一条工具轨迹从运行中更新到终态，不保存工具参数和正文。 */
-  private final Map<String, Step> steps = new LinkedHashMap<>();
+  /** 工具调用的有序执行记录。 */
+  @Getter(AccessLevel.PACKAGE)
+  @Accessors(fluent = true)
+  private final DesktopExecution execution;
+
+  /** 主答交付后，仍可在同一轮的账本上结算后台分工。 */
+  @Getter(AccessLevel.PACKAGE)
+  @Accessors(fluent = true)
+  private final DesktopChildren children = new DesktopChildren(this);
 
   /** 不允许与后续任务共用的结束标记。 */
   private volatile boolean terminal;
@@ -76,11 +69,9 @@ final class LocalRun
   /** 存储出错或外部结果未知时停止后续动作。 */
   private volatile String blocker;
 
-  /** 最近正文快照时间。 */
-  private long flushedAt;
-
-  /** 思考只推送状态，不输出或保存模型私有推理。 */
-  private boolean thinking;
+  /** 上次包含正文的持久化时间，供输出流限制写入频率。 */
+  @Getter(AccessLevel.PACKAGE)
+  private long savedAt;
 
   /** 只绑定接纳时探测到的执行路径。重开历史不携带这次执行权。 */
   @Getter private final CommandMode commandMode;
@@ -93,8 +84,8 @@ final class LocalRun
     operationId = admitted.operation();
     end = Instant.ofEpochMilli(admitted.deadlineMillis());
     terminal = !admitted.active();
-    text.append(admitted.answer());
-    admitted.steps().forEach(step -> steps.put(step.callId(), step));
+    output = new DesktopOutput(this, admitted.answer());
+    execution = new DesktopExecution(this, admitted.steps());
     lease =
         RunLease.builder()
             .ownerId("desktop")
@@ -188,24 +179,22 @@ final class LocalRun
 
   synchronized Map<String, Object> view() {
     Conversation saved = journal.current();
-    Map<String, Object> result = saved.update(withText()).view();
+    Map<String, Object> result = saved.update(snapshot()).view();
     result.put("updatedAt", saved.updatedAt());
     approvals.visible().ifPresent(details -> result.put("approval", details));
     return result;
   }
 
-  Turn withText() {
-    if (terminal && !turn().active()) {
-      return turn();
-    }
-    return turn().toBuilder().answer(text.toString()).steps(List.copyOf(steps.values())).build();
+  /** 同一次写入合并正文和工具轨迹。主答完成后，后台计量不得覆盖已结算的内容。 */
+  Turn snapshot() {
+    Turn current = turn();
+    return current.active()
+        ? current.toBuilder().answer(output.text()).steps(execution.steps()).build()
+        : current;
   }
 
-  private void persist(Turn turn) {
-    persist(turn, null);
-  }
-
-  private void persist(Turn turn, DesktopDatabase.Work<Void> mutation) {
+  /** 输出、计量和分工均在本轮锁内组织完整变更，SQLite 提交失败后停止后续工作。 */
+  synchronized void persist(Turn turn, DesktopDatabase.Work<Void> mutation) {
     if (detached) {
       throw new CancellationException();
     }
@@ -215,157 +204,39 @@ final class LocalRun
       blocker = DesktopFailure.STORAGE;
       throw error;
     }
-    flushedAt = System.nanoTime();
+    savedAt = System.nanoTime();
   }
 
   void emit(String event, Map<String, ?> fields) {
-    journal.emit(event, lease.taskId(), turn().input().operationId(), fields);
-  }
-
-  @Override
-  public synchronized void accept(String delta) {
-    assertActive(lease);
-    if (delta == null || delta.isEmpty()) {
-      return;
-    }
-    text.append(delta);
-    thinking = false;
-    if (System.nanoTime() - flushedAt >= Duration.ofMillis(500).toNanos()) {
-      boundary();
-    }
-    emit("delta", Map.of(TEXT, delta));
-  }
-
-  @Override
-  public synchronized void thinking(String ignored) {
-    if (!thinking && keepRunning()) {
-      progress(lease, "thinking");
-      thinking = true;
-    }
-  }
-
-  @Override
-  public synchronized void boundary() {
-    if (keepRunning() && !turn().answer().contentEquals(text)) {
-      persist(withText());
-    }
-  }
-
-  @Override
-  public synchronized void progress(RunLease current, String action) {
-    assertActive(current);
-    if (action != null && !action.isBlank()) {
-      emit("activity", Map.of("action", action));
-    }
-  }
-
-  @Override
-  public synchronized void toolExecution(RunLease current, ExecutionItemDetail detail) {
-    ExecutionItem item = detail.item();
-    if (!"tool".equals(item.kind()) || !keepRunning()) {
-      return;
-    }
-    progress(current, item.name());
-    if (TaskToolCatalog.LOCAL_READS.contains(item.name())) {
-      // 外部目录发现同样以 tool_search 开始。挂起时无法推断成败，由受控回执结算原步骤。
-      if (turn().effects().stream().anyMatch(e -> e.callId().equals(item.callId()))) {
-        return;
-      }
-      String state =
-          switch (item.status()) {
-            case Conversation.COMPLETED, Conversation.RUNNING -> item.status();
-            default -> Conversation.FAILED;
-          };
-      steps.put(item.callId(), new Step(item.callId(), item.name(), item.workspacePath(), state));
-    }
-  }
-
-  @Override
-  public synchronized void retryAnswer(RunLease current) {
-    assertActive(current);
-    boundary();
-  }
-
-  @Override
-  public synchronized void discardAnswer(RunLease current) {
-    assertActive(current);
-    replace("");
-    boundary();
-  }
-
-  private void replace(String value) {
-    if (!value.contentEquals(text)) {
-      text.setLength(0);
-      text.append(value);
-      emit("reset", Map.of(TEXT, value));
-    }
-  }
-
-  synchronized void admitChildren(
-      List<DesktopChildReport> batch, DesktopDatabase.Work<Void> receipt) {
-    assertActive(lease);
-    List<DesktopChildReport> entries = new ArrayList<>(turn().children());
-    entries.addAll(batch);
-    Turn changed = withText().toBuilder().children(entries).build();
-    persist(changed, receipt);
-    batch.forEach(item -> emit(CHILD, Map.of(CHILD, item.view())));
-  }
-
-  DesktopChildReport child(String id) {
-    return turn().children().stream()
-        .filter(c -> c.childId().equals(id))
-        .findFirst()
-        .orElseThrow(() -> new DesktopFailure("child_expired"));
-  }
-
-  synchronized void updateChild(
-      String id, java.util.function.UnaryOperator<DesktopChildReport> update) {
-    DesktopChildReport current = child(id);
-    DesktopChildReport next = update.apply(current);
-    if (detached || current.equals(next)) {
-      return;
-    }
-    List<DesktopChildReport> entries = new ArrayList<>(turn().children());
-    entries.set(entries.indexOf(current), next);
-    Turn changed = withText().toBuilder().children(entries).build();
-    persist(changed);
-    if (!current.view().equals(next.view())) {
-      emit(CHILD, Map.of(CHILD, next.view()));
-    }
+    journal.emit(event, lease.taskId(), operationId, fields);
   }
 
   synchronized void meter(int requests, int settled, ModelTokenUsage usage, int toolCount) {
     if (!detached && blocker == null) {
       Turn metered =
-          withText().toBuilder()
+          snapshot().toBuilder()
               .requests(requests)
               .settled(settled)
               .usage(usage)
               .toolCount(toolCount)
               .build();
-      persist(metered);
-    }
-  }
-
-  void settleRead(String callId, ApprovalState state) {
-    if (!state.uncertain() && state != ApprovalState.PENDING) {
-      steps.computeIfPresent(callId, (id, step) -> step.finish(state == ApprovalState.APPLIED));
+      persist(metered, null);
     }
   }
 
   /** 此时尚未派发任何操作。决定写入失败时原预览仍可重试，不把它记为执行失败。 */
-  void recordDecision(Turn changed) {
+  synchronized void recordDecision(Turn changed) {
     assertActive(lease);
     journal.save(changed);
   }
 
   /** 记忆与审批共用同一 SQLite 事务。执行结果未知时终止本轮，禁止模型自行重试。 */
-  void recordEffect(Turn changed, DesktopDatabase.Work<Void> mutation) {
+  synchronized void recordEffect(Turn changed, DesktopDatabase.Work<Void> mutation) {
     if (detached || terminal) {
       throw new CancellationException();
     }
     if (mutation == null) {
-      persist(changed);
+      persist(changed, null);
     } else {
       journal.save(changed, mutation);
     }
@@ -380,7 +251,7 @@ final class LocalRun
     }
     String code = terminalCode(failure);
     if (code == null) {
-      replace(answer);
+      output.replace(answer);
     }
     String outcome =
         code == null
@@ -388,31 +259,17 @@ final class LocalRun
             : DesktopFailure.CANCELLED.equals(code)
                 ? DesktopFailure.CANCELLED
                 : Conversation.FAILED;
-    Turn result = withText().finish(outcome, code);
+    Turn result = snapshot().finish(outcome, code);
     try {
-      persist(result);
+      persist(result, null);
     } catch (DesktopFailure error) {
       // 回到最后一个已落盘的正文和审批账本。仍无法写入时，不能给客户端或 Durable 确认终态。
       result = turn().finish(Conversation.FAILED, DesktopFailure.STORAGE);
-      persist(result);
+      persist(result, null);
     }
     terminal = true;
     afterSave.run();
-    Map<String, Object> done = new HashMap<>();
-    result.details(done);
-    if (!DesktopFailure.STORAGE.equals(result.code())) {
-      try {
-        done.put("contextUsage", DesktopContext.usage(journal.store(), journal.current()));
-      } catch (DesktopFailure ignored) {
-        // 已完成的回执不能因额外的上下文估算失败而丢失。重连时会重新计算。
-      }
-    }
-    done.put("status", result.status());
-    done.put(TEXT, result.answer());
-    if (result.code() != null) {
-      done.putAll(DesktopFailure.error(result.code()));
-    }
-    emit("done", done);
+    journal.done(result);
   }
 
   private String terminalCode(String failure) {

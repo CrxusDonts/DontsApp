@@ -60,6 +60,25 @@ final class DesktopJournal {
     output.accept(payload);
   }
 
+  /** 只在终态已落盘、宿主已确认收尾后发送。额外的用量估算失败不能吞掉已交付的回执。 */
+  void done(Turn result) {
+    Map<String, Object> fields = new LinkedHashMap<>();
+    result.details(fields);
+    if (!DesktopFailure.STORAGE.equals(result.code())) {
+      try {
+        fields.put("contextUsage", DesktopContext.usage(store, current()));
+      } catch (DesktopFailure ignored) {
+        // 重连时根据已保存的记录重新计算。
+      }
+    }
+    fields.put("status", result.status());
+    fields.put("text", result.answer());
+    if (result.code() != null) {
+      fields.putAll(DesktopFailure.error(result.code()));
+    }
+    emit("done", result.taskId(), result.operation(), fields);
+  }
+
   synchronized Turn wake(Turn original) {
     Conversation next = current.wake(original);
     store.save(current, next, next.operation(original.operation()), null);
