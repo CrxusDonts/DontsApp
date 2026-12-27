@@ -3,7 +3,10 @@ part of 'local_agent_controller.dart';
 /// The model belongs to a conversation, not the Mac or the selected project.
 /// A model change prepares a future turn, never rewrites a running one.
 extension LocalAgentSelection on LocalAgentController {
-  String? get _defaultId {
+  String? _draftDefault(LocalThread thread) {
+    // Only a new draft may inherit the account default. Existing history
+    // must never be sent to a model that the user did not select for it.
+    if (thread.persisted) return null;
     final id = models.catalog?['defaultProfileId'] as String?;
     return models.profile(id) == null ? null : id;
   }
@@ -18,7 +21,7 @@ extension LocalAgentSelection on LocalAgentController {
   AgentModelChoice get _choice {
     final selected = current.model;
     final id = selected == null
-        ? _defaultId
+        ? _draftDefault(current)
         : models.containsVersion(selected)
         ? selected.profileId
         : null;
@@ -68,8 +71,9 @@ extension LocalAgentSelection on LocalAgentController {
   }
 
   bool get needsModel => availableAgentProfiles(models.catalog).isEmpty;
-  bool get modelChanged =>
-      current.model != null && !models.containsVersion(current.model!);
+  bool get modelChanged => current.model == null
+      ? current.persisted
+      : !models.containsVersion(current.model!);
 
   LocalModel _requireModel(LocalThread thread) {
     if (models.failed || models.loading || models.catalog == null) {
@@ -82,9 +86,11 @@ extension LocalAgentSelection on LocalAgentController {
       }
       return frozen;
     }
-    final id = _defaultId;
+    final id = _draftDefault(thread);
     if (id == null) {
-      throw const LocalAgentFailure('model_missing');
+      throw LocalAgentFailure(
+        thread.persisted ? 'model_changed' : 'model_missing',
+      );
     }
     return models.bind(id);
   }

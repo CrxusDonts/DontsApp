@@ -119,6 +119,7 @@ class AgentComposerModel extends ChangeNotifier
         selectedId: heroProfileId,
         effort: heroReasoningEffort,
         locked: false,
+        loading: _models.loading,
         onSelect: selectHeroProfile,
         onEffort: selectHeroReasoningEffort,
         manage: onOpenModels == null ? null : _manage,
@@ -213,6 +214,10 @@ class AgentComposerModel extends ChangeNotifier
 
   bool checkDraft(ValueChanged<String> notice) {
     if (_disposed) return false;
+    if (heroCatalog != null && (_models.loading || _models.failed)) {
+      notice(_models.loading ? '正在更新账号模型，请稍后发送。' : '请先重新加载账号模型。');
+      return false;
+    }
     // An absent selection leaves the default to the account. Never silently
     // substitute that default for an explicit profile that is no longer valid.
     if (heroProfileId == null || _activeHeroProfile() != null) return true;

@@ -28,6 +28,7 @@ LocalPayload _turn(int i, {bool user = false, int? wakeTask}) => {
 LocalPayload _history() => {
   'id': _id,
   'title': '长对话',
+  'model': localModel,
   'status': 'idle',
   'contextUsage': {
     'usedTokens': 25000,

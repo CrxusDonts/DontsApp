@@ -117,12 +117,15 @@ void main() {
       tester.view.resetPhysicalSize();
     });
     final calls = <Uri>[];
+    final catalog = LocalCatalogApi();
     final dio = Dio();
     dio.interceptors.add(
       InterceptorsWrapper(
-        onRequest: (request, handler) {
+        onRequest: (request, handler) async {
           calls.add(request.uri);
           final data = switch (request.uri.path) {
+            '/api/v1/agent/model-providers' || '/api/v1/agent/model-profiles' =>
+              await catalog.get(request.uri.path),
             '/api/v1/navigation' => {'recent': [], 'favorites': []},
             '/api/v1/captures' => {'items': []},
             '/api/v1/captures/stats' => {'total': 0},
@@ -152,6 +155,22 @@ void main() {
         .widget<AgentScreen>(find.byType(AgentScreen))
         .localAgent;
     if (local != null) {
+      expect(local.choice.selectedId, localModel['profileId']);
+      // The app menu can change the account default without opening the picker.
+      // A retained Mac controller must see that change on either entry route.
+      for (final view in ['/agent?view=local', '/agent']) {
+        router.go('/settings');
+        await tester.pumpAndSettle();
+        catalog.defaultId =
+            (view == '/agent' ? localModel : otherModel)['profileId'] as String;
+        router.go(view);
+        await tester.pumpAndSettle();
+        expect(local.choice.selectedId, catalog.defaultId);
+        expect(
+          tester.widget<AgentScreen>(find.byType(AgentScreen)).localAgent,
+          same(local),
+        );
+      }
       router.go('/agent?view=new&document=article');
       await tester.pumpAndSettle();
       expect(_picker, findsNothing);

@@ -238,6 +238,8 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
           DaBanner(
             message: vm.models.failed
                 ? '暂时无法读取模型服务。可以继续浏览本机记录和编辑草稿。'
+                : thread.model == null
+                ? '请先选择账号模型。续聊或压缩时，相关历史会通过 DontsApp 服务端发给所选模型。'
                 : '这段对话的模型已变更，请重新选择。',
             rounded: true,
             margin: const EdgeInsets.only(bottom: 8),

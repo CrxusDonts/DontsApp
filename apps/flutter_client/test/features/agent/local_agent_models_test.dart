@@ -217,6 +217,55 @@ void main() {
     expect(helper.sends.single['text'], '继续核对');
   });
 
+  testWidgets('历史对话没有模型绑定时先明确选择，续聊和压缩都不能套用账号默认值', (tester) async {
+    final vm = open();
+    helper.conversations['project'] = {
+      'id': 'project',
+      'title': '项目核对',
+      'updatedAt': 1700000000000,
+      'status': 'idle',
+      'messages': [
+        {'role': 'user', 'text': '核对项目', 'operationId': 'check'},
+        {
+          ...localTurnDetails,
+          'model': null,
+          'text': '核对完毕',
+          'role': 'assistant',
+          'status': 'completed',
+          'operationId': 'check',
+          'taskId': 'first',
+        },
+      ],
+      'children': [],
+    };
+    await vm.select('project');
+    await tester.pumpWidget(localAgentTestApp(vm));
+    await tester.pumpAndSettle();
+    expect(vm.choice.selectedId, isNull);
+    expect(find.textContaining('相关历史会通过 DontsApp 服务端'), findsOneWidget);
+    await vm.compact();
+    expect(helper.compactions, isEmpty);
+    await tester.enterText(
+      find.byKey(const ValueKey('local-agent-input')),
+      '继续核对',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('agent-composer-send')));
+    await tester.pumpAndSettle();
+    expect(helper.sends, isEmpty);
+    expect(outbox.values, isEmpty);
+    await tester.tap(find.text('备用'));
+    await tester.pumpAndSettle();
+    expect(vm.canCompact, isTrue);
+    expect(vm.choice.selectedId, otherModel['profileId']);
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('相关历史会通过 DontsApp 服务端'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('agent-composer-send')));
+    await tester.pumpAndSettle();
+    expect(helper.sends.single['model'], otherModel);
+  });
+
   test('待发重试锁定原模型版本，显式改为草稿后才可使用调整过的账号配置', () async {
     final vm = open();
     await vm.connect();

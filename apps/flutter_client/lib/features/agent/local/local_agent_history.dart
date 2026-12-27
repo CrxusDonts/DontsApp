@@ -91,6 +91,7 @@ extension LocalAgentHistory on LocalAgentController {
   bool get canRequestCompact =>
       available &&
       current.persisted &&
+      current.model != null &&
       current.pending == null &&
       !current.hasWork &&
       current.workspaceIssue == null;

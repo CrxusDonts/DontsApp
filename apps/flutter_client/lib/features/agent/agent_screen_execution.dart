@@ -23,6 +23,11 @@ extension _AgentExecution on _AgentScreenState {
 
   void _attachLocal(LocalAgentController? local) {
     if (local == null || local.closed) return;
+    // The Mac host survives navigation. Settings can change the default
+    // through the app menu while this workspace is closed.
+    if (local.models.catalog != null || local.models.failed) {
+      unawaited(local.refreshModels());
+    }
     local.addListener(_localChanged);
     // Listing this Mac must not resume a task, prompt for a grant or delay
     // cloud history. The selected conversation activates on entry.
