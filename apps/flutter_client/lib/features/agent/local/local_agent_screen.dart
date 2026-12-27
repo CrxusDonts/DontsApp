@@ -282,7 +282,7 @@ class _LocalWorkspace extends StatelessWidget {
                 AgentSoftIconButton(
                   tooltip: '本机执行记录',
                   icon: LucideIcons.history,
-                  onPressed: vm.available || vm.compacting
+                  onPressed: vm.available
                       ? () => showLocalExecutionHistory(context, vm)
                       : null,
                 ),

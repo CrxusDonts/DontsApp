@@ -45,20 +45,21 @@ class LocalAgentController extends ChangeNotifier {
     if (_disposed) return;
     _mcp = saved;
     _selectedMcp = null;
-    if (error?.code == 'mcp_changed') error = null;
+    if (_error?.code == 'mcp_changed') _error = null;
     _notify();
   }
 
   void setMcpSelected(bool selected) {
-    if (!available || current.running || current.pending != null) return;
+    if (!available || !current.canEditDraft) return;
     _selectedMcp = selected ? _mcp?.revision : null;
     _notify();
   }
 
-  LocalAgentFailure? error;
+  LocalAgentFailure? _error;
+  LocalAgentFailure? get error => _error ?? current.compactionFailure;
   bool _disposed = false;
   bool busy = false;
-  bool compacting = false;
+  bool get compacting => current.compacting;
   bool ready = false;
   bool get available => ready && !_disposed && !busy;
   bool get closed => _disposed;
@@ -92,17 +93,17 @@ class LocalAgentController extends ChangeNotifier {
   }) async {
     if (_disposed || busy || (!ready && !opening)) return;
     busy = true;
-    error = null;
+    _error = null;
     _notify();
     try {
       await action();
     } catch (failure) {
       if (_disposed) return;
-      error = failure is LocalAgentFailure
+      _error = failure is LocalAgentFailure
           ? failure
           : const LocalAgentFailure('storage_error');
       if (opening || !_process.connected) ready = false;
-      if (error?.code == 'mcp_changed') {
+      if (_error?.code == 'mcp_changed') {
         // A second window may have replaced the connection while this draft
         // was open. Never carry its selection over to the new endpoint.
         _selectedMcp = null;
@@ -121,7 +122,11 @@ class LocalAgentController extends ChangeNotifier {
   }
 
   void dismiss() {
-    error = null;
+    if (_error != null) {
+      _error = null;
+    } else {
+      current.compactionFailure = null;
+    }
     _notify();
   }
 
@@ -162,7 +167,7 @@ class LocalAgentController extends ChangeNotifier {
         final saved = await _storage.models();
         if (!_disposed) models = saved;
       } on LocalAgentFailure catch (failure) {
-        error = failure;
+        _error = failure;
       }
       if (_disposed) return;
       _selectedMcp = null;
@@ -171,7 +176,7 @@ class LocalAgentController extends ChangeNotifier {
         final connection = await _storage.mcp();
         if (!_disposed) _mcp = connection;
       } on LocalAgentFailure catch (failure) {
-        error ??= failure;
+        _error ??= failure;
       }
       await _resumeIfReady(current);
     }, opening: true);
@@ -197,6 +202,7 @@ class LocalAgentController extends ChangeNotifier {
         !thread.hasWork &&
         thread.pending == null &&
         thread.draft.isEmpty &&
+        thread.compactionFailure == null &&
         thread.failure?.code != 'storage_error') {
       _threads.remove(thread.id);
     }
@@ -289,7 +295,7 @@ class LocalAgentController extends ChangeNotifier {
     );
     if (_disposed) return;
     models = updated;
-    if (error?.code == 'keychain') error = null;
+    if (_error?.code == 'keychain') _error = null;
     _notify();
     if (current.resumeTarget != null) await resume();
   }
@@ -345,8 +351,7 @@ class LocalAgentController extends ChangeNotifier {
         current.workspace == null ||
         current.workspaceIssue != null ||
         (access == LocalAccess.execute && current.commandAvailable != true) ||
-        current.running ||
-        current.pending != null) {
+        !current.canEditDraft) {
       return;
     }
     current.access = access;
@@ -354,10 +359,7 @@ class LocalAgentController extends ChangeNotifier {
   }
 
   bool appendFollowUp(LocalThread thread, String text) {
-    if (!available ||
-        current != thread ||
-        thread.running ||
-        thread.pending != null) {
+    if (!available || current != thread || !thread.canEditDraft) {
       return false;
     }
     thread.draft = thread.draft.trim().isEmpty
@@ -510,9 +512,10 @@ class LocalAgentController extends ChangeNotifier {
     if (event['event'] == 'disconnected') {
       _selectedMcp = null;
       ready = false;
-      error = LocalAgentFailure(event['code'] as String);
-      for (final thread in _threads.values.where((item) => item.running)) {
-        thread.finish(null);
+      _error = LocalAgentFailure(event['code'] as String);
+      for (final thread in _threads.values) {
+        thread.compactionOperation = null;
+        if (thread.running) thread.finish(null);
       }
       _notify();
       return;

@@ -289,4 +289,126 @@ void main() {
     expect(vm.current.draft, '/compact ');
     expect(helper.compactions, hasLength(3));
   });
+
+  testWidgets('压缩只占用发起会话，其他会话仍可审批和停止，切换项目不能重启进程', (tester) async {
+    final helper = LocalAgentFixture()..conversations[_id] = _history();
+    final vm = await _open(tester, helper);
+    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
+    await vm.newConversation();
+    final active = vm.current;
+    active.draft = '请记住我的偏好';
+    await vm.send();
+    helper.event('approval', {
+      'tool': 'memory',
+      'approvalId': 'approval-1',
+      'preview': '记住本机偏好',
+    });
+    await tester.pumpAndSettle();
+    expect(active.approval, isNotNull);
+    await vm.select(_id);
+    await tester.pumpAndSettle();
+    final waiting = helper.waitForCompaction = Completer<void>();
+    final compacted = vm.current;
+    await tester.tap(find.byTooltip('压缩上下文').first);
+    await tester.pumpAndSettle();
+    expect(helper.compactions, hasLength(1));
+    expect(vm.compacting, isTrue);
+    expect(vm.canCompact, isFalse);
+    expect(compacted.canStartTurn, isFalse);
+    await vm.select(active.id);
+    await tester.pumpAndSettle();
+    expect(vm.current, same(active));
+    expect(vm.compacting, isFalse);
+    await tester.tap(find.text('允许一次'));
+    await tester.pumpAndSettle();
+    expect(helper.decisions.single['conversationId'], active.id);
+    await tester.tap(find.byTooltip('停止本机任务'));
+    await tester.pumpAndSettle();
+    expect(helper.cancellations.single['conversationId'], active.id);
+    expect(active.running, isFalse);
+    expect(vm.running, isTrue);
+    await vm.newConversation();
+    await vm.chooseWorkspace(pick: () async => fail('压缩期间不能重新启动执行器'));
+    expect(vm.error?.code, 'busy');
+    expect(helper.processes, hasLength(1));
+    await vm.select(_id);
+    expect(vm.current, same(compacted));
+    expect(vm.compacting, isTrue);
+    await vm.newConversation();
+    vm.current.draft = '下一段对话';
+    waiting.complete();
+    await tester.pumpAndSettle();
+    expect(vm.current.draft, '下一段对话');
+    expect(vm.current.contextUsage, isNull);
+    expect(find.textContaining('已压缩 21 轮'), findsNothing);
+    expect(compacted.contextUsage?['usedTokens'], 12000);
+    expect(vm.running, isFalse);
+    await vm.chooseWorkspace(pick: () async => '/tmp/test');
+    expect(helper.processes, hasLength(2));
+  });
+
+  testWidgets('压缩回执超时后管道仍可用，晚到回执只更新原会话，不重复发起压缩', (tester) async {
+    final helper = LocalAgentFixture()..conversations[_id] = _history();
+    final vm = await _open(tester, helper);
+    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
+    final waiting = helper.waitForCompaction = Completer<void>();
+    final original = vm.current;
+    const command = '/compact 保留日期';
+    original.draft = command;
+    final pending = vm.compact(instruction: '保留日期', command: command);
+    await tester.pumpAndSettle();
+    await vm.newConversation();
+    final other = vm.current;
+    other.draft = '查询最新进度';
+    await vm.send();
+    await tester.pump(const Duration(minutes: 3, seconds: 1));
+    expect(await pending, isNull);
+    expect(vm.ready, isTrue);
+    expect(vm.error, isNull);
+    expect(vm.current, same(other));
+    helper.event('delta', {'text': '确认中'});
+    await tester.pumpAndSettle();
+    expect(other.messages.last.text, '确认中');
+    await vm.select(_id);
+    expect(vm.error?.code, 'compact_timeout');
+    expect(vm.current.draft, command);
+    expect(vm.canCompact, isFalse);
+    await vm.compact();
+    expect(helper.compactions, hasLength(1));
+    await vm.select(other.id);
+    waiting.complete();
+    await tester.pumpAndSettle();
+    expect(vm.current, same(other));
+    expect(vm.error, isNull);
+    expect(other.contextUsage, isNull);
+    expect(original.draft, isEmpty);
+    expect(original.contextUsage?['usedTokens'], 12000);
+    expect(helper.processes, hasLength(1));
+    await vm.cancel();
+    expect(helper.cancellations.single['conversationId'], other.id);
+  });
+
+  testWidgets('压缩中管道真正断开，重连核对同一会话，保留草稿且不重放', (tester) async {
+    final helper = LocalAgentFixture()..conversations[_id] = _history();
+    final vm = await _open(tester, helper);
+    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
+    helper.waitForCompaction = Completer<void>();
+    vm.current.draft = '/compact';
+    final pending = vm.compact(command: '/compact');
+    await tester.pumpAndSettle();
+    helper.pipe.finish();
+    await tester.pumpAndSettle();
+    expect(await pending, isNull);
+    expect(vm.ready, isFalse);
+    expect(vm.error?.code, 'disconnected');
+    expect(vm.compacting, isFalse);
+    await vm.connect();
+    await tester.pumpAndSettle();
+    expect(vm.ready, isTrue);
+    expect(vm.current.id, _id);
+    expect(vm.current.draft, '/compact');
+    expect(vm.canCompact, isTrue);
+    expect(helper.compactions, hasLength(1));
+    expect(helper.processes, hasLength(2));
+  });
 }

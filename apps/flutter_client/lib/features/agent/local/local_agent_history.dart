@@ -102,18 +102,28 @@ extension LocalAgentHistory on LocalAgentController {
     if (!canCompact) return null;
     final thread = current;
     final operation = const Uuid().v4();
-    ({int turns, int chars})? result;
-    compacting = true;
-    await _perform(() async {
+    final selected = models;
+    var timedOut = false;
+    thread.compactionOperation = operation;
+    thread.compactionFailure = null;
+    _error = null;
+    _notify();
+
+    bool ownsRequest() =>
+        !_disposed &&
+        _threads[thread.id] == thread &&
+        thread.compactionOperation == operation;
+
+    Future<({int turns, int chars})?> summarize() async {
       try {
         final model =
-            models.model ?? (throw const LocalAgentFailure('missing_key'));
+            selected.model ?? (throw const LocalAgentFailure('missing_key'));
         final credentials = await _storage.resumeCredentials(
-          models.selected,
+          selected.selected,
           model,
         );
-        if (_disposed || current != thread) return;
-        models = credentials.models;
+        if (!ownsRequest() || timedOut) return null;
+        if (models == selected) models = credentials.models;
         final authorization =
             credentials.authorization ??
             (throw const LocalAgentFailure('missing_key'));
@@ -125,7 +135,7 @@ extension LocalAgentHistory on LocalAgentController {
           'workspaceIdentity': ?thread.workspaceIdentity,
           'instruction': ?instruction,
         });
-        if (_disposed || current != thread) return;
+        if (!ownsRequest()) return null;
         if (reply
             case {
               'operationId': final String id,
@@ -133,16 +143,40 @@ extension LocalAgentHistory on LocalAgentController {
               'summaryChars': final int chars,
             }
             when id == operation && count > 0 && chars > 0) {
+          thread.compactionFailure = null;
           thread.contextUsage = reply['contextUsage'] as LocalPayload?;
           if (command != null && thread.draft == command) thread.draft = '';
-          result = (turns: count, chars: chars);
-        } else {
-          throw const LocalAgentFailure('incompatible');
+          return (turns: count, chars: chars);
         }
+        throw const LocalAgentFailure('incompatible');
+      } catch (failure) {
+        if (ownsRequest() && _process.connected) {
+          thread.compactionFailure = failure is LocalAgentFailure
+              ? failure
+              : const LocalAgentFailure('storage_error');
+        }
+        return null;
       } finally {
-        compacting = false;
+        if (ownsRequest()) {
+          thread.compactionOperation = null;
+          _releaseIfIdle(thread);
+          _notify();
+        }
       }
-    });
-    return result;
+    }
+
+    // A timeout is not a cancellation receipt. The helper may still be
+    // finishing this summary. Keep its thread and the shared process alive.
+    return summarize().timeout(
+      const Duration(minutes: 3),
+      onTimeout: () {
+        timedOut = true;
+        if (ownsRequest()) {
+          thread.compactionFailure = const LocalAgentFailure('compact_timeout');
+          _notify();
+        }
+        return null;
+      },
+    );
   }
 }

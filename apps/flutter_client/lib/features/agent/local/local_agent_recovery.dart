@@ -79,7 +79,7 @@ extension _LocalAgentRecovery on LocalAgentController {
       await _storage.confirm(submission);
     } catch (_) {
       // Receipt cleanup is best effort. Never re-offer an accepted send.
-      if (!_disposed) error = const LocalAgentFailure('outbox_cleanup');
+      if (!_disposed) _error = const LocalAgentFailure('outbox_cleanup');
     }
   }
 }
@@ -123,7 +123,7 @@ extension LocalAgentWork on LocalAgentController {
     } on LocalAgentFailure catch (failure) {
       if (_disposed) return;
       ready = _process.connected;
-      error = failure;
+      _error = failure;
     }
   }
 

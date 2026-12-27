@@ -27,7 +27,8 @@ Future<void> compactLocalContext(
   LocalAgentController vm,
 ) async {
   if (!vm.canCompact) return;
-  final draft = vm.current.draft;
+  final thread = vm.current;
+  final draft = thread.draft;
   final command = parseAgentSlashCommand(draft);
   if (command?.isTooLong == true) {
     showDaToast(context, '保留重点最多 $agentCompactInstructionMaxCodePoints 字。');
@@ -41,7 +42,7 @@ Future<void> compactLocalContext(
     instruction: command?.instruction,
     command: command == null ? null : draft,
   );
-  if (context.mounted && result != null) {
+  if (context.mounted && vm.current == thread && result != null) {
     showDaToast(context, '已压缩 ${result.turns} 轮上下文，摘要 ${result.chars} 字。');
   }
 }
@@ -139,7 +140,7 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
     final operationId = thread.operationId;
     final path = thread.workspace;
     final workspaceIssue = thread.workspaceIssue;
-    final editable = vm.available && !thread.running && pending == null;
+    final editable = vm.available && thread.canEditDraft;
     final work = LocalAgentWorkPanel(controller: vm);
     if (thread.approval case final approval?) {
       return Column(
@@ -420,7 +421,7 @@ class _ProjectButton extends StatelessWidget {
                 : thread.bound
                 ? '$path\n重新授权原目录'
                 : '$path\n更换项目目录',
-            onPressed: !controller.available || thread.usingHost
+            onPressed: !controller.available || controller.running
                 ? null
                 : controller.chooseWorkspace,
           ),

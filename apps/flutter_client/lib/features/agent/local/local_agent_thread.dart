@@ -139,6 +139,9 @@ class LocalThread {
   final String id;
   final messages = <LocalMessage>[];
   LocalPayload? contextUsage;
+  String? compactionOperation;
+  LocalAgentFailure? compactionFailure;
+  bool get compacting => compactionOperation != null;
   String? beforeOperationId;
   int earlierMessageCount = 0;
   bool loadingEarlier = false;
@@ -269,10 +272,12 @@ class LocalThread {
   }
 
   bool get hasWork =>
+      compacting ||
       resumeTarget != null ||
       running ||
       children.values.any((item) => item.active);
   bool get usingHost =>
+      compacting ||
       (running && !suspended(taskId)) ||
       children.values.any((child) => child.active && !suspended(child.taskId));
   bool _waitingForApproval = false;
@@ -323,9 +328,10 @@ class LocalThread {
   }
 
   bool get running => operationId != null;
+  bool get canEditDraft => !compacting && !running && pending == null;
   // Bound workers can continue alongside the next turn. Suspended work
   // must first be resumed or cancelled before the host accepts a new send.
-  bool get canStartTurn => !running && resumeTarget == null;
+  bool get canStartTurn => !compacting && !running && resumeTarget == null;
   bool get bound => persisted || pending != null;
 
   void recover(LocalSubmission value) {
@@ -341,6 +347,7 @@ class LocalThread {
 
   void begin(LocalSubmission submission) {
     operationId = submission.operationId;
+    compactionFailure = null;
     _activeMode = submission.commandMode;
     _latest = null;
     children.removeWhere((_, child) => !child.active);

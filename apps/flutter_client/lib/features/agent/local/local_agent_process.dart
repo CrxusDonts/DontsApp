@@ -36,6 +36,7 @@ class LocalAgentFailure implements Exception {
       '请确认已安装 Apple 命令行工具，并选择含 .git 目录的普通 Git 仓库根目录。',
     'command_runtime_unavailable' => '请确认已在标准目录安装已签名的 JDK 或 Node.js。',
     'history_too_short' => '历史消息还不够长，暂时无需压缩上下文。',
+    'compact_timeout' => '还没收到压缩结果。可以先切换到其他对话，收到回执后会更新这里的上下文。',
     'too_long' => '单条消息最多 65,536 个字符，请分段发送。',
     'mcp_changed' => '外部工具连接已变更或不可用。请核对连接，待发消息需改为草稿后重新勾选。',
     'mcp_credential_conflict' => '请为模型和外部工具使用不同的密钥。',
@@ -189,10 +190,11 @@ class LocalAgentProcess {
     } catch (_) {
       _disconnect(process);
     }
+    // The owning conversation limits how long the UI waits for a summary.
+    // Keep its reply correlated until it arrives or the pipe actually closes.
+    if (method == 'compact') return pending.future;
     return pending.future.timeout(
-      method == 'compact'
-          ? const Duration(minutes: 3)
-          : const Duration(seconds: 15),
+      const Duration(seconds: 15),
       onTimeout: () {
         if (method == 'capabilities') {
           _pending.remove(id);
