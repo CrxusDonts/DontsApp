@@ -6,11 +6,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.donts.backend.agent.application.capability.TaskToolCatalog;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
@@ -34,12 +36,16 @@ import com.donts.backend.agent.infrastructure.engine.AgentRuntime;
 import com.donts.backend.agent.infrastructure.engine.EnginePersistencePorts;
 import com.donts.backend.agent.infrastructure.engine.LeaseExecutionContext;
 import com.donts.backend.agent.infrastructure.engine.RunBindings;
+import com.donts.backend.agent.infrastructure.engine.RunBindings.Host;
 import com.donts.backend.agent.infrastructure.engine.RunToolRegistry;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.testing.agent.ContractModel;
+import com.donts.testing.agent.PromptFixtures;
+import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.message.ToolUseBlock;
+import io.agentscope.core.model.ToolSchema;
 import io.agentscope.core.state.InMemoryAgentStateStore;
 import io.agentscope.core.tool.ToolBase;
 import io.agentscope.core.tool.ToolCallParam;
@@ -51,6 +57,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import reactor.core.publisher.Mono;
 
 /** 只依赖 agent-core 的公开 API。宿主交付模型、租约与预算，框架实际执行历史拼接、流和断点。 */
@@ -58,7 +67,7 @@ class AgentRuntimeTest {
   private final RunLease lease =
       new RunLease("run", "task", "conversation", "owner", "session", 1, 1, null);
   private final RunInput input = request(lease);
-  private final ContractModel model = new ContractModel("test", AgentToolNames.WRITE_FILE);
+  private final ContractModel model = spy(new ContractModel("test", AgentToolNames.WRITE_FILE));
   private final AgentModelFactory factory = mock(AgentModelFactory.class);
   private final TaskModelRequestPort requests = mock(TaskModelRequestPort.class);
   private final TaskFence fence = mock(TaskFence.class);
@@ -103,29 +112,69 @@ class AgentRuntimeTest {
   }
 
   @Test
-  void embeddedHostRunsReadOnlyTurnWithoutContainerOrDatabase() {
-    RunBindings host = () -> RunBindings.Host.LOCAL;
-    var blocked = editable();
+  void rejectsMissingApprovalBeforeOpeningARequestOrCheckpoint() {
     assertThatIllegalStateException()
-        .isThrownBy(() -> runtime.execute(blocked, output, state, host))
+        .isThrownBy(() -> runtime.execute(editable(), output, state, () -> Host.LOCAL))
         .withMessageContaining("approval");
     verifyNoInteractions(requests, factory, output, fence);
     assertThat(state.exists(lease.ownerId(), lease.taskId())).isFalse();
+  }
 
-    var result = runtime.execute(input, output, state, host);
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void embeddedHostRunsReadOnlyTurnWithoutContainerOrDatabase(boolean workspace) {
+    Set<String> names = workspace ? Set.of(AgentToolNames.READ_FILE) : Set.of();
+    var request = readOnly(names);
+    var host = new LocalHost(workspace ? List.of(read()) : List.of(), Optional.empty());
+    assertThatIllegalStateException().isThrownBy(() -> AgentRuntime.validate(request, Host.CLOUD));
+    model.reply(ContractModel.SUMMARY);
+    var result = runtime.execute(request, output, state, host);
 
     assertThat(result)
         .isInstanceOfSatisfying(
             EngineRunResult.Completed.class,
             done -> assertThat(done.candidateAnswer()).isEqualTo(ContractModel.SUMMARY));
-    assertThat(model.transcripts())
-        .singleElement()
-        .asString()
+    ArgumentCaptor<List<Msg>> messages = ArgumentCaptor.captor();
+    ArgumentCaptor<List<ToolSchema>> tools = ArgumentCaptor.captor();
+    verify(model).stream(messages.capture(), tools.capture(), any());
+    assertThat(tools.getValue())
+        .extracting(ToolSchema::getName)
+        .containsExactlyInAnyOrderElementsOf(names);
+    assertThat(messages.getValue().getFirst().getTextContent())
+        .contains("本机")
+        .doesNotContain("dontsapp-ref:");
+    assertThat(messages.getValue())
+        .extracting(Msg::getTextContent)
         .containsSubsequence("青藤方案 Q17", input.goal());
     assertThat(state.exists(lease.ownerId(), lease.taskId())).isTrue();
     verify(output).accept(ContractModel.SUMMARY);
     verify(requests).settle(eq(lease), anyString(), any());
     verify(requests).endRequest(eq(lease), anyString());
+  }
+
+  @Test
+  void rejectsDuplicateUnauthorizedAndMissingToolsBeforeCallingTheModel() {
+    var request = readOnly(Set.of(AgentToolNames.READ_FILE));
+    var registry = new RunToolRegistry(request.capabilities());
+    registry.add(read());
+    assertThatIllegalStateException().isThrownBy(() -> registry.add(read()));
+    assertThatIllegalStateException()
+        .isThrownBy(() -> new RunToolRegistry(input.capabilities()).add(read()));
+    assertThatIllegalStateException()
+        .isThrownBy(
+            () -> AgentRuntime.validate(readOnly(Set.of(AgentToolNames.READ_DOC)), Host.LOCAL));
+    assertThatIllegalStateException()
+        .isThrownBy(() -> runtime.execute(request, output, state, () -> Host.LOCAL))
+        .withMessageContaining("Unexpected implicit tools");
+    verifyNoInteractions(requests, factory);
+  }
+
+  @Test
+  void restrictingCloudSandboxDoesNotRetainHostFileAccess() {
+    var original = PromptFixtures.snapshot(Set.of(), true, false, false);
+    assertThat(original.toolNames()).contains(AgentToolNames.READ_FILE);
+    assertThat(TaskToolCatalog.expected(original.restrictToReadOnly()))
+        .doesNotContainAnyElementsOf(AgentToolNames.SANDBOX_NAMES);
   }
 
   @Test
@@ -162,23 +211,7 @@ class AgentRuntimeTest {
             return Mono.error(new ToolSuspendException(param.getToolUseBlock().getId()));
           }
         };
-    RunBindings host =
-        new RunBindings() {
-          @Override
-          public Host host() {
-            return Host.LOCAL;
-          }
-
-          @Override
-          public Optional<Approvals> approvals() {
-            return Optional.of(approvals);
-          }
-
-          @Override
-          public void register(LeaseExecutionContext context, RunToolRegistry registry) {
-            registry.add(write);
-          }
-        };
+    var host = new LocalHost(List.of(write), Optional.of(approvals));
     var result = runtime.execute(editable(), output, state, host);
     assertThat(result).isInstanceOf(EngineRunResult.Completed.class);
     assertThat(saved.values()).containsExactlyElementsOf(expected);
@@ -186,6 +219,35 @@ class AgentRuntimeTest {
     assertThat(model.prompts().getLast())
         .containsSubsequence("已登记 提纲", "已登记 正文", "已登记 附录", "已登记 索引");
     verify(requests, times(5)).settle(eq(lease), anyString(), any());
+  }
+
+  private record LocalHost(List<ToolBase> tools, Optional<RunBindings.Approvals> approvals)
+      implements RunBindings {
+    @Override
+    public Host host() {
+      return Host.LOCAL;
+    }
+
+    @Override
+    public void register(LeaseExecutionContext context, RunToolRegistry registry) {
+      tools.forEach(registry::add);
+      assertThat(registry.toolkit().getToolNames())
+          .isEqualTo(context.input().capabilities().toolNames());
+    }
+  }
+
+  private static ToolBase read() {
+    return new ToolBase(
+        ToolBase.builder()
+            .name(AgentToolNames.READ_FILE)
+            .description("read file")
+            .inputSchema(Map.of("type", "object"))
+            .readOnly(true)) {};
+  }
+
+  private RunInput readOnly(Set<String> names) {
+    var snapshot = input.capabilities().toBuilder().toolNames(names).build();
+    return input.toBuilder().capabilities(snapshot).build();
   }
 
   private RunInput editable() {
