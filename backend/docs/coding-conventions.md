@@ -431,6 +431,8 @@ Java 类型或全局序列化配置猜测传输结果。
 
 ### AgentScope 扩展位置
 
+新增 Java 类型先确认由哪个构件负责。两端都要执行的规则、端口和纯数据放进 `agent-core`。云端同一功能的实现可放在 `application.<功能>.cloud`，本机实现放在 `com.donts.backend.desktop` 下。只有一个宿主使用的功能可以保留独立命名。每个生产包只有一个归属，不能靠跨 JAR 的包级可见性共享实现。参见[三个 Java 模块](designs/agent-core.md#三个-java-模块)和[模块检查](../backend-app/src/test/java/com/donts/backend/bootstrap/ModuleTopologyTest.java)。
+
 模型直接使用AgentScope官方实现。模型调用前的业务预算、活动租约检查和临时上下文注入，使用固定版本公开的`MiddlewareBase.onModelCall`，不为这些职责另写`Model`包装；不为额外检查或自设参数约定增加协议适配层。计数与任务完成判定仍属于应用，不复制框架的执行循环、重试、流式累加或取消机制。固定版本兼容问题先以原生完整流程复现并报告，不静默添加过滤、状态转换或异常包装来掩盖。
 
 日志统一通过 SLF4J 参数化调用，运行实现沿用 Spring Boot 默认 Logback。普通业务类默认通过 Lombok `@Slf4j` 生成 SLF4J

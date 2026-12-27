@@ -27,6 +27,7 @@
 | --- | --- |
 | [ConversationMessageService](../agent/src/main/java/com/donts/backend/agent/application/conversation/cloud/ConversationMessageService.java) · [CapabilityAdmission](../agent/src/main/java/com/donts/backend/agent/application/capability/cloud/CapabilityAdmission.java) | 校验操作号、归属和输入，冻结本次任务的能力，原子保存用户消息与排队任务。 |
 | [CloudTaskHandoff](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskHandoff.java) · [CloudTaskAdapter](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapter.java) | 将已提交的输入交给 Durable。取得执行权后，按原会话、目标修订与预算周期绑定运行。 |
+| [MainTurnHarness](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/MainTurnHarness.java) · [MainTurn](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/MainTurn.java) | 两端注册主回合和后台 Job。每次取得租约后，按当前操作恢复检查点。宿主先写业务回执，核心再提交等待或终态。 |
 | [AgentWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java) · [TaskRunner](../agent/src/main/java/com/donts/backend/agent/application/execution/cloud/TaskRunner.java) | 准备历史与工作材料。普通任务进入模型循环，收集整理和文章改图走各自的固定工作流。 |
 | [AgentScopeEngine](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeEngine.java) · [DesktopEngine](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) | 宿主提供这轮可访问的材料、模型、工具和审批记录，云端还可提供已授权的沙箱。 |
 | [AgentRuntime](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) · [AgentScopeLoop](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java) | 核验租约与能力快照，恢复框架上下文，处理模型流、工具结果、审批暂停、后台接续和交付检查。 |
@@ -65,7 +66,7 @@
 | [MemoryReviewWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/memory/MemoryReviewWorker.java) | 默认每 5 秒检查，连续输入先等待 30 秒静默窗口 | 审阅偏好、归并重复记忆并维护记录 |
 | [SandboxRecoveryWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/sandbox/SandboxRecoveryWorker.java) | 每轮间隔 2 秒 | 回收过期运行和临时工作区检查点，保留已发布作品 |
 
-本机由 [DesktopSession](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopSession.java) 持有会话的 Durable 运行环境。[DesktopHost](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopHost.java) 限制同时执行的会话数。审批已交回执行权且没有活跃分工时，会让出执行名额。用户做决定时重新检查名额，取消与读取仍可用。
+本机由 [DesktopSession](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopSession.java) 持有会话的 Durable 运行环境。[DesktopHost](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopHost.java) 同时允许四段会话执行。尚缺模型或连接授权的冷会话不占名额。审批已交回执行权且没有活跃分工时，也会让出名额。用户做决定时重新检查名额。取消与读取仍可用。
 
 ### 交接、重启与写入安全
 
@@ -73,7 +74,9 @@
 
 **执行权有明确的有效期。** [TaskLeaseCoordinator](../agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/TaskLeaseCoordinator.java) 将框架授予的执行权与产品任务绑定。云端租约为 30 秒，框架续租时业务记录沿用新的有效期。接管要求更高的 `durable_epoch`，同时递增业务写入校验号 `fence`，旧运行无法提交结果。[AgentRunGuard](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentRunGuard.java) 每秒复查执行权、设备会话和剩余预算。任务结束前再核验一次。
 
-**恢复时先查业务记录。** 两端通过 [DurableTurns](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/DurableTurns.java) 受理回合、发送决定通知和确认结束。[DurableCheckpoint](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/checkpoint/DurableCheckpoint.java) 只恢复同一任务、同一目标修订的框架状态。模型请求、对象存储上传和远程工具调用都在业务事务外进行，框架检查点单独提交。
+**恢复时先查业务记录。** 两端通过 [DurableTurns](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/DurableTurns.java) 受理回合、发送决定通知或取消。[MainTurn](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/MainTurn.java) 负责提交检查点对应的业务结果。[DurableCheckpoint](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/checkpoint/DurableCheckpoint.java) 只恢复同一任务、同一目标修订的框架状态。模型请求、对象存储上传和远程工具调用都在业务事务外进行，框架检查点单独提交。
+
+**框架要求结束时，先结束业务。** 例如云端已生成一份提案，但尚未交还租约就发生故障。允许恢复时，仍可挂回原审批。若框架已停止重试，云端只能为收尾重领待批任务，作废未执行的提案并记下受阻原因。已经发出却没有可靠回执的操作标为待核实。业务写入若被租约校验拒绝，本次执行者不能替框架确认结束。可对照[强制收尾测试](../agent/src/test/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapterTest.java)和[PostgreSQL 任务测试](../backend-app/src/test/java/com/donts/backend/integration/AgentQueueSignalIT.java)。
 
 | 哪一步中断 | 接管后怎么判断 |
 | --- | --- |

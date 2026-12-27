@@ -1,5 +1,7 @@
 # 修改最近一次消息（回填主输入框 + 统一消息入口替换重跑）Implementation Plan
 
+> **历史实施计划。** 文中的包名、代码路径和命令对应方案编写时的仓库。当前行为见[修改最近一次消息](../../agent-runtime.md#修改最近一次消息)，Java 类型归属见[执行库和两个宿主](../../../backend/docs/designs/agent-core.md#三个-java-模块)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 为 DontsApp 个人 Agent 实现 Codex 风格的「修改最近一次消息」能力：在 Web 与 Flutter 端点击最近一条符合条件的用户消息「编辑」，回填到底部主输入框（可取消、可顺手改引用/附件/模型），发送时复用唯一入口 `POST /api/v1/agent/conversations/{id}/messages` 原地替换最近一轮并基于修改前上下文重跑。

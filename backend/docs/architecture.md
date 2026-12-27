@@ -121,13 +121,15 @@ Redis 统一使用单一 `RedissonClient`：承载 Sa-Token 官方 Redisson/Jack
 
 一个会话在创建时选定云端或本机。定位执行问题时，先按执行端查受理和恢复，再看同一套 Java 执行代码。
 
-端云共享的执行策略和宿主的存储实现各有依赖边界。[架构测试](../backend-app/src/test/java/com/donts/backend/bootstrap/ArchitectureTest.java) 约束领域规则不引用框架，持久化实现通过端口、数据对象和领域类型协作。[模块检查](../backend-app/src/test/java/com/donts/backend/bootstrap/ModuleTopologyTest.java) 防止 `agent-core` 和云端 `agent` 的基础设施使用同一个 Java 包。
+端云共享的执行策略和宿主的存储实现各有依赖边界。[架构测试](../backend-app/src/test/java/com/donts/backend/bootstrap/ArchitectureTest.java) 约束领域规则不引用框架，持久化实现通过端口、数据对象和领域类型协作。[模块检查](../backend-app/src/test/java/com/donts/backend/bootstrap/ModuleTopologyTest.java) 解析 `agent-core`、`agent`、`agent-desktop` 的全部生产源码，核对包声明与目录，并禁止两个构件声明同一个包。规则覆盖应用、领域、接口和基础设施各层。
 
 | 从哪里跟读 | 验证什么 |
 | --- | --- |
 | 云端 [CloudTaskHandoff](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskHandoff.java) → [CloudTaskAdapter](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapter.java) → [AgentScopeEngine](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeEngine.java) | 消息和任务先在业务事务中提交。取得执行权后核对账号、设备会话、目标修订和预算。云端宿主提供知识库工具、[MCP 授权](agent-runtime.md#经审批的外部服务操作)、交付检查与[按需 E2B 沙箱](features/agent-sandbox.md) |
-| 本机 [DesktopMain](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java) → [DesktopSession](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopSession.java) → [DesktopEngine](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) | Flutter 通过私有管道发送请求。宿主核对项目目录和本次授权，在账号的 `agent.db` 记录会话、审批与回执。进程重启后，需重新取得本轮所需的凭据和目录权限才能接续 |
-| 共用 [AgentRuntime](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) → [AgentScopeLoop](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java) | 核对租约和本次授权的工具。模型、预算、存储和审批能力由宿主提供。需要审批却缺少审批入口时，运行在调用模型前就会被拒绝。最小接入示例见 [AgentRuntimeTest](../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java) |
+| 本机 [DesktopMain](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java) → [DesktopSession](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopSession.java) → [DesktopMainTurn](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMainTurn.java) → [DesktopEngine](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) | Flutter 通过私有管道发送请求。宿主核对项目目录和本次授权，在账号的 `agent.db` 记录会话、审批与回执。进程重启后，需重新取得本轮所需的凭据和目录权限才能接续 |
+| 共用 [MainTurnHarness](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/MainTurnHarness.java) → [AgentRuntime](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) → [AgentScopeLoop](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java) | 核对租约和本次授权的工具。模型、预算、存储和审批能力由宿主提供。需要审批却缺少审批入口时，运行在调用模型前就会被拒绝。最小接入示例见 [AgentRuntimeTest](../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java) |
+
+两端把模型和工具运行交给 `AgentRuntime`，把一项受理请求从取得租约到挂起或确认结束的过程交给 [MainTurn](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/MainTurn.java)。
 
 [AgentScope Java `2.1.0-beta2`](dependencies.md#agentscope-与模型传输) 的 `DurableRuntime` 调度同一会话内串行的主回合，管理运行租约、检查点和中断接管。云端用 [PostgresBackend](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudRuntimeConfiguration.java)，本机在[每个会话的独立目录](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopState.java)使用 `LocalBackend`。恢复执行时还要核对业务回执。已批准却无法确认执行结果的写操作不会自动重放。
 

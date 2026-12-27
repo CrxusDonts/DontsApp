@@ -34,6 +34,22 @@ backend-app → agent ────────┐
 | `agent` | 云端 Spring 宿主。处理 HTTP、SSE、身份、框架租约与任务投影、提案、PostgreSQL、知识库和外部服务 | [AgentScopeEngine](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeEngine.java)、[CloudTools](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/CloudTools.java) |
 | `agent-desktop` | 使用随包 JVM 的 Java 25 独立进程。负责私有管道、账号目录、工作区、单次批准和 SQLite 存储 | [DesktopMain](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java)、[DesktopEngine](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java)、[LocalModels](../../agent-desktop/src/main/java/com/donts/backend/desktop/LocalModels.java) |
 
+### 一个生产包只属于一个构件
+
+以任务为例，共享 [RunLease](../../agent-core/src/main/java/com/donts/backend/agent/application/task/dto/RunLease.java) 和 [TaskStatus](../../agent-core/src/main/java/com/donts/backend/agent/domain/task/model/TaskStatus.java) 描述两端都认识的身份和状态。服务端专有的 [TaskCoordinator](../../agent/src/main/java/com/donts/backend/agent/application/task/cloud/TaskCoordinator.java) 位于 `application.task.cloud`，[AgentTask](../../agent/src/main/java/com/donts/backend/agent/domain/task/cloud/model/AgentTask.java) 位于 `domain.task.cloud.model`。本机持有账号私有的 [Conversation](../../agent-desktop/src/main/java/com/donts/backend/desktop/Conversation.java)。处理同一概念时，宿主通过公开端口引用核心，不能跨 JAR 访问包内实现。
+
+[ModuleTopologyTest](../../backend-app/src/test/java/com/donts/backend/bootstrap/ModuleTopologyTest.java) 解析三个构件所有生产源文件的包声明，核对目录和归属。同一包可以有不同的子包，同名的完整包不能分散在两个构件中。在 `backend/` 执行 `./mvnw -pl backend-app -am test -Dtest=ModuleTopologyTest -Dsurefire.failIfNoSpecifiedTests=false` 即可检查。
+
+### 桌面宿主从哪里进入
+
+| 要处理的问题 | 负责的代码 | 必须满足的条件 |
+| --- | --- | --- |
+| 应用收到消息、查询快照或做决定 | [DesktopHost](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopHost.java) 和 [DesktopSession](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopSession.java) | 管道先核对账号资源，随后由会话串行接纳。重新连接读到的快照要与唤醒、审批和下一次接受决定的顺序一致 |
+| 重启后恢复哪个任务 | [DesktopTaskBindings](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopTaskBindings.java) | 只在本进程保存凭据。先核对模型、连接与项目授权，再为对应操作恢复绑定。需要多组授权时，未凑齐之前不启动执行器 |
+| 框架把哪一轮交给模型 | [DesktopMainTurn](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMainTurn.java) 和 [DesktopEngine](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) | 取得主线程租约才进入共享模型循环。推理和工具执行不占用会话准入锁 |
+| 一次操作能否继续写入 | [LocalRun](../../agent-desktop/src/main/java/com/donts/backend/desktop/LocalRun.java) 和 [DesktopJournal](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopJournal.java) | 回合对象核对原操作、取消和截止时间，账本提交 SQLite 变更并按序发事件。旧操作的回调不能覆盖续答 |
+| 正文、工具轨迹和分工如何同时更新 | [DesktopOutput](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopOutput.java)、[DesktopExecution](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopExecution.java)、[DesktopChildren](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopChildren.java) | 各自管理本轮投影，复用同一把回合锁。主答完成后仍允许原任务合法的分工进度和计量结算 |
+
 ### 在 Java 宿主中执行一轮
 
 用[最小宿主测试](../../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java)看完整装配。它使用内存检查点和可控模型，独立于 Spring、MyBatis、PostgreSQL 与 Flutter。下面摘出只读场景的调用方式，变量由宿主提供。`input` 必须包含与本次 `lease` 一致的任务、执行策略和已冻结的授权。
@@ -80,7 +96,12 @@ var result = runtime.execute(input, output, state, host);
 
 ## 消息、接续与审批
 
-两端先用 [MessageAdmission](../../agent-core/src/main/java/com/donts/backend/agent/application/conversation/MessageAdmission.java) 核对操作号和冻结输入。重发同一条消息只取原任务号，换了内容则拒绝。用户追问和后台接续都由 [DurableTurns](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/DurableTurns.java) 交给原会话的主线程。[MainTurnHarness](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/MainTurnHarness.java) 统一解码、检查中断点和处理框架收尾。任务归属、项目授权或云端设备会话仍由宿主核实。两端把落盘结果交给同一个回合收尾入口，按 [TaskStatus](../../agent-core/src/main/java/com/donts/backend/agent/domain/task/model/TaskStatus.java) 决定完成、等待、停止或受阻。等待期间新到的审批信号留到下一次执行处理。
+两端先用 [MessageAdmission](../../agent-core/src/main/java/com/donts/backend/agent/application/conversation/MessageAdmission.java) 核对操作号和冻结输入。同一操作重投只取原任务号，换了内容则拒绝。用户追问和后台接续都由 [DurableTurns](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/DurableTurns.java) 交给原会话的主线程。
+
+1. [MainTurnHarness](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/MainTurnHarness.java) 注册主线程、后台 Job 和完成通知。在框架授予执行权后解码输入。普通执行与框架指定的收尾共用这个入口。
+2. 每次领取生成一个 [MainTurn](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/MainTurn.java)。宿主核实任务归属、预算和授权，核心按当前租约关联检查点。云端还把框架的运行编号和截止时间投影到 PostgreSQL。本机直接使用原操作号和当前授权。
+3. 宿主把结果写入业务库。核心按 [TaskStatus](../../agent-core/src/main/java/com/donts/backend/agent/domain/task/model/TaskStatus.java) 确认等待、完成、取消或失败。若已失租，业务写入没有成功，原执行者不能确认终态。框架要求强制收尾时，待批回合只能处理已有事实并作废未执行的提案，不能再次调用模型。
+4. 只有挂起提交成功，桌面才向用户发送审批事件。如果本轮已经完成且分工先返回，宿主在交还租约前将接续请求交给原队列。投递暂时失败时，重领只补投递，沿用原操作号。
 
 ### 主问题与中途提问如何分开
 
@@ -96,7 +117,7 @@ A、B、C 的 `operationId` 各不相同。C 的模型输入包括 A 的目标�
 
 **如果主 Agent 在第一次接续时又派出一批工作呢？** 以“先核对蓝本编号，再查签发月份”为例，第一批交回 `GW-907`，主 Agent 回答“已收到第一项，等待第二项”。用户插问船期并得到答复。第二批交回 `2024-03` 时，上一条可见答复和当前线程的最新上下文都不足以还原这项工作。
 
-1. `DurableTurns.finish` 在成功回合的输出中只记已结算检查点的位置。每次接续使用新的 `operationId`，`wakeFrom` 指向这次派发所属的操作。
+1. `MainTurn.finish` 在成功回合的输出中只记已结算检查点的位置。每次接续使用新的 `operationId`，`wakeFrom` 指向这次派发所属的操作。
 2. [DurableCheckpoint](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/checkpoint/DurableCheckpoint.java) 优先复用当前任务的状态。若线程已被船期问题推进，就按原操作的受理回执查找成功回合，校验框架版本、任务、目标修订、结算和未决操作后读入原生状态。核对不通过时停止接续，主线程不回滚。
 3. [BackgroundInput](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/BackgroundInput.java) 将第二批证据交给原任务。模型同时看到编号和月份，不会收到船期问答。压缩时保留最近一批的标识，重启读取同一通知不会再次添加证据，下一批仍能接续。
 
@@ -111,11 +132,14 @@ sequenceDiagram
     participant UI as Flutter
     participant Host as DesktopSession
     participant App as agent.db
+    participant Core as MainTurnHarness / MainTurn
     participant D as AgentScope Durable
     participant FS as 项目目录
     Host->>App: 保存调用号、文件版本、摘要与待决定状态
-    Host->>D: 挂起原回合，登记信号和原截止时间
-    D-->>Host: WAITING，交回本次执行租约
+    Host->>Core: 返回本轮待审批状态和原截止时间
+    Core->>D: 提交检查点与等待条件
+    D-->>Core: WAITING，交回本次执行租约
+    Core-->>Host: 原任务与操作可以展示审批
     Host-->>UI: 展示可核对的修改预览
     Note over UI,D: 这时可以切换对话，重启后需重新核对原授权
     UI->>Host: 允许一次，附原审批号
@@ -123,7 +147,8 @@ sequenceDiagram
     Host->>D: 提醒原操作重读审批记录
     D-->>Host: 信号已受理
     Host->>App: 记录用户决定
-    D-->>Host: 重新取得执行权
+    D-->>Core: 授予新的执行权
+    Core->>Host: 接续同一个操作
     Host->>App: 读取本次操作的决定和回执
     Host->>FS: 复核项目、路径和文件版本
     alt 核对通过
@@ -136,7 +161,7 @@ sequenceDiagram
     Host-->>UI: 返回执行记录和后续回答
 ```
 
-[DesktopApprovals](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopApprovals.java)通过 `ToolSuspendException` 交回控制权。`DurableTurns.finish` 在挂起时只消费本轮开始前已观察到的信号。`notifyDecision` 发送独立的通知号和轮次序号，通知不含批准决定。`DesktopSession` 的会话锁保证恢复入口不能在写入决定之前开始处理。
+[DesktopApprovals](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopApprovals.java)通过 `ToolSuspendException` 交回控制权。`MainTurn.finish` 在挂起时只消费本轮开始前已观察到的信号。`DurableTurns.notifyDecision` 发送独立的通知号和轮次序号，通知不含批准决定。`DesktopSession` 的会话锁保证恢复入口不能在写入决定之前开始处理。
 
 - 通知失败时不保存决定。若通知已送达而 SQLite 写入失败，原预览仍可重试。恢复时只有持久化的决定能让工具继续。重新授权也不能替用户批准。
 - 同批有多项待审时，先收齐决定，再按调用顺序执行或取回结果。没有运行中的分工时，等待确认的会话让出执行名额。更换目录需要重启共享进程，必须等当前工作结束。
@@ -248,6 +273,8 @@ sequenceDiagram
 
 每项分工由 `child` 事件更新。`steerChild` 把用户的补充发送到原分工。`cancelChild` 先记下停止意图，再请求框架取消。其他项照常进行。晚到的用量可以补记，旧进度不能恢复已停止的任务。终态与重启后的历史返回 `children`，包括序号、短标题、状态、已读路径和用量。每项用量已计入原任务合计。
 
+两端共用 [SuperAgentJobs](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentJobs.java) 生成追加和停止的命令号。重试同一指令不会再开一个 Worker。主答正常交付时，未结束的分工继续运行。主任务被取消或受阻时，还要通知框架中断正在等待的子模型。已发出但没有可信回执的请求保留在已用请求数中，不补造 Token 数。
+
 各项结束后，有可用结果时，宿主按原分工顺序合并并唤醒原会话的主循环一次。全部停止不会再产生主答。结果超过 4,000 个码点时标记截断，桌面端不提供云端全文引用。需要写文件时，主 Agent 仍须在原项目内核验版本并申请批准。见[三项核对后保存一篇文章](../../../docs/designs/agent-subagents.md)。
 
 ## 本机数据库和执行检查点
@@ -278,6 +305,8 @@ sequenceDiagram
 | 想确认什么 | 对照哪份用例 |
 | --- | --- |
 | 共享库能独立运行，缺少必需能力时提前拒绝 | [AgentRuntimeTest](../../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java) |
+| 业务收尾被围栏拒绝、挂起前框架停止重试 | [云端执行权与收尾](../../agent/src/test/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapterTest.java) |
+| 分工提前结束、接续首次投递失败、主任务受阻后中断 Worker | [重领与补投](../../agent-desktop/src/test/java/com/donts/backend/desktop/DesktopRecoveryTest.java) · [分工生命周期](../../agent-desktop/src/test/java/com/donts/backend/desktop/DesktopDelegationTest.java) |
 | 重投、压缩、审批、取消、交错提问和原任务续答 | [ConversationContract](../../agent-core/src/test/java/com/donts/testing/agent/ConversationContract.java) 在 [SQLite](../../agent-desktop/src/test/java/com/donts/backend/desktop/DesktopConversationContractTest.java) 与 [PostgreSQL](../../backend-app/src/test/java/com/donts/backend/integration/AgentConversationContractAcceptanceIT.java) 运行 |
 | 待确认让出名额，重新授权、重复决定和未知结果 | [本机审批生命周期](../../agent-desktop/src/test/java/com/donts/backend/desktop/DesktopApprovalLifecycleTest.java) · [本机会话与项目隔离](../../agent-desktop/src/test/java/com/donts/backend/desktop/DesktopConversationTest.java) |
 | 应用恢复后不能批准失效的操作 | [Flutter 本机审批](../../../apps/flutter_client/test/features/agent/local_agent_approval_test.dart) · [云端 HTTP 验收](../../backend-app/src/test/java/com/donts/backend/integration/UnifiedAgentIT.java) |

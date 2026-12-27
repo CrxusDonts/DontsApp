@@ -1,5 +1,7 @@
 # Agent Langfuse Cloud 全链路可观测性 Implementation Plan
 
+> **历史实施计划。** 文中的包名、代码路径和命令对应方案编写时的仓库。当前行为见[模型调用与云端追踪](../../../backend/docs/agent-runtime.md#依赖与运行资源)，Java 类型归属见[执行库和两个宿主](../../../backend/docs/designs/agent-core.md#三个-java-模块)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 为 `backend/agent` 接入基于 OpenTelemetry OTLP/HTTP 的 Langfuse Cloud 全链路可观测性，在不脱敏、不阻断业务且零数据库变更的前提下，全量上报全部 8 类 LLM 与工具调用。

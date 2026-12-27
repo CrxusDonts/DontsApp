@@ -1,5 +1,7 @@
 # Agent 记忆混合检索（pgvector + Embedding）实施计划
 
+> **历史实施计划。** 文中的包名、代码路径和命令对应方案编写时的仓库。当前行为见[分层记忆与混合检索](../../designs/agent-layered-memory.md#冷层混合检索与异步向量化)，Java 类型归属见[执行库和两个宿主](../../../backend/docs/designs/agent-core.md#三个-java-模块)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 为 DontsApp 的 Agent 记忆冷层（跨会话 `memory(action="recall")` 与超额个人记忆 `memory(action="list")`）落地两层模型服务架构下的账号级 Embedding 配置（在「设置 → 模型服务 → 默认模型」引用既有服务商，无重复密钥表单）、`pgvector 0.8.2` 后台异步向量化与 `pg_trgm + pgvector + RRF + 时间衰减` 混合检索，同时将「设置 → Agent」重构为 3 标签页并补齐记忆搜索、OpenAPI、Web 与 Flutter 设置页及备份恢复兼容。
