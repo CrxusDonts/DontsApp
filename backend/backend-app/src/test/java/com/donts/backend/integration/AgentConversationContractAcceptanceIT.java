@@ -123,12 +123,17 @@ class AgentConversationContractAcceptanceIT implements ConversationContract {
             .allowCompletionWakeups(true)
             .harness(new SuperAgentJobs(backend, host))
             .build();
-    // 同库还会跑其他持久层场景。只补送这次会话的业务意图，并使用框架的确定性单线程入口。
+    handoff = forConversation(mapper, backend, session.ownerId(), conversation);
+  }
+
+  /** 同库还会跑其他持久层场景。只补送本次会话的业务意图。 */
+  static CloudTaskHandoff forConversation(
+      TaskMapper mapper, SessionBackend backend, String owner, String conversation) {
     TaskMapper isolated = mock(TaskMapper.class, delegatesTo(mapper));
-    doAnswer(ignored -> mapper.pendingConversationHandoffs(session.ownerId(), conversation))
+    doAnswer(ignored -> mapper.pendingConversationHandoffs(owner, conversation))
         .when(isolated)
         .pendingHandoffs("");
-    handoff = new CloudTaskHandoff(isolated, backend);
+    return new CloudTaskHandoff(isolated, backend);
   }
 
   @AfterEach

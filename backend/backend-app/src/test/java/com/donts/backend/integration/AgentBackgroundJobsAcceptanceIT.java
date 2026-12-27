@@ -7,31 +7,30 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.when;
 
 import com.donts.backend.agent.application.conversation.ConversationCoordinator;
-import com.donts.backend.agent.application.execution.TaskDelivery;
-import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.model.ModelProfiles;
 import com.donts.backend.agent.application.model.ModelProviders;
 import com.donts.backend.agent.application.task.DelegatedTaskService;
 import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.delegation.cloud.CloudBackgroundHandoff;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentJobs;
 import com.donts.backend.agent.infrastructure.persistence.task.BackgroundJobMapper;
+import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskWake;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.identity.api.IdentityApi;
 import io.agentscope.core.message.ContentBlock;
 import io.agentscope.core.message.Msg;
@@ -44,6 +43,8 @@ import io.agentscope.core.model.Model;
 import io.agentscope.core.model.ToolSchema;
 import io.agentscope.durable.DurableRuntime;
 import io.agentscope.durable.DurableTypes.SessionKey;
+import io.agentscope.durable.DurableTypes.ThreadKey;
+import io.agentscope.durable.SessionBackend;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -69,15 +70,15 @@ import reactor.core.publisher.Sinks;
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
 @DirtiesContext
-class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
+class AgentBackgroundJobsAcceptanceIT {
   @Autowired IdentityApi identity;
   @Autowired com.donts.backend.knowledge.api.KnowledgeApi knowledge;
   @Autowired ModelProviders providers;
   @Autowired ModelProfiles profiles;
   @Autowired ConversationCoordinator conversations;
   @Autowired TaskCoordinator tasks;
-  @Autowired TaskDelivery delivery;
-  @Autowired DelegatedTaskStore children;
+  @Autowired TaskMapper taskMapper;
+  @Autowired SessionBackend backend;
   @Autowired DelegatedTaskService commands;
   @MockitoSpyBean BackgroundJobMapper bindings;
   @MockitoSpyBean TaskWake wakeups;
@@ -122,33 +123,32 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
                 .operationId(uuid())
                 .goal("后台核验原文后向我汇报")
                 .build());
-    // 停止前的一笔预留、三次读模型、一次主答恰好用完。后台唤醒不得开启新的预算周期。
+    // 主模型先分工和答复两次，停止的分工预留一次，实际读者用三次，最后主答一次。
+    String task = submitted.id();
     jdbc.update(
-        "UPDATE agent_tasks SET attributes=jsonb_set(attributes,'{executionPolicies,1,limits,modelRequests}','5') WHERE id=?",
-        submitted.id());
-    RunLease parent = claimRun().orElseThrow();
-    assertThat(parent.taskId()).isEqualTo(submitted.id());
-    runtime.createSession(new SessionKey(owner, conversation), "donts-cloud");
+        "UPDATE agent_tasks SET attributes=jsonb_set(attributes,'{executionPolicies,1,limits,modelRequests}','7') WHERE id=?",
+        task);
+    var model = new ReaderModel(article.id());
+    when(models.createBound(any(), any())).thenReturn(model);
 
-    // 模拟业务交接已提交、进程尚未来得及发出框架命令。父运行正常完成，旧执行不能写主流。
-    var batch =
-        children.start(
-            parent,
-            "verify",
-            List.of(
-                new DelegatedAssignment("核对背景资料", null, null),
-                new DelegatedAssignment("应该被停止", null, null)));
-    String first = batch.tasks().getFirst().id();
-    String second = batch.tasks().getLast().id();
-    var assessment =
-        delivery.assess(
-            tasks.loadRunInput(parent), new EngineRunResult.Completed("已交给后台", List.of()));
-    tasks.finish(parent, assessment, null);
-    // 该人为构造的未交接父运行没有消耗框架租约，首个真实主回合从 epoch 1 开始。
-    jdbc.update(
-        "UPDATE agent_tasks SET durable_epoch=0 WHERE id=? AND status='completed'",
-        parent.taskId());
-    RunLease reader = bindings.owned(owner, parent.taskId(), first).lease();
+    // 业务分工落盘后首次交接失败。让真实主回合先结算，恢复时必须关联到该检查点。
+    var original = mockingDetails(bindings).getMockCreationSettings().getDefaultAnswer();
+    doThrow(new TransientDataAccessResourceException("Initial dispatch unavailable"))
+        .doAnswer(original)
+        .when(bindings)
+        .batch(eq(owner), eq(task), anyString());
+    AgentConversationContractAcceptanceIT.forConversation(taskMapper, backend, owner, conversation)
+        .flush();
+    var thread = new ThreadKey(new SessionKey(owner, conversation), "main");
+    runtime.tick(thread);
+    assertThat(runtime.lastFailure(thread)).isNull();
+    var initial = tasks.findView(owner, task).orElseThrow();
+    assertThat(initial.status()).isEqualTo("completed");
+    assertThat(initial.delegatedTasks()).hasSize(2);
+    String first = initial.delegatedTasks().getFirst().id();
+    String second = initial.delegatedTasks().getLast().id();
+    assertThat(bindings.owned(owner, task, first).jobId()).isNull();
+    RunLease reader = bindings.owned(owner, task, first).lease();
     fence.assertReadable(reader);
     assertThatThrownBy(() -> fence.assertActive(reader)).isInstanceOf(BusinessException.class);
     assertThatThrownBy(() -> fence.assertReadable(reader.toBuilder().ownerId(uuid()).build()))
@@ -160,14 +160,14 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
         .isInstanceOf(BusinessException.class);
 
     // 在官方 Job 尚未注册时点击单停。已发出的请求只允许在原分工上补结算一次。
-    RunLease stopped = bindings.owned(owner, parent.taskId(), second).lease();
+    RunLease stopped = bindings.owned(owner, task, second).lease();
     String receipt = uuid();
     budgets.reserveDelegatedModel(stopped, receipt, 16);
     assertThatThrownBy(() -> budgets.reserveDelegatedModel(reader, receipt, 16))
         .isInstanceOfSatisfying(
             BusinessException.class,
             failure -> assertThat(failure.getCode()).isEqualTo(ErrorCode.OPERATION_CONFLICT));
-    assertThat(commands.cancel(owner, parent.taskId(), second).status()).isEqualTo("cancelled");
+    assertThat(commands.cancel(owner, task, second).status()).isEqualTo("cancelled");
     assertThatThrownBy(() -> fence.assertReadable(stopped)).isInstanceOf(BusinessException.class);
     assertThatThrownBy(() -> budgets.settleDelegatedModel(reader, receipt, 10, 5, 0))
         .isInstanceOf(BusinessException.class);
@@ -180,17 +180,16 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
 
     // 先让 MyBatis 写入真实 Job 身份，再丢失首次回执。框架重领时必须复用该身份。
     AtomicInteger admitted = new AtomicInteger();
-    var accept = mockingDetails(bindings).getMockCreationSettings().getDefaultAnswer();
     doAnswer(
             invocation -> {
-              Object applied = accept.answer(invocation);
+              Object applied = original.answer(invocation);
               if (admitted.incrementAndGet() == 1) {
                 throw new TransientDataAccessResourceException("Lost acknowledgement");
               }
               return applied;
             })
         .when(bindings)
-        .accept(eq(owner), eq(conversation), eq(parent.taskId()), eq(first), anyString());
+        .accept(eq(owner), eq(conversation), eq(task), eq(first), anyString());
     // 子任务已落库、尚未向原主线程提交时，再模拟一次数据库短暂不可用。
     AtomicInteger notifications = new AtomicInteger();
     doAnswer(
@@ -202,9 +201,7 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
               return ready;
             })
         .when(wakeups)
-        .ready(owner, parent.taskId());
-    var model = new ReaderModel(article.id());
-    when(models.createBound(any(), any())).thenReturn(model);
+        .ready(owner, task);
     handoff.flush();
     handoff.flush();
     runtime.start();
@@ -214,46 +211,42 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
           .isTrue();
       String operation = uuid();
       for (int i = 0; i < 2; i++) {
-        assertThat(commands.steer(owner, parent.taskId(), first, operation, "核对修订号").id())
-            .isEqualTo(first);
+        assertThat(commands.steer(owner, task, first, operation, "核对修订号").id()).isEqualTo(first);
       }
       model.ready.tryEmitEmpty();
       await()
           .atMost(Duration.ofSeconds(26))
           .untilAsserted(() -> assertThat(reports(conversation)).isEqualTo(1));
-      var detail = commands.detail(owner, parent.taskId(), first, 0);
+      var detail = commands.detail(owner, task, first, 0);
       assertThat(detail.task().status()).isEqualTo("succeeded");
       assertThat(detail.task().toolCallCount()).isEqualTo(2);
       assertThat(detail.task().iterationCount()).isEqualTo(3);
       assertThat(detail.task().summary()).isEqualTo("已按补充指令核实");
       assertThat(detail.steps()).anyMatch(step -> "completed".equals(step.status()));
-      assertThat(commands.detail(owner, parent.taskId(), second, 0).task().status())
-          .isEqualTo("cancelled");
-      assertThat(commands.steer(owner, parent.taskId(), first, operation, "核对修订号").status())
+      assertThat(commands.detail(owner, task, second, 0).task().status()).isEqualTo("cancelled");
+      assertThat(commands.steer(owner, task, first, operation, "核对修订号").status())
           .isEqualTo("succeeded");
-      assertThatThrownBy(() -> commands.steer(owner, parent.taskId(), first, uuid(), "迟到"))
+      assertThatThrownBy(() -> commands.steer(owner, task, first, uuid(), "迟到"))
           .isInstanceOfSatisfying(
               BusinessException.class,
               ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.OPERATION_CONFLICT));
       assertThat(notifications.get()).isGreaterThanOrEqualTo(2);
-      var source = new SuperAgentHost.Task(owner, conversation, parent.taskId());
-      String jobId = bindings.owned(owner, parent.taskId(), first).jobId();
+      var source = new SuperAgentHost.Task(owner, conversation, task);
+      String jobId = bindings.owned(owner, task, first).jobId();
       var done = jobs.get(new SuperAgentHost.Job(source, first, jobId));
       host.wake(done);
       assertThat(runtime.drain(Duration.ofSeconds(8))).isTrue();
       assertThat(reports(conversation)).isEqualTo(1);
-      assertThat(model.calls).hasValue(4);
+      assertThat(model.calls).hasValue(6);
       assertThat(
               jdbc.queryForObject(
                   "SELECT sum(model_requests) FROM agent_runs WHERE task_id=? AND budget_epoch=1",
                   Integer.class,
-                  parent.taskId()))
-          .isEqualTo(5);
+                  task))
+          .isEqualTo(7);
       assertThat(
               jdbc.queryForObject(
-                  "SELECT budget_epoch FROM agent_tasks WHERE id=?",
-                  Integer.class,
-                  parent.taskId()))
+                  "SELECT budget_epoch FROM agent_tasks WHERE id=?", Integer.class, task))
           .isOne();
       assertThat(admitted).hasValue(2);
     } finally {
@@ -297,9 +290,24 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
     @Override
     public Flux<ChatResponse> stream(
         List<Msg> messages, List<ToolSchema> tools, GenerateOptions options) {
-      calls.incrementAndGet();
+      int step = calls.incrementAndGet();
       if (tools.stream().anyMatch(tool -> "delegate_tasks".equals(tool.getName()))) {
+        if (step == 1) {
+          Map<String, Object> plan =
+              Map.of("assignments", List.of(Map.of("goal", "核对背景资料"), Map.of("goal", "应该被停止")));
+          return emit(
+              ToolUseBlock.builder()
+                  .id("verify")
+                  .name("delegate_tasks")
+                  .input(plan)
+                  .content(JsonUtils.toJson(plan))
+                  .build());
+        }
+        if (step == 2) {
+          return emit(TextBlock.builder().text("已交给后台").build());
+        }
         assertThat(messages.stream().map(Msg::getTextContent).toList())
+            .contains("已交给后台")
             .anyMatch(text -> text != null && text.contains("已按补充指令核实"));
         return emit(TextBlock.builder().text("后台核实汇报").build());
       }
@@ -336,7 +344,11 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
     }
 
     private static Flux<ChatResponse> emit(ContentBlock block) {
-      return Flux.just(ChatResponse.builder().content(List.of(block)).build());
+      return Flux.just(
+          ChatResponse.builder()
+              .content(List.of(block))
+              .finishReason(block instanceof ToolUseBlock ? "tool_calls" : "stop")
+              .build());
     }
   }
 }

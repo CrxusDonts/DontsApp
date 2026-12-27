@@ -130,7 +130,8 @@ final class DesktopDelegation implements SuperAgentHost {
         Outcome evidence = outcome(child);
         view.summary(evidence.summary()).truncated(evidence.truncated());
       }
-      tasks.add(view.build());
+      DelegatedTaskView task = view.build();
+      tasks.add(task);
     }
     return new DelegatedTaskBatch(tasks, !batch.fresh().isEmpty(), pending);
   }
