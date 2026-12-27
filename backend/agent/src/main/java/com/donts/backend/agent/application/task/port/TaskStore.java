@@ -116,8 +116,11 @@ public interface TaskStore {
       String targetTaskId,
       Long targetGoalRevision);
 
-  /** 绑定由框架持有的任务执行权，并读取前序候选历史视图。 */
+  /** 绑定由框架持有的任务执行权。 */
   Optional<ClaimedRunCandidate> bindTaskForRun(TaskRunBinding binding);
+
+  /** 仅在已绑定的目标首次冻结上下文时读取同会话历史与最新流文本。 */
+  List<TaskView> historyCandidates(ClaimedRunCandidate candidate);
 
   /** 写入本次运行记录并追加 TASK 事件，签发轻量化运行租约。 */
   RunLease recordClaimedRun(ClaimedRunCandidate candidate, HistoryWindow frozenHistory);

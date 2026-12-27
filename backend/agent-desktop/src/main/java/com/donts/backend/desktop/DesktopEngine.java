@@ -10,6 +10,7 @@ import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
+import com.donts.backend.agent.domain.task.model.HistoryWindow;
 import com.donts.backend.agent.infrastructure.engine.AgentRuntime;
 import com.donts.backend.agent.infrastructure.engine.EnginePersistencePorts;
 import com.donts.backend.agent.infrastructure.engine.LeaseExecutionContext;
@@ -131,7 +132,7 @@ final class DesktopEngine {
   EngineRunResult execute(
       Binding task, AgentStateStore state, AgentTool delegation, BackgroundCompletion completion) {
     LocalRun run = task.run();
-    RunInput input = input(run, task.snapshot()).toBuilder().background(completion).build();
+    RunInput input = input(run, task.snapshot(), completion);
     List<AgentTool> tools = new ArrayList<>(task.tools());
     tools.add(delegation);
     ToolSearch search = ToolSearch.desktop(task.external(), Schedulers.boundedElastic());
@@ -154,7 +155,8 @@ final class DesktopEngine {
     return workspace.tools();
   }
 
-  private static RunInput input(LocalRun run, CapabilitySnapshot snapshot) {
+  private static RunInput input(
+      LocalRun run, CapabilitySnapshot snapshot, BackgroundCompletion completion) {
     RunLease lease = run.lease();
     Conversation.Input request = run.turn().input();
     ExecutionPolicySnapshot policy =
@@ -169,7 +171,9 @@ final class DesktopEngine {
         .goal(request.text())
         .modelId(request.model())
         .modelVersion(request.operationId())
-        .history(run.history())
+        // 分工接续由 Durable 检查点恢复原问题，不能用插问后的会话尾部重建历史。
+        .history(completion == null ? run.history() : HistoryWindow.freeze(List.of()))
+        .background(completion)
         .lease(lease)
         .capabilities(snapshot)
         .policy(policy)

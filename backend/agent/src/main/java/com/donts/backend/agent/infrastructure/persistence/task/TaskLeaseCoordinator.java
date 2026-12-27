@@ -112,7 +112,6 @@ class TaskLeaseCoordinator {
     if (updated != 1) {
       throw new BusinessException(ErrorCode.AGENT_LEASE_LOST);
     }
-    List<TaskView> historyCandidates = loadHistoryCandidates(row, conversationId);
     ClaimedRunCandidate candidate =
         ClaimedRunCandidate.builder()
             .ownerId(row.getOwnerId())
@@ -125,7 +124,6 @@ class TaskLeaseCoordinator {
             .runId(runId)
             .expiresAt(binding.expiresAt())
             .archivedReply(wake ? wakeups.previous(row, binding.wakeId()) : null)
-            .historyCandidates(historyCandidates)
             .build();
     return Optional.of(candidate);
   }
@@ -311,14 +309,16 @@ class TaskLeaseCoordinator {
     events.append(saved, eventKind, payload);
   }
 
-  private List<TaskView> loadHistoryCandidates(TaskRow row, String conversationId) {
-    List<TaskRow> previousTasks = tasks.tasks(conversationId);
+  List<TaskView> historyCandidates(ClaimedRunCandidate candidate) {
+    List<TaskRow> previousTasks = tasks.tasks(candidate.conversationId());
     List<TaskRow> candidates =
         previousTasks.stream()
-            .filter(task -> !task.getId().equals(row.getId()))
+            .filter(task -> candidate.ownerId().equals(task.getOwnerId()))
+            .filter(task -> !task.getId().equals(candidate.taskId()))
             .filter(task -> task.getSupersededByTaskId() == null)
             .toList();
-    Map<String, String> latestByTaskRevision = loadLatestStreamTexts(row.getOwnerId(), candidates);
+    Map<String, String> latestByTaskRevision =
+        loadLatestStreamTexts(candidate.ownerId(), candidates);
     return candidates.stream().map(task -> historyView(task, latestByTaskRevision)).toList();
   }
 

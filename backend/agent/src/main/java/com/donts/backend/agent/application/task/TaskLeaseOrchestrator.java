@@ -70,27 +70,24 @@ public class TaskLeaseOrchestrator {
       return Optional.empty();
     }
     ClaimedRunCandidate candidate = claimed.get();
-    Optional<FrozenConversationContext> existing =
-        workingSets.frozen(candidate.ownerId(), candidate.taskId(), candidate.goalRevision());
-    if (existing.isPresent()) {
-      return Optional.of(tasks.recordClaimedRun(candidate, existing.get().history()));
-    }
+    FrozenConversationContext context =
+        workingSets
+            .frozen(candidate.ownerId(), candidate.taskId(), candidate.goalRevision())
+            .orElseGet(() -> freeze(candidate));
+    return Optional.of(tasks.recordClaimedRun(candidate, context.history()));
+  }
+
+  /** 只在首次受理该目标修订时取历史。审批、重新取得租约与分工接续均复用同一份冻结上下文。 */
+  private FrozenConversationContext freeze(ClaimedRunCandidate candidate) {
     HistoryWindow history =
-        contextFreezer != null
-            ? contextFreezer.freezeHistory(
-                candidate.ownerId(), candidate.conversationId(), candidate.historyCandidates())
-            : HistoryWindow.freeze(List.of());
-    if (contextFreezer != null) {
-      FrozenConversationContext context =
-          contextFreezer.freezeForTask(
-              candidate.ownerId(),
-              candidate.conversationId(),
-              candidate.taskId(),
-              candidate.goalRevision(),
-              history);
-      history = context.history();
-    }
-    return Optional.of(tasks.recordClaimedRun(candidate, history));
+        contextFreezer.freezeHistory(
+            candidate.ownerId(), candidate.conversationId(), tasks.historyCandidates(candidate));
+    return contextFreezer.freezeForTask(
+        candidate.ownerId(),
+        candidate.conversationId(),
+        candidate.taskId(),
+        candidate.goalRevision(),
+        history);
   }
 
   @Transactional(readOnly = true)

@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.donts.backend.agent.application.conversation.ConversationCoordinator;
@@ -20,6 +21,7 @@ import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
+import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.delegation.cloud.CloudBackgroundHandoff;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
@@ -78,6 +80,7 @@ class AgentBackgroundJobsAcceptanceIT {
   @Autowired ConversationCoordinator conversations;
   @Autowired TaskCoordinator tasks;
   @Autowired TaskMapper taskMapper;
+  @MockitoSpyBean TaskStore taskStore;
   @Autowired SessionBackend backend;
   @Autowired DelegatedTaskService commands;
   @MockitoSpyBean BackgroundJobMapper bindings;
@@ -238,6 +241,8 @@ class AgentBackgroundJobsAcceptanceIT {
       assertThat(runtime.drain(Duration.ofSeconds(8))).isTrue();
       assertThat(reports(conversation)).isEqualTo(1);
       assertThat(model.calls).hasValue(6);
+      // 分工接续和重投都不能为同一个目标再查前序任务和流正文。
+      verify(taskStore).historyCandidates(any());
       assertThat(
               jdbc.queryForObject(
                   "SELECT sum(model_requests) FROM agent_runs WHERE task_id=? AND budget_epoch=1",

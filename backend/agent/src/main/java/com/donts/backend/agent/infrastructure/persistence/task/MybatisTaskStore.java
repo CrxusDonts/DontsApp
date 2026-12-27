@@ -212,6 +212,12 @@ public class MybatisTaskStore implements TaskStore {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public List<TaskView> historyCandidates(ClaimedRunCandidate candidate) {
+    return leaseCoordinator.historyCandidates(candidate);
+  }
+
+  @Override
   @Transactional
   public RunLease recordClaimedRun(ClaimedRunCandidate candidate, HistoryWindow frozenHistory) {
     return leaseCoordinator.recordClaimedRun(candidate, frozenHistory);
