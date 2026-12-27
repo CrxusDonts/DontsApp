@@ -40,7 +40,6 @@ final class AgentScopeLoop {
   EngineRunResult execute(SelectedTaskModel selected, List<Msg> messages, RuntimeContext context) {
     Optional<Function<String, DeliveryProgress>> deliveryCheck = bindings.deliveryCheck();
     RunInput runInput = run.input();
-    messages = BackgroundInput.resume(run, messages);
     RunLease lease = runInput.lease();
     StreamSink stream = run.stream();
     RunControl control = run.control();

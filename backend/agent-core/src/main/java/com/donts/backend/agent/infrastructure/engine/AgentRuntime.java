@@ -12,6 +12,7 @@ import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.RunBindings.Host;
 import com.donts.backend.agent.infrastructure.engine.RunBindings.Sandbox;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.FencedAgentStateStore;
+import com.donts.backend.agent.infrastructure.engine.context.BackgroundInput;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
@@ -152,7 +153,11 @@ public final class AgentRuntime {
                 SandboxContext.builder().externalSandbox(value.environment()).build();
             runtime.put(SandboxContext.class, remote);
           });
-      List<Msg> messages = HistoryMessages.initial(input, checkpoint, bindings);
+      // 接续已有完整的原生上下文。避免重新读材料、重放目标和查询当前会话的新消息。
+      List<Msg> messages =
+          input.background() == null
+              ? HistoryMessages.initial(input, checkpoint, bindings)
+              : BackgroundInput.resume(input.background(), guarded.checkpoint());
       AgentScopeLoop loop = new AgentScopeLoop(context, ports, bindings);
       EngineRunResult result = loop.execute(selected, messages, runtime);
       finishRunSpan(rootSpan, result);

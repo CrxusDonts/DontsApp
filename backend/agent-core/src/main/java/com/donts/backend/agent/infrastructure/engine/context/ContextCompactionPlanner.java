@@ -185,7 +185,11 @@ final class ContextCompactionPlanner {
       int schemaTokens,
       String summaryText) {
     Msg handoff =
-        Msg.builder().role(MsgRole.USER).textContent(HANDOFF_PREFIX + summaryText).build();
+        Msg.builder()
+            .role(MsgRole.USER)
+            .textContent(HANDOFF_PREFIX + summaryText)
+            .metadata(BackgroundInput.summaryMetadata(units.subList(0, splitIndex)))
+            .build();
     List<Msg> tailMessages =
         pruneExcessInlineImages(
             flatten(units.subList(splitIndex, units.size())),
