@@ -16,14 +16,14 @@ from .queue import new_chat
 API = '/api/v1/agent'
 
 
-def configure(runtime, token, model):
+def configure(runtime, token, model, *, model_name=None):
     provider = runtime.real_provider
     gemini = provider == 'gemini'
     runtime.eval_api_style = 'gemini' if gemini else 'responses'
     runtime.real_model = True
     runtime.sandbox_environment = {
         'TEST_MODEL_BASE_URL': 'https://generativelanguage.googleapis.com' if gemini else 'https://api.openai.com/v1',
-        'TEST_MODEL_NAME': PROVIDERS[provider][1],
+        'TEST_MODEL_NAME': model_name or PROVIDERS[provider][1],
         'TEST_MODEL_API_KEY': model_key(provider),
     }
     try:

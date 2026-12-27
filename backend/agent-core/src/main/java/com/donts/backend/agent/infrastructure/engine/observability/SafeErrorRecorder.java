@@ -4,8 +4,6 @@ import com.donts.backend.agent.application.execution.TraceText;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.security.SecretRedactor;
-import com.google.genai.errors.ApiException;
-import com.openai.errors.OpenAIServiceException;
 import io.agentscope.core.model.ModelHttpException;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.StatusCode;
@@ -117,12 +115,6 @@ public final class SafeErrorRecorder {
   }
 
   private static Integer extractHttpStatus(Throwable error) {
-    if (error instanceof ApiException google) {
-      return google.code();
-    }
-    if (error instanceof OpenAIServiceException openai) {
-      return openai.statusCode();
-    }
     if (error instanceof ModelHttpException model) {
       return model.getStatusCode();
     }

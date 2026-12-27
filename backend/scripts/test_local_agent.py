@@ -20,6 +20,8 @@ import threading
 import time
 import uuid
 
+from local_inference import ModelRelay, with_account_model, model_columns, offline_model
+
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "agent-local" / "target"
 LAUNCHER = TARGET / "donts-agent.app/Contents/MacOS/donts-agent"
@@ -78,7 +80,11 @@ def check_profile(profile, credential):
 class LocalAgent:
     def __init__(self, args, data, key, *, launcher=None):
         self.counter = 0
-        self.key = key.encode()
+        self.private = [key.encode()]
+        if hasattr(args, "model_service"):
+            self.private.append(args.model_service[1].encode())
+        self.writer = threading.Lock()
+        self.relay = ModelRelay(args, self.write)
         self.lines = queue.Queue()
         self.data = data
         self.interrupted = False
@@ -90,9 +96,15 @@ class LocalAgent:
         self.reader.start()
 
     def read(self):
-        for line in self.process.stdout:
-            self.lines.put(line)
-        self.lines.put(None)
+        try:
+            for line in self.process.stdout:
+                if any(secret in line for secret in self.private):
+                    break
+                event = json.loads(line)
+                if not self.relay.consume(event):
+                    self.lines.put(event)
+        finally:
+            self.lines.put(None)
 
     def __enter__(self):
         return self
@@ -105,6 +117,7 @@ class LocalAgent:
         self.interrupted = True
 
     def __exit__(self, *exc):
+        self.relay.close()
         self.process.stdin.close()
         try:
             self.process.wait(timeout=30)
@@ -114,8 +127,9 @@ class LocalAgent:
             raise RuntimeError("Local helper did not exit on EOF") from None
         diagnostic = self.process.stderr.read()
         self.reader.join(timeout=2)
-        require(self.key not in diagnostic, "stderr confidentiality")
-        check_profile(self.data, self.key)
+        for secret in self.private:
+            require(secret not in diagnostic, "stderr confidentiality")
+            check_profile(self.data, secret)
         require(self.process.returncode == (-signal.SIGKILL if self.interrupted else 0), "agent exit")
 
     def frame(self):
@@ -123,17 +137,20 @@ class LocalAgent:
             line = self.lines.get(timeout=200)
         except queue.Empty:
             raise RuntimeError("Local helper timed out") from None
-        require(line is not None and self.key not in line, "protocol transport and confidentiality")
-        try:
-            return json.loads(line)
-        except ValueError:
-            raise RuntimeError("Unexpected protocol frame") from None
+        require(line is not None, "protocol transport and confidentiality")
+        return line
+
+    def write(self, packet):
+        data = (json.dumps(packet, ensure_ascii=False) + "\n").encode()
+        require(all(secret not in data for secret in self.private), "IPC input confidentiality")
+        with self.writer:
+            self.process.stdin.write(data)
+            self.process.stdin.flush()
 
     def request(self, method, **params):
         self.counter += 1
         packet = {"id": str(self.counter), "method": method, "params": params}
-        self.process.stdin.write((json.dumps(packet, ensure_ascii=False) + "\n").encode())
-        self.process.stdin.flush()
+        self.write(packet)
         return packet["id"]
 
     def call(self, method, **params):
@@ -213,9 +230,9 @@ class LocalAgent:
             require([effect["tool"] for effect in last["effects"]] == approved
                     and all(effect.get("status") == "success" for effect in last["effects"]),
                     "persisted effect receipts")
-        require(last.get("provider") == params["provider"] and last.get("model") == params["model"],
+        require(all(last["model"][k] == params["model"][k] for k in ("profileId", "version", "modelName")),
                 "matching model and receipt")
-        print(json.dumps({"provider": params["provider"], "model": params["model"], "access": params["access"],
+        print(json.dumps({"protocol": params["model"]["apiStyle"], "model": params["model"]["modelName"], "access": params["access"],
                           "actions": list(dict.fromkeys(actions)), "approved": approved,
                           "requests": last["requests"], "usage": last["usage"],
                           "firstMs": round((first - started) * 1000),
@@ -238,9 +255,10 @@ def seed_breakpoints(profile, project, identity):
                         (id,title,workspace,workspace_identity,updated_at,revision) VALUES (?,?,?,?,?,1)""",
                        (cid, label, str(project), identity, now))
             db.execute("""INSERT INTO tasks
-                        (conversation_id,task_id,user_text,provider,model,access,command_mode,deadline_millis)
-                        VALUES (?,?,?,'openai','probe',?,?,?)""",
-                       (cid, task, label, "execute" if shell else "read", "shell" if shell else None, now - 1 if status == "awaiting_approval" else now + 300000))
+                        (conversation_id,task_id,user_text,api_style,model,model_profile_id,model_version,model_options,model_effective_efforts,
+                         access,command_mode,deadline_millis)
+                        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                       (cid, task, label, *model_columns(offline_model()), "execute" if shell else "read", "shell" if shell else None, now - 1 if status == "awaiting_approval" else now + 300000))
             db.execute("""INSERT INTO turns (conversation_id,task_id,operation_id,ordinal,status,requests)
                         VALUES (?,?,?,1,?,1)""", (cid, task, operation, status))
             return dict(conversationId=cid, taskId=task, operationId=operation)
@@ -267,7 +285,7 @@ def offline_recovery(start, project, *, cold_start=None):
     """Verify the same packaged JVM before embedding and inside the signed sandbox."""
     reopen = cold_start or start
     with start() as app:
-        require(app.call("hello") == {"version": 5} and not app.call("list")["conversations"], "fresh IPC account")
+        require(app.call("hello") == {"version": 6} and not app.call("list")["conversations"], "fresh IPC account")
         profile = app.data
         identity = app.call("capabilities", workspace=str(project))["workspaceIdentity"]
         before = app.call("memory", action="list")
@@ -331,7 +349,6 @@ def offline_recovery(start, project, *, cold_start=None):
 
 def exercise_provider(args, provider):
     key = model_key(provider)
-    name = args.model or PROVIDERS[provider][1]
     with tempfile.TemporaryDirectory(prefix="local-acceptance-") as temp:
         data = Path(temp) / "profile"
         project = Path(temp) / "project"
@@ -342,13 +359,13 @@ def exercise_provider(args, provider):
         cid = str(uuid.uuid4())
 
         def turn(text, access="read"):
-            return dict(conversationId=cid, operationId=str(uuid.uuid4()), provider=provider,
-                        model=name, apiKey=key, text=text, workspace=str(project), workspaceIdentity=identity,
+            return dict(conversationId=cid, operationId=str(uuid.uuid4()), model=args.account_model,
+                        text=text, workspace=str(project), workspaceIdentity=identity,
                         access=access, **({"commandMode": capabilities["commandMode"]}
                                           if access == "execute" else {}))
 
         with LocalAgent(args, data, key) as app:
-            require(app.call("hello")["version"] == 5 and not app.call("list")["conversations"], "empty profile")
+            require(app.call("hello")["version"] == 6 and not app.call("list")["conversations"], "empty profile")
             capabilities = app.call("capabilities", workspace=str(project))
             identity = capabilities["workspaceIdentity"]
             params = turn("请先用 list_files 列出根目录（path 为 .），再用 read_file 读取唯一的 txt 文件。仅回答其中的项目代号。")
@@ -428,7 +445,7 @@ def main():
             offline_recovery(partial(LocalAgent, options, profile, secrets.token_hex(20),
                                      launcher=[options.verify_bundle]), project)
         return
-    exercise_provider(options, options.provider)
+    with_account_model(options, lambda: exercise_provider(options, options.provider))
 
 
 if __name__ == "__main__":

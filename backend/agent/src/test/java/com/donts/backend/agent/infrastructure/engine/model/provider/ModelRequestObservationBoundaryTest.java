@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.model;
+package com.donts.backend.agent.infrastructure.engine.model.provider;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -74,7 +74,7 @@ class ModelRequestObservationBoundaryTest {
 
     assertThatThrownBy(
             () -> observation(usage -> fail("Unexpected settlement")).observeGeminiRequest(chain))
-        .isInstanceOf(ModelRequestObservation.WireCapVerificationException.class)
+        .isInstanceOf(ProviderRequestObservation.WireCapVerificationException.class)
         .isNotInstanceOf(IOException.class)
         .hasNoCause()
         .hasMessageNotContaining("private argument");
@@ -153,13 +153,13 @@ class ModelRequestObservationBoundaryTest {
     return terminal;
   }
 
-  private static ModelRequestObservation observation(Consumer<ModelTokenUsage> settleUsage) {
+  private static ProviderRequestObservation observation(Consumer<ModelTokenUsage> settleUsage) {
     var binding =
         ModelRequestBinding.builder()
             .requestId("request")
             .options(new ModelExecutionOptions(null, 512, 30))
             .build();
-    var observation = new ModelRequestObservation(binding, settleUsage);
+    var observation = new ProviderRequestObservation(binding, settleUsage);
     observation.configure("gemini", "http://localhost", "fixture", false);
     return observation;
   }

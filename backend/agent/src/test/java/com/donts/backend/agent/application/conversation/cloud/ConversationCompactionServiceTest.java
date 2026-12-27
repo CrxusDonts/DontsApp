@@ -28,13 +28,14 @@ import com.donts.backend.agent.application.model.dto.ModelView;
 import com.donts.backend.agent.application.task.cloud.dto.TaskView;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
 import com.donts.backend.agent.infrastructure.engine.context.AgentConversationCompactionSummarizer;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
+import com.donts.testing.agent.ModelTestFactory;
 import io.agentscope.core.message.TextBlock;
 import io.agentscope.core.model.ChatResponse;
 import io.agentscope.core.model.Model;
@@ -386,7 +387,7 @@ class ConversationCompactionServiceTest {
 
   @Test
   void summarizerEnforcesEightThousandCharLimitAndUsesModelGate() {
-    AgentModelFactory factory = mock(AgentModelFactory.class);
+    AgentModelFactory factory = ModelTestFactory.mockProvider();
     Model model = mock(Model.class);
     when(factory.create(eq(OWNER), eq("ver-1"), any())).thenReturn(model);
     when(model.stream(any(), any(), any()))
@@ -419,7 +420,7 @@ class ConversationCompactionServiceTest {
 
   @Test
   void summarizerRaisesOutputCapDowngradesHighAndMediumEffortAndPreservesNullForGemini() {
-    AgentModelFactory factory = mock(AgentModelFactory.class);
+    AgentModelFactory factory = ModelTestFactory.mockProvider();
     OpenAIResponsesChatModel responsesModel = mock(OpenAIResponsesChatModel.class);
     GeminiChatModel geminiModel = mock(GeminiChatModel.class);
 

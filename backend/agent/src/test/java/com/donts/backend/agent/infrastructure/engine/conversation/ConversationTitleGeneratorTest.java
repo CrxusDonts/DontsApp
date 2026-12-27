@@ -20,9 +20,10 @@ import com.donts.backend.agent.application.model.cloud.port.TaskModelSelectionSt
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
 import com.donts.backend.agent.application.model.dto.ModelView;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
+import com.donts.testing.agent.ModelTestFactory;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.TextBlock;
@@ -46,7 +47,7 @@ class ConversationTitleGeneratorTest {
   private final ConversationAutoTitleStore titleStore = mock(ConversationAutoTitleStore.class);
   private final TaskModelSelectionStore selections = mock(TaskModelSelectionStore.class);
   private final ModelProfiles profiles = mock(ModelProfiles.class);
-  private final AgentModelFactory factory = mock(AgentModelFactory.class);
+  private final AgentModelFactory factory = ModelTestFactory.mockProvider();
   private final Model model = mock(Model.class);
   private final AgentModelGate gate = new AgentModelGate();
 

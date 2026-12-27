@@ -24,7 +24,7 @@ import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
 import com.donts.backend.agent.application.task.cloud.dto.TaskView;
 import com.donts.backend.agent.infrastructure.engine.durable.cloud.CloudTaskAdapter;
 import com.donts.backend.agent.infrastructure.engine.durable.cloud.CloudTaskHandoff;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentJobs;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;

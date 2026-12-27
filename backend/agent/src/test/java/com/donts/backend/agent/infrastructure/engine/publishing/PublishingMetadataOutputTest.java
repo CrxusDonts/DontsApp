@@ -8,7 +8,6 @@ import static org.mockito.Mockito.*;
 import com.donts.backend.agent.application.model.cloud.ModelProfiles;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
@@ -16,6 +15,7 @@ import com.donts.backend.blog.api.PublishingMetadataSuggestions.Article;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.testing.agent.ModelTestFactory;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.TextBlock;
@@ -53,7 +53,7 @@ class PublishingMetadataOutputTest {
 
   private AgentPublishingMetadataSuggestions adapter(Model model) {
     var profiles = mock(ModelProfiles.class);
-    var models = mock(AgentModelFactory.class);
+    var models = ModelTestFactory.mockProvider();
     var profile =
         ModelProfileView.builder()
             .configurationVersionId("version")

@@ -2,7 +2,6 @@ package com.donts.backend.agent.local;
 
 import com.donts.backend.agent.application.capability.TaskToolCatalog;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
-import com.donts.backend.agent.application.model.port.ModelAccess;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
@@ -18,8 +17,8 @@ import com.donts.backend.agent.infrastructure.engine.RunBindings;
 import com.donts.backend.agent.infrastructure.engine.RunToolRegistry;
 import com.donts.backend.agent.infrastructure.engine.ToolSearch;
 import com.donts.backend.agent.infrastructure.engine.context.AgentConversationCompactionSummarizer;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
+import com.donts.backend.agent.infrastructure.engine.model.RuntimeModelFactory;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.local.mcp.LocalMcp;
 import com.donts.backend.agent.local.workspace.WorkspaceApproval;
@@ -38,11 +37,11 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import reactor.core.scheduler.Schedulers;
 
-/** 桌面只提供运行依赖。模型传输、工具派发顺序、压缩、重试与流处理复用云端同一个循环。 */
+/** 本机提供工作区、审批和记忆。共享运行循环的所有推理请求经账号服务转发。 */
 @RequiredArgsConstructor
 final class LocalEngine {
-  /** 每轮独立构造授权模型，测试在这个边界替换供应商。 */
-  private final Function<ModelAccess, AgentModelFactory> factories;
+  /** 主回合、后台分工和压缩共用同一账号模型通道。 */
+  private final Function<LocalModel, RuntimeModelFactory> factories;
 
   /** 进程级模型并发上限。 */
   private final AgentModelGate gate = new AgentModelGate();
@@ -50,25 +49,10 @@ final class LocalEngine {
   /** 本机仅使用随应用发布的技能包。 */
   private final LocalSkills skills = new LocalSkills();
 
-  LocalEngine() {
-    this(access -> new AgentModelFactory(access, null));
-  }
-
-  /** 会话手动压缩与主任务共用供应商工厂和模型并发门禁，独立于项目工具与审批。 */
-  AgentConversationCompactionSummarizer summarizer(ModelAccess access) {
+  /** 手动压缩无需项目工具或外部授权。 */
+  AgentConversationCompactionSummarizer summarizer(LocalModel model) {
     return new AgentConversationCompactionSummarizer(
-        factories.apply(access), gate, Schedulers.boundedElastic(), AgentTracer.noop());
-  }
-
-  /** 不进入框架输入或账户文件，主轮续跑时仅能沿用本任务授权。
-   * @param key 本机模型凭据
-   * @param mcp 此次会话输入的外部授权
-   */
-  record Credentials(String key, LocalMcp mcp) {
-    @Override
-    public String toString() {
-      return "Credentials[redacted]";
-    }
+        factories.apply(model), gate, Schedulers.boundedElastic(), AgentTracer.noop());
   }
 
   /** 当前进程重新授权的模型和工具，生命周期不超过本轮及其未结束的后台分工。
@@ -77,7 +61,7 @@ final class LocalEngine {
    * @param runtime 当前租约的共享执行入口
    * @param snapshot 原始授权上界
    * @param tools 主会话工具
-   * @param credentials 仅在本次宿主授权期间存活的凭据
+   * @param mcp 仅在本次宿主授权期间存活的外部授权
    * @param external 仅当前主回合的外部连接
    */
   record Binding(
@@ -87,11 +71,9 @@ final class LocalEngine {
       CapabilitySnapshot snapshot,
       List<AgentTool> tools,
       LocalMcp.Session external,
-      Credentials credentials) {}
+      LocalMcp mcp) {}
 
-  Binding bind(
-      LocalRun run, Conversation conversation, Credentials credentials, LocalMemory memory) {
-    LocalMcp mcp = credentials.mcp();
+  Binding bind(LocalRun run, Conversation conversation, LocalMcp mcp, LocalMemory memory) {
     Conversation.Turn turn = run.turn();
     RunLease lease = run.lease();
     Path root = conversation.root() == null ? null : Path.of(conversation.workspace());
@@ -106,7 +88,7 @@ final class LocalEngine {
       tools.add(external.tool());
     }
     CapabilitySnapshot snapshot = capabilities(lease, tools);
-    LocalModels models = new LocalModels(run, snapshot, turn.input(), credentials.key());
+    LocalModels models = new LocalModels(run, snapshot);
     EnginePersistencePorts ports =
         EnginePersistencePorts.builder()
             .fence(run)
@@ -120,11 +102,11 @@ final class LocalEngine {
             .lease(lease)
             .control(run)
             .models(models)
-            .factory(factories.apply(models))
+            .factory(factories.apply(turn.input().model()))
             .gate(gate)
             .ports(ports)
             .build();
-    return new Binding(run, models, runtime, snapshot, List.copyOf(tools), external, credentials);
+    return new Binding(run, models, runtime, snapshot, List.copyOf(tools), external, mcp);
   }
 
   EngineRunResult execute(
@@ -157,18 +139,19 @@ final class LocalEngine {
       LocalRun run, CapabilitySnapshot snapshot, BackgroundCompletion completion) {
     RunLease lease = run.lease();
     Conversation.Input request = run.turn().input();
+    LocalModel model = request.model();
     ExecutionPolicySnapshot policy =
         ExecutionPolicySnapshot.builder()
             .ownerId(lease.ownerId())
             .taskId(lease.taskId())
-            .modelId(request.model())
-            .modelVersion(request.operationId())
-            .initialOptions(LocalModels.OPTIONS)
+            .modelId(model.profileId())
+            .modelVersion(model.version())
+            .initialOptions(model.options())
             .build();
     return RunInput.builder()
         .goal(request.text())
-        .modelId(request.model())
-        .modelVersion(request.operationId())
+        .modelId(model.profileId())
+        .modelVersion(model.version())
         // 分工接续由 Durable 检查点恢复原问题，不能用插问后的会话尾部重建历史。
         .history(completion == null ? run.history() : HistoryWindow.freeze(List.of()))
         .background(completion)

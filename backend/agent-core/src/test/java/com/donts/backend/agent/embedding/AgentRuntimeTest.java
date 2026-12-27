@@ -38,8 +38,8 @@ import com.donts.backend.agent.infrastructure.engine.LeaseExecutionContext;
 import com.donts.backend.agent.infrastructure.engine.RunBindings;
 import com.donts.backend.agent.infrastructure.engine.RunBindings.Host;
 import com.donts.backend.agent.infrastructure.engine.RunToolRegistry;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
+import com.donts.backend.agent.infrastructure.engine.model.RuntimeModelFactory;
 import com.donts.testing.agent.ContractModel;
 import com.donts.testing.agent.PromptFixtures;
 import io.agentscope.core.message.Msg;
@@ -68,7 +68,7 @@ class AgentRuntimeTest {
       new RunLease("run", "task", "conversation", "owner", "session", 1, 1, null);
   private final RunInput input = request(lease);
   private final ContractModel model = spy(new ContractModel("test", AgentToolNames.WRITE_FILE));
-  private final AgentModelFactory factory = mock(AgentModelFactory.class);
+  private final RuntimeModelFactory factory = mock(RuntimeModelFactory.class);
   private final TaskModelRequestPort requests = mock(TaskModelRequestPort.class);
   private final TaskFence fence = mock(TaskFence.class);
   private final InMemoryAgentStateStore state = new InMemoryAgentStateStore();

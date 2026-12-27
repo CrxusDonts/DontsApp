@@ -10,7 +10,6 @@ import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
 import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.common.error.BusinessException;
@@ -37,7 +36,7 @@ class SelectedTaskModelBoundaryTest {
   void toolSignatureCanOnlyReturnToItsOriginalModelVersionAfterRestore() {
     var lease = RunLease.builder().build();
     var selections = mock(TaskModelRequestPort.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var original =
         ModelRequestBinding.builder()
             .requestId("r1")
@@ -96,7 +95,7 @@ class SelectedTaskModelBoundaryTest {
   void geminiKeepsReservationForCumulativeUsageAndIncompleteStreams() {
     var lease = RunLease.builder().build();
     var selections = mock(TaskModelRequestPort.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var binding =
         ModelRequestBinding.builder()
             .requestId("gemini-usage")
@@ -209,7 +208,7 @@ class SelectedTaskModelBoundaryTest {
   @Test
   void firstResponseUsesTheBoundTotalDeadlineInsteadOfTheIdleWindow() {
     var selections = mock(TaskModelRequestPort.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var options = mock(ModelExecutionOptions.class);
     when(options.requestDeadline(anyLong())).thenReturn(Duration.ofSeconds(2));
     when(options.idleDeadline(anyLong())).thenReturn(Duration.ofMillis(50));
@@ -236,7 +235,7 @@ class SelectedTaskModelBoundaryTest {
   @Test
   void missingSharedGateCannotDispatchOrReserve() {
     var selections = mock(TaskModelRequestPort.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var binding =
         ModelRequestBinding.builder()
             .requestId("request")
@@ -258,7 +257,7 @@ class SelectedTaskModelBoundaryTest {
   void incompleteRequestBindingCannotFallBackToAnUnboundedStream() {
     for (boolean missingOptions : List.of(true, false)) {
       var selections = mock(TaskModelRequestPort.class);
-      var factory = mock(AgentModelFactory.class);
+      var factory = ModelTestFactory.mockProvider();
       var binding =
           ModelRequestBinding.builder()
               .requestId("request")
@@ -285,7 +284,7 @@ class SelectedTaskModelBoundaryTest {
       names = {"AGENT_LEASE_LOST", "UNAUTHENTICATED"})
   void endRequestLeaseOrSessionLossDuringFinallyDoesNotDropErrors(ErrorCode errorCode) {
     var selections = mock(TaskModelRequestPort.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var binding =
         ModelRequestBinding.builder()
             .requestId("req-lease-loss")

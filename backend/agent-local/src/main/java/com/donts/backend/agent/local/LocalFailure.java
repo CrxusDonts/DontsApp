@@ -59,7 +59,9 @@ final class LocalFailure extends RuntimeException {
           case "history_too_short" -> "还没有可压缩的对话内容";
           case "operation_conflict" -> "会话已变更，请重新打开后再试";
           case "mcp_changed" -> "请核对原 MCP 连接和授权范围";
-          case AUTH -> "请检查本机模型凭据";
+          case "model_changed" -> "原模型配置已变更，请重新选择模型或停止原任务";
+          case AUTH -> "请检查登录状态和账号的模型设置";
+          case MODEL -> "模型服务暂不可用，请稍后重试";
           case CANCELLED -> "任务已停止";
           case TIMEOUT -> "任务已超时";
           case BUDGET_EXHAUSTED -> "本轮模型请求或工具次数已用尽，请缩小任务范围后继续。";
@@ -70,7 +72,6 @@ final class LocalFailure extends RuntimeException {
   }
 
   static String modelError(Throwable error) {
-    boolean auth = false;
     for (Throwable cause = error; cause != null; cause = cause.getCause()) {
       if (cause instanceof LocalFailure known) {
         return known.getMessage();
@@ -83,15 +84,11 @@ final class LocalFailure extends RuntimeException {
       if (cause instanceof TimeoutException) {
         return TIMEOUT;
       }
-      String message = cause.getMessage();
-      if (message != null
-          && (message.contains("401")
-              || message.contains("403")
-              || message.contains("API_KEY_INVALID")
-              || message.contains("invalid_api_key"))) {
-        auth = true;
+      if (cause instanceof BusinessException failure
+          && failure.getCode() == ErrorCode.UNAUTHENTICATED) {
+        return AUTH;
       }
     }
-    return auth ? AUTH : MODEL;
+    return MODEL;
   }
 }

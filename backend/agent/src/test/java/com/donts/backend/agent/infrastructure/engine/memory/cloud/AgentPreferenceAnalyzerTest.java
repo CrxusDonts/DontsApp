@@ -16,10 +16,11 @@ import com.donts.backend.agent.application.model.dto.ModelConfiguration;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelView;
 import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.testing.agent.ModelTestFactory;
 import com.sun.net.httpserver.HttpServer;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
@@ -65,7 +66,7 @@ class AgentPreferenceAnalyzerTest {
           .formatted(TARGET);
   private final TaskModelSelectionStore selections = mock(TaskModelSelectionStore.class);
   private final ModelProfiles profiles = mock(ModelProfiles.class);
-  private final AgentModelFactory factory = mock(AgentModelFactory.class);
+  private final AgentModelFactory factory = ModelTestFactory.mockProvider();
   private final Model model = mock(Model.class);
   private final AgentModelGate gate = new AgentModelGate();
   private final AgentPreferenceAnalyzer analyzer =
@@ -173,8 +174,8 @@ class AgentPreferenceAnalyzerTest {
     var pending = new PendingPreferenceCandidate(key, "月报", "月报", "月报开头列风险");
     String result =
         """
-      {"suggestions":[{"action":"CONFIRM","memoryId":"%s","evidence":{"topic":"月报","scope":"月报","assertion":"先写风险","quote":"我喜欢月报先写风险。"}}]}
-      """
+        {"suggestions":[{"action":"CONFIRM","memoryId":"%s","evidence":{"topic":"月报","scope":"月报","assertion":"先写风险","quote":"我喜欢月报先写风险。"}}]}
+        """
             .formatted(key);
     when(model.stream(anyList(), eq(List.of()), isNull()))
         .thenReturn(

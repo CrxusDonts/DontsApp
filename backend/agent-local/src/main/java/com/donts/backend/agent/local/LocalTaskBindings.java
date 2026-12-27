@@ -4,8 +4,8 @@ import com.donts.backend.agent.infrastructure.engine.durable.MainTurn;
 import com.donts.backend.agent.local.Conversation.Input;
 import com.donts.backend.agent.local.Conversation.Turn;
 import com.donts.backend.agent.local.LocalEngine.Binding;
-import com.donts.backend.agent.local.LocalEngine.Credentials;
 import com.donts.backend.agent.local.LocalMainTurn.Command;
+import com.donts.backend.agent.local.mcp.LocalMcp;
 import com.donts.backend.agent.local.workspace.WorkspaceTools.CommandMode;
 import io.agentscope.durable.DurableException;
 import java.util.Collections;
@@ -17,7 +17,7 @@ import java.util.function.Function;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-/** 只在当前进程持有账号授予的模型和项目权限。会话锁内变更，后台任务只读。 */
+/** 按任务绑定账号模型版本、本机项目和外部授权。会话锁内变更，后台任务只读。 */
 @RequiredArgsConstructor
 final class LocalTaskBindings {
   /** 已受理的轮次和项目身份。 */
@@ -78,30 +78,27 @@ final class LocalTaskBindings {
     return Map.of(
         "resumable",
         true,
-        "provider",
-        turn.input().provider(),
-        "model",
+        "resumeModel",
         turn.input().model(),
         "requiresMcp",
         turn.input().mcpFingerprint() != null);
   }
 
-  Binding attach(LocalRun run, Credentials credentials) {
-    Binding bound = engine.bind(run, journal.current(), credentials, memory);
+  Binding attach(LocalRun run, LocalMcp mcp) {
+    Binding bound = engine.bind(run, journal.current(), mcp, memory);
     bindings.put(run.lease().taskId(), bound);
     return bound;
   }
 
-  void restore(String provider, String model, Credentials credentials) {
+  void restore(LocalModel model, LocalMcp mcp) {
     Conversation conversation = journal.current();
-    String fingerprint = credentials.mcp() == null ? null : credentials.mcp().fingerprint();
+    String fingerprint = mcp == null ? null : mcp.fingerprint();
     boolean sameModel = false;
     boolean matched = false;
     boolean pending = unbound().isPresent();
     for (Turn turn : conversation.turns()) {
       if (!turn.live()
           || (pending && matching(turn) != null)
-          || !turn.input().provider().equals(provider)
           || !turn.input().model().equals(model)) {
         continue;
       }
@@ -112,11 +109,11 @@ final class LocalTaskBindings {
       matched = true;
       CommandMode mode = verifyGrant.apply(turn.input());
       if (matching(turn) == null) {
-        attach(new LocalRun(journal, turn, mode), credentials);
+        attach(new LocalRun(journal, turn, mode), mcp);
       }
     }
     if (!matched) {
-      throw new LocalFailure(sameModel ? "mcp_changed" : LocalFailure.AUTH);
+      throw new LocalFailure(sameModel ? "mcp_changed" : "model_changed");
     }
   }
 
@@ -160,7 +157,7 @@ final class LocalTaskBindings {
     release(turn.taskId());
     LocalRun run = new LocalRun(journal, accepted, mode);
     try {
-      return attach(run, binding.credentials());
+      return attach(run, binding.mcp());
     } catch (RuntimeException failure) {
       // 已受理的接续与用户消息一样，模型装配失败只能结算这一轮。
       run.finish(null, LocalFailure.modelError(failure), () -> {});

@@ -8,12 +8,13 @@ import sqlite3
 import tempfile
 import uuid
 
+from local_inference import model_columns, with_account_model
 from test_local_agent import LocalAgent, PROVIDERS, account_database, model_key, require
 
 
 def turn(args, key, text, *, project=None, identity=None, **options):
     value = dict(conversationId=str(uuid.uuid4()), operationId=str(uuid.uuid4()),
-                 provider=args.provider, model=PROVIDERS[args.provider][1], apiKey=key,
+                 model=args.account_model,
                  text=text, access="read", **options)
     if project:
         value.update(workspace=str(project), workspaceIdentity=identity)
@@ -69,7 +70,7 @@ def history(args, root, key, *, start=LocalAgent):
     first = "请在本次会话记下本次项目代号为" + code + "。"
     turns = [(str(uuid.uuid4()), str(uuid.uuid4())) for _ in range(35)]
     cid = str(uuid.uuid4())
-    model = PROVIDERS[args.provider][1]
+    model = args.account_model
     with start(args, profile, key) as app:
         require(not app.call("list")["conversations"], "isolated conversation")
         db_path = account_database(app.data)
@@ -79,13 +80,14 @@ def history(args, root, key, *, start=LocalAgent):
         for n, (task, op) in enumerate(turns, 1):
             goal = first if n == 1 else f"请记录第 {n} 天的排期已核对。"
             db.execute("""INSERT INTO tasks
-                          (conversation_id,task_id,user_text,provider,model,access,deadline_millis)
-                          VALUES (?,?,?,?,?,'read',1)""", (cid, task, goal, args.provider, model))
+                          (conversation_id,task_id,user_text,api_style,model,model_profile_id,model_version,
+                           model_options,model_effective_efforts,access,deadline_millis)
+                          VALUES (?,?,?,?,?,?,?,?,?,'read',1)""", (cid, task, goal, *model_columns(model)))
             db.execute("""INSERT INTO turns
                           (conversation_id,operation_id,task_id,ordinal,status,answer)
                           VALUES (?,?,?,?,'completed','已核对。')""", (cid, op, task, n))
-    compact = dict(conversationId=cid, operationId=str(uuid.uuid4()), provider=args.provider, model=model,
-                   apiKey=key, instruction="请务必逐字保留最初确定的项目代号，并简要说明已核对的排期。")
+    compact = dict(conversationId=cid, operationId=str(uuid.uuid4()), model=model,
+                   instruction="请务必逐字保留最初确定的项目代号，并简要说明已核对的排期。")
     with start(args, profile, key) as app:
         recent = app.call("get", conversationId=cid, pendingOperationId=turns[0][1], pendingText=first)
         require(len(recent["messages"]) == 60 and recent["accepted"] and code not in str(recent),
@@ -108,7 +110,7 @@ def history(args, root, key, *, start=LocalAgent):
         require(not older.get("beforeOperationId") and len(rows) == len(turns) * 2
                 and [row["operationId"] for row in rows[::2]] == [op for _, op in turns],
                 "stable earlier page despite a later append and restart")
-        print(json.dumps(dict(model=model, fixtureTurns=len(turns), pages=2,
+        print(json.dumps(dict(model=model["modelName"], fixtureTurns=len(turns), pages=2,
                               summaryChars=saved["summaryChars"], consumed=True)), flush=True)
 
 
@@ -152,7 +154,7 @@ def delegation(args, root, key, *, start=LocalAgent, interrupt=False):
                         and len(parked["messages"]) == 2 and not target.exists(), "background on restart")
                 children = {c["childId"]: c for c in parked["messages"][1]["children"]}
                 require(any(c["status"] == "running" for c in children.values()), "worker interrupted")
-                restored = {k: params[k] for k in ("conversationId", "provider", "model", "apiKey",
+                restored = {k: params[k] for k in ("conversationId", "model",
                                                    "workspace", "workspaceIdentity")}
                 recovered = app.request("resume", **restored)
                 print("Signed worker SIGKILL and reauthorization.", flush=True)
@@ -202,7 +204,7 @@ def delegation(args, root, key, *, start=LocalAgent, interrupt=False):
             # 只输出固定检查项。模型正文、随机代号、工作区路径和凭据不进入日志。
             reads = sum(any(step["tool"] == "read_file" and step["status"] == "completed"
                             for step in child.get("steps", [])) for child in children.values())
-            print(json.dumps(dict(provider=args.provider, model=params["model"],
+            print(json.dumps(dict(provider=args.provider, model=params["model"]["modelName"],
                                   woke=operation != params["operationId"], workers=len(children),
                                   readers=reads, modelCalls=actions.count("model"),
                                   writes=actions.count("write_file"), approvals=0,
@@ -234,7 +236,7 @@ def delegation(args, root, key, *, start=LocalAgent, interrupt=False):
         lost = sum(c["requests"] - c["settled"] for c in original["children"])
         require(latest["requests"] == latest["settled"] + lost >= 4 + sum(c["requests"] for c in original["children"]),
                 "inclusive parent ledger")
-        print(json.dumps(dict(provider=args.provider, model=params["model"], workers=len(children),
+        print(json.dumps(dict(provider=args.provider, model=params["model"]["modelName"], workers=len(children),
                               actualWrites=1, approvals=1, wakes=1, interrupted=interrupt, requests=latest["requests"],
                               settled=latest["settled"], usage=latest["usage"])), flush=True)
     with start(args, profile, key) as app:
@@ -312,7 +314,7 @@ def controls(args, root, key, *, start=LocalAgent):
         latest = saved["messages"][-1]
         require(latest["requests"] - latest["settled"] == children[-1]["requests"] - children[-1]["settled"],
                 "verified parent and reader usage")
-        print(json.dumps(dict(provider=args.provider, model=params["model"], succeeded=2, cancelled=1,
+        print(json.dumps(dict(provider=args.provider, model=params["model"]["modelName"], succeeded=2, cancelled=1,
                               steered=1, replayed=1, wakes=1, requests=latest["requests"],
                               settled=latest["settled"])), flush=True)
     with start(args, profile, key) as app:
@@ -376,7 +378,7 @@ def main():
         parser.error("--public-dns requires --capability mcp")
     key = model_key(args.provider)
     with tempfile.TemporaryDirectory(prefix="local-capability-") as folder:
-        cases[args.capability](args, Path(folder).resolve(), key)
+        with_account_model(args, lambda: cases[args.capability](args, Path(folder).resolve(), key))
     print(f"local {args.provider} {args.capability} passed")
 
 

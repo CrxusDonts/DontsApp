@@ -43,8 +43,7 @@ class LocalDelegationAdmissionTest extends LocalScenario {
           Conversation.Input.builder()
               .operationId(UUID.randomUUID().toString())
               .text("核对记录")
-              .provider("openai")
-              .model(MODEL_NAME)
+              .model(GPT)
               .access("read")
               .build();
       files.admit(
@@ -110,12 +109,7 @@ class LocalDelegationAdmissionTest extends LocalScenario {
     var journal = new LocalJournal(files, ignored -> {}, conversation);
     var run = new LocalRun(journal, conversation.last(), CommandMode.NONE);
     var binding =
-        new LocalEngine(access -> factory)
-            .bind(
-                run,
-                conversation,
-                new LocalEngine.Credentials(SECRET, null),
-                new LocalMemory(files));
+        new LocalEngine(access -> factory).bind(run, conversation, null, new LocalMemory(files));
     backend.create(
         new SessionSpec(new SessionKey(Conversation.OWNER_ID, id), LocalMainTurn.DEFINITION, null));
     var host =

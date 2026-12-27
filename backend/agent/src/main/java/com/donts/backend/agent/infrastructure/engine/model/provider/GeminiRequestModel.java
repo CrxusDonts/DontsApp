@@ -1,8 +1,9 @@
-package com.donts.backend.agent.infrastructure.engine.model;
+package com.donts.backend.agent.infrastructure.engine.model.provider;
 
 import com.donts.backend.agent.application.model.ModelReasoningEffortPolicy;
 import com.donts.backend.agent.application.model.ModelReasoningEffortPolicy.GeminiThinkingMode;
 import com.donts.backend.agent.application.model.dto.ModelConfiguration;
+import com.donts.backend.agent.infrastructure.engine.model.TaskModelRequestAssembler;
 import com.google.genai.types.ClientOptions;
 import com.google.genai.types.HttpOptions;
 import io.agentscope.core.message.Msg;

@@ -15,6 +15,7 @@ import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.engine.model.*;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.testing.agent.ModelTestFactory;
 import io.agentscope.core.message.*;

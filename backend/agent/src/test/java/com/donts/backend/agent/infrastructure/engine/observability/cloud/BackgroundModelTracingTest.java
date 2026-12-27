@@ -23,13 +23,14 @@ import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
 import com.donts.backend.agent.infrastructure.engine.capture.AgentCaptureAiEnricher;
 import com.donts.backend.agent.infrastructure.engine.context.AgentConversationCompactionSummarizer;
 import com.donts.backend.agent.infrastructure.engine.memory.cloud.AgentPreferenceAnalyzer;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.publishing.AgentPublishingMetadataSuggestions;
 import com.donts.backend.blog.api.PublishingMetadataSuggestions;
 import com.donts.backend.capture.api.CaptureAiEnricher;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.testing.agent.ModelTestFactory;
 import com.sun.net.httpserver.HttpServer;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.TextBlock;
@@ -66,7 +67,7 @@ class BackgroundModelTracingTest {
     OpenTelemetrySdk sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build();
     try {
       AgentTracer tracer = new AgentTracer(sdk, true, "local");
-      AgentModelFactory factory = mock(AgentModelFactory.class);
+      AgentModelFactory factory = ModelTestFactory.mockProvider();
       Model fakeModel = stubModel("gpt-5.4-mini", "## 会话交接摘要\n已归档前序对话");
       when(factory.create(eq("owner-1"), eq("ver-1"), any())).thenReturn(fakeModel);
 
@@ -110,7 +111,7 @@ class BackgroundModelTracingTest {
       AgentTracer tracer = new AgentTracer(sdk, true, "local");
       TaskModelSelectionStore selections = mock(TaskModelSelectionStore.class);
       ModelProfiles profiles = mock(ModelProfiles.class);
-      AgentModelFactory factory = mock(AgentModelFactory.class);
+      AgentModelFactory factory = ModelTestFactory.mockProvider();
       MemoryReviewSource source =
           MemoryReviewSource.builder()
               .ownerId("owner-2")
@@ -167,7 +168,7 @@ class BackgroundModelTracingTest {
     try {
       AgentTracer tracer = new AgentTracer(sdk, true, "local");
       ModelProfiles profiles = mock(ModelProfiles.class);
-      AgentModelFactory factory = mock(AgentModelFactory.class);
+      AgentModelFactory factory = ModelTestFactory.mockProvider();
       ModelProfileView profile =
           ModelProfileView.builder()
               .configurationVersionId("ver-pub")

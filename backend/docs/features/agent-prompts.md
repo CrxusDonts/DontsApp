@@ -30,7 +30,7 @@
 
 用户让三个分工分别核对材料，等结果齐备再保存报告。原任务收到三份资料后，[运行时](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/ModelInstructions.java)在每次模型请求中附上[本批完成确认](../../agent-core/src/main/resources/agent-prompts/completion/background-continuation.md)，主 Agent 可以据此核对结果并提出保存申请。系统指令里的唯一变量是批次号。每项的目标、结果和失败原因都留在资料里，保存仍需满足原任务的授权和审批条件。
 
-把同样的通知原文贴进普通消息，模型只会收到用户提供的资料。[请求测试](../../agent-core/src/test/java/com/donts/backend/agent/infrastructure/engine/PromptRequestTransportTest.java)对照两次发往 Responses 的请求。[Gemini 测试](../../agent-core/src/test/java/com/donts/backend/agent/infrastructure/engine/model/GeminiVisualFormatterTest.java)核对临时指令进入 `systemInstruction`，工具回执仍排在对话末尾。
+把同样的通知原文贴进普通消息，模型只会收到用户提供的资料。[请求测试](../../agent/src/test/java/com/donts/backend/agent/infrastructure/engine/PromptRequestTransportTest.java)对照两次发往 Responses 的请求。[Gemini 测试](../../agent/src/test/java/com/donts/backend/agent/infrastructure/engine/model/provider/GeminiVisualFormatterTest.java)核对临时指令进入 `systemInstruction`，工具回执仍排在对话末尾。
 
 ### 以“调研 PiAgent”为例
 

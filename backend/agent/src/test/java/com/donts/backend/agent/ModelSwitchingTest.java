@@ -14,7 +14,7 @@ import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.infrastructure.engine.cloud.HarnessFixture;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
+import com.donts.testing.agent.ModelTestFactory;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.model.*;
 import java.util.List;
@@ -40,7 +40,7 @@ class ModelSwitchingTest {
   @Test
   void consecutiveRequestsUseTheBindingChosenAtEachDispatch() throws Exception {
     var selections = mock(TaskModelSelections.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var lease = lease();
     var a =
         currentBinding()
@@ -79,7 +79,7 @@ class ModelSwitchingTest {
   @Test
   void stripsProviderPrivateReasoningAndPreviousResponseId() {
     var selections = mock(TaskModelSelections.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var lease = lease();
     var binding =
         currentBinding()
@@ -121,7 +121,7 @@ class ModelSwitchingTest {
   @Test
   void provenSameSourceKeepsPrivateReasoningAndResponseId() {
     var selections = mock(TaskModelSelections.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var lease = lease();
     var binding =
         currentBinding()
@@ -164,7 +164,7 @@ class ModelSwitchingTest {
   @Test
   void nestedToolResultImageCannotBypassVisionAdmission() {
     var selections = mock(TaskModelSelections.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var lease = lease();
     var binding =
         currentBinding()
@@ -206,7 +206,7 @@ class ModelSwitchingTest {
   @Test
   void dataBlockUsedAsImageRequiresVisionCapability() {
     var selections = mock(TaskModelSelections.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var lease = lease();
     var binding =
         currentBinding()
@@ -241,7 +241,7 @@ class ModelSwitchingTest {
   @Test
   void summaryRemainsInStateButIsNotSentWithoutReplayableEncryption() {
     var selections = mock(TaskModelSelections.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var lease = lease();
     var a =
         currentBinding()
@@ -300,7 +300,7 @@ class ModelSwitchingTest {
   @Test
   void realHarnessUsesSelectedBindingWithoutDoubleReservation() {
     var selections = mock(TaskModelSelections.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var tasks = mock(TaskBudgetStore.class);
     var lease = lease();
     var binding =
@@ -346,7 +346,7 @@ class ModelSwitchingTest {
   @Test
   void actualModelBoundaryPreservesImmutableToolResultHistoryWithoutFolding() {
     var selections = mock(TaskModelSelections.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var lease = lease();
     var binding =
         currentBinding()
@@ -390,7 +390,7 @@ class ModelSwitchingTest {
   @Test
   void knownWindowRejectsOversizedProtectedTextBeforeProviderDispatch() {
     var selections = mock(TaskModelSelections.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var lease = lease();
     var binding =
         currentBinding()
@@ -424,7 +424,7 @@ class ModelSwitchingTest {
   @Test
   void multimodalCapacityIsNotClaimedFromTextEstimate() {
     var selections = mock(TaskModelSelections.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var lease = lease();
     var binding =
         currentBinding()
@@ -460,7 +460,7 @@ class ModelSwitchingTest {
   @Test
   void selectedOfficialModelUsageRemainsUnknownButTrustedModelStillSettles() {
     var selections = mock(TaskModelSelections.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var lease = lease();
     var binding =
         currentBinding()

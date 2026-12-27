@@ -274,8 +274,7 @@ class LocalConversationTest extends LocalScenario {
         Conversation.Input.builder()
             .operationId(UUID.randomUUID().toString())
             .text("分头核对")
-            .provider("openai")
-            .model(MODEL_NAME)
+            .model(GPT)
             .access("edit")
             .build();
     Conversation conversation = Conversation.empty(id, null).admit(input);
@@ -404,8 +403,7 @@ class LocalConversationTest extends LocalScenario {
         Conversation.Input.builder()
             .operationId(UUID.randomUUID().toString())
             .text("写入测试材料" + "长".repeat(25000) + "末尾私有样本")
-            .provider("openai")
-            .model(MODEL_NAME)
+            .model(GPT)
             .access("edit")
             .build();
     Conversation conversation = Conversation.empty(id, null).admit(approved);
@@ -485,9 +483,11 @@ class LocalConversationTest extends LocalScenario {
             });
     String task;
     try (Client client = new Client(profile)) {
+      send.put("apiKey", SECRET);
       client.error("send", send, "invalid_request");
+      send.remove("apiKey");
       config.put("token", bearer);
-      config.put("endpoint", endpoint + "/" + SECRET);
+      config.put("endpoint", endpoint + "/" + bearer);
       client.error("send", send, "invalid_request");
       config.put("endpoint", "http://127.0.0.1/mcp");
       client.error("send", send, "invalid_request");

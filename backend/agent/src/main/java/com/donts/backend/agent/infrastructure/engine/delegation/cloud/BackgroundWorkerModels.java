@@ -2,9 +2,9 @@ package com.donts.backend.agent.infrastructure.engine.delegation.cloud;
 
 import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Job;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Task;

@@ -19,9 +19,9 @@ import com.donts.backend.agent.application.model.dto.ModelView;
 import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.common.net.OutboundProxyConfig;
 import com.donts.testing.agent.ModelTestFactory;
@@ -183,8 +183,8 @@ class GeminiModelTransportTest {
         exchange -> {
           bodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
           byte[] sse =
-              ("data: {\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"ok\"}]},"
-                      + "\"finishReason\":\"STOP\"}]}\n\n")
+              ("data:"
+                      + " {\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"ok\"}]},\"finishReason\":\"STOP\"}]}\n\n")
                   .getBytes(StandardCharsets.UTF_8);
           exchange.getResponseHeaders().add("Content-Type", "text/event-stream");
           exchange.sendResponseHeaders(200, sse.length);
@@ -535,7 +535,7 @@ class GeminiModelTransportTest {
             owner -> Optional.of(proxy));
     var lease = RunLease.builder().taskId("task-id").runId("run-id").build();
     var selections = mock(TaskModelRequestPort.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var binding =
         ModelRequestBinding.builder()
             .requestId("request-id")
@@ -579,7 +579,8 @@ class GeminiModelTransportTest {
         Msg.builder()
             .role(MsgRole.USER)
             .textContent(
-                "Call read_chart to obtain an image. Then answer only the English name of the color you see. The chart is a single solid color.")
+                "Call read_chart to obtain an image. Then answer only the English name of the color"
+                    + " you see. The chart is a single solid color.")
             .build();
     var results =
         model.stream(List.of(question), List.of(tool), options)

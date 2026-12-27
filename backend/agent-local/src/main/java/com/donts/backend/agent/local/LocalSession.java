@@ -6,7 +6,6 @@ import com.donts.backend.agent.infrastructure.engine.durable.MainTurn;
 import com.donts.backend.agent.local.Conversation.Input;
 import com.donts.backend.agent.local.Conversation.Turn;
 import com.donts.backend.agent.local.LocalEngine.Binding;
-import com.donts.backend.agent.local.LocalEngine.Credentials;
 import com.donts.backend.agent.local.LocalMainTurn.Command;
 import com.donts.backend.agent.local.mcp.LocalMcp;
 import com.donts.backend.agent.local.workspace.WorkspaceTools.CommandMode;
@@ -109,8 +108,7 @@ final class LocalSession implements AutoCloseable {
     return run != null ? !run.approvals().parked() : turns.stream().anyMatch(Turn::ready);
   }
 
-  synchronized void send(
-      Input input, String key, CommandMode mode, LocalMcp mcp, Consumer<String> accepted) {
+  synchronized void send(Input input, CommandMode mode, LocalMcp mcp, Consumer<String> accepted) {
     // 用户消息与刚到达的完成通知共用下面的准入锁，不允许两个可见主回合交错。
     if (bindings.unbound().isPresent()
         || journal.current().turns().stream().anyMatch(turn -> turn.active() || turn.ready())) {
@@ -119,7 +117,7 @@ final class LocalSession implements AutoCloseable {
     Turn turn = journal.admit(input).last();
     LocalRun run = new LocalRun(journal, turn, mode);
     try {
-      bindings.attach(run, new Credentials(key, mcp));
+      bindings.attach(run, mcp);
       submit(turn);
       start();
     } catch (RuntimeException failure) {
@@ -135,8 +133,8 @@ final class LocalSession implements AutoCloseable {
     accepted.accept(turn.taskId());
   }
 
-  synchronized Map<String, ?> resume(String provider, String model, String key, LocalMcp mcp) {
-    bindings.restore(provider, model, new Credentials(key, mcp));
+  synchronized Map<String, ?> resume(LocalModel model, LocalMcp mcp) {
+    bindings.restore(model, mcp);
     return startWhenReady();
   }
 

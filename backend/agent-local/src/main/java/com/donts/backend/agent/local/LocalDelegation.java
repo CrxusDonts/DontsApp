@@ -47,7 +47,7 @@ final class LocalDelegation implements SuperAgentHost {
   /** 同一账号内的单个本地会话。 */
   private final LocalJournal journal;
 
-  /** 由本次进程校验过的原始任务凭据，未授权时不得打开模型。 */
+  /** 由本次进程校验过的原始任务绑定，未授权时不得调用模型。 */
   private final Map<String, Binding> bindings;
 
   /** 完成通知复用原主线程，排在已接纳的消息之后。 */
@@ -296,7 +296,7 @@ final class LocalDelegation implements SuperAgentHost {
     }
   }
 
-  /** 尚未绑定凭据时也能放弃未送达的汇报，避免失去密钥后会话无法关闭。 */
+  /** 未重新授权仍可撤回尚未送达的汇报，避免原模型不可用时会话无法关闭。 */
   void cancel(LocalRun run, String id, boolean suspended) {
     LocalChildReport existing = run.children().get(id);
     run.children()

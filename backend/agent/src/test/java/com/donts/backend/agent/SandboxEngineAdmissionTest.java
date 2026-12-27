@@ -25,6 +25,7 @@ import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption
 import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeEngine;
 import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeToolBridge;
 import com.donts.backend.agent.infrastructure.engine.model.*;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
 import com.donts.backend.agent.infrastructure.engine.sandbox.*;
@@ -32,6 +33,7 @@ import com.donts.backend.agent.infrastructure.sandbox.*;
 import com.donts.backend.agent.infrastructure.sandbox.workspace.SandboxSkillProjector;
 import com.donts.backend.agent.infrastructure.sandbox.workspace.WorkspaceFiles;
 import com.donts.backend.capture.api.CaptureSearchApi;
+import com.donts.testing.agent.ModelTestFactory;
 import io.agentscope.core.message.*;
 import io.agentscope.core.model.ChatResponse;
 import io.agentscope.core.state.InMemoryAgentStateStore;
@@ -153,7 +155,7 @@ class SandboxEngineAdmissionTest {
     Set<String> frozenNames = new HashSet<>(UnifiedHarnessTest.EXPECTED);
     frozenNames.addAll(AgentToolNames.SANDBOX_NAMES);
     var modelCalls = new java.util.concurrent.atomic.AtomicInteger();
-    var models = mock(AgentModelFactory.class);
+    var models = ModelTestFactory.mockProvider();
     when(models.createBound(any(), any()))
         .thenReturn(
             fixture.model(
@@ -250,7 +252,7 @@ class SandboxEngineAdmissionTest {
             null,
             null);
     var modelCalls = new java.util.concurrent.atomic.AtomicInteger();
-    var models = mock(AgentModelFactory.class);
+    var models = ModelTestFactory.mockProvider();
     when(models.createBound(any(), any()))
         .thenReturn(
             fixture.model(

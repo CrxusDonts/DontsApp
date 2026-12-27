@@ -14,8 +14,8 @@ import com.donts.backend.agent.infrastructure.engine.RunBindings.Host;
 import com.donts.backend.agent.infrastructure.engine.RunBindings.Sandbox;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.FencedAgentStateStore;
 import com.donts.backend.agent.infrastructure.engine.context.BackgroundInput;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
+import com.donts.backend.agent.infrastructure.engine.model.RuntimeModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.observability.TraceRequest;
@@ -62,7 +62,7 @@ public final class AgentRuntime {
       RunLease lease,
       RunControl control,
       TaskModelRequestPort models,
-      AgentModelFactory factory,
+      RuntimeModelFactory factory,
       AgentModelGate gate,
       EnginePersistencePorts ports) {
     this.lease = Objects.requireNonNull(lease);

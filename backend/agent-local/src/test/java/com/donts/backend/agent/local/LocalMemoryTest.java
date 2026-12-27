@@ -409,8 +409,7 @@ class LocalMemoryTest {
           Conversation.Input.builder()
               .operationId(UUID.randomUUID().toString())
               .text(text)
-              .provider("openai")
-              .model("sample")
+              .model(LocalScenario.GPT)
               .access("read")
               .build();
       var conversation = Conversation.empty(UUID.randomUUID().toString(), root).admit(input);

@@ -240,7 +240,7 @@ class AgentExecutionResultsAcceptanceIT extends ManualTaskRuns {
       var model =
           new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
               selections,
-              new com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory(
+              new com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory(
                   settings, null),
               lease,
               false);

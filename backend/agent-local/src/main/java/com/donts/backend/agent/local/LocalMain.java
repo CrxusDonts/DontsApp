@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /** 私有标准管道入口。绝不监听端口，也不从命令行、环境变量或本机后端设置读取模型凭据。 */
 public final class LocalMain {
@@ -23,7 +24,7 @@ public final class LocalMain {
 
   public static void main(String[] args) {
     PrintStream protocol = System.out;
-    // 供应商 SDK 与第三方日志可能带请求体，不允许进入协议或 Flutter 诊断日志。
+    // 第三方日志可能带请求体，不允许进入协议或 Flutter 诊断日志。
     PrintStream ignored = new PrintStream(OutputStream.nullOutputStream());
     System.setOut(ignored);
     System.setErr(ignored);
@@ -33,14 +34,23 @@ public final class LocalMain {
       System.exit(64);
     }
     try {
-      serve(Path.of(args[offset + 1]), System.in, protocol, new LocalEngine(), app);
+      serve(
+          Path.of(args[offset + 1]),
+          System.in,
+          protocol,
+          channel -> new LocalEngine(channel::factory),
+          app);
     } catch (IOException | RuntimeException failure) {
       System.exit(74);
     }
   }
 
   static void serve(
-      Path directory, InputStream input, PrintStream protocol, LocalEngine engine, boolean app)
+      Path directory,
+      InputStream input,
+      PrintStream protocol,
+      Function<LocalModelChannel, LocalEngine> engines,
+      boolean app)
       throws IOException {
     Consumer<Map<String, Object>> output =
         message -> {
@@ -52,12 +62,14 @@ public final class LocalMain {
           }
         };
     try (LocalStore store = new SqliteConversations(directory);
-        LocalHost host = new LocalHost(store, engine, output, new LocalMemory(store), app);
+        LocalModelChannel channel = new LocalModelChannel(output);
+        LocalHost host =
+            new LocalHost(store, engines.apply(channel), output, new LocalMemory(store), app);
         BufferedReader reader =
             new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8))) {
       String line;
       while ((line = frame(reader)) != null) {
-        dispatch(host, output, line);
+        dispatch(host, channel, output, line);
       }
     }
   }
@@ -77,7 +89,11 @@ public final class LocalMain {
     return null;
   }
 
-  private static void dispatch(LocalHost host, Consumer<Map<String, Object>> output, String line) {
+  private static void dispatch(
+      LocalHost host,
+      LocalModelChannel channel,
+      Consumer<Map<String, Object>> output,
+      String line) {
     String id = "";
     try {
       Packet packet = JsonUtils.fromJson(line, Packet.class);
@@ -90,7 +106,11 @@ public final class LocalMain {
         throw new LocalFailure(LocalFailure.INVALID);
       }
       id = packet.id();
-      host.handle(id, packet.method(), packet.params());
+      if ("modelFrame".equals(packet.method())) {
+        channel.receive(packet.params());
+      } else {
+        host.handle(id, packet.method(), packet.params());
+      }
     } catch (RuntimeException failure) {
       String code =
           switch (failure) {

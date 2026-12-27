@@ -305,9 +305,9 @@ class LocalDelegationTest extends LocalScenario {
       wrong.put("workspaceIdentity", "已替换");
       client.error("resume", wrong, "workspace_mismatch");
       wrong.put("workspaceIdentity", identity);
-      wrong.put("model", "different-model");
-      client.error("resume", wrong, "model_auth");
-      wrong.put("model", MODEL_NAME);
+      wrong.put("model", GEMINI);
+      client.error("resume", wrong, "model_changed");
+      wrong.put("model", GPT);
       wrong.remove("mcp");
       client.error("resume", wrong, "mcp_changed");
       wrong.put(
@@ -345,16 +345,14 @@ class LocalDelegationTest extends LocalScenario {
         Conversation.Input.builder()
             .operationId(UUID.randomUUID().toString())
             .text("第一个任务")
-            .provider("openai")
-            .model(MODEL_NAME)
+            .model(GPT)
             .access("read")
             .build();
     var second =
         Conversation.Input.builder()
             .operationId(UUID.randomUUID().toString())
             .text("独立新问题")
-            .provider("gemini")
-            .model("gemini-4-hydrogen")
+            .model(GEMINI)
             .access("read")
             .build();
     var initial = base.admit(original);
@@ -403,7 +401,7 @@ class LocalDelegationTest extends LocalScenario {
         auth.put("conversationId", name);
         auth.keySet().removeAll(List.of("text", "access", "operationId"));
         var pending = client.ok("resume", auth);
-        assertThat(pending.path("provider").asString()).isEqualTo("gemini");
+        assertThat(pending.at("/resumeModel/version").asString()).isEqualTo(GEMINI.version());
         assertThat(pending.path("resumable").asBoolean()).isTrue();
       }
       client.ok("send", send("独立问题", "read"));
@@ -423,18 +421,23 @@ class LocalDelegationTest extends LocalScenario {
       files.admit(history);
     }
     try (Client client = new Client(profile)) {
-      assertThat(client.get().path("resumable").asBoolean()).isTrue();
+      var cold = client.get();
+      assertThat(cold.path("resumable").asBoolean()).isTrue();
+      assertThat(cold.at("/resumeModel/version").asString()).isEqualTo(GPT.version());
+      assertThat(cold.at("/model/version").asString()).isEqualTo(GEMINI.version());
+      assertThat(client.ok("list", Map.of()).at("/conversations/0/model/version").asString())
+          .isEqualTo(GEMINI.version());
       var child =
           Map.<String, Object>of(
               "conversationId", id, "taskId", first.taskId(), "childId", waiting.childId());
       var next = client.ok("cancelChild", child);
-      assertThat(next.path("provider").asString()).isEqualTo("openai");
+      assertThat(next.at("/resumeModel/version").asString()).isEqualTo(GPT.version());
       assertThat(client.event("child").at("/child/reporting").asBoolean()).isFalse();
       var firstStop =
           Map.<String, Object>of(
               "conversationId", id, "taskId", first.taskId(), "operationId", first.operation());
       var other = client.ok("cancel", firstStop);
-      assertThat(other.path("provider").asString()).isEqualTo("gemini");
+      assertThat(other.at("/resumeModel/version").asString()).isEqualTo(GEMINI.version());
       assertThat(client.event("child").at("/child/status").asString()).isEqualTo("cancelled");
       client.error("cancel", firstStop, "approval_expired");
       var last =
@@ -468,8 +471,7 @@ class LocalDelegationTest extends LocalScenario {
           Conversation.Input.builder()
               .operationId("operation")
               .text("问题")
-              .provider("openai")
-              .model(MODEL_NAME)
+              .model(GPT)
               .access("read")
               .build();
       var admitted =
@@ -482,9 +484,7 @@ class LocalDelegationTest extends LocalScenario {
           new LocalRun(
               new LocalJournal(files, message -> {}, admitted), admitted.last(), CommandMode.NONE);
       var task =
-          new LocalEngine(access -> factory)
-              .bind(
-                  run, admitted, new LocalEngine.Credentials(SECRET, null), new LocalMemory(files));
+          new LocalEngine(access -> factory).bind(run, admitted, null, new LocalMemory(files));
       var ledger = task.models();
       ledger.reserveTool(run.lease(), "read_file", "first", "hash", false);
       ledger.reserveDelegatedModel(run.lease(), "child-1", 8192);

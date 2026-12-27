@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.model;
+package com.donts.backend.agent.infrastructure.engine.model.provider;
 
 import com.google.genai.types.Content;
 import com.google.genai.types.GenerateContentConfig;
@@ -26,7 +26,7 @@ final class GeminiVisualFormatter extends GeminiChatFormatter {
   private static final String INSTRUCTION = "dontsapp.gemini.system";
 
   /** 可选的单次请求观测，配置探测不绑定任务。 */
-  private final ModelRequestObservation observation;
+  private final ProviderRequestObservation observation;
 
   /**
    * 将纯文本规则放入 Gemini 原生 systemInstruction，

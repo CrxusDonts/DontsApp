@@ -245,8 +245,8 @@ class AgentSchedulingTest {
   void cancelledQueuedModelNeverReservesOrDispatches() {
     com.donts.backend.agent.application.model.cloud.TaskModelSelections selections =
         mock(com.donts.backend.agent.application.model.cloud.TaskModelSelections.class);
-    com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory factory =
-        mock(com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory.class);
+    com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory factory =
+        mock(com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory.class);
     RunLease lease = RunLease.builder().ownerId("owner").build();
     com.donts.backend.agent.application.model.dto.ModelRequestBinding binding =
         com.donts.backend.agent.application.model.dto.ModelRequestBinding.builder()

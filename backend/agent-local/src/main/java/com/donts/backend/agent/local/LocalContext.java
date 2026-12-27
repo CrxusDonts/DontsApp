@@ -12,12 +12,10 @@ final class LocalContext {
 
   static ConversationContextUsage usage(LocalStore store, Conversation current) {
     if (current.turns().isEmpty()) {
-      return ConversationContextBudget.builder()
-          .options(LocalModels.OPTIONS)
-          .build()
-          .usage(HistoryWindow.freeze(List.of()));
+      return ConversationContextBudget.builder().build().usage(HistoryWindow.freeze(List.of()));
     }
     Turn last = current.last();
+    LocalModel model = last.active() ? last.input().model() : current.selection();
     int activeTokens =
         last.active()
             ? ConversationContextBudget.estimateTokens(last.input().text())
@@ -34,8 +32,8 @@ final class LocalContext {
               SqliteSummaries.Summary summary = SqliteSummaries.before(db, current.id(), cutoff);
               HistoryWindow history = SqliteHistory.before(db, current.id(), cutoff, summary);
               return ConversationContextBudget.builder()
-                  .modelName(last.input().model())
-                  .options(LocalModels.OPTIONS)
+                  .modelName(model == null ? null : model.modelName())
+                  .options(model == null ? null : model.options())
                   .estimatedCurrent(activeTokens)
                   .hasActiveTask(current.turns().stream().anyMatch(Turn::live))
                   .lastCompaction(summary == null ? null : summary.metrics())

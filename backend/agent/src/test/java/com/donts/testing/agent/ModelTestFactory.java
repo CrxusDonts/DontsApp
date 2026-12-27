@@ -11,15 +11,22 @@ import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import io.agentscope.core.model.Model;
 import java.util.Optional;
 
 /** 官方传输测试显式绑定账号内的合成个人配置，不读取部署配置。 */
 public final class ModelTestFactory {
   private ModelTestFactory() {}
+
+  /** 测试替换模型本身，保留生产的终态、协议和用量校验。 */
+  public static AgentModelFactory mockProvider() {
+    var factory = mock(AgentModelFactory.class);
+    when(factory.providerProtocol()).thenCallRealMethod();
+    return factory;
+  }
 
   public static AgentModelFactory factory(String endpoint) {
     return factory(
@@ -67,7 +74,7 @@ public final class ModelTestFactory {
   /** 用已创建的 SDK 模型验证流终止和取消，绕过真实账号选择。 */
   public static SelectedTaskModel selected(Model raw) {
     var selections = mock(TaskModelRequestPort.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var binding =
         ModelRequestBinding.builder()
             .requestId("terminal-test")

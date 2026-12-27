@@ -21,7 +21,7 @@ import tools.jackson.databind.JsonNode;
 class LocalApprovalLifecycleTest extends LocalScenario {
   @org.junit.jupiter.params.ParameterizedTest
   @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
-  void restartedModelReceivesOnlyTheSignatureBoundToItsOwnCredential(boolean sameCredential)
+  void restoredApprovalRequiresTheOriginalVersionAndAReceiptForPrivateContext(boolean hasReceipt)
       throws Exception {
     var field = ToolUseBlock.METADATA_THOUGHT_SIGNATURE;
     var args = Map.<String, Object>of("path", "memo.txt", "content", "初稿");
@@ -50,20 +50,45 @@ class LocalApprovalLifecycleTest extends LocalScenario {
               return answer("已拒绝");
             });
     var auth = new HashMap<>(send("准备初稿", "edit"));
-    auth.put("provider", "gemini");
-    auth.put("model", "gemini-4-hydrogen");
+    auth.put("model", GEMINI);
     try (Client initial = new Client(profile)) {
       initial.ok("send", auth);
       initial.event("approval");
     }
+    if (!hasReceipt) {
+      try (var files = new SqliteConversations(profile)) {
+        int removed =
+            files
+                .database()
+                .write(
+                    db ->
+                        LocalDatabase.update(
+                            db,
+                            "DELETE FROM model_context WHERE conversation_id=? AND operation_id=?",
+                            id,
+                            auth.get("operationId")));
+        assertThat(removed).isPositive();
+      }
+    }
     try (Client resumed = new Client(profile)) {
       auth.keySet().removeAll(List.of("text", "operationId", "access"));
-      if (!sameCredential) auth.put("apiKey", "different-test-credential");
+      var other =
+          new LocalModel(
+              GEMINI.profileId(),
+              UUID.randomUUID().toString(),
+              GEMINI.modelName(),
+              GEMINI.apiStyle(),
+              GEMINI.options(),
+              GEMINI.effectiveSupportedEfforts());
+      auth.put("model", other);
+      resumed.error("resume", auth, "model_changed");
+      assertThat(resumed.get().at("/resumeModel/version").asString()).isEqualTo(GEMINI.version());
+      auth.put("model", GEMINI);
       resumed.ok("resume", auth);
       var proposal = resumed.event("approval");
       resumed.ok("decide", decision(proposal.get("approvalId").asString(), false));
       assertThat(resumed.event("done").get("status").asString()).isEqualTo("completed");
-      assertThat(observed).containsExactly(sameCredential);
+      assertThat(observed).containsExactly(hasReceipt);
       assertThat(project).isEmptyDirectory();
     }
   }

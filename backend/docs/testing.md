@@ -169,14 +169,17 @@ python3 scripts/test_macos_local_agent.py --app ../apps/flutter_client/build/mac
 
 #### 真实模型与审批恢复
 
-以下命令会调用付费模型。`openai` 和 `gemini` 默认分别使用 `gpt-6.2-sol` 和 `gemini-4-hydrogen`。用专用测试凭据，脚本优先读取进程环境中的 `OPENAI_API_KEY` 或 `GEMINI_API_KEY`，其次查找已有的 `backend/agent-model.env` 普通文件。不要将凭据写入命令行或报告。
+以下命令会调用付费模型。先启动 Docker，在 `backend/` 运行 `./mvnw -B -pl backend-app -am package -DskipTests` 和 `bash scripts/build-local-agent.sh`。本机付费场景使用独立的 Java 服务、PostgreSQL、Redis、对象存储和临时账号。测试只把供应商密钥交给隔离服务的模型设置接口。`openai` 和 `gemini` 默认分别使用 `gpt-6.2-sol` 和 `gemini-4-hydrogen`。用专用测试凭据，脚本优先读取进程环境中的 `OPENAI_API_KEY` 或 `GEMINI_API_KEY`，其次查找已有的 `backend/agent-model.env` 普通文件。不要将凭据写入命令行或报告。
 
 ```bash
 python3 scripts/test_local_agent.py --provider openai --edits --features
 python3 scripts/test_local_capabilities.py --provider gemini --capability delegation
 python3 scripts/test_macos_local_agent.py --real openai --approval-restart
 python3 scripts/test_macos_local_agent.py --real gemini --workers --interleave
+python3 scripts/test_local_agent.py --provider openai --flutter
 ```
+
+最后一条使用 Flutter 实际的账号目录、控制器与 HTTP 客户端。临时文件中的随机代号必须通过本机工具读取，重启后核对会话和模型版本，并确认没有新增云端会话。其他本机真实模型脚本用测试宿主复现同一条认证通道。
 
 第一条直接运行随包启动器。脚本在临时项目生成随机代号，读取后重启、重发原操作，核对历史和用量。`--edits` 创建并修改 `answer.txt`，`--features` 检查项目搜索、内置技能与交互图表。可用 `--model` 指定模型，或加 `--shell` 只批准 `cat check.txt`。要验证应用内的命令权限，还需要签名宿主。
 

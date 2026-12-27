@@ -57,6 +57,7 @@ import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthori
 import com.donts.backend.agent.infrastructure.engine.mcp.*;
 import com.donts.backend.agent.infrastructure.engine.mcp.cloud.McpCallToolHandler;
 import com.donts.backend.agent.infrastructure.engine.model.*;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
@@ -65,6 +66,7 @@ import com.donts.backend.agent.infrastructure.engine.tavily.TavilyTools;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.knowledge.api.*;
+import com.donts.testing.agent.ModelTestFactory;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.*;
 import io.agentscope.core.message.*;
@@ -421,7 +423,7 @@ class UnifiedHarnessTest {
 
   @Test
   void executionReadsAllActivePersonalMemoriesWithoutScopeKeywordFiltering() {
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var memory = mock(PersonalMemoryStore.class);
     when(memory.recall(lease)).thenReturn("承接任务偏好样本");
     when(factory.createBound(any(), any()))
@@ -475,7 +477,7 @@ class UnifiedHarnessTest {
             .build();
     var sandbox =
         mock(com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution.class);
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     when(factory.createBound(any(), any()))
         .thenReturn(
             model(
@@ -739,7 +741,7 @@ class UnifiedHarnessTest {
                     : proposal.toBuilder().status("applied").receipt(receipt).build()));
     when(approvalStore.resolutions(lease, List.of(call))).thenReturn(List.of(applied));
     var requests = new AtomicInteger();
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     when(factory.createBound(any(), any()))
         .thenReturn(
             model(
@@ -849,7 +851,7 @@ class UnifiedHarnessTest {
 
   @Test
   void awaitingDecisionDeliveryCheckReturnsPausedForDecision() {
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     when(factory.createBound(any(), any())).thenReturn(model((messages, tools) -> text()));
     var memory = mock(PersonalMemoryStore.class);
     var engine =
@@ -869,7 +871,7 @@ class UnifiedHarnessTest {
   @Test
   void needsWorkDeliveryCheckGetsAtMostOneSystemCorrectionBeforeReturningCandidateAnswer() {
     var requests = new AtomicInteger();
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     String retryHint = "请调用 apply_document_candidate 提交修改。";
     when(factory.createBound(any(), any()))
         .thenReturn(
@@ -926,7 +928,7 @@ class UnifiedHarnessTest {
             tasks, mock(ApprovalStore.class), mock(WorkspaceOutputStore.class), materialStore);
     var requests = new AtomicInteger();
     String link = "[材料](dontsapp-material:" + materialId + ")";
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     when(factory.createBound(any(), any()))
         .thenReturn(
             model(
@@ -1007,7 +1009,7 @@ class UnifiedHarnessTest {
     var names = new HashSet<>(snapshot.toolNames());
     names.add(AgentToolNames.SHOW_INTERACTIVE);
     var calls = new AtomicInteger();
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     var input =
         Map.<String, Object>of(
             "title",
@@ -1090,7 +1092,7 @@ class UnifiedHarnessTest {
   @Test
   void directModelAnswerUsesOneRequest() {
     var count = new AtomicInteger();
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     when(factory.createBound(any(), any()))
         .thenReturn(
             model(
@@ -1143,7 +1145,7 @@ class UnifiedHarnessTest {
   })
   void unfinishedModelRoundCannotDispatchEitherParseableTool(
       String protocol, String ending, String expectedReason) {
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     Model provider =
         "gemini".equals(protocol)
             ? mock(io.agentscope.extensions.model.gemini.GeminiChatModel.class)
@@ -1229,7 +1231,7 @@ class UnifiedHarnessTest {
         .when(budgets)
         .reserveTool(eq(lease), eq(AgentToolNames.SEARCH), anyString(), anyString(), anyBoolean());
     var calls = new AtomicInteger();
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     when(factory.createBound(any(), any()))
         .thenReturn(
             model(
@@ -1267,7 +1269,7 @@ class UnifiedHarnessTest {
   @Test
   void nativeSdkLoopSendsThinkingAndTextThroughTheOrderedStreamSink() {
     var observed = new ArrayList<String>();
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     Model scripted =
         new Model() {
           public String getModelName() {
@@ -1333,7 +1335,7 @@ class UnifiedHarnessTest {
   @Test
   void nativeReasoningSummaryBecomesAThinkingEvent() {
     var thinking = new ArrayList<String>();
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     when(factory.createBound(any(), any()))
         .thenReturn(
             model(
@@ -1374,7 +1376,7 @@ class UnifiedHarnessTest {
 
   @Test
   void maxTokensInsideUnclosedRichFenceDiscardsPartialAndRetriesOnceWithRecoveryGuidance() {
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     Model provider =
         mock(io.agentscope.extensions.model.openaiofficial.OpenAIResponsesChatModel.class);
     when(factory.createBound(any(), any())).thenReturn(provider);
@@ -1439,7 +1441,7 @@ class UnifiedHarnessTest {
 
   @Test
   void maxTokensInCleanProsePreservesPrefixRetriesAndJoinsContinuation() {
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     Model provider =
         mock(io.agentscope.extensions.model.openaiofficial.OpenAIResponsesChatModel.class);
     when(factory.createBound(any(), any())).thenReturn(provider);

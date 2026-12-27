@@ -31,6 +31,7 @@ import com.donts.backend.agent.infrastructure.sandbox.workspace.SandboxSkillProj
 import com.donts.backend.agent.infrastructure.sandbox.workspace.WorkspaceFiles;
 import com.donts.backend.common.error.*;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.testing.agent.ModelTestFactory;
 import io.agentscope.core.message.*;
 import io.agentscope.core.model.ChatResponse;
 import io.agentscope.core.state.*;
@@ -147,7 +148,7 @@ class SandboxFatalToolTest {
                         .finishReason("tool_calls")
                         .build()
                     : fixture.text());
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     when(factory.createBound(any(), any())).thenReturn(model);
     var state = spy(new InMemoryAgentStateStore());
     var fabricated = new AtomicBoolean();

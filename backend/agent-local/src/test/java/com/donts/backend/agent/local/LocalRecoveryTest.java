@@ -45,8 +45,7 @@ class LocalRecoveryTest extends LocalScenario {
         Conversation.Input.builder()
             .operationId(UUID.randomUUID().toString())
             .text("原始问题")
-            .provider("openai")
-            .model(MODEL_NAME)
+            .model(GPT)
             .access("read")
             .build();
     var root = new Conversation.Grant(project.toString(), identity);
@@ -178,11 +177,7 @@ class LocalRecoveryTest extends LocalScenario {
       var local = new LocalRun(journal, completed, CommandMode.NONE);
       var binding =
           new LocalEngine(access -> factory)
-              .bind(
-                  local,
-                  journal.current(),
-                  new LocalEngine.Credentials(SECRET, null),
-                  new LocalMemory(files));
+              .bind(local, journal.current(), null, new LocalMemory(files));
       var completedJob = new CountDownLatch(1);
       var host =
           new LocalDelegation(
@@ -206,8 +201,7 @@ class LocalRecoveryTest extends LocalScenario {
             Conversation.Input.builder()
                 .operationId(pending)
                 .text("中间追问")
-                .provider("openai")
-                .model(MODEL_NAME)
+                .model(GPT)
                 .access("read")
                 .build());
       }

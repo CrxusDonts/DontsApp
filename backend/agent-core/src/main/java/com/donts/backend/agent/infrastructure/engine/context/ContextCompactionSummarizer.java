@@ -16,8 +16,6 @@ import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.model.ChatResponse;
 import io.agentscope.core.model.GenerateOptions;
 import io.agentscope.core.model.Model;
-import io.agentscope.extensions.model.gemini.GeminiChatModel;
-import io.agentscope.extensions.model.openaiofficial.OpenAIResponsesChatModel;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -136,12 +134,9 @@ final class ContextCompactionSummarizer {
       optionsBuilder.reasoningEffort(reasoningEffort);
     }
     GenerateOptions options = optionsBuilder.build();
-    boolean strictTerminal =
-        compactionModel instanceof GeminiChatModel
-            || compactionModel instanceof OpenAIResponsesChatModel;
+    // 自动摘要调用 SelectedTaskModel，终态已在模型协议边界验证。
     return compactionModel.stream(prompt, List.of(), options)
-        .reduce(
-            new CompactionSummaryAccumulator(strictTerminal), CompactionSummaryAccumulator::accept)
+        .reduce(new CompactionSummaryAccumulator(), CompactionSummaryAccumulator::accept)
         .map(CompactionSummaryAccumulator::finish)
         .timeout(ContextCompactionMiddleware.COMPACTION_CALL_TIMEOUT);
   }
@@ -151,23 +146,9 @@ final class ContextCompactionSummarizer {
    */
   private static final class CompactionSummaryAccumulator {
     /**
-     * 官方流式提供方是否强制要求完整终止标记。
-     */
-    private final boolean strictTerminal;
-
-    /**
      * 累积的脱敏前正文缓冲。
      */
     private final StringBuilder text = new StringBuilder();
-
-    /**
-     * 是否已观测到合法终止标记。
-     */
-    private boolean completed;
-
-    private CompactionSummaryAccumulator(boolean strictTerminal) {
-      this.strictTerminal = strictTerminal;
-    }
 
     private CompactionSummaryAccumulator accept(ChatResponse chunk) {
       if (chunk == null) {
@@ -180,7 +161,6 @@ final class ContextCompactionSummarizer {
           throw new IllegalStateException(
               "Incomplete compaction summary reply: finishReason=" + safeFinish);
         }
-        completed = true;
       }
       if ((chunk.getContent() == null || chunk.getContent().isEmpty())) {
         return this;
@@ -200,9 +180,6 @@ final class ContextCompactionSummarizer {
     }
 
     private String finish() {
-      if (strictTerminal && !completed) {
-        throw new IllegalStateException("Missing terminal marker in compaction summary");
-      }
       String safe = TraceText.limit(TraceText.scrub(text.toString().strip()), MAX_SUMMARY_CHARS);
       if (StringUtils.isBlank(safe)) {
         throw new IllegalStateException("Compaction summary is empty");

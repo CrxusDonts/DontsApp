@@ -1,12 +1,10 @@
 package com.donts.backend.agent.local;
 
-import com.donts.backend.agent.application.model.dto.ModelConfiguration;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
 import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
 import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
 import com.donts.backend.agent.application.model.dto.ModelView;
-import com.donts.backend.agent.application.model.port.ModelAccess;
 import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
@@ -25,16 +23,13 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/** 本轮模型配置、预算和同源推理凭据。只将请求次数、确认结算次数和真实用量合计写回会话。 */
-final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelAccess {
+/** 本机只持有任务冻结的公开模型选择、预算及同源上下文回执。 */
+final class LocalModels implements TaskModelRequestPort, TaskBudgetStore {
   /** 首版每轮最多 24 个模型请求，含压缩和瞬态重试。 */
   private static final int MAX_REQUESTS = 24;
 
   /** 一轮中原生工具的调用总数上限。 */
   private static final int MAX_TOOLS = 80;
-
-  /** 单次模型上限和超时。 */
-  static final ModelExecutionOptions OPTIONS = new ModelExecutionOptions(null, 8192, 180);
 
   /** 本次运行和持久化围栏。 */
   private final LocalRun run;
@@ -42,11 +37,8 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
   /** 校验工具名与审批分类。 */
   private final CapabilitySnapshot snapshot;
 
-  /** 只包含固定地址和模型名，不含调用凭据。 */
-  private final ModelConfiguration config;
-
-  /** 客户端从系统安全存储取得，只在本轮内存中使用。 */
-  private final String apiKey;
+  /** 父回合、只读分工和恢复操作沿用同一模型版本及执行选项。 */
+  private final LocalModel config;
 
   /** 重启后沿用已消耗的原始额度，包括用量未知的请求。 */
   private final Conversation.Turn prior;
@@ -69,49 +61,12 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
   /** 私有上下文的来源凭证只在原操作有效。 */
   private final SqliteModelContext context;
 
-  LocalModels(LocalRun run, CapabilitySnapshot snapshot, Conversation.Input input, String apiKey) {
+  LocalModels(LocalRun run, CapabilitySnapshot snapshot) {
     this.run = run;
     this.prior = run.turn();
     this.snapshot = snapshot;
-    this.apiKey = apiKey;
-    this.context = new SqliteModelContext(run, apiKey);
-    this.config =
-        configuration(run.lease().ownerId(), input.operationId(), input.provider(), input.model());
-  }
-
-  /** 模型端点只从本机认可的供应商选择，输入不能改写请求地址。 */
-  static ModelConfiguration configuration(
-      String owner, String operation, String provider, String model) {
-    boolean gemini = "gemini".equals(provider);
-    if (!gemini && !"openai".equals(provider)) {
-      throw new LocalFailure(LocalFailure.INVALID);
-    }
-    return ModelConfiguration.builder()
-        .id(operation)
-        .ownerId(owner)
-        .revision(1)
-        .enabled(true)
-        .apiStyle(gemini ? "gemini" : "responses")
-        .baseUrl(gemini ? "https://generativelanguage.googleapis.com" : "https://api.openai.com/v1")
-        .modelName(model)
-        .build();
-  }
-
-  @Override
-  public Optional<ModelConfiguration> pinned(String owner, String version) {
-    if (!config.ownerId().equals(owner) || !config.id().equals(version) || !run.keepWorking()) {
-      return Optional.empty();
-    }
-    return Optional.of(config);
-  }
-
-  @Override
-  public String key(ModelConfiguration value) {
-    run.requireWorking(run.lease());
-    if (config != value) {
-      throw new LocalFailure(LocalFailure.AUTH);
-    }
-    return apiKey;
+    this.context = new SqliteModelContext(run);
+    this.config = prior.input().model();
   }
 
   @Override
@@ -124,10 +79,12 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
     run.requireWorking(lease);
     ModelProfileView profile =
         ModelProfileView.builder()
-            .id(config.id())
+            .id(config.profileId())
+            .configurationVersionId(config.version())
             .modelName(config.modelName())
             .enabled(true)
-            .options(OPTIONS)
+            .options(config.options())
+            .effectiveSupportedEfforts(config.effectiveSupportedEfforts())
             .build();
     return Optional.of(profile);
   }
@@ -135,7 +92,7 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
   @Override
   public Optional<ModelExecutionOptions> currentEffectiveOptions(RunLease lease) {
     run.requireWorking(lease);
-    return Optional.of(OPTIONS);
+    return Optional.of(config.options());
   }
 
   @Override
@@ -157,22 +114,23 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
   private ModelRequestBinding bind(RunLease lease, String requestId, boolean delegated) {
     ExecutionBudgetRemaining budget = remaining(lease);
     if (delegated) {
-      reserveDelegatedModel(lease, requestId, OPTIONS.maxOutputTokens());
+      reserveDelegatedModel(lease, requestId, config.options().maxOutputTokens());
     } else {
-      reserveModel(lease, requestId, OPTIONS.maxOutputTokens());
+      reserveModel(lease, requestId, config.options().maxOutputTokens());
     }
     ModelView model =
-        new ModelView(config.id(), config.modelName(), config.id(), true, config.apiStyle());
+        new ModelView(
+            config.profileId(), config.modelName(), config.version(), true, config.apiStyle());
     return ModelRequestBinding.builder()
         .ownerId(lease.ownerId())
         .taskId(lease.taskId())
         .runId(lease.runId())
         .selectionRevision(1)
         .requestId(requestId)
-        .contextSource(config.id())
+        .contextSource(config.version())
         .dispatchAllowed(true)
         .model(model)
-        .options(OPTIONS)
+        .options(config.options())
         .remaining(budget)
         .build();
   }
@@ -205,7 +163,7 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
 
   private void reserve(RunLease lease, String operationId, int maxOutput, ModelCall call) {
     ExecutionBudgetRemaining budget = remaining(lease);
-    int perCall = OPTIONS.maxOutputTokens();
+    int perCall = config.options().maxOutputTokens();
     if (maxOutput > perCall) {
       throw new LocalFailure(LocalFailure.INVALID);
     }
@@ -299,7 +257,7 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
       RunLease lease, ModelRequestBinding binding, String kind, Object value) {
     return run.keepWorking()
         && lease.equals(run.lease())
-        && config.id().equals(binding.contextSource())
+        && config.version().equals(binding.contextSource())
         && value != null
         && context.matches(kind, value);
   }
@@ -309,7 +267,7 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
       RunLease lease, ModelRequestBinding binding, String kind, Object value) {
     if (run.keepWorking()
         && lease.equals(run.lease())
-        && config.id().equals(binding.contextSource())
+        && config.version().equals(binding.contextSource())
         && value != null) {
       context.remember(kind, value);
     }

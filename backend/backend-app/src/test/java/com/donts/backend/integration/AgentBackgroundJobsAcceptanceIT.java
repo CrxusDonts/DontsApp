@@ -24,7 +24,7 @@ import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.delegation.cloud.CloudBackgroundHandoff;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentJobs;
 import com.donts.backend.agent.infrastructure.persistence.task.BackgroundJobMapper;
@@ -129,7 +129,9 @@ class AgentBackgroundJobsAcceptanceIT {
     // 主模型先分工和答复两次，停止的分工预留一次，实际读者用三次，最后主答一次。
     String task = submitted.id();
     jdbc.update(
-        "UPDATE agent_tasks SET attributes=jsonb_set(attributes,'{executionPolicies,1,limits,modelRequests}','7') WHERE id=?",
+        "UPDATE agent_tasks SET"
+            + " attributes=jsonb_set(attributes,'{executionPolicies,1,limits,modelRequests}','7')"
+            + " WHERE id=?",
         task);
     var model = new ReaderModel(article.id());
     when(models.createBound(any(), any())).thenReturn(model);

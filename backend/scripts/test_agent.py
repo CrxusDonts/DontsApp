@@ -212,6 +212,9 @@ class SyntheticModel(BaseHTTPRequestHandler):
         if hasattr(self.server, 'model_settings_request'):
             self.server.model_settings_request(self.headers.get('Authorization'), payload)
         self.sequence = 0
+        if hasattr(self.server, 'inference'):
+            from scripts.acceptance.agent.inference import respond
+            return respond(self, payload)
         payload = self.task_payload(payload)
         if hasattr(self.server, 'behavior'):
             from scripts.acceptance.agent.behavior.model import respond
@@ -431,7 +434,7 @@ class AgentRuntime(ClientRuntime):
         self.wait_http(self.origin + '/health/ready', process)
         return process
 
-    def exercise_agent(self, jdbc, browser):
+    def exercise_agent(self, jdbc, browser, *, account_check=None):
         self.password = secrets.token_urlsafe(24)
         self.database = 'agent_test_' + self.run_id
         pg, pg_port = self.start_container('agent-postgres', 'pgvector/pgvector:0.8.2-pg17', 5432,
@@ -505,6 +508,8 @@ class AgentRuntime(ClientRuntime):
             app = self.launch_backend(env, command)
             token = self.login('agent-test@example.test')
             other = self.login('agent-outsider@example.test')
+            if account_check is not None:
+                return account_check(self, token, other, pg, model)
             if self.scenario == 'real-core':
                 from scripts.acceptance.agent.real_core import exercise
                 def restart():
@@ -610,6 +615,8 @@ class AgentRuntime(ClientRuntime):
                 return
             if self.scenario == 'delegation':
                 from scripts.acceptance.agent.delegation import exercise
+                from scripts.acceptance.agent.inference import exercise as inference
+                inference(self, token, other, model, checks)
                 conversation = exercise(self, token, other, checks, model)
                 if browser:
                     self.rich_browser(web_origin, web_port, conversation)

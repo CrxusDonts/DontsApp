@@ -19,12 +19,13 @@ import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.infrastructure.engine.HarnessFactory;
 import com.donts.backend.agent.infrastructure.engine.RunBindings;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.sandbox.SandboxToolBindings;
 import com.donts.backend.agent.infrastructure.sandbox.ManagedSandbox;
 import com.donts.backend.identity.api.ExecutionIdentity;
+import com.donts.testing.agent.ModelTestFactory;
 import io.agentscope.core.model.Model;
 import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.core.tool.ToolCallParam;
@@ -43,7 +44,7 @@ public record HarnessFixture(
     TaskBudgetStore budgets,
     ExecutionHistoryStore history) {
   public SelectedTaskModel selected(Model provider) {
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     when(factory.createBound(any(), any())).thenReturn(provider);
     return selected(factory);
   }

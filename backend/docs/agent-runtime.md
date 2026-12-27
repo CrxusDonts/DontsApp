@@ -8,7 +8,7 @@
 
 ## 执行端与共享模块
 
-一段对话固定在创建它的执行端。云端 [agent 模块](../agent/src/main/java/com/donts/backend/agent/)在 Java 25 与 Spring Boot 应用中运行，与知识库、收集和博客通过业务接口协作。Mac 本机由随应用运行的 JVM 和 [LocalHost](../agent-local/src/main/java/com/donts/backend/agent/local/LocalHost.java) 接收私有管道请求。两端共用 [Agent Core](designs/agent-core.md)，分别保管身份、凭据、工作区授权和业务记录。
+一段对话固定在创建它的执行端。云端 [agent 模块](../agent/src/main/java/com/donts/backend/agent/)在 Java 25 与 Spring Boot 应用中运行，与知识库、收集和博客通过业务接口协作。Mac 本机由随应用运行的 JVM 和 [LocalHost](../agent-local/src/main/java/com/donts/backend/agent/local/LocalHost.java) 接收私有管道请求。两端共用 [Agent Core](designs/agent-core.md)，分别保管工作区授权和业务记录。模型供应商凭据只由服务端解析。
 
 | 同一个问题 | 云端 | Mac 本机 |
 | --- | --- | --- |
@@ -17,7 +17,7 @@
 | 进度如何返回 | HTTP 快照与 SSE，其他已登录客户端可打开同一对话 | 本机管道事件与 SQLite 历史，重开对话时在原账号下恢复 |
 | 中断后从哪里继续 | PostgreSQL 业务记录和 Durable 的 `PostgresBackend` | 账号的 `agent.db` 保存业务记录，按会话隔离的 `LocalBackend` 保存 Durable 检查点 |
 
-本机对话使用在线模型时，送入模型的资料仍会发往相应服务。项目授权、模型恢复和存储边界见[本机数据库和执行检查点](designs/agent-core.md#本机数据库和执行检查点)。
+本机的主任务、分工和摘要都通过[账号推理接口](designs/agent-core.md#本机执行怎样请求模型)请求模型。服务端只负责这一次生成。本机继续管理历史、工具、预算和审批。项目授权、模型恢复和存储边界见[本机数据库和执行检查点](designs/agent-core.md#本机数据库和执行检查点)。
 
 ## 模块结构与 AgentScope 2.1.0-beta2 接入
 
@@ -46,7 +46,7 @@
 
 ### 依赖与运行资源
 
-- **模型与序列化**。两端共用 OpenAI Responses 和 Gemini 的模型接入。框架和部分 SDK 使用 Jackson 2，产品 HTTP 与 JSONB 通过 `common.json.JsonUtils` 使用 Jackson 3。依赖边界见[运行依赖](dependencies.md)。
+- **模型与序列化**。OpenAI Responses 和 Gemini 的官方 SDK 只随 `agent` 部署。`agent-core` 定义模型流和回执，`agent-local` 通过已登录的客户端发起请求。框架和部分 SDK 使用 Jackson 2，产品 HTTP 与 JSONB 通过 `common.json.JsonUtils` 使用 Jackson 3。依赖边界见[运行依赖](dependencies.md)。
 - **提示词**。从[主提示词](../agent-core/src/main/resources/agent-prompts/core.md)进入[资源目录](../agent-core/src/main/resources/agent-prompts/)，核对能力片段、交付检查和固定工作流。[提示词维护与验证](features/agent-prompts.md)说明加载顺序和验证入口。
 - **云端追踪**。可选的 Langfuse 使用独立 `OpenTelemetrySdk`。主循环、自动压缩、子任务、固定工作流和后台模型调用各有追踪记录。核对并行工具耗时看对应调用号的 `dontsapp.tool.actual_duration_ms`。正常审批挂起标为 `awaiting_approval`，追踪不可用时业务仍可运行。[服务配置](../backend-app/src/main/resources/application.yaml)关闭框架、MCP 与 HTTP 原始报文日志，避免记录敏感参数。
 
@@ -118,11 +118,11 @@
 
 **如何计算时间。** 假设青梅任务的主回答用了 10 秒，分工从第 5 秒做到第 30 秒。[云端计时](../agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/TaskBudgetMapper.java)合并重叠时段，合计 30 秒。分工从首次预留模型请求起计，最晚计至自己的截止时间。只剩人工等待时，主任务不消耗主动时间。外部 MCP 写入单独计量。
 
-本机任务从[首次受理](../agent-local/src/main/java/com/donts/backend/agent/local/Conversation.java)起有 15 分钟的绝对期限，等待审批期间仍会走时。[LocalModels](../agent-local/src/main/java/com/donts/backend/agent/local/LocalModels.java) 限制原任务最多 24 次模型请求、80 次工具调用，单次输出上限 8,192 token。重启、审批恢复和分工接续都沿用原期限和已用额度。
+本机任务从[首次受理](../agent-local/src/main/java/com/donts/backend/agent/local/Conversation.java)起有 15 分钟的绝对期限，等待审批期间仍会走时。[LocalModels](../agent-local/src/main/java/com/donts/backend/agent/local/LocalModels.java) 限制原任务最多 24 次模型请求、80 次工具调用。每次生成取账号模型档案、剩余时间与本次请求中更严格的限制。重启、审批恢复和分工接续都沿用原期限和已用额度。
 
 **如何计算用量。** 两端都在派发前预留请求和工具额度。`preparing:<tool>` 表示正在生成工具参数，尚未扣减工具额度。[共享预算规则](../agent-core/src/main/java/com/donts/backend/agent/application/task/port/TaskBudgetStore.java)为主回答保留最后一次完整模型请求，后台分工和任务内自动压缩都受这项限制。用量未确认时保留预留值。
 
-云端按供应商确认的用量结算。Gemini 输出包含候选内容和思考用量。Responses 缺少可靠原始用量时保留预留并记录来源。用于展示的 `thinking_delta` 另有每任务 65,536 个 UTF-8 字节的记录上限，超出后任务继续。
+两端都按服务端核验的供应商用量结算。Gemini 输出包含候选内容和思考用量。Responses 缺少可靠原始用量时保留预留并记录来源。用于展示的 `thinking_delta` 另有每任务 65,536 个 UTF-8 字节的记录上限，超出后任务继续。
 
 ### 超时与重试分层
 
@@ -279,7 +279,7 @@ OAuth 校验一次性 `state` 和 PKCE S256，支持供应商提供的刷新令�
 - `/proxy?url=...` 用于 Gemini、Tavily、远程 MCP、E2B 控制面和会话传输。代理凭据随 `X-Proxy-Authorization` 请求头传递。
 - `/fetch?url=...` 用于技能 URL 导入和收集模块的只读网页抓取。凭据随 `Authorization` 请求头传递。
 
-OpenAI Responses 使用[官方客户端构建入口](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/model/AgentModelFactory.java)的默认传输，`store=false`，直接访问受控端点。
+OpenAI Responses 使用[官方客户端构建入口](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/model/provider/AgentModelFactory.java)的默认传输，`store=false`，直接访问受控端点。
 
 ### 按问题找持久化记录
 

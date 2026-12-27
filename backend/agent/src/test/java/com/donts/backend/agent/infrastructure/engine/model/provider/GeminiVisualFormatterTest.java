@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.model;
+package com.donts.backend.agent.infrastructure.engine.model.provider;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -31,6 +31,14 @@ def modules(directory: Path, report: Path) -> str:
             packages.update(name.rpartition("/")[0].replace("/", ".")
                             for name in archive.namelist() if name.endswith(".class"))
 
+    # The Mac host has no provider credentials or direct inference fallback.
+    # Check the actual class files, including any transitively bundled dependencies.
+    forbidden = ("com.openai", "com.google.genai", "io.agentscope.extensions.model",
+                 "com.donts.backend.agent.infrastructure.engine.model.provider")
+    providers = sorted(p for p in packages if any(p == q or p.startswith(q + ".") for q in forbidden))
+    if providers:
+        raise RuntimeError(f"Server-only model code in local bundle: {providers[:3]}")
+
     def jdeps(*flags):
         command = ["jdeps", "-J-Duser.language=en", "-J-Duser.country=US", "--multi-release", "25",
                    "--class-path", "*", "-include", ".*", "--recursive", *flags, "agent.jar"]

@@ -20,8 +20,6 @@ import io.agentscope.core.model.ChatResponse;
 import io.agentscope.core.model.GenerateOptions;
 import io.agentscope.core.model.Model;
 import io.agentscope.core.model.ToolSchema;
-import io.agentscope.extensions.model.gemini.GeminiChatModel;
-import io.agentscope.extensions.model.openaiofficial.OpenAIResponsesChatModel;
 import io.agentscope.harness.agent.memory.compaction.TokenCounterUtil;
 import java.time.Duration;
 import java.util.HashSet;
@@ -39,7 +37,6 @@ import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Scheduler;
-import reactor.core.scheduler.Schedulers;
 
 /**
  * 每次订阅独立提交选择与预算绑定，网络流只使用该次不可变绑定。
@@ -65,7 +62,7 @@ public class SelectedTaskModel implements Model {
   /**
    * 不可变绑定的模型构造入口。
    */
-  private final AgentModelFactory factory;
+  private final RuntimeModelFactory factory;
 
   /**
    * 当前运行租约。
@@ -129,7 +126,7 @@ public class SelectedTaskModel implements Model {
    * @param lease 当前运行租约
    */
   public SelectedTaskModel(
-      TaskModelRequestPort selections, AgentModelFactory factory, RunLease lease) {
+      TaskModelRequestPort selections, RuntimeModelFactory factory, RunLease lease) {
     this(selections, factory, lease, false);
   }
 
@@ -143,7 +140,7 @@ public class SelectedTaskModel implements Model {
    */
   public SelectedTaskModel(
       TaskModelRequestPort selections,
-      AgentModelFactory factory,
+      RuntimeModelFactory factory,
       RunLease lease,
       boolean delegated) {
     this.selections = selections;
@@ -401,8 +398,10 @@ public class SelectedTaskModel implements Model {
             selections.settle(lease, binding.requestId(), usage);
           }
         };
-    ModelRequestObservation observation = new ModelRequestObservation(binding, settle);
+    ModelProtocol protocol = factory.providerProtocol().orElse(ModelProtocol.STANDARD);
+    ModelRequestObservation observation = protocol.observe(binding, settle);
     Model model = factory.createBound(binding, observation);
+    boolean managedUsage = protocol.apiStyle(model) != null;
     Set<String> responseIds = new HashSet<>();
     Set<Object> reasoningItems = new HashSet<>();
     List<Msg> current = personalMemory == null ? messages : personalMemory.messages(messages);
@@ -423,24 +422,7 @@ public class SelectedTaskModel implements Model {
     GenerateOptions effective =
         requestAssembler.requestOptions(options, binding, total, compaction);
     Flux<ChatResponse> provider =
-        Flux.defer(
-            () -> {
-              if (model instanceof GeminiChatModel) {
-                GeminiVisualFormatter.Request request =
-                    GeminiVisualFormatter.prepare(safeHistory, effective);
-                return model.stream(request.messages(), tools, request.options());
-              }
-              return model.stream(safeHistory, tools, effective);
-            });
-    if (model instanceof OpenAIResponsesChatModel) {
-      // SDK 的 close 会等待 readLine 的锁。只把传输层取消移出控制线程，租约、计量与任务收尾仍同步响应停止。
-      provider = provider.cancelOn(Schedulers.boundedElastic());
-    }
-    provider = provider.doOnNext(observation::acceptResponse);
-    boolean gemini = model instanceof GeminiChatModel;
-    if (gemini || model instanceof OpenAIResponsesChatModel) {
-      provider = TaskModelStreamGuard.requireProviderTerminal(provider, gemini);
-    }
+        protocol.stream(model, safeHistory, tools, effective, observation);
     Flux<ChatResponse> observed =
         ModelDeadlines.enforce(provider, total, idle)
             .doOnError(
@@ -453,7 +435,7 @@ public class SelectedTaskModel implements Model {
             .doOnNext(
                 part ->
                     requestAssembler.observeResponse(
-                        binding, part, responseIds, reasoningItems, model, settle))
+                        binding, part, responseIds, reasoningItems, managedUsage, settle))
             .doOnComplete(observation::complete)
             .doOnError(observation::fail)
             .doOnCancel(observation::cancel);

@@ -42,7 +42,9 @@ class AgentModelSwitchingAcceptanceIT extends ManualTaskRuns {
   @Autowired IdentityApi identity;
   @Autowired javax.sql.DataSource dataSource;
   @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
-  @Autowired com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory modelFactory;
+
+  @Autowired
+  com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory modelFactory;
 
   @Autowired
   com.donts.backend.agent.infrastructure.engine.model.cloud.AgentModelProperties properties;
@@ -353,7 +355,8 @@ class AgentModelSwitchingAcceptanceIT extends ManualTaskRuns {
       }
       Integer waiting =
           jdbc.queryForObject(
-              "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE 'SELECT id FROM agent_conversations%FOR UPDATE%'",
+              "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE"
+                  + " 'SELECT id FROM agent_conversations%FOR UPDATE%'",
               Integer.class);
       if (waiting != null && waiting > 0) {
         return;
@@ -583,7 +586,8 @@ class AgentModelSwitchingAcceptanceIT extends ManualTaskRuns {
                 .build());
     tasks.cancel(owner, original.id());
     jdbc.update(
-        "UPDATE agent_conversations SET attributes=attributes-'modelSelection', model_selection_revision=1 WHERE owner_id=? AND id=?",
+        "UPDATE agent_conversations SET attributes=attributes-'modelSelection',"
+            + " model_selection_revision=1 WHERE owner_id=? AND id=?",
         owner,
         conversation);
     profiles.selectDefault(
@@ -608,7 +612,8 @@ class AgentModelSwitchingAcceptanceIT extends ManualTaskRuns {
                     .isEqualTo(a.configurationVersionId()));
     tasks.cancel(owner, next.id());
     jdbc.update(
-        "UPDATE agent_conversations SET attributes=attributes-'modelSelection', model_selection_revision=1 WHERE owner_id=? AND id=?",
+        "UPDATE agent_conversations SET attributes=attributes-'modelSelection',"
+            + " model_selection_revision=1 WHERE owner_id=? AND id=?",
         owner,
         conversation);
     var update =

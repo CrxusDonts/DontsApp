@@ -19,7 +19,7 @@ stage="$(mktemp -d "$target/bundle.XXXXXXXX")"
 trap 'rm -rf "$stage"' EXIT
 mkdir "$stage/input"
 cp "$target"/agent-local-*.jar "$stage/input/agent.jar"
-# Keep the reactor's classpath order, including when two SDKs ship different OkHttp artifacts.
+# Keep Maven's classpath order so the bundle loads exactly the dependencies checked by jdeps.
 IFS=':' read -r -a jars <<<"$(cat "$target/runtime-classpath")"
 for jar in "${jars[@]}"; do
   [[ -r "$jar" && -f "$jar" ]] || { echo "Missing Maven runtime jar: $jar" >&2; exit 1; }

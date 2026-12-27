@@ -1,5 +1,6 @@
 package com.donts.backend.agent.local;
 
+import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
 import com.donts.backend.agent.domain.approval.ApprovalState;
 import com.donts.backend.agent.local.Conversation.Effect;
@@ -7,6 +8,7 @@ import com.donts.backend.agent.local.Conversation.Input;
 import com.donts.backend.agent.local.Conversation.Step;
 import com.donts.backend.agent.local.Conversation.Turn;
 import com.donts.backend.agent.local.workspace.WorkspaceApproval.CommandReceipt;
+import com.donts.backend.common.json.JsonUtils;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -100,7 +102,8 @@ final class SqliteTimeline {
     return new SqliteTimeline(
         db,
         id,
-        "operation_id IN (SELECT operation_id FROM turns WHERE conversation_id=? AND ordinal>? AND ordinal<?)",
+        "operation_id IN (SELECT operation_id FROM turns WHERE conversation_id=? AND ordinal>? AND"
+            + " ordinal<?)",
         id,
         after,
         before);
@@ -109,7 +112,9 @@ final class SqliteTimeline {
   List<Turn> load() throws SQLException {
     query("SELECT * FROM steps", this::step);
     query(
-        "SELECT children.*,turns.task_id FROM children JOIN (SELECT conversation_id,operation_id,task_id FROM turns) turns USING(conversation_id,operation_id)",
+        "SELECT children.*,turns.task_id FROM children JOIN (SELECT"
+            + " conversation_id,operation_id,task_id FROM turns) turns"
+            + " USING(conversation_id,operation_id)",
         this::child);
     return exchanges();
   }
@@ -195,14 +200,30 @@ final class SqliteTimeline {
   }
 
   static Input input(ResultSet row) throws SQLException {
-    return new Input(
-        row.getString(OPERATION),
-        row.getString("user_text"),
-        row.getString("provider"),
+    return Input.builder()
+        .operationId(row.getString(OPERATION))
+        .text(row.getString("user_text"))
+        .model(model(row))
+        .access(row.getString("access"))
+        .commandMode(row.getString("command_mode"))
+        .mcpFingerprint(row.getString("mcp_fingerprint"))
+        .build();
+  }
+
+  static LocalModel model(ResultSet row) throws SQLException {
+    String profile = row.getString("model_profile_id");
+    if (profile == null) {
+      return null;
+    }
+    ModelExecutionOptions options =
+        JsonUtils.fromJson(row.getString("model_options"), ModelExecutionOptions.class);
+    return new LocalModel(
+        profile,
+        row.getString("model_version"),
         row.getString("model"),
-        row.getString("access"),
-        row.getString("command_mode"),
-        row.getString("mcp_fingerprint"));
+        row.getString("api_style"),
+        options,
+        List.of(JsonUtils.fromJson(row.getString("model_effective_efforts"), String[].class)));
   }
 
   private Turn turn(ResultSet row) throws SQLException {

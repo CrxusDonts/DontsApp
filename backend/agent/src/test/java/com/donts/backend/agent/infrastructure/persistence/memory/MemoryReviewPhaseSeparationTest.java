@@ -20,11 +20,12 @@ import com.donts.backend.agent.application.model.cloud.port.TaskModelSelectionSt
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelView;
 import com.donts.backend.agent.infrastructure.engine.memory.cloud.AgentPreferenceAnalyzer;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.identity.api.OwnerLockApi;
+import com.donts.testing.agent.ModelTestFactory;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.TextBlock;
 import io.agentscope.core.model.ChatResponse;
@@ -132,7 +133,7 @@ class MemoryReviewPhaseSeparationTest {
   void analyzerPassesSanitizedBoundedAssistantContextAndEnforcesMaxTwoSuggestions() {
     TaskModelSelectionStore selections = mock(TaskModelSelectionStore.class);
     ModelProfiles profiles = mock(ModelProfiles.class);
-    AgentModelFactory factory = mock(AgentModelFactory.class);
+    AgentModelFactory factory = ModelTestFactory.mockProvider();
     Model model = mock(Model.class);
     AgentPreferenceAnalyzer analyzer =
         new AgentPreferenceAnalyzer(

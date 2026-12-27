@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
+import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
+import com.donts.backend.agent.application.model.dto.ModelStreamEvent;
+import com.donts.backend.agent.infrastructure.engine.model.RuntimeModelFactory;
 import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
@@ -30,12 +32,13 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 import reactor.core.publisher.Flux;
 import tools.jackson.databind.JsonNode;
 
-/** 本地会话协议验收，只在供应商网络处替换响应。 */
+/** 本机会话协议验收，只在账号模型调用边界替换响应。 */
 abstract class LocalScenario {
   @TempDir Path temp;
   Path project;
@@ -43,9 +46,25 @@ abstract class LocalScenario {
   Path profile;
   final String id = UUID.randomUUID().toString();
   final Model model = mock(Model.class);
-  final AgentModelFactory factory = mock(AgentModelFactory.class);
+  final RuntimeModelFactory factory = mock(RuntimeModelFactory.class);
   static final String MODEL_NAME = "gpt-6.2-sol";
   static final String SECRET = "model-secret-synthetic-example";
+  static final LocalModel GPT =
+      new LocalModel(
+          UUID.randomUUID().toString(),
+          UUID.randomUUID().toString(),
+          MODEL_NAME,
+          "responses",
+          new ModelExecutionOptions(null, 8192, 180),
+          List.of("low", "medium", "high"));
+  static final LocalModel GEMINI =
+      new LocalModel(
+          UUID.randomUUID().toString(),
+          UUID.randomUUID().toString(),
+          "gemini-4-hydrogen",
+          "gemini",
+          new ModelExecutionOptions("low", 16384, 210, "explicit", 100000),
+          List.of("low", "high"));
 
   @BeforeEach
   void setUp() throws Exception {
@@ -83,12 +102,8 @@ abstract class LocalScenario {
         project.toString(),
         "workspaceIdentity",
         identity,
-        "provider",
-        "openai",
         "model",
-        MODEL_NAME,
-        "apiKey",
-        SECRET,
+        GPT,
         "access",
         access);
   }
@@ -128,6 +143,11 @@ abstract class LocalScenario {
     }
 
     Client(Path data, boolean app) throws Exception {
+      this(data, app, channel -> new LocalEngine(access -> factory));
+    }
+
+    Client(Path data, boolean app, Function<LocalModelChannel, LocalEngine> engines)
+        throws Exception {
       PipedInputStream input = new PipedInputStream(output);
       var protocol =
           new PrintStream(
@@ -143,11 +163,11 @@ abstract class LocalScenario {
       process =
           new FutureTask<>(
               () -> {
-                LocalMain.serve(data, input, protocol, new LocalEngine(access -> factory), app);
+                LocalMain.serve(data, input, protocol, engines, app);
                 return null;
               });
       Thread.startVirtualThread(process);
-      assertThat(ok("hello", Map.of()).get("version").asInt()).isEqualTo(5);
+      assertThat(ok("hello", Map.of()).get("version").asInt()).isEqualTo(6);
     }
 
     JsonNode get() throws Exception {
@@ -176,18 +196,29 @@ abstract class LocalScenario {
         params.put("taskId", owner.get("taskId").asString());
         params.put("operationId", owner.get("operationId").asString());
       }
-      String token = Integer.toString(++sequence);
-      byte[] body =
-          (JsonUtils.toJson(Map.of("id", token, "method", method, "params", params)) + "\n")
-              .getBytes(StandardCharsets.UTF_8);
-      output.write(body);
-      output.flush();
+      String token = write(method, params);
       JsonNode frame;
       do {
         frame = next();
       } while (!frame.has("id"));
       assertThat(frame.get("id").asString()).isEqualTo(token);
       return frame;
+    }
+
+    private String write(String method, Map<String, Object> params) throws Exception {
+      String token = Integer.toString(++sequence);
+      byte[] body =
+          (JsonUtils.toJson(Map.of("id", token, "method", method, "params", params)) + "\n")
+              .getBytes(StandardCharsets.UTF_8);
+      output.write(body);
+      output.flush();
+      return token;
+    }
+
+    void modelFrame(JsonNode request, ModelStreamEvent event) throws Exception {
+      write(
+          "modelFrame",
+          Map.of("callId", request.get("callId").asString(), "data", JsonUtils.toJson(event)));
     }
 
     JsonNode event(String event) throws Exception {

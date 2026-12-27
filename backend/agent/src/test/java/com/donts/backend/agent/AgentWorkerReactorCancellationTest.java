@@ -22,11 +22,11 @@ import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.EnginePersistencePorts;
 import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
 import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeEngine;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.execution.task.AgentRunGuard;
 import com.donts.backend.agent.infrastructure.execution.task.AgentWorker;
 import com.donts.backend.agent.infrastructure.execution.task.BoundedAgentIo;
 import com.donts.backend.identity.api.ExecutionIdentity;
+import com.donts.testing.agent.ModelTestFactory;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.TextBlock;
 import io.agentscope.core.model.ChatResponse;
@@ -88,7 +88,7 @@ class AgentWorkerReactorCancellationTest {
                 .doFinally(signal -> sourceStopped.countDown());
           }
         };
-    var factory = mock(AgentModelFactory.class);
+    var factory = ModelTestFactory.mockProvider();
     when(factory.createBound(any(), any())).thenReturn(scripted);
     var identity = mock(ExecutionIdentity.class);
     when(identity.isActive(any())).thenReturn(true);

@@ -830,7 +830,7 @@ class AgentModelFactoryTest {
               .credentialBinding("bind-1")
               .build();
       Model model =
-          com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory.buildModel(
+          com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory.buildModel(
               openAiConfig,
               "sk-openai-synthetic",
               256,
@@ -849,14 +849,15 @@ class AgentModelFactoryTest {
       // Missing account proxy config fails closed.
       assertThatThrownBy(
               () ->
-                  com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory.buildModel(
-                      openAiConfig,
-                      "sk-openai-synthetic",
-                      256,
-                      null,
-                      null,
-                      Duration.ofSeconds(5),
-                      owner -> Optional.empty()))
+                  com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory
+                      .buildModel(
+                          openAiConfig,
+                          "sk-openai-synthetic",
+                          256,
+                          null,
+                          null,
+                          Duration.ofSeconds(5),
+                          owner -> Optional.empty()))
           .isInstanceOf(com.donts.backend.common.error.BusinessException.class);
 
       // Non-OpenAI OpenAI-compatible host with useProxy=true fails closed (defense in depth).
@@ -864,14 +865,15 @@ class AgentModelFactoryTest {
           openAiConfig.toBuilder().baseUrl("https://openrouter.ai/api/v1").build();
       assertThatThrownBy(
               () ->
-                  com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory.buildModel(
-                      openRouterConfig,
-                      "sk-openrouter",
-                      256,
-                      null,
-                      null,
-                      Duration.ofSeconds(5),
-                      owner -> Optional.of(proxy)))
+                  com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory
+                      .buildModel(
+                          openRouterConfig,
+                          "sk-openrouter",
+                          256,
+                          null,
+                          null,
+                          Duration.ofSeconds(5),
+                          owner -> Optional.of(proxy)))
           .isInstanceOf(com.donts.backend.common.error.BusinessException.class);
     } finally {
       proxyServer.stop(0);

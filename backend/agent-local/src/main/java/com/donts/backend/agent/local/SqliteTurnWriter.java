@@ -7,6 +7,7 @@ import com.donts.backend.agent.local.Conversation.Effect;
 import com.donts.backend.agent.local.Conversation.Input;
 import com.donts.backend.agent.local.Conversation.Step;
 import com.donts.backend.agent.local.Conversation.Turn;
+import com.donts.backend.common.json.JsonUtils;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
@@ -68,17 +69,23 @@ final class SqliteTurnWriter {
 
   private void admitTask(Turn next) throws SQLException {
     Input input = next.input();
+    LocalModel model = input.model();
     update(
         db,
         """
-        INSERT INTO tasks(conversation_id,task_id,user_text,provider,model,access,command_mode,mcp_fingerprint,deadline_millis)
-        VALUES(?,?,?,?,?,?,?,?,?)
+        INSERT INTO tasks(conversation_id,task_id,user_text,api_style,model,model_profile_id,
+          model_version,model_options,model_effective_efforts,access,command_mode,mcp_fingerprint,deadline_millis)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
         """,
         conversation,
         next.taskId(),
         input.text(),
-        input.provider(),
-        input.model(),
+        model.apiStyle(),
+        model.modelName(),
+        model.profileId(),
+        model.version(),
+        JsonUtils.toJson(model.options()),
+        JsonUtils.toJson(model.effectiveSupportedEfforts()),
         input.access(),
         input.commandMode(),
         input.mcpFingerprint(),
@@ -116,10 +123,10 @@ final class SqliteTurnWriter {
         update(
             db,
             """
-        UPDATE turns SET status=?,answer=?,code=?,requests=?,settled=?,tool_count=?,
-          input_tokens=?,output_tokens=?,cached_tokens=?
-        WHERE conversation_id=? AND operation_id=? AND task_id=?
-        """,
+            UPDATE turns SET status=?,answer=?,code=?,requests=?,settled=?,tool_count=?,
+              input_tokens=?,output_tokens=?,cached_tokens=?
+            WHERE conversation_id=? AND operation_id=? AND task_id=?
+            """,
             next.status(),
             next.answer(),
             next.code(),

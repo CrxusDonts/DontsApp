@@ -20,8 +20,6 @@ import io.agentscope.core.model.ChatUsage;
 import io.agentscope.core.model.ExecutionConfig;
 import io.agentscope.core.model.GenerateOptions;
 import io.agentscope.core.model.Model;
-import io.agentscope.extensions.model.gemini.GeminiChatModel;
-import io.agentscope.extensions.model.openaiofficial.OpenAIResponsesChatModel;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,7 +36,7 @@ import org.apache.commons.lang3.StringUtils;
  * <p>集中维护跨模型/跨账号私有推理块和 Gemini 思考签名隔离、请求参数合并、Langfuse 追踪上下文组装以及流式响应观测记账。
  */
 @RequiredArgsConstructor
-final class TaskModelRequestAssembler {
+public final class TaskModelRequestAssembler {
   /**
    * 私有推理状态在会话账本中的类别。
    */
@@ -153,7 +151,7 @@ final class TaskModelRequestAssembler {
   }
 
   /** 两种模型协议都允许的生成参数，不复制调用方的地址、认证头或密钥。 */
-  static GenerateOptions.Builder generation(
+  public static GenerateOptions.Builder generation(
       GenerateOptions.Builder options, GenerateOptions original) {
     return options
         .temperature(original.getTemperature())
@@ -192,7 +190,7 @@ final class TaskModelRequestAssembler {
    * @param part 当前响应分片
    * @param responseIds 已登记的响应标识去重集合
    * @param reasoningItems 已登记的私有推理去重集合
-   * @param model 当前底层模型实例
+   * @param managedUsage 供应商协议是否单独结算可信用量
    * @param settle 与原生模型协议共用的本次调用结算入口
    */
   void observeResponse(
@@ -200,9 +198,9 @@ final class TaskModelRequestAssembler {
       ChatResponse part,
       Set<String> responseIds,
       Set<Object> reasoningItems,
-      Model model,
+      boolean managedUsage,
       Consumer<ModelTokenUsage> settle) {
-    if (!(model instanceof GeminiChatModel) && !(model instanceof OpenAIResponsesChatModel)) {
+    if (part.getUsage() != null && !managedUsage) {
       settle.accept(toModelUsage(part.getUsage()));
     }
     if (part.getContent() != null) {

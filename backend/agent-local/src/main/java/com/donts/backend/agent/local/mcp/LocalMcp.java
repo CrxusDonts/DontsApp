@@ -157,20 +157,13 @@ public final class LocalMcp {
     return "LocalMcp[private]";
   }
 
-  /** 外部地址、工具名、令牌与模型设置不得混用凭据。 */
-  public boolean credentialConflict(String modelKey, String model) {
-    return (!token.isEmpty() && (token.equals(modelKey) || token.equals(model)))
-        || endpoint.toString().contains(modelKey)
-        || names.stream().anyMatch(name -> name.contains(modelKey));
-  }
-
   void authorize(HttpRequest.Builder request) {
     if (!token.isEmpty()) {
       request.header("Authorization", "Bearer " + token);
     }
   }
 
-  boolean sensitive(String text) {
+  public boolean sensitive(String text) {
     return (!token.isEmpty() && text.contains(token)) || text.contains(endpoint.toString());
   }
 

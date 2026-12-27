@@ -17,7 +17,7 @@
 
 1. **二进制下载与导出**：私有附件下载（`/api/v1/assets/{id}/content`）、博客预览/公开媒体、工作区 ZIP 导出通过 `void HttpServletResponse` 直接输出字节；出错时仍返回标准错误 JSON。
 2. **XML 订阅与站点地图**：公开博客 `feed.xml`、`sitemap.xml` 及分页 sitemap 返回 XML。
-3. **认证 SSE 事件流**：`GET /api/v1/agent/conversations/{id}/events` 输出 `text/event-stream`。
+3. **认证 SSE 事件流**有两个入口。`GET /api/v1/agent/conversations/{id}/events` 观察云端任务，断开后可续读。`POST /api/v1/agent/model-invocations` 为本机任务请求一次生成，断开即取消，没有重放游标。
 4. **服务端渲染页面**包括博客 `/blog/{siteKey}`、预览 `/blog-preview/**` 与单篇分享 `/s/{token}`。
 5. **健康检查与静态 OpenAPI**：`/health/ready`、`/health/liveness` 返回 Actuator JSON（成功为 `{"status":"UP"}`，不公开 `show-details`），`/openapi.yaml` 返回静态文件。
 
@@ -178,6 +178,7 @@
 | 能力分组 | 方法与路径 | 说明 |
 | --- | --- | --- |
 | 账号设置与模型目录 | `GET/PUT /approval-settings`、`GET/PUT /execution-settings`、`GET/PUT /service-settings/{provider}` | 默认审批模式、执行预算额度、工具服务（Tavily / E2B / Outbound Proxy）设置 |
+| 本机模型请求 | `POST /model-invocations` | 绑定当前设备会话和本人的模型档案版本。只接受 `AgentModelInvocation`。逐条返回 `AgentModelStreamEvent`，`chunk` 后以 `complete` 或 `error` 结束。不能据半条流执行工具。详见[本机执行怎样请求模型](designs/agent-core.md#本机执行怎样请求模型) |
 | 模型服务商与配置 | `GET/POST /model-providers`、`PUT /model-providers/{providerId}`、`POST .../archive`、`GET/POST /model-profiles`、`PUT /model-profiles/{profileId}`、`PUT /model-profiles/default`、`POST .../archive`、`GET/PUT /conversations/{conversation}/model` | 管理 `responses` / `gemini` 服务商、个人模型配置、默认选择与会话级切换 |
 | 会话与消息受理 | `GET/POST /conversations`、`DELETE /conversations/{id}`、`PUT /conversations/{id}/title`、`PUT .../approval-mode`、`PUT .../reasoning-effort`、`POST .../compactions`、`POST .../forks`、`GET .../snapshot`、`POST .../messages`、`GET .../references`、`GET .../events` | 会话目录（最近 50 个）、单条会话删除（活跃任务返回 409 `conversation_busy`）、标题/审批模式切换、手动上下文压缩、分支对话、一致快照、统一消息/任务入口、历史引用检索与认证 SSE |
 | 任务执行与队列 | `GET /context-documents`、`GET /tasks/{id}/workspace`、`GET /tasks/{id}/execution-items`、`GET .../execution-items/{itemId}`、`GET /tasks/{id}/messages`、`GET /tasks/{id}/materials/{materialId}`、`PATCH /tasks/{id}`、`POST /tasks/{id}/queue-action`、`POST /tasks/{id}/cancel` | 上下文文档候选、任务工作区、执行项时间线、消息与冻结材料读取、排队编辑、撤回、补入与取消 |

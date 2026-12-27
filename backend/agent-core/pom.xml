@@ -23,14 +23,6 @@
       <artifactId>commons-io</artifactId>
     </dependency>
     <dependency>
-      <groupId>io.agentscope</groupId>
-      <artifactId>agentscope-extensions-model-gemini</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>com.google.genai</groupId>
-      <artifactId>google-genai</artifactId>
-    </dependency>
-    <dependency>
       <groupId>org.apache.commons</groupId>
       <artifactId>commons-lang3</artifactId>
     </dependency>
@@ -56,10 +48,6 @@
           <artifactId>sqlite-jdbc</artifactId>
         </exclusion>
       </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>io.agentscope</groupId>
-      <artifactId>agentscope-extensions-model-openai-official</artifactId>
     </dependency>
     <dependency>
       <groupId>io.opentelemetry</groupId>

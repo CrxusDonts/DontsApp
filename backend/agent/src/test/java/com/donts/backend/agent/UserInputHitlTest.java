@@ -63,8 +63,8 @@ import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeToolBridge;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DiagramRenderTool;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.mcp.cloud.McpCallToolHandler;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
 import com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution;
@@ -88,6 +88,7 @@ import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.knowledge.api.KnowledgeApi;
 import com.donts.backend.knowledge.api.KnowledgeEditApi;
 import com.donts.backend.knowledge.api.KnowledgeSearchApi;
+import com.donts.testing.agent.ModelTestFactory;
 import com.donts.testing.agent.PromptFixtures;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
@@ -285,7 +286,7 @@ class UserInputHitlTest {
             .capabilities(snapshot)
             .build();
 
-    AgentModelFactory factory = mock(AgentModelFactory.class);
+    AgentModelFactory factory = ModelTestFactory.mockProvider();
     AtomicInteger turn = new AtomicInteger();
     Model scripted =
         new Model() {

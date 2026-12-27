@@ -26,8 +26,10 @@ import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeEngine;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.mcp.*;
 import com.donts.backend.agent.infrastructure.engine.model.*;
+import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.tavily.TavilyTools;
 import com.donts.backend.common.error.*;
+import com.donts.testing.agent.ModelTestFactory;
 import io.agentscope.core.message.*;
 import io.agentscope.core.model.*;
 import io.agentscope.core.state.InMemoryAgentStateStore;
@@ -130,7 +132,7 @@ class TavilyHarnessTest {
                 });
           }
         };
-    AgentModelFactory factory = mock(AgentModelFactory.class);
+    AgentModelFactory factory = ModelTestFactory.mockProvider();
     when(factory.createBound(any(), any())).thenReturn(model);
     PersonalMemoryStore memory = mock(PersonalMemoryStore.class);
     Toolkit core = CurrentEngineFixtures.core(lease, true);

@@ -20,8 +20,8 @@ import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
-import com.donts.backend.agent.infrastructure.engine.model.ModelRequestObservation;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
+import com.donts.backend.agent.infrastructure.engine.model.provider.ProviderRequestObservation;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.testing.agent.ModelTestFactory;
 import com.donts.testing.agent.ModelTransportFixture;
@@ -144,7 +144,7 @@ class ModelRequestObservationTest {
           }
         });
     var logs = new ListAppender<ILoggingEvent>();
-    var logger = (Logger) LoggerFactory.getLogger(ModelRequestObservation.class);
+    var logger = (Logger) LoggerFactory.getLogger(ProviderRequestObservation.class);
     logs.start();
     logger.addAppender(logs);
     server.start();
@@ -290,7 +290,7 @@ class ModelRequestObservationTest {
           }
         });
     var logs = new ListAppender<ILoggingEvent>();
-    var logger = (Logger) LoggerFactory.getLogger(ModelRequestObservation.class);
+    var logger = (Logger) LoggerFactory.getLogger(ProviderRequestObservation.class);
     logs.start();
     logger.addAppender(logs);
     server.start();

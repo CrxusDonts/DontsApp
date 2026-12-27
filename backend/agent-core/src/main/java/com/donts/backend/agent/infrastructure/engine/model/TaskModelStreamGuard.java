@@ -3,10 +3,6 @@ package com.donts.backend.agent.infrastructure.engine.model;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException.Reason;
 import com.donts.backend.common.error.BusinessException;
-import com.google.genai.errors.ApiException;
-import com.google.genai.errors.GenAiIOException;
-import com.openai.errors.OpenAIIoException;
-import com.openai.errors.OpenAIServiceException;
 import io.agentscope.core.agent.accumulator.ToolCallsAccumulator;
 import io.agentscope.core.message.ContentBlock;
 import io.agentscope.core.message.ToolUseBlock;
@@ -31,7 +27,7 @@ import reactor.core.publisher.Mono;
  *
  * <p>集中处理 Gemini/Responses 显式终态校验、被 MAX_TOKENS 截断工具识别、传输/超时异常归类及脱敏诊断提取。
  */
-final class TaskModelStreamGuard {
+public final class TaskModelStreamGuard {
   /**
    * 沙箱文件工具使用的相对路径参数。
    */
@@ -51,7 +47,8 @@ final class TaskModelStreamGuard {
    * @param gemini 是否为 Gemini 协议流
    * @return 附带终态守卫的响应流
    */
-  static Flux<ChatResponse> requireProviderTerminal(Flux<ChatResponse> provider, boolean gemini) {
+  public static Flux<ChatResponse> requireProviderTerminal(
+      Flux<ChatResponse> provider, boolean gemini) {
     AtomicBoolean toolOutput = new AtomicBoolean();
     AtomicBoolean completed = new AtomicBoolean();
     ToolCallsAccumulator calls = new ToolCallsAccumulator();
@@ -106,7 +103,7 @@ final class TaskModelStreamGuard {
    * @param error 捕获到的异常
    * @return 可安全重试返回 true
    */
-  static boolean isTransientZeroOutputError(Throwable error) {
+  public static boolean isTransientZeroOutputError(Throwable error) {
     if (error == null) {
       return false;
     }
@@ -121,9 +118,7 @@ final class TaskModelStreamGuard {
       Integer status = providerStatus(cause);
       if ((status != null && RETRYABLE_HTTP_STATUSES.contains(status))
           || cause instanceof SocketTimeoutException
-          || cause instanceof IOException
-          || cause instanceof GenAiIOException
-          || cause instanceof OpenAIIoException) {
+          || cause instanceof IOException) {
         transientMatch = true;
       }
     }
@@ -136,7 +131,7 @@ final class TaskModelStreamGuard {
    * @param error 底层流抛出的异常
    * @return 归类后的异常或原始异常
    */
-  static Throwable classifyTransportError(Throwable error) {
+  public static Throwable classifyTransportError(Throwable error) {
     Reason reason = null;
     for (Throwable cause : ExceptionUtils.getThrowableList(error)) {
       if (cause instanceof InterruptedException || cause instanceof CancellationException) {
@@ -148,10 +143,7 @@ final class TaskModelStreamGuard {
           || cause instanceof HttpTimeoutException
           || (status != null && (status == 408 || status == 504 || status == 524))) {
         reason = Reason.REQUEST_TIMEOUT;
-      } else if (reason == null
-          && (cause instanceof IOException
-              || cause instanceof GenAiIOException
-              || cause instanceof OpenAIIoException)) {
+      } else if (reason == null && (cause instanceof IOException)) {
         reason = Reason.TRANSPORT_INTERRUPTED;
       }
     }
@@ -164,7 +156,7 @@ final class TaskModelStreamGuard {
    * @param failure 捕获到的流异常
    * @return 脱敏诊断摘要
    */
-  static FailureDiagnostics inspectFailure(Throwable failure) {
+  public static FailureDiagnostics inspectFailure(Throwable failure) {
     Integer httpStatus = null;
     Reason termination = null;
     List<Throwable> chain = ExceptionUtils.getThrowableList(failure);
@@ -187,12 +179,7 @@ final class TaskModelStreamGuard {
    * @return HTTP 状态码，非提供商 HTTP 异常返回 null
    */
   static Integer providerStatus(Throwable error) {
-    return switch (error) {
-      case ApiException google -> google.code();
-      case OpenAIServiceException openai -> openai.statusCode();
-      case ModelHttpException model -> model.getStatusCode();
-      default -> null;
-    };
+    return error instanceof ModelHttpException http ? http.getStatusCode() : null;
   }
 
   private static void identifyInterruptedTool(
@@ -218,5 +205,5 @@ final class TaskModelStreamGuard {
    * @param httpStatus 提供商返回的 HTTP 状态码，缺失时为空
    * @param termination 受控模型输出中断原因，非输出中断时为空
    */
-  record FailureDiagnostics(Integer httpStatus, Reason termination) {}
+  public record FailureDiagnostics(Integer httpStatus, Reason termination) {}
 }

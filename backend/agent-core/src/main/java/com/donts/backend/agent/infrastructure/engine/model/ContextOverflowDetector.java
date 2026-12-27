@@ -1,7 +1,5 @@
 package com.donts.backend.agent.infrastructure.engine.model;
 
-import com.google.genai.errors.ApiException;
-import com.openai.errors.OpenAIServiceException;
 import io.agentscope.core.model.ModelHttpException;
 import java.util.List;
 import java.util.Locale;
@@ -84,51 +82,18 @@ public final class ContextOverflowDetector {
     if (cause instanceof ContextWindowOverflowException) {
       return true;
     }
-    if (cause instanceof OpenAIServiceException openai) {
-      return isOpenAiOverflow(openai);
-    }
-    if (cause instanceof ApiException gemini) {
-      return isGeminiOverflow(gemini);
-    }
     if (cause instanceof ModelHttpException http) {
       return isGenericHttpOverflow(http, cause.getMessage());
     }
     return false;
   }
 
-  private static boolean isOpenAiOverflow(OpenAIServiceException service) {
-    int status = service.statusCode();
-    if (status == 413) {
-      return true;
-    }
-    if (service.code().filter("context_length_exceeded"::equalsIgnoreCase).isPresent()) {
-      return true;
-    }
-    if (status != 400) {
-      return false;
-    }
-    if (matchesAnyPhrase(service.getMessage(), OPENAI_OVERFLOW_PHRASES)) {
-      return true;
-    }
-    Object body = service.body();
-    return body != null && matchesAnyPhrase(String.valueOf(body), OPENAI_OVERFLOW_PHRASES);
+  public static boolean matchesResponses(String message) {
+    return matchesAnyPhrase(message, OPENAI_OVERFLOW_PHRASES);
   }
 
-  private static boolean isGeminiOverflow(ApiException gemini) {
-    int status = gemini.code();
-    if (status == 413) {
-      return true;
-    }
-    if (status != 400) {
-      return false;
-    }
-    String apiStatus = gemini.status();
-    if (StringUtils.isNotBlank(apiStatus)
-        && !"INVALID_ARGUMENT".equalsIgnoreCase(apiStatus.strip())) {
-      return false;
-    }
-    return matchesAnyPhrase(gemini.message(), GEMINI_OVERFLOW_PHRASES)
-        || matchesAnyPhrase(gemini.getMessage(), GEMINI_OVERFLOW_PHRASES);
+  public static boolean matchesGemini(String message) {
+    return matchesAnyPhrase(message, GEMINI_OVERFLOW_PHRASES);
   }
 
   private static boolean isGenericHttpOverflow(ModelHttpException http, String message) {

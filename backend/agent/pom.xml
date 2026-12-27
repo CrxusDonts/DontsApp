@@ -11,6 +11,18 @@
   <dependencies>
     <dependency>
       <groupId>io.agentscope</groupId>
+      <artifactId>agentscope-extensions-model-gemini</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.google.genai</groupId>
+      <artifactId>google-genai</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.agentscope</groupId>
+      <artifactId>agentscope-extensions-model-openai-official</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.agentscope</groupId>
       <artifactId>agentscope-extensions-durable-jdbc</artifactId>
     </dependency>
     <dependency>

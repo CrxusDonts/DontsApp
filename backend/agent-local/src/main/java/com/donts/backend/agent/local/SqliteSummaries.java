@@ -27,7 +27,7 @@ final class SqliteSummaries {
   /** 由私有管道签发的幂等操作标识。 */
   private final String operation;
 
-  /** 只记录供应商、模型与保留要求的摘要，不含密钥。 */
+  /** 只记录账号模型版本、执行选项与保留要求的摘要。 */
   private final String requestHash;
 
   /**

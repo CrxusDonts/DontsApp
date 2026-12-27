@@ -21,13 +21,13 @@ import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.observability.ModelCallTraceContext;
-import com.google.genai.errors.ApiException;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.TextBlock;
 import io.agentscope.core.message.ThinkingBlock;
 import io.agentscope.core.model.ChatResponse;
 import io.agentscope.core.model.Model;
+import io.agentscope.core.model.ModelHttpException;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -62,7 +62,7 @@ class SelectedTaskModelRetryTest {
   void queuedAndRetriedRequestsRefreshMemoryAndBindingsWithoutSharingPreferencesWithChildren() {
     RunLease lease = lease();
     TaskModelRequestPort selections = mock(TaskModelRequestPort.class);
-    AgentModelFactory factory = mock(AgentModelFactory.class);
+    RuntimeModelFactory factory = mock(RuntimeModelFactory.class);
     AgentTracer tracer = mock(AgentTracer.class);
     when(tracer.isEnabled()).thenReturn(true);
     List<String> tracedRequestIds = new CopyOnWriteArrayList<>();
@@ -112,7 +112,7 @@ class SelectedTaskModelRetryTest {
               int n = attempts.incrementAndGet();
               if (n <= 2) {
                 preference.set(n == 1 ? "更正后的偏好" : "");
-                return Flux.error(new ApiException(524, "GATEWAY_TIMEOUT", "cloudflare 524"));
+                return Flux.error(new HttpFailure(524));
               }
               return Flux.just(ok);
             });
@@ -167,12 +167,11 @@ class SelectedTaskModelRetryTest {
   void neitherReaderNorCompactionRetriesIntoTheLastMainRequest() {
     RunLease lease = lease();
     TaskModelRequestPort selections = mock(TaskModelRequestPort.class);
-    AgentModelFactory factory = mock(AgentModelFactory.class);
+    RuntimeModelFactory factory = mock(RuntimeModelFactory.class);
     when(selections.beginDelegatedRequest(eq(lease), anyString()))
         .thenAnswer(inv -> bindingFor(inv.getArgument(1), 2));
     Model raw = mock(Model.class);
-    when(raw.stream(anyList(), anyList(), any()))
-        .thenReturn(Flux.error(new ApiException(503, "UNAVAILABLE", "temporary")));
+    when(raw.stream(anyList(), anyList(), any())).thenReturn(Flux.error(new HttpFailure(503)));
     when(factory.createBound(any(), any())).thenReturn(raw);
     SelectedTaskModel model = new SelectedTaskModel(selections, factory, lease);
     model.setModelGate(new AgentModelGate());
@@ -191,7 +190,7 @@ class SelectedTaskModelRetryTest {
   void doesNotRetryAfterEmittingAnyChunk() {
     RunLease lease = lease();
     TaskModelRequestPort selections = mock(TaskModelRequestPort.class);
-    AgentModelFactory factory = mock(AgentModelFactory.class);
+    RuntimeModelFactory factory = mock(RuntimeModelFactory.class);
     when(selections.beginRequest(eq(lease), anyString(), anyBoolean()))
         .thenAnswer(inv -> bindingFor(inv.getArgument(1), 10));
 
@@ -205,10 +204,7 @@ class SelectedTaskModelRetryTest {
             null,
             null);
     when(raw.stream(anyList(), any(), any()))
-        .thenReturn(
-            Flux.concat(
-                Flux.just(thinkingChunk),
-                Flux.error(new ApiException(524, "GATEWAY_TIMEOUT", "cloudflare 524"))));
+        .thenReturn(Flux.concat(Flux.just(thinkingChunk), Flux.error(new HttpFailure(524))));
     when(factory.createBound(any(), any())).thenReturn(raw);
 
     SelectedTaskModel model = new SelectedTaskModel(selections, factory, lease);
@@ -231,12 +227,11 @@ class SelectedTaskModelRetryTest {
 
     // 1. keepRunning() == false 时零重试。
     TaskModelRequestPort cancelledSelections = mock(TaskModelRequestPort.class);
-    AgentModelFactory cancelledFactory = mock(AgentModelFactory.class);
+    RuntimeModelFactory cancelledFactory = mock(RuntimeModelFactory.class);
     when(cancelledSelections.beginRequest(eq(lease), anyString(), anyBoolean()))
         .thenAnswer(inv -> bindingFor(inv.getArgument(1), 10));
     Model raw524 = mock(Model.class);
-    when(raw524.stream(anyList(), any(), any()))
-        .thenReturn(Flux.error(new ApiException(524, "GATEWAY_TIMEOUT", "cloudflare 524")));
+    when(raw524.stream(anyList(), any(), any())).thenReturn(Flux.error(new HttpFailure(524)));
     when(cancelledFactory.createBound(any(), any())).thenReturn(raw524);
 
     SelectedTaskModel cancelledModel =
@@ -254,12 +249,11 @@ class SelectedTaskModelRetryTest {
 
     // 2. 非瞬态 HTTP 400 错误零重试。
     TaskModelRequestPort badReqSelections = mock(TaskModelRequestPort.class);
-    AgentModelFactory badReqFactory = mock(AgentModelFactory.class);
+    RuntimeModelFactory badReqFactory = mock(RuntimeModelFactory.class);
     when(badReqSelections.beginRequest(eq(lease), anyString(), anyBoolean()))
         .thenAnswer(inv -> bindingFor(inv.getArgument(1), 10));
     Model raw400 = mock(Model.class);
-    when(raw400.stream(anyList(), any(), any()))
-        .thenReturn(Flux.error(new ApiException(400, "INVALID_ARGUMENT", "bad request")));
+    when(raw400.stream(anyList(), any(), any())).thenReturn(Flux.error(new HttpFailure(400)));
     when(badReqFactory.createBound(any(), any())).thenReturn(raw400);
 
     SelectedTaskModel badReqModel = new SelectedTaskModel(badReqSelections, badReqFactory, lease);
@@ -273,5 +267,18 @@ class SelectedTaskModelRetryTest {
                     .blockLast(Duration.ofSeconds(5)))
         .isInstanceOf(RuntimeException.class);
     verify(badReqSelections, times(1)).beginRequest(eq(lease), anyString(), anyBoolean());
+  }
+
+  private static final class HttpFailure extends RuntimeException implements ModelHttpException {
+    private final int status;
+
+    HttpFailure(int status) {
+      this.status = status;
+    }
+
+    @Override
+    public Integer getStatusCode() {
+      return status;
+    }
   }
 }

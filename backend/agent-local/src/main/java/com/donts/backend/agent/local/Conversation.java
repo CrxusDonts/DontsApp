@@ -24,17 +24,25 @@ import lombok.Builder;
 import org.apache.commons.lang3.StringUtils;
 
 /**
- * 本机业务投影。重新验证凭据和目录授权后，框架才能继续未完成的工作。
+ * 本机业务投影。重新验证模型版本和目录授权后，框架才能继续未完成的工作。
  *
  * @param revision 账号业务库中的会话修订号，写入必须匹配上一版
  * @param id 本机 UUID，与服务端会话命名空间隔离
  * @param root 首次授权目录，允许无目录对话
  * @param updatedAt 本机最后写入时间，毫秒
  * @param title 原始第一条消息生成的标题
+ * @param selection 用户最近一次发送时选择的账号模型，后台唤醒不改写
  * @param turns 最近一页及尚有分工的任务，按首次接纳顺序排列
  */
+@Builder(toBuilder = true)
 record Conversation(
-    long revision, String id, Grant root, long updatedAt, String title, List<Turn> turns) {
+    long revision,
+    String id,
+    Grant root,
+    long updatedAt,
+    String title,
+    LocalModel selection,
+    List<Turn> turns) {
   /** 每个账号都有独立的存储空间。空间内的主线程、分工和模型请求使用相同的执行者。 */
   static final String OWNER_ID = "local";
 
@@ -87,8 +95,7 @@ record Conversation(
    * 参与幂等比对的输入，不含凭据。
    * @param operationId 客户端操作号
    * @param text 原始消息
-   * @param provider 官方模型提供方
-   * @param model 模型名称
+   * @param model 已选择的账号模型与版本，未绑定版本的记录仅供阅读
    * @param access 本轮项目访问上限
    * @param commandMode 仅允许执行命令时显式绑定
    * @param mcpFingerprint 独立的外部连接授权摘要，不含令牌、地址和工具参数
@@ -97,8 +104,7 @@ record Conversation(
   record Input(
       String operationId,
       String text,
-      String provider,
-      String model,
+      LocalModel model,
       String access,
       String commandMode,
       String mcpFingerprint)
@@ -266,7 +272,8 @@ record Conversation(
     }
 
     Turn recover(long now) {
-      boolean expired = deadlineMillis <= now;
+      // 没有账号模型绑定的任务不得由默认模型代为恢复或执行旧审批。
+      boolean expired = deadlineMillis <= now || input.model() == null;
       boolean unsafe = effects.stream().anyMatch(effect -> effect.approval().uncertain());
       if (active() && (expired || unsafe)) {
         return finish(INTERRUPTED, INTERRUPTED);
@@ -354,8 +361,9 @@ record Conversation(
       if (waking()) {
         out.put("waking", true);
       }
-      out.put("provider", input.provider());
-      out.put("model", input.model());
+      if (input.model() != null) {
+        out.put("model", input.model());
+      }
       out.put("access", input.access());
       if (input.commandMode() != null) {
         out.put(COMMAND_MODE, input.commandMode());
@@ -375,7 +383,7 @@ record Conversation(
   }
 
   static Conversation empty(String id, Grant root) {
-    return new Conversation(0, id, root, 0, null, List.of());
+    return Conversation.builder().id(id).root(root).turns(List.of()).build();
   }
 
   Turn last() {
@@ -398,15 +406,16 @@ record Conversation(
             .build();
     List<Turn> all = new ArrayList<>(turns);
     all.add(next);
-    return new Conversation(
-        Math.incrementExact(revision),
-        id,
-        root,
-        System.currentTimeMillis(),
-        title == null
-            ? StringUtils.abbreviate(StringUtils.normalizeSpace(input.text()), 70)
-            : title,
-        all);
+    return toBuilder()
+        .revision(Math.incrementExact(revision))
+        .updatedAt(System.currentTimeMillis())
+        .title(
+            title == null
+                ? StringUtils.abbreviate(StringUtils.normalizeSpace(input.text()), 70)
+                : title)
+        .selection(input.model())
+        .turns(all)
+        .build();
   }
 
   /** 仅当前批次可以续跑一次。转交调用余额而非创建新的任务预算。 */
@@ -433,8 +442,7 @@ record Conversation(
             .children(List.of())
             .build();
     all.add(continuation);
-    return new Conversation(
-        Math.incrementExact(revision), id, root, System.currentTimeMillis(), title, all);
+    return revised(all);
   }
 
   Optional<Turn> findOperation(String operationId) {
@@ -461,8 +469,15 @@ record Conversation(
       throw new LocalFailure(LocalFailure.EXPIRED);
     }
     next.set(next.indexOf(current), turn);
-    return new Conversation(
-        Math.incrementExact(revision), id, root, System.currentTimeMillis(), title, next);
+    return revised(next);
+  }
+
+  private Conversation revised(List<Turn> next) {
+    return toBuilder()
+        .revision(Math.incrementExact(revision))
+        .updatedAt(System.currentTimeMillis())
+        .turns(next)
+        .build();
   }
 
   String workspace() {
@@ -479,15 +494,19 @@ record Conversation(
     int cutoff = last().ordinal() - PAGE_SIZE;
     List<Turn> recent =
         turns.stream().filter(t -> t.ordinal() > cutoff || live.contains(t.taskId())).toList();
-    return new Conversation(revision, id, root, updatedAt, title, recent);
+    return toBuilder().turns(recent).build();
   }
 
-  static Map<String, Object> summary(String id, String title, long updatedAt, String workspace) {
+  static Map<String, Object> summary(
+      String id, String title, long updatedAt, String workspace, LocalModel selection) {
     Map<String, Object> result = new LinkedHashMap<>();
     result.put("id", id);
     result.put("title", title);
     result.put("updatedAt", updatedAt);
     result.put("workspace", workspace);
+    if (selection != null) {
+      result.put("model", selection);
+    }
     return result;
   }
 
@@ -521,7 +540,7 @@ record Conversation(
   }
 
   Map<String, Object> view() {
-    Map<String, Object> result = summary(id, title(), updatedAt, workspace());
+    Map<String, Object> result = summary(id, title(), updatedAt, workspace(), selection);
     if (root != null) {
       result.put(WORKSPACE_IDENTITY, root.identity());
     }

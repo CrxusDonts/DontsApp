@@ -75,7 +75,7 @@ public final class StructuredModelOutput {
   }
 
   /** STOP 和无结束码的中间包都没有终止错误，未知结束码一律拒绝派发。 */
-  static Reason geminiFailure(String finish) {
+  public static Reason geminiFailure(String finish) {
     return switch (finish) {
       case null -> null;
       case "STOP" -> null;
@@ -95,7 +95,7 @@ public final class StructuredModelOutput {
     };
   }
 
-  static String responsesIncompleteReason(ChatResponse response) {
+  public static String responsesIncompleteReason(ChatResponse response) {
     if (response.getMetadata() == null) {
       return null;
     }

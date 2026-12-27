@@ -23,15 +23,14 @@ import com.donts.backend.agent.application.model.dto.ModelView;
 import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.model.ContextWindowOverflowException;
 import com.donts.backend.agent.infrastructure.engine.model.ModelWindowSpec;
+import com.donts.backend.agent.infrastructure.engine.model.RuntimeModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
-import com.google.genai.errors.ApiException;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentEvent;
 import io.agentscope.core.event.TextBlockDeltaEvent;
@@ -423,7 +422,7 @@ class ContextCompactionMiddlewareTest {
   void
       selectedTaskModelForCompactionUsesIndependentDelegatedAccountingAndOverflowRecoveryEmitsInternalException() {
     TaskModelRequestPort selections = mock(TaskModelRequestPort.class);
-    AgentModelFactory factory = mock(AgentModelFactory.class);
+    RuntimeModelFactory factory = mock(RuntimeModelFactory.class);
     RunLease lease = RunLease.builder().ownerId("owner").taskId("task-3").runId("run-3").build();
     ModelRequestBinding binding =
         ModelRequestBinding.builder()
@@ -464,14 +463,9 @@ class ContextCompactionMiddlewareTest {
     verify(selections).beginDelegatedRequest(eq(lease), anyString());
     verify(selections, never()).endRequest(any(), anyString());
 
-    // 启用超窗恢复的主模型遇到 Gemini 400 INVALID_ARGUMENT token 超限时应抛出 ContextWindowOverflowException。
+    // 主模型须把已归一的超窗错误交回压缩中间件。
     when(raw.stream(anyList(), anyList(), any()))
-        .thenReturn(
-            Flux.error(
-                new ApiException(
-                    400,
-                    "INVALID_ARGUMENT",
-                    "The input token count exceeds the maximum number of tokens allowed")));
+        .thenReturn(Flux.error(new ContextWindowOverflowException("provider_overflow")));
     assertThatThrownBy(
             () ->
                 parent.stream(

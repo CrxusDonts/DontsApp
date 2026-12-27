@@ -30,7 +30,7 @@ final class LocalRun implements RunControl, TaskFence {
   /** 防止同任务被唤醒后，前一回合的异步回调污染新答。 */
   @Getter private final String operationId;
 
-  /** 同一会话各轮只共享业务回执与有序输出，不共享模型凭据。 */
+  /** 同一会话各轮只共享业务回执与有序输出，执行权限按任务绑定。 */
   private final LocalJournal journal;
 
   /** 已退出的宿主不能生成新回执或提交工作区修改。 */

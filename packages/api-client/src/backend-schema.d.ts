@@ -2246,6 +2246,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agent/model-invocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 本机执行时通过登录账号发起一次模型生成
+         * @description 从本人模型目录绑定启用的配置版本。账号由当前设备会话确定。服务端决定上游、凭据、代理和最大额度。
+         *     请求仅含本次模型上下文与可见工具声明。服务端不建立会话，不接管任务，也不执行工具。
+         *     每个 SSE data 为一个 AgentModelStreamEvent。忽略保活注释，按顺序合并 chunk，收到 complete 才可采用结果。
+         *     error 或缺少终态的断流均不能触发工具。断开时取消上游，本接口不重放。
+         */
+        post: operations["invokeAgentModel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agent/model-profiles": {
         parameters: {
             query?: never;
@@ -5744,11 +5767,91 @@ export interface components {
             expectedRevision: number;
             catalogRevision: number;
         };
+        AgentModelInvocation: {
+            /** Format: uuid */
+            profileId: string;
+            /**
+             * Format: uuid
+             * @description 模型目录中的 configurationVersionId
+             */
+            version: string;
+            limits: {
+                maxOutputTokens: number;
+                /** Format: int64 */
+                timeoutMillis: number;
+                reasoningEffort?: string | null;
+                parallelToolCalls?: boolean | null;
+            };
+            messages: {
+                /** @enum {string} */
+                role: "SYSTEM" | "USER" | "ASSISTANT" | "TOOL";
+                name?: string | null;
+                content: components["schemas"]["AgentModelBlock"][];
+            }[];
+            tools: {
+                name: string;
+                description?: string | null;
+                parameters: {
+                    [key: string]: unknown;
+                };
+                strict?: boolean | null;
+            }[];
+        };
+        AgentModelBlock: {
+            /** @constant */
+            kind: "text";
+            text: string;
+        } | {
+            /** @constant */
+            kind: "thought";
+            text?: string | null;
+            encrypted?: string | null;
+        } | {
+            /** @constant */
+            kind: "call";
+            id?: string | null;
+            name?: string | null;
+            input?: {
+                [key: string]: unknown;
+            } | null;
+            fragment?: string | null;
+            signature?: string | null;
+            malformed?: boolean | null;
+        } | {
+            /** @constant */
+            kind: "result";
+            id: string;
+            name: string;
+            output: string[];
+            /** @enum {string|null} */
+            state?: "SUCCESS" | "ERROR" | "INTERRUPTED" | "DENIED" | "RUNNING" | "SUSPENDED" | null;
+        };
+        AgentModelStreamEvent: {
+            /** @enum {string} */
+            type: "chunk" | "complete" | "error";
+            chunk?: {
+                id?: string | null;
+                content: components["schemas"]["AgentModelBlock"][];
+                finishReason?: string | null;
+                responseStatus?: string | null;
+            } | null;
+            usage?: {
+                inputTokens: number;
+                outputTokens: number;
+                cachedTokens: number;
+            } | null;
+            failure?: {
+                /** @enum {string} */
+                code: "model_auth" | "model_changed" | "model_unavailable" | "busy" | "context_overflow" | "incomplete" | "transient";
+                reason?: string | null;
+                toolOutput?: boolean | null;
+            } | null;
+        };
         AgentModelProfileOptions: {
             reasoningEffort?: string | null;
             maxOutputTokens: number;
             /** @enum {string} */
-            outputCapSource?: "explicit" | "model_default";
+            outputCapSource: "explicit" | "model_default";
             requestTimeoutSeconds: number;
             /** @description 可选显式上下文窗口上限；留空按模型族自动推断 */
             contextWindowTokens?: number | null;
@@ -13245,6 +13348,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentModelProviderResponse"];
+                };
+            };
+            default: components["responses"]["Failure"];
+        };
+    };
+    invokeAgentModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentModelInvocation"];
+            };
+        };
+        responses: {
+            /** @description 单次模型生成的 SSE 流。HTTP 成功不代表模型已经生成完毕。 */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store, no-transform";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
                 };
             };
             default: components["responses"]["Failure"];

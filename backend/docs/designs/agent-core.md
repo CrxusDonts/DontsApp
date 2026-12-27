@@ -30,8 +30,8 @@ backend-app → agent ────────┐
 
 | 模块 | 负责什么 | 入口 |
 | --- | --- | --- |
-| `agent-core` | 直接依赖 `common` 与外部库。共享 AgentScope 主循环、Durable 检查点、Super Agent 后台分工、模型 SDK、流式事件处理、上下文、工具发现、技能、交互演示、偏好召回、MCP 传输与调用校验、重试和预算规则 | [AgentRuntime](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java)、[LeaseStream](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java)、[HistoryMessages](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/HistoryMessages.java) |
-| `agent` | 云端 Spring 宿主。处理 HTTP、SSE、身份、框架租约与任务投影、提案、PostgreSQL、知识库和外部服务 | [AgentScopeEngine](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeEngine.java)、[CloudTools](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/CloudTools.java) |
+| `agent-core` | 直接依赖 `common` 与外部库。共享 AgentScope 主循环、Durable 检查点、Super Agent 后台分工、模型输入和流式事件处理、上下文、工具发现、技能、交互演示、偏好召回、MCP 传输与调用校验、重试和预算规则 | [AgentRuntime](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java)、[LeaseStream](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java)、[HistoryMessages](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/HistoryMessages.java) |
+| `agent` | 云端 Spring 宿主。独占供应商 SDK 和密钥，处理 HTTP、SSE、身份、框架租约与任务投影、提案、PostgreSQL、知识库和外部服务 | [AgentScopeEngine](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeEngine.java)、[CloudTools](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/CloudTools.java) |
 | `agent-local` | 使用随包 JVM 的 Java 25 独立进程。负责私有管道、账号目录、工作区、单次批准和 SQLite 存储 | [LocalMain](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalMain.java)、[LocalEngine](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalEngine.java)、[LocalModels](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalModels.java) |
 
 ### 一个 Java 包只属于一个构件
@@ -45,7 +45,7 @@ backend-app → agent ────────┐
 | 要处理的问题 | 负责的代码 | 必须满足的条件 |
 | --- | --- | --- |
 | 应用收到消息、查询快照或做决定 | [LocalHost](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalHost.java) 和 [LocalSession](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalSession.java) | 管道先核对账号资源，随后由会话串行接纳。重新连接读到的快照要与唤醒、审批和下一次接受决定的顺序一致 |
-| 重启后恢复哪个任务 | [LocalTaskBindings](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalTaskBindings.java) | 只在本进程保存凭据。先核对模型、连接与项目授权，再为对应操作恢复绑定。需要多组授权时，未凑齐之前不启动执行器 |
+| 重启后恢复哪个任务 | [LocalTaskBindings](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalTaskBindings.java) | 本机只绑定模型版本、项目及外部工具。先核对模型、连接与项目授权，再为对应操作恢复绑定。需要多组授权时，未凑齐之前不启动执行器 |
 | 框架把哪一轮交给模型 | [LocalMainTurn](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalMainTurn.java) 和 [LocalEngine](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalEngine.java) | 取得主线程租约才进入共享模型循环。推理和工具执行不占用会话准入锁 |
 | 一次操作能否继续写入 | [LocalRun](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalRun.java) 和 [LocalJournal](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalJournal.java) | 回合对象核对原操作、取消和截止时间，账本提交 SQLite 变更并按序发事件。旧操作的回调不能覆盖续答 |
 | 正文、工具轨迹和分工如何同时更新 | [LocalOutput](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalOutput.java)、[LocalExecution](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalExecution.java)、[LocalChildren](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalChildren.java) | 各自管理本轮投影，复用同一把回合锁。主答完成后仍允许原任务合法的分工进度和计量结算 |
@@ -176,24 +176,49 @@ sequenceDiagram
 
 ## Flutter 路由和管道
 
-[路由](../../../apps/flutter_client/lib/features/agent/agent_location.dart)用 `/agent?view=local` 打开本机集合。本机会话号不会混入云路由。两端复用会话列表、消息渲染和交互卡片，分别持有控制器。原有云端待发消息、任务流与导航继续走公开 API。
+[工作区](../../../apps/flutter_client/lib/features/agent/agent_screen_execution.dart)把两端历史按时间排列，以执行位置和会话号定位原宿主。读取侧栏只列出本机摘要。打开会话后才核对待恢复操作。新对话可选位置，已有对话的位置菜单创建空白对话，两个位置的草稿彼此独立。本机会话号不进入云端对话接口。
 
-[LocalAgentStorage](../../../apps/flutter_client/lib/features/agent/local/local_agent_storage.dart)用服务地址和账号 ID 的 JSON 数组计算 SHA-256，作为本机存储范围。密钥和模型设置保存在独立钥匙串条目。模型密钥只随本轮私有输入传给进程，待发记录不含密钥。模型请求只连接固定的 GPT Responses 或 Gemini 官方地址。外部查询另行授权。应用登录令牌不参与这两类请求。**询问在线模型时，问题、历史和已读取的上下文会离开设备。**
+[LocalAgentStorage](../../../apps/flutter_client/lib/features/agent/local/local_agent_storage.dart)按服务地址和账号 ID 的摘要隔离本机数据。两端使用同一个模型目录。待发记录只保存公开的模型引用、请求参数和本次操作所需的业务输入。外部工具凭据留在单独的钥匙串条目中。
 
-[LocalAgentProcess](../../../apps/flutter_client/lib/features/agent/local/local_agent_process.dart)在打开本机功能时按账号启动进程。发布版本只启动应用内的 `Contents/Helpers/donts-agent.app/Contents/MacOS/donts-agent`，不监听端口。每行一条 UTF-8 JSON。请求用 `id` 关联响应，任务事件另带会话、操作和任务号。服务端公开的 OpenAPI 与 SSE 不受影响。
+### 本机执行怎样请求模型
+
+以读取 `note.md` 再申请修改为例，本机先组装本次消息、必要历史和可用工具声明。模型若要求读取，只有本机能按项目授权执行。下一次生成才会包含读到的文本。选择目录本身不会上传目录。**正式客户端不持有用于推理的供应商密钥，Mac 包不含供应商 SDK。**
+
+```mermaid
+sequenceDiagram
+    participant J as Mac Java 执行器
+    participant F as Flutter
+    participant S as 账号服务
+    participant M as 模型服务商
+    J->>F: modelRequest 含 callId 和本次上下文
+    F->>S: POST /api/v1/agent/model-invocations
+    S->>S: 验证设备、账号模型版本、调用上限
+    S->>M: 通过账号配置的服务商和代理请求生成
+    M-->>S: 输出、工具建议和用量
+    S-->>F: SSE 片段和终态
+    F-->>J: modelFrame 关联原 callId
+    J->>J: 校验租约和权限，在本机决定执行、等待审批或返回
+```
+
+1. [RuntimeModelFactory](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/model/RuntimeModelFactory.java) 为主任务、后台分工和摘要提供模型。[LocalModelChannel](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalModelChannel.java)只在内存中关联当次请求。`modelCancel` 会让客户端取消对应的 HTTP 流。
+2. [LocalModelTransport](../../../apps/flutter_client/lib/features/agent/local/local_model_transport.dart) 只用创建进程时的登录会话请求固定路径。设备令牌留在 Flutter 的认证客户端。退出、换账号或进程断开都会结束旧流，不向新会话转发响应。
+3. [AccountModelInference](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/model/cloud/AccountModelInference.java) 复用云端的并发许可、模型目录、供应商适配器和终态检查。服务端从账号档案选地址和密钥，不接受本机指定上游。模型输入不写入云端会话，不创建云端任务或执行工具。
+4. [ModelExchange](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/model/ModelExchange.java) 只交换文本、模型思考片段、函数调用和文本回执。`complete` 之后才可采纳建议。缺失终态、版本失效或撤销登录时，不会回退到 Mac 直连。任务的本机账本继续负责预算与重试。
+
+[LocalAgentProcess](../../../apps/flutter_client/lib/features/agent/local/local_agent_process.dart)在打开本机功能时按账号启动进程。发布版本只启动应用内的 `Contents/Helpers/donts-agent.app/Contents/MacOS/donts-agent`，不监听端口。每行一条 UTF-8 JSON。请求用 `id` 关联响应，任务事件另带会话、操作和任务号。模型流按 `callId` 单独分流，不进入界面任务事件。
 
 | 操作 | 保证 |
 | --- | --- |
-| `hello`、`capabilities` | 先核对私有协议版本 5。目录探测返回 `workspaceIdentity` 和 `commandMode`（`none` 或 `shell`）。每次发送都要指定 `access`，只有选择 `execute` 时才附带 `commandMode=shell`。执行器复核目录身份和授权。权限不匹配时，先改回草稿并重新选择 |
+| `hello`、`capabilities` | 先核对私有协议版本 6。目录探测返回 `workspaceIdentity` 和 `commandMode`（`none` 或 `shell`）。每次发送都要指定 `access`，只有选择 `execute` 时才附带 `commandMode=shell`。执行器复核目录身份和授权。权限不匹配时，先改回草稿并重新选择 |
 | `list`、`get`、`send` | 断线先读取原记录，再按操作号与内容确认是否已经受理。未确认的消息留给用户选择重试或编辑。清理已确认的待发记录失败也应保留新草稿 |
 | `history` | 从 `get` 返回的 `beforeOperationId` 向前翻 30 轮。游标对应的轮次不重复返回，结果按时间正序排列。没有更早记录时游标为空 |
 | `compact` | 空闲对话可按操作号和可选的 `instruction` 压缩。模型处理时仍可翻页。成功后，后续模型请求使用摘要及此后的新轮次 |
 | `resume`、`steerChild`、`cancelChild` | 恢复时重新提供匹配的模型和项目授权。追加指令和单停绑定原会话、原任务和指定分工 |
 | `decide`、`cancel`、`delete` | 批准绑定到当前会话和一次性审批号。停止或超时后不可批准。重新连接时按业务回执恢复待确认操作。运行中拒绝删除会话，删除本机历史不会回滚项目文件 |
 
-进程最多同时运行 4 段对话。审批挂起且没有运行中的后台分工时，其他对话可以使用这个名额。批准或恢复时重新申请名额。每段对话的主回合串行执行，后台读取可以继续进行。每轮最长 15 分钟，最多 24 次模型请求、80 次工具调用。单次模型请求上限为 8,192 个输出 token、180 秒。后台结果唤醒原任务时延续原截止时间和已用额度。原文窗口最多 12 轮、24,000 个字符。窗口外最多补充最近 10 轮目标摘录与状态，未完成的流式半句话不能当作成功回执。
+进程最多同时运行 4 段对话。审批挂起且没有运行中的后台分工时，其他对话可以使用这个名额。批准或恢复时重新申请名额。每段对话的主回合串行执行，后台读取可以继续进行。每轮最长 15 分钟，最多 24 次模型请求、80 次工具调用。单次模型输出上限、思考强度和超时来自账号档案，受剩余任务预算约束。摘要降档只使用当前模型支持的档位。后台结果唤醒原任务时延续原截止时间和已用额度。原文窗口最多 12 轮、24,000 个字符。窗口外最多补充最近 10 轮目标摘录与状态，未完成的流式半句话不能当作成功回执。
 
-[LocalTaskBindings](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalTaskBindings.java) 只在当前进程持有模型凭据、项目授权和外部连接。冷启动时先核对原账号、供应商和模型、目录身份、命令能力与连接配置。重新授权后，`resume` 只请求恢复原检查点。未决定的操作从原工具参数重新预检并显示预览。已保存的决定沿原操作接续。重新启动不会代替用户同意，也不会重置截止时间和用量。
+[LocalTaskBindings](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalTaskBindings.java) 只在当前进程持有项目授权和外部连接。冷启动时先核对原账号、模型档案及配置版本、目录身份、命令能力与连接配置。重新授权后，`resume` 只请求恢复原检查点。未决定的操作从原工具参数重新预检并显示预览。已保存的决定沿原操作接续。重新启动不会代替用户同意，也不会重置截止时间和用量。
 
 ### 页面和模型分别读取哪些历史
 

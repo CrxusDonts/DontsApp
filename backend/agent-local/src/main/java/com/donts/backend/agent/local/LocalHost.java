@@ -9,6 +9,7 @@ import com.donts.backend.agent.local.Conversation.Turn;
 import com.donts.backend.agent.local.mcp.LocalMcp;
 import com.donts.backend.agent.local.workspace.WorkspaceTools;
 import com.donts.backend.agent.local.workspace.WorkspaceTools.CommandMode;
+import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.common.validation.UuidValidator;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -21,7 +22,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
-import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 
 /** stdin 单线程串行接纳。每个对话只容许一轮，同一进程的其他对话可独立执行或取消。 */
@@ -36,9 +36,6 @@ final class LocalHost implements AutoCloseable {
   /** 进程在单个客户端账号目录内的并发运行上限。 */
   private static final int MAX_RUNS = 4;
 
-  /** 只允许官方服务的模型名称，不接受地址、路径或请求参数。 */
-  private static final Pattern MODEL = Pattern.compile("[a-zA-Z0-9][a-zA-Z0-9._:-]{0,159}");
-
   /** 首轮的项目路径不可在之后修改。 */
   private static final String MISMATCH = "workspace_mismatch";
 
@@ -50,6 +47,29 @@ final class LocalHost implements AutoCloseable {
 
   /** 本机任务号。 */
   private static final String TASK_ID = "taskId";
+
+  /** 已登录账号选定的模型。 */
+  private static final String MODEL = "model";
+
+  /** 手动压缩时的补充要求。 */
+  private static final String INSTRUCTION = "instruction";
+
+  /** 本轮授权的外部工具连接。 */
+  private static final String MCP = "mcp";
+
+  /** 模型操作只允许账号目录选择和本机任务参数，禁止客户端提供网络目标或模型凭据。 */
+  private static final Set<String> MODEL_FIELDS =
+      Set.of(
+          "conversationId",
+          OPERATION,
+          MODEL,
+          "text",
+          "access",
+          INSTRUCTION,
+          MCP,
+          WORKSPACE,
+          Conversation.WORKSPACE_IDENTITY,
+          Conversation.COMMAND_MODE);
 
   /** 未知结果或未来版本的会话不得静默改写。 */
   private final LocalStore store;
@@ -74,7 +94,7 @@ final class LocalHost implements AutoCloseable {
 
   void handle(String request, String method, Map<String, Object> params) {
     switch (method) {
-      case "hello" -> reply(request, Map.of("version", 5));
+      case "hello" -> reply(request, Map.of("version", 6));
       case "capabilities" -> {
         Grant selected = grant(string(params, WORKSPACE, 4096));
         CommandMode mode = WorkspaceTools.commandMode(Path.of(selected.path()), macApp);
@@ -153,11 +173,9 @@ final class LocalHost implements AutoCloseable {
         || !Objects.equals(current.root(), grant(current.workspace()))) {
       throw new LocalFailure(MISMATCH);
     }
-    ModelTarget target = modelTarget(params);
-    String credential = key(params, target.model(), null);
+    LocalModel model = selected(params, null).forAdmission();
     String operation = uuid(params, OPERATION);
-    String instruction =
-        params.get("instruction") == null ? null : string(params, "instruction", 1000);
+    String instruction = params.get(INSTRUCTION) == null ? null : string(params, INSTRUCTION, 1000);
     Thread worker =
         Thread.ofVirtual()
             .name("local-compact")
@@ -167,14 +185,7 @@ final class LocalHost implements AutoCloseable {
                   try {
                     Map<String, ?> result =
                         LocalCompaction.compact(
-                            store,
-                            engine,
-                            current,
-                            target.provider(),
-                            target.model(),
-                            credential,
-                            operation,
-                            instruction);
+                            store, engine, current, model, operation, instruction);
                     response = Map.of(REQUEST_ID, request, "result", result);
                   } catch (RuntimeException failure) {
                     String code = LocalFailure.modelError(failure);
@@ -278,30 +289,19 @@ final class LocalHost implements AutoCloseable {
     if (!Objects.equals(expected(params), stored.root())) {
       throw new LocalFailure(MISMATCH);
     }
-    ModelTarget target = modelTarget(params);
-    LocalMcp mcp = LocalMcp.parse(params.get("mcp"));
-    String key = key(params, target.model(), mcp);
+    LocalMcp mcp = LocalMcp.parse(params.get(MCP));
+    LocalModel model = selected(params, mcp);
     if (!Objects.equals(stored.root(), grant(stored.workspace()))) {
       throw new LocalFailure(MISMATCH);
     }
     requireSlot(sessions.get(id));
-    reply(request, open(stored).resume(target.provider(), target.model(), key, mcp));
-  }
-
-  private static String key(Map<String, Object> params, String model, LocalMcp mcp) {
-    String key = string(params, "apiKey", 8192);
-    if (key.equals(model)
-        || (mcp != null && mcp.credentialConflict(key, model))
-        || !key.chars().allMatch(c -> c > 32 && c < 127)) {
-      throw new LocalFailure(LocalFailure.INVALID);
-    }
-    return key;
+    reply(request, open(stored).resume(model, mcp));
   }
 
   private void send(String request, String id, Map<String, Object> params) {
     Grant expected = expected(params);
     String workspace = expected == null ? null : expected.path();
-    LocalMcp mcp = LocalMcp.parse(params.get("mcp"));
+    LocalMcp mcp = LocalMcp.parse(params.get(MCP));
     Input input = input(params, workspace, mcp);
     LocalSession session = sessions.get(id);
     Optional<Conversation> found =
@@ -324,13 +324,12 @@ final class LocalHost implements AutoCloseable {
         throw new LocalFailure(LocalFailure.BUSY);
       }
     }
-    String key = key(params, input.model(), mcp);
     CommandMode mode = requireGrant(workspace, expected, input);
     Conversation before = found.orElseGet(() -> Conversation.empty(id, expected));
     requireSlot(session);
     LocalSession target = open(before);
     try {
-      target.send(input, key, mode, mcp, taskId -> reply(request, Map.of(TASK_ID, taskId)));
+      target.send(input, mode, mcp, taskId -> reply(request, Map.of(TASK_ID, taskId)));
     } finally {
       if (target.current().turns().isEmpty()) {
         sessions.remove(id).close();
@@ -376,23 +375,19 @@ final class LocalHost implements AutoCloseable {
     }
   }
 
-  /**
-   * @param provider 允许连接的模型供应商
-   * @param model 已校验的模型名称
-   */
-  private record ModelTarget(String provider, String model) {}
-
-  private static ModelTarget modelTarget(Map<String, Object> params) {
-    String provider = string(params, "provider", 12);
-    String model = string(params, "model", 160);
-    if (!Set.of("openai", "gemini").contains(provider) || !MODEL.matcher(model).matches()) {
+  private static LocalModel selected(Map<String, Object> params, LocalMcp mcp) {
+    if (!MODEL_FIELDS.containsAll(params.keySet()) || params.get(MODEL) == null) {
       throw new LocalFailure(LocalFailure.INVALID);
     }
-    return new ModelTarget(provider, model);
+    LocalModel model = JsonUtils.fromJson(JsonUtils.toJson(params.get(MODEL)), LocalModel.class);
+    if (mcp != null && mcp.sensitive(model.modelName())) {
+      throw new LocalFailure(LocalFailure.INVALID);
+    }
+    return model;
   }
 
   private static Input input(Map<String, Object> params, String workspace, LocalMcp mcp) {
-    ModelTarget target = modelTarget(params);
+    LocalModel model = selected(params, mcp).forAdmission();
     String access = string(params, "access", 10);
     if (!Set.of(READ, "edit", AgentToolNames.EXECUTE).contains(access)
         || (workspace == null && !READ.equals(access))) {
@@ -409,8 +404,7 @@ final class LocalHost implements AutoCloseable {
     return Input.builder()
         .operationId(uuid(params, OPERATION))
         .text(string(params, "text", 65536))
-        .provider(target.provider())
-        .model(target.model())
+        .model(model)
         .access(access)
         .commandMode(mode)
         .mcpFingerprint(mcp == null ? null : mcp.fingerprint())

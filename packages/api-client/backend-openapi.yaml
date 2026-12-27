@@ -5522,6 +5522,31 @@ paths:
           headers: {Cache-Control: {$ref: '#/components/headers/NoStore'}}
           content: {application/json: {schema: {$ref: '#/components/schemas/AgentModelProviderResponse'}}}
         default: {$ref: '#/components/responses/Failure'}
+  /api/v1/agent/model-invocations:
+    post:
+      tags: [Agent]
+      operationId: invokeAgentModel
+      summary: 本机执行时通过登录账号发起一次模型生成
+      description: |
+        从本人模型目录绑定启用的配置版本。账号由当前设备会话确定。服务端决定上游、凭据、代理和最大额度。
+        请求仅含本次模型上下文与可见工具声明。服务端不建立会话，不接管任务，也不执行工具。
+        每个 SSE data 为一个 AgentModelStreamEvent。忽略保活注释，按顺序合并 chunk，收到 complete 才可采用结果。
+        error 或缺少终态的断流均不能触发工具。断开时取消上游，本接口不重放。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AgentModelInvocation'}
+      responses:
+        '200':
+          description: 单次模型生成的 SSE 流。HTTP 成功不代表模型已经生成完毕。
+          headers:
+            Cache-Control: {schema: {type: string, const: 'no-store, no-transform'}}
+          content:
+            text/event-stream:
+              schema: {type: string}
+              x-event-schema: {$ref: '#/components/schemas/AgentModelStreamEvent'}
+        default: {$ref: '#/components/responses/Failure'}
   /api/v1/agent/model-profiles:
     get:
       tags: [Agent]
@@ -13613,10 +13638,114 @@ components:
         expectedModelVersion: {type: string, minLength: 1}
         expectedRevision: {type: integer, minimum: 1}
         catalogRevision: {type: integer, minimum: 0}
+    AgentModelInvocation:
+      type: object
+      additionalProperties: false
+      required: [profileId, version, limits, messages, tools]
+      properties:
+        profileId: {type: string, format: uuid}
+        version: {type: string, format: uuid, description: 模型目录中的 configurationVersionId}
+        limits:
+          type: object
+          additionalProperties: false
+          required: [maxOutputTokens, timeoutMillis]
+          properties:
+            maxOutputTokens: {type: integer, minimum: 1}
+            timeoutMillis: {type: integer, format: int64, minimum: 30000}
+            reasoningEffort: {type: [string, 'null']}
+            parallelToolCalls: {type: [boolean, 'null']}
+        messages:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [role, content]
+            properties:
+              role: {type: string, enum: [SYSTEM, USER, ASSISTANT, TOOL]}
+              name: {type: [string, 'null']}
+              content: {type: array, items: {$ref: '#/components/schemas/AgentModelBlock'}}
+        tools:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, parameters]
+            properties:
+              name: {type: string}
+              description: {type: [string, 'null']}
+              parameters: {type: object, additionalProperties: true}
+              strict: {type: [boolean, 'null']}
+    AgentModelBlock:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [kind, text]
+          properties:
+            kind: {type: string, const: text}
+            text: {type: string}
+        - type: object
+          additionalProperties: false
+          required: [kind]
+          properties:
+            kind: {type: string, const: thought}
+            text: {type: [string, 'null']}
+            encrypted: {type: [string, 'null']}
+        - type: object
+          additionalProperties: false
+          required: [kind]
+          properties:
+            kind: {type: string, const: call}
+            id: {type: [string, 'null']}
+            name: {type: [string, 'null']}
+            input: {type: [object, 'null'], additionalProperties: true}
+            fragment: {type: [string, 'null']}
+            signature: {type: [string, 'null']}
+            malformed: {type: [boolean, 'null']}
+        - type: object
+          additionalProperties: false
+          required: [kind, id, name, output]
+          properties:
+            kind: {type: string, const: result}
+            id: {type: string}
+            name: {type: string}
+            output: {type: array, items: {type: string}}
+            state: {type: [string, 'null'], enum: [SUCCESS, ERROR, INTERRUPTED, DENIED, RUNNING, SUSPENDED, null]}
+    AgentModelStreamEvent:
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type: {type: string, enum: [chunk, complete, error]}
+        chunk:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [content]
+          properties:
+            id: {type: [string, 'null']}
+            content: {type: array, items: {$ref: '#/components/schemas/AgentModelBlock'}}
+            finishReason: {type: [string, 'null']}
+            responseStatus: {type: [string, 'null']}
+        usage:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [inputTokens, outputTokens, cachedTokens]
+          properties:
+            inputTokens: {type: integer, minimum: 0}
+            outputTokens: {type: integer, minimum: 0}
+            cachedTokens: {type: integer, minimum: 0}
+        failure:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [code]
+          properties:
+            code: {type: string, enum: [model_auth, model_changed, model_unavailable, busy, context_overflow, incomplete, transient]}
+            reason: {type: [string, 'null']}
+            toolOutput: {type: [boolean, 'null']}
     AgentModelProfileOptions:
       type: object
       additionalProperties: false
-      required: [maxOutputTokens, requestTimeoutSeconds]
+      required: [maxOutputTokens, requestTimeoutSeconds, outputCapSource]
       properties:
         reasoningEffort: {type: [string, 'null']}
         maxOutputTokens: {type: integer, minimum: 1}

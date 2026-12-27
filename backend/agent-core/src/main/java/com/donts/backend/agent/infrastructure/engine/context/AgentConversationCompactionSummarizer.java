@@ -6,9 +6,10 @@ import com.donts.backend.agent.application.conversation.port.ConversationCompact
 import com.donts.backend.agent.application.execution.TraceText;
 import com.donts.backend.agent.application.model.ModelReasoningEffortPolicy;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
-import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.model.ContextOverflowDetector;
+import com.donts.backend.agent.infrastructure.engine.model.ModelProtocol;
+import com.donts.backend.agent.infrastructure.engine.model.RuntimeModelFactory;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.observability.ModelCallTraceContext;
 import com.donts.backend.agent.infrastructure.engine.observability.TraceRequest;
@@ -22,8 +23,6 @@ import io.agentscope.core.message.TextBlock;
 import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.model.ChatResponse;
 import io.agentscope.core.model.Model;
-import io.agentscope.extensions.model.gemini.GeminiChatModel;
-import io.agentscope.extensions.model.openaiofficial.OpenAIResponsesChatModel;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -64,7 +63,7 @@ public class AgentConversationCompactionSummarizer implements ConversationCompac
   public static final int MAX_SUMMARY_CHARS = CompactionTranscriptFormatter.MAX_SUMMARY_CHARS;
 
   /** 按已确认版本与个人凭据构建模型的受控工厂。 */
-  private final AgentModelFactory models;
+  private final RuntimeModelFactory models;
 
   /** 进程内所有交互式模型请求共享的并发准入门禁。 */
   private final AgentModelGate modelGate;
@@ -150,9 +149,8 @@ public class AgentConversationCompactionSummarizer implements ConversationCompac
               } catch (RuntimeException unavailable) {
                 return Mono.error(new BusinessException(ErrorCode.AGENT_MODEL_UNAVAILABLE));
               }
-              boolean strictTerminal =
-                  model instanceof GeminiChatModel || model instanceof OpenAIResponsesChatModel;
-              String apiStyle = resolveApiStyle(model);
+              ModelProtocol protocol = models.providerProtocol().orElse(ModelProtocol.STANDARD);
+              String apiStyle = protocol.apiStyle(model);
               ModelCallTraceContext traceContext =
                   ModelCallTraceContext.builder()
                       .modelName(model.getModelName())
@@ -161,28 +159,14 @@ public class AgentConversationCompactionSummarizer implements ConversationCompac
                       .build();
               Flux<ChatResponse> stream =
                   tracer.traceModelStream(
-                      traceContext,
-                      messages,
-                      List.of(),
-                      null,
-                      model.stream(messages, List.of(), null));
+                      traceContext, messages, List.of(), null, protocol.summarize(model, messages));
               return stream
-                  .reduce(new SummaryAccumulator(strictTerminal), SummaryAccumulator::accept)
+                  .reduce(new SummaryAccumulator(apiStyle != null), SummaryAccumulator::accept)
                   .map(SummaryAccumulator::finish)
                   .timeout(Duration.ofSeconds(timeoutSeconds))
                   .onErrorMap(this::classifyFailure);
             })
         .subscribeOn(agentBlockingScheduler);
-  }
-
-  private static String resolveApiStyle(Model model) {
-    if (model instanceof GeminiChatModel) {
-      return "gemini";
-    }
-    if (model instanceof OpenAIResponsesChatModel) {
-      return "responses";
-    }
-    return null;
   }
 
   private Throwable classifyFailure(Throwable error) {

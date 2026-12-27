@@ -15,6 +15,7 @@ import tempfile
 import uuid
 
 from macos_git_fixture import repository
+from local_inference import with_account_model
 from test_local_agent import LocalAgent, PROVIDERS, ROOT, account_database, model_key, offline_recovery, require
 from test_local_capabilities import controls, delegation, history, mcp, memory, turn
 
@@ -102,7 +103,7 @@ def signed_local(args, account, key, *, host, issuer, profiles, selected=True):
         if selected:
             app.process.stdin.write(struct.pack("!I", len(bookmark)) + bookmark)
             app.process.stdin.flush()
-        require(app.call("hello") == {"version": 5}, "signed startup")
+        require(app.call("hello") == {"version": 6}, "signed startup")
         yield app
     require((project.parent / "out-of-scope.txt").read_text() == "sibling", "neighbor unchanged")
     require(profile.is_dir() and not profile.is_symlink() and profile.stat().st_mode & 0o077 == 0,
@@ -176,7 +177,7 @@ def approval_restart(args, temp, key, *, start):
     cid = str(uuid.uuid4())
     operation = str(uuid.uuid4())
     with start(args, account, key) as app:
-        auth = dict(conversationId=cid, provider=args.provider, model=PROVIDERS[args.provider][1], apiKey=key,
+        auth = dict(conversationId=cid, model=args.account_model,
                     workspace=str(project), workspaceIdentity=project_identity(app, project))
         params = dict(auth, operationId=operation, access="execute", commandMode="shell",
                       text="请只调用一次 execute 执行这条原样命令，不调用其他工具。只回复命令的实际输出。\n" + script)
@@ -197,7 +198,8 @@ def approval_restart(args, temp, key, *, start):
         parked = app.call("get", conversationId=cid)
         view = json.dumps(parked)
         require(parked.get("resumable") and parked["status"] == "awaiting_approval"
-                and all(parked[k] == auth[k] for k in ("provider", "model", "workspaceIdentity"))
+                and parked["workspaceIdentity"] == auth["workspaceIdentity"]
+                and parked["model"]["version"] == auth["model"]["version"]
                 and parked["taskId"] == task and parked["operationId"] == operation
                 and parked["commandMode"] == "shell" and not parked.get("approval")
                 and not parked.get("pendingApproval") and '"preview":' not in view
@@ -241,7 +243,7 @@ def approval_restart(args, temp, key, *, start):
         require_denied(app, "decide", "approval_expired", **decision)
         require(app.call("get", conversationId=cid) == saved and approval_ledger(app, route) == final
                 and target.read_text() == code + "\n", "cold replay preserves one append and its original receipt")
-        print(json.dumps(dict(model=auth["model"], suspendedRequests=prior["requests"],
+        print(json.dumps(dict(model=auth["model"]["modelName"], suspendedRequests=prior["requests"],
                               requests=final["requests"], settled=final["settled"], appends=1)), flush=True)
 
 
@@ -350,7 +352,7 @@ def interleave(args, temp, key, *, start):
                 and all(any(s["path"] == leaf and s["tool"] == "read_file" and s["status"] == "completed"
                             for s in c["steps"]) for c, leaf in zip(children, proofs)),
                 "completed readers and consumed notifications")
-        print(json.dumps(dict(model=original["model"], workers=len(children), wakes=1, messages=5,
+        print(json.dumps(dict(model=original["model"]["modelName"], workers=len(children), wakes=1, messages=5,
                               originalRequests=wake["requests"], memoRequests=memo["requests"])), flush=True)
     with start(args, account, key) as app:
         require(app.call("get", conversationId=cid) == saved, "no repeated wake after reconnect")
@@ -374,7 +376,7 @@ def installed_runtimes(app, project, params, key):
                     and event["path"] == "." and "禁止网络" in event["preview"]
                     and event["preview"].partition("\n\n")[2] == script)
 
-        request = dict(params, operationId=str(uuid.uuid4()), apiKey=key,
+        request = dict(params, operationId=str(uuid.uuid4()),
                        text=f"只调用一次 execute，选择 {runtime} 工具链，原样执行下方命令。"
                             f"只回复输出中以 {runtime.upper()}- 开头的完整代号。\n" + script)
         _, answer, _ = app.run(request, approve)
@@ -395,7 +397,6 @@ def command(args, temp, key, *, start):
     code = "PINE-" + secrets.token_hex(5)
     (project / "check.txt").write_text(f"selected header\nselected {code}\nselected skip\n")
     cid = str(uuid.uuid4())
-    provider = args.provider or "openai"
     # The code is known only to the fixture.
     # Exercise state across commands and shell features in a real script.
     (project / "verify.sh").write_text(
@@ -412,16 +413,16 @@ def command(args, temp, key, *, start):
     saved = None
     with start(args, account, key) as app:
         identity = project_identity(app, project)
-        params = dict(conversationId=cid, provider=provider, model=PROVIDERS[provider][1],
+        params = dict(conversationId=cid, model=args.account_model,
                       workspace=str(project), workspaceIdentity=identity, access="execute",
                       commandMode="shell",
                       text="请只用 execute 执行这条原样命令，不调用其他工具。只回复命令的实际输出。\n" + script)
         # An unrecognized authorization must fail before session admission.
         require_denied(app, "send", "invalid_request", **dict(params, commandMode="unsupported"),
-                       operationId=str(uuid.uuid4()), apiKey=synthetic)
+                       operationId=str(uuid.uuid4()))
         require(not app.call("list")["conversations"], "stale selection rejected before admission")
         if args.provider:
-            _, answer, _ = app.run(dict(params, operationId=str(uuid.uuid4()), apiKey=key),
+            _, answer, _ = app.run(dict(params, operationId=str(uuid.uuid4())),
                                    partial(plain_shell, script=script))
             require(code in answer and "skip" not in answer and "header" not in answer, "actual signed command result")
             require((project / "result.txt").read_text() == "selected " + code + "\n", "real shell file")
@@ -441,7 +442,7 @@ def command(args, temp, key, *, start):
                             and "只读" in event["preview"] and "历史" in event["preview"]
                             and event["preview"].partition("\n\n")[2] == query)
 
-                request = dict(params, operationId=str(uuid.uuid4()), apiKey=key,
+                request = dict(params, operationId=str(uuid.uuid4()),
                                text="请仅用 execute 的 Git 只读模式查询变动，原样执行下面的命令。"
                                     "只回答增加的那行代号。\n" + query)
                 _, answer, _ = app.run(request, approve_git)
@@ -463,7 +464,7 @@ def command(args, temp, key, *, start):
     with start(args, account, synthetic, selected=False) as app:
         require_denied(app, "capabilities", "workspace_unavailable", workspace=str(project))
         require_denied(app, "send", "workspace_unavailable", **params,
-                       operationId=str(uuid.uuid4()), apiKey=synthetic)
+                       operationId=str(uuid.uuid4()))
         require(app.call("list") == listing, "cold start without admission")
         if saved is not None:
             require(app.call("get", conversationId=cid) == saved, "history without workspace grant")
@@ -541,7 +542,8 @@ def main():
     base.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=base, prefix="signed-agent.") as root:
         try:
-            exercise_signed_agent(args, Path(root), identifier, container / "Data/AgentProfile")
+            with_account_model(args, lambda: exercise_signed_agent(
+                args, Path(root), identifier, container / "Data/AgentProfile"))
         finally:
             dispose(container, identifier)
     print("Signed restart and grant release passed.")

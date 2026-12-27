@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.model;
+package com.donts.backend.agent.infrastructure.engine.model.provider;
 
 import com.donts.backend.agent.application.model.ModelReasoningEffortPolicy;
 import com.donts.backend.agent.application.model.ModelReasoningEffortPolicy.GeminiThinkingMode;
@@ -6,6 +6,9 @@ import com.donts.backend.agent.application.model.dto.ModelConfiguration;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
 import com.donts.backend.agent.application.model.port.ModelAccess;
+import com.donts.backend.agent.infrastructure.engine.model.ModelProtocol;
+import com.donts.backend.agent.infrastructure.engine.model.ModelRequestObservation;
+import com.donts.backend.agent.infrastructure.engine.model.RuntimeModelFactory;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.net.OutboundProxyConfig;
@@ -20,6 +23,7 @@ import java.net.Proxy;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -28,7 +32,7 @@ import okhttp3.Request;
  * 按配置装配官方模型；预算和临时记忆由原生模型钩子接入。
  */
 @RequiredArgsConstructor
-public class AgentModelFactory {
+public class AgentModelFactory implements RuntimeModelFactory {
   /** Gemini HTTP 建连超时上限，避免将长推理读取超时误用于死链建连等待。 */
   private static final Duration GEMINI_CONNECT_TIMEOUT = Duration.ofSeconds(15);
 
@@ -57,11 +61,22 @@ public class AgentModelFactory {
     return createBound(binding, null);
   }
 
+  @Override
+  public Optional<ModelProtocol> providerProtocol() {
+    return Optional.of(ProviderStreams.INSTANCE);
+  }
+
+  @Override
   public Model createBound(ModelRequestBinding binding, ModelRequestObservation observation) {
-    return create(binding.ownerId(), binding.model().version(), binding.options(), observation);
+    return create(
+        binding.ownerId(),
+        binding.model().version(),
+        binding.options(),
+        (ProviderRequestObservation) observation);
   }
 
   /** 按会话或任务已确认的模型版本及输出限额构造无状态模型。 */
+  @Override
   public Model create(String ownerId, String version, ModelExecutionOptions selected) {
     return create(ownerId, version, selected, null);
   }
@@ -70,7 +85,7 @@ public class AgentModelFactory {
       String ownerId,
       String version,
       ModelExecutionOptions selected,
-      ModelRequestObservation observation) {
+      ProviderRequestObservation observation) {
     if (selected == null) {
       throw new BusinessException(ErrorCode.AGENT_MODEL_UNAVAILABLE);
     }
@@ -123,7 +138,7 @@ public class AgentModelFactory {
       Double temperature,
       Duration timeout,
       OutboundProxyResolver proxyResolver,
-      ModelRequestObservation observation) {
+      ProviderRequestObservation observation) {
     if (ModelReasoningEffortPolicy.API_STYLE_RESPONSES.equals(config.apiStyle())) {
       return buildResponsesModelForConfig(
           config, apiKey, maxOutputTokens, reasoningEffort, temperature, timeout, proxyResolver);
@@ -161,7 +176,7 @@ public class AgentModelFactory {
       Double temperature,
       Duration timeout,
       OutboundProxyResolver proxyResolver,
-      ModelRequestObservation observation) {
+      ProviderRequestObservation observation) {
     OutboundProxyConfig proxy =
         config.useProxy()
             ? proxyResolver

@@ -16,7 +16,9 @@ import com.donts.backend.agent.application.model.cloud.port.ModelDefaults;
 import com.donts.backend.agent.application.model.cloud.port.ModelProfileStore;
 import com.donts.backend.agent.application.model.dto.ModelConfiguration;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
+import com.donts.backend.agent.application.model.dto.ModelInvocation;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
+import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
 import com.donts.backend.agent.application.model.dto.ModelView;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.*;
@@ -456,16 +458,62 @@ public class ModelProfiles {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     ModelProfileView profile =
-        store
-            .find(owner, selection.profileId())
-            .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        requireActiveVersion(owner, selection.profileId(), selection.expectedModelVersion());
+    if (profile.revision() != selection.expectedRevision()) {
+      throw new BusinessException(ErrorCode.REVISION_CONFLICT);
+    }
+  }
+
+  private ModelProfileView requireActiveVersion(String owner, String profileId, String version) {
+    ModelProfileView profile =
+        store.find(owner, profileId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     if (profile.archived() || !profile.enabled()) {
       throw new BusinessException(ErrorCode.AGENT_MODEL_UNAVAILABLE);
     }
-    if (profile.revision() != selection.expectedRevision()
-        || !profile.configurationVersionId().equals(selection.expectedModelVersion())) {
+    if (!profile.configurationVersionId().equals(version)) {
       throw new BusinessException(ErrorCode.REVISION_CONFLICT);
     }
+    return profile;
+  }
+
+  /** 在并发许可到手后，按真实设备会话锁定账号模型。网络调用不占用这个事务。 */
+  @Transactional
+  public ModelRequestBinding bindInvocation(SessionReference session, ModelInvocation request) {
+    lockAndVerify(session);
+    String owner = session.ownerId();
+    ModelProfileView profile =
+        enrich(owner, requireActiveVersion(owner, request.profileId(), request.version()));
+    ModelExecutionOptions policy = profile.options();
+    ModelInvocation.Limits limits = request.limits();
+    String effort = limits.reasoningEffort();
+    if (effort == null) {
+      effort = policy.reasoningEffort();
+    } else if (!effort.equals(policy.reasoningEffort())
+        && !profile.effectiveSupportedEfforts().contains(effort)) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    int output = Math.min(policy.maxOutputTokens(), limits.maxOutputTokens());
+    ModelExecutionOptions bounded =
+        new ModelExecutionOptions(
+            effort,
+            output,
+            policy.requestTimeoutSeconds(),
+            policy.outputCapSource(),
+            policy.contextWindowTokens());
+    ModelView selected =
+        new ModelView(
+            profile.id(),
+            profile.name(),
+            profile.configurationVersionId(),
+            true,
+            resolveApiStyle(owner, profile));
+    return ModelRequestBinding.builder()
+        .requestId(UUID.randomUUID().toString())
+        .ownerId(owner)
+        .model(selected)
+        .options(bounded)
+        .dispatchAllowed(true)
+        .build();
   }
 
   private Optional<ModelProfileReceipt> checkReplay(
