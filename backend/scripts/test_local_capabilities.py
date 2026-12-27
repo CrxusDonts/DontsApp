@@ -198,6 +198,16 @@ def delegation(args, root, key, *, start=LocalAgent, interrupt=False):
                 completed.append(frame)
         require(not interrupt or parked is not None, "actual crash while working")
         require("delegate_tasks" in actions, "parent dispatched background readers")
+        if approved is None:
+            # 只输出固定检查项。模型正文、随机代号、工作区路径和凭据不进入日志。
+            reads = sum(any(step["tool"] == "read_file" and step["status"] == "completed"
+                            for step in child.get("steps", [])) for child in children.values())
+            print(json.dumps(dict(provider=args.provider, model=params["model"],
+                                  woke=operation != params["operationId"], workers=len(children),
+                                  readers=reads, modelCalls=actions.count("model"),
+                                  writes=actions.count("write_file"), approvals=0,
+                                  factsInAnswer=sum(code in completed[-1]["text"] for code in codes.values()),
+                                  fileExists=target.exists())), flush=True)
         require(approved is not None, "continuation proposed a write for approval")
         require("read_file" not in actions, "only workers read the sources")
         require(target.is_file() and all(target.read_text().count(code) == 1 for code in codes.values()),
