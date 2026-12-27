@@ -414,8 +414,7 @@ class ApprovalResumptionAuditTest {
     var selected =
         new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
             selections, factory, lease);
-    selected.setModelGate(
-        new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+    selected.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
     var toolkit = new Toolkit();
     toolkit.registerTool(
         new ToolBase(

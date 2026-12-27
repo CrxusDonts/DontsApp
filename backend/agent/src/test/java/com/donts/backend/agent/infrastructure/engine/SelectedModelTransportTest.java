@@ -129,8 +129,7 @@ class SelectedModelTransportTest {
       when(selections.allowsPrivateContext(eq(lease), eq(a), eq("response"), eq("old-a")))
           .thenReturn(true);
       var model = new SelectedTaskModel(selections, factory, lease);
-      model.setModelGate(
-          new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+      model.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
       var tool =
           ToolUseBlock.builder().id("call-1").name("read").input(Map.of("id", "doc-1")).build();
       var result =
@@ -256,8 +255,7 @@ class SelectedModelTransportTest {
               selections,
               new AgentModelFactory(settings, owner -> java.util.Optional.empty()),
               lease);
-      model.setModelGate(
-          new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+      model.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
       var messages = new ArrayList<Msg>();
       for (int i = 0; i < 5; i++) {
         String id = "call-" + i;
@@ -366,8 +364,7 @@ class SelectedModelTransportTest {
               selections,
               new AgentModelFactory(settings, owner -> java.util.Optional.empty()),
               RunLease.builder().ownerId("owner").build());
-      model.setModelGate(
-          new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+      model.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
       var msg =
           Msg.builder()
               .role(MsgRole.USER)
@@ -478,8 +475,7 @@ class SelectedModelTransportTest {
               selections,
               new AgentModelFactory(settings, owner -> java.util.Optional.empty()),
               lease);
-      model.setModelGate(
-          new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+      model.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
       var message = Msg.builder().role(MsgRole.USER).textContent("hello").build();
       model.stream(List.of(message), List.of(), GenerateOptions.builder().build())
           .collectList()
@@ -558,8 +554,7 @@ class SelectedModelTransportTest {
               selections,
               new AgentModelFactory(settings, owner -> java.util.Optional.empty()),
               RunLease.builder().ownerId("owner").build());
-      model.setModelGate(
-          new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+      model.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
       var thought =
           ThinkingBlock.builder()
               .thinking("private summary")
@@ -687,8 +682,7 @@ class SelectedModelTransportTest {
               .build();
       when(selections.beginRequest(any(), anyString(), eq(false))).thenReturn(binding);
       var model = new SelectedTaskModel(selections, factory, lease);
-      model.setModelGate(
-          new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+      model.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
       var assistant = Msg.builder().role(MsgRole.ASSISTANT).content(call).build();
       model.stream(
               List.of(assistant, returned.getFirst()), List.of(), GenerateOptions.builder().build())

@@ -243,8 +243,7 @@ class AgentExecutionResultsAcceptanceIT extends ManualTaskRuns {
                   settings, null),
               lease,
               false);
-      model.setModelGate(
-          new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+      model.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
 
       String original = "原文🙂".repeat(6000);
       var firstSlice =

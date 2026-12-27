@@ -29,7 +29,7 @@ import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
 import com.donts.backend.agent.infrastructure.engine.RunBindings;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeToolBridge;
-import com.donts.backend.agent.infrastructure.engine.memory.MemoryToolHandler;
+import com.donts.backend.agent.infrastructure.engine.memory.cloud.MemoryToolHandler;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentResultEvent;

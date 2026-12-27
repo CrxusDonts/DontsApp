@@ -20,7 +20,7 @@ import com.donts.backend.agent.domain.task.model.MaterialRef;
 import com.donts.backend.agent.domain.task.model.OutputRef;
 import com.donts.backend.agent.domain.task.model.TaskRef;
 import com.donts.backend.agent.domain.task.model.WorkRef;
-import com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages;
+import com.donts.backend.agent.infrastructure.engine.context.cloud.OutputInputMessages;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.prompt.PromptContextData;
 import com.donts.backend.agent.infrastructure.engine.trace.ExecutionMessages;

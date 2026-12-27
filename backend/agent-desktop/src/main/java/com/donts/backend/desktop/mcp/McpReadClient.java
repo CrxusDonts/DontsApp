@@ -3,7 +3,7 @@ package com.donts.backend.desktop.mcp;
 import com.donts.backend.agent.application.execution.TraceText;
 import com.donts.backend.agent.domain.mcp.model.McpToolResult;
 import com.donts.backend.agent.infrastructure.engine.context.BoundedToolOutput;
-import com.donts.backend.agent.infrastructure.mcp.McpCallGuard;
+import com.donts.backend.agent.infrastructure.engine.mcp.McpCallGuard;
 import com.donts.backend.agent.infrastructure.mcp.transport.BoundedMcpHttpClient;
 import com.donts.backend.common.json.JsonUtils;
 import com.google.common.base.Utf8;

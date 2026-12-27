@@ -158,7 +158,7 @@ class AgentWorkerReactorCancellationTest {
                 ignored -> new InMemoryAgentStateStore(),
                 factory,
                 selections,
-                new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate(),
+                new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate(),
                 mock(com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution.class),
                 CurrentEngineFixtures.materials(materialStore, history),
                 new ApprovalResumption(

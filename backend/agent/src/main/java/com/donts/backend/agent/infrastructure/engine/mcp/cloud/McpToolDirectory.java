@@ -1,10 +1,11 @@
-package com.donts.backend.agent.infrastructure.engine.mcp;
+package com.donts.backend.agent.infrastructure.engine.mcp.cloud;
 
 import com.donts.backend.agent.application.mcp.dto.McpToolCatalog;
 import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.infrastructure.engine.ToolSearch;
+import com.donts.backend.agent.infrastructure.engine.mcp.McpToolDiscovery;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

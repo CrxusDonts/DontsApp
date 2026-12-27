@@ -147,14 +147,14 @@ public abstract class MemoryToolProtocol {
    * @param minDays 最短回顾天数
    * @param maxDays 最长回顾天数
    */
-  record EpisodeLimits(int queryLength, int queries, int minDays, int maxDays) {}
+  public record EpisodeLimits(int queryLength, int queries, int minDays, int maxDays) {}
 
   /** 只能处理当前范围内已获授权的个人记忆。 */
   public static ToolInputSchema<Input> personal() {
     return schema(null);
   }
 
-  static ToolInputSchema<Input> schema(EpisodeLimits episodes) {
+  protected static ToolInputSchema<Input> schema(EpisodeLimits episodes) {
     boolean local = episodes == null;
     int limit = local ? LOCAL_PAGE : DEFAULT_LIST_LIMIT;
     Map<String, Object> properties = new LinkedHashMap<>();

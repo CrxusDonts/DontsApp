@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.engine.contentedit;
 
 import com.donts.backend.agent.infrastructure.engine.context.BoundedToolOutput;
-import com.donts.backend.agent.infrastructure.engine.context.ImageDownscaler;
+import com.donts.backend.agent.infrastructure.engine.context.cloud.ImageDownscaler;
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;

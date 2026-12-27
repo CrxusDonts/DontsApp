@@ -9,7 +9,7 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.CheckpointInput;
 import com.donts.backend.agent.infrastructure.engine.cloud.AgentInitialInputAssembler;
-import com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages;
+import com.donts.backend.agent.infrastructure.engine.context.cloud.OutputInputMessages;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.state.AgentState;
 import io.agentscope.core.state.AgentStateStore;

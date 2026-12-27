@@ -31,6 +31,7 @@ import com.donts.backend.agent.application.memory.dto.PreferenceOutcome;
 import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
 import com.donts.backend.agent.application.memory.dto.PreferenceReviewSnapshot;
 import com.donts.backend.agent.application.memory.dto.PreferenceSuggestion;
+import com.donts.backend.agent.application.memory.preference.PreferenceValidator;
 import com.donts.backend.agent.application.model.port.SessionModelAdmission;
 import com.donts.backend.agent.application.task.AgentService;
 import com.donts.backend.agent.application.task.TaskCoordinator;

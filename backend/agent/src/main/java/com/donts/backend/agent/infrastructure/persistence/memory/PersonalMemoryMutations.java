@@ -8,6 +8,10 @@ import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
 import com.donts.backend.agent.application.memory.dto.PreferenceOutcome;
 import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
+import com.donts.backend.agent.application.memory.preference.PreferenceChange;
+import com.donts.backend.agent.application.memory.preference.PreferenceValidator;
+import com.donts.backend.agent.application.memory.preference.PreparedPreference;
+import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;
 import com.donts.backend.agent.domain.memory.service.PreferenceTextSanitizer;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
@@ -228,8 +232,8 @@ final class PersonalMemoryMutations {
       return MemoryMutationResult.withoutEvent(authRejection);
     }
     String assertion =
-        PreferenceValidator.safeText(
-            evidence == null ? null : evidence.assertion(), PreferenceValidator.ASSERTION_LIMIT);
+        PersonalMemoryPolicy.safeText(
+            evidence == null ? null : evidence.assertion(), PersonalMemoryPolicy.ASSERTION_LIMIT);
     if (assertion == null) {
       return MemoryMutationResult.withoutEvent(
           PreferenceReceipt.rejected(

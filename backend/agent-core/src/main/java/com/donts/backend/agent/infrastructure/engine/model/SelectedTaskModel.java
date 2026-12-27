@@ -12,8 +12,6 @@ import com.donts.backend.agent.infrastructure.engine.ModelDeadlines;
 import com.donts.backend.agent.infrastructure.engine.memory.PersonalMemoryContext;
 import com.donts.backend.agent.infrastructure.engine.model.TaskModelStreamGuard.FailureDiagnostics;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
-import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
-import com.donts.backend.agent.infrastructure.execution.task.ModelGateTimeoutException;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;

@@ -5,7 +5,7 @@ import com.donts.backend.agent.application.mcp.dto.McpToolRisk;
 import com.donts.backend.agent.application.mcp.dto.McpToolView;
 import com.donts.backend.agent.domain.mcp.service.McpActionPolicy;
 import com.donts.backend.agent.infrastructure.engine.context.BoundedToolOutput;
-import com.donts.backend.agent.infrastructure.mcp.GitHubToolRisk;
+import com.donts.backend.agent.infrastructure.engine.mcp.GitHubToolRisk;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.common.net.OutboundTargetPolicy;

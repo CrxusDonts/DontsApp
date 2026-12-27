@@ -9,6 +9,8 @@ import com.donts.backend.agent.application.memory.dto.PreferenceListPage;
 import com.donts.backend.agent.application.memory.dto.PreferenceOutcome;
 import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
+import com.donts.backend.agent.application.memory.preference.PreferenceRecallProjector;
+import com.donts.backend.agent.application.memory.preference.PreparedPreference;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;

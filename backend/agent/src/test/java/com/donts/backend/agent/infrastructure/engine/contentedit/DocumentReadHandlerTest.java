@@ -17,7 +17,7 @@ import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.domain.task.model.DocumentRef;
-import com.donts.backend.agent.infrastructure.engine.context.ImageDownscaler;
+import com.donts.backend.agent.infrastructure.engine.context.cloud.ImageDownscaler;
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;

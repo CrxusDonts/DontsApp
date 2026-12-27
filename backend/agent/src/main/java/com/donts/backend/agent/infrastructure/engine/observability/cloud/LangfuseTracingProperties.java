@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.observability;
+package com.donts.backend.agent.infrastructure.engine.observability.cloud;
 
 import java.net.URI;
 import java.net.URISyntaxException;

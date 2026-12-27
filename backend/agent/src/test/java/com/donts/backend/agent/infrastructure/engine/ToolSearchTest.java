@@ -7,7 +7,7 @@ import com.donts.backend.agent.PromptFixtures;
 import com.donts.backend.agent.application.embedding.port.ToolSemanticSearch;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
-import com.donts.backend.agent.infrastructure.engine.mcp.McpToolDirectory;
+import com.donts.backend.agent.infrastructure.engine.mcp.cloud.McpToolDirectory;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.ToolResultBlock;

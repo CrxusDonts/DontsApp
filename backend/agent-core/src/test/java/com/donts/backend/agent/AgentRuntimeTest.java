@@ -36,7 +36,7 @@ import com.donts.backend.agent.infrastructure.engine.LeaseExecutionContext;
 import com.donts.backend.agent.infrastructure.engine.RunBindings;
 import com.donts.backend.agent.infrastructure.engine.RunToolRegistry;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
-import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
+import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.testing.agent.ContractModel;
 import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.message.ToolUseBlock;

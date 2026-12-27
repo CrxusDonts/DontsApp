@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.skill;
+package com.donts.backend.agent.infrastructure.engine.skill;
 
 import com.donts.backend.agent.application.skill.port.SkillMarkdownParser;
 import io.agentscope.core.skill.util.MarkdownSkillParser;

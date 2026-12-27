@@ -9,7 +9,7 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.infrastructure.engine.ToolSearch;
-import com.donts.backend.agent.infrastructure.engine.mcp.McpCallToolHandler;
+import com.donts.backend.agent.infrastructure.engine.mcp.cloud.McpCallToolHandler;
 import io.agentscope.core.tool.Toolkit;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

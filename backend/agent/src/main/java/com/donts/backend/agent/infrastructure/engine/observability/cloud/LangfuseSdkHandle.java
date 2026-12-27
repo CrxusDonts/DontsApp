@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.observability;
+package com.donts.backend.agent.infrastructure.engine.observability.cloud;
 
 import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.api.common.AttributeKey;
@@ -142,7 +142,6 @@ public final class LangfuseSdkHandle implements AutoCloseable {
               .addSpanProcessor(processor)
               .build();
       OpenTelemetrySdk sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build();
-      AgentTracer.ensureReactorPropagationHook();
       log.info(
           "Langfuse OpenTelemetry 追踪已启用：endpoint={}, environment={}",
           endpoint,

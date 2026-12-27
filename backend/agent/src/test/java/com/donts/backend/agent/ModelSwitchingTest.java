@@ -59,8 +59,7 @@ class ModelSwitchingTest {
     var wrapper =
         new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
             selections, factory, lease);
-    wrapper.setModelGate(
-        new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+    wrapper.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
     List<Msg> history =
         List.of(
             Msg.builder()
@@ -91,8 +90,7 @@ class ModelSwitchingTest {
     var wrapper =
         new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
             selections, factory, lease);
-    wrapper.setModelGate(
-        new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+    wrapper.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
     var thinking =
         io.agentscope.core.message.ThinkingBlock.builder()
             .thinking("private")
@@ -136,8 +134,7 @@ class ModelSwitchingTest {
     var wrapper =
         new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
             selections, factory, lease);
-    wrapper.setModelGate(
-        new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+    wrapper.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
     var thinking =
         io.agentscope.core.message.ThinkingBlock.builder()
             .thinking("native")
@@ -182,7 +179,7 @@ class ModelSwitchingTest {
     var model =
         new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
             selections, factory, lease);
-    model.setModelGate(new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+    model.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
     var image =
         new io.agentscope.core.message.ImageBlock(
             new io.agentscope.core.message.URLSource("https://example.test/figure.png"));
@@ -224,7 +221,7 @@ class ModelSwitchingTest {
     var model =
         new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
             selections, factory, lease);
-    model.setModelGate(new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+    model.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
     var data =
         io.agentscope.core.message.DataBlock.builder()
             .source(new io.agentscope.core.message.URLSource("https://example.test/figure.png"))
@@ -260,7 +257,7 @@ class ModelSwitchingTest {
     var model =
         new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
             selections, factory, lease);
-    model.setModelGate(new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+    model.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
     var first =
         model.stream(
                 List.of(
@@ -323,7 +320,7 @@ class ModelSwitchingTest {
     var model =
         new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
             selections, factory, lease);
-    model.setModelGate(new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+    model.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
     when(tasks.remaining(lease)).thenReturn(binding.remaining());
     var fixture =
         new HarnessFixture(lease, defaultPolicy(), tasks, mock(ExecutionHistoryStore.class));
@@ -360,7 +357,7 @@ class ModelSwitchingTest {
     var model =
         new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
             selections, factory, lease);
-    model.setModelGate(new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+    model.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
     String original = "content-".repeat(1200);
     List<Msg> history = new java.util.ArrayList<>();
     for (int i = 0; i < 5; i++) {
@@ -404,7 +401,7 @@ class ModelSwitchingTest {
     var model =
         new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
             selections, factory, lease);
-    model.setModelGate(new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+    model.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
     var msg =
         Msg.builder()
             .role(io.agentscope.core.message.MsgRole.USER)
@@ -439,7 +436,7 @@ class ModelSwitchingTest {
     var model =
         new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
             selections, factory, lease);
-    model.setModelGate(new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+    model.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
     var msg =
         Msg.builder()
             .role(io.agentscope.core.message.MsgRole.USER)
@@ -481,8 +478,7 @@ class ModelSwitchingTest {
     var wrapper =
         new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
             selections, factory, lease);
-    wrapper.setModelGate(
-        new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+    wrapper.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
     wrapper.stream(List.of(), List.of(), GenerateOptions.builder().build()).collectList().block();
     verify(selections, never()).settle(any(), anyString(), any());
     wrapper.stream(List.of(), List.of(), GenerateOptions.builder().build()).collectList().block();

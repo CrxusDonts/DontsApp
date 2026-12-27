@@ -6,7 +6,7 @@ import com.donts.backend.agent.application.sandbox.dto.RasterImage;
 import com.donts.backend.agent.application.sandbox.dto.SandboxFailure;
 import com.donts.backend.agent.application.sandbox.dto.SandboxFailureCode;
 import com.donts.backend.agent.infrastructure.engine.NativeToolFailure;
-import com.donts.backend.agent.infrastructure.engine.context.ImageDownscaler;
+import com.donts.backend.agent.infrastructure.engine.context.cloud.ImageDownscaler;
 import com.donts.backend.agent.infrastructure.sandbox.DemandSandbox;
 import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.message.Base64Source;

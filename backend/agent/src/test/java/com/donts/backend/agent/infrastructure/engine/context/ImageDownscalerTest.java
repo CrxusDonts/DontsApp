@@ -2,6 +2,7 @@ package com.donts.backend.agent.infrastructure.engine.context;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.donts.backend.agent.infrastructure.engine.context.cloud.ImageDownscaler;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;

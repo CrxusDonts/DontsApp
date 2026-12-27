@@ -26,7 +26,7 @@ import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ExecutionLimits;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.context.BoundedToolOutput;
-import com.donts.backend.agent.infrastructure.engine.context.ImageDownscaler;
+import com.donts.backend.agent.infrastructure.engine.context.cloud.ImageDownscaler;
 import com.donts.backend.agent.infrastructure.sandbox.DemandSandbox;
 import com.donts.backend.agent.infrastructure.sandbox.E2bRunSession;
 import com.donts.backend.agent.infrastructure.sandbox.FencedSandbox;

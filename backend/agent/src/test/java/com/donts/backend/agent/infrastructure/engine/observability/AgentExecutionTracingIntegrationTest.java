@@ -34,12 +34,13 @@ import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMi
 import com.donts.backend.agent.infrastructure.engine.delegation.DelegatedScope;
 import com.donts.backend.agent.infrastructure.engine.delegation.DelegatedTaskEngine;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
+import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.model.ModelRequestObservation;
 import com.donts.backend.agent.infrastructure.engine.model.ModelWindowSpec;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
+import com.donts.backend.agent.infrastructure.engine.observability.cloud.BackgroundTraceContext;
 import com.donts.backend.agent.infrastructure.engine.workflow.DocumentWorkflow;
 import com.donts.backend.agent.infrastructure.engine.workflow.DocumentWorkflowExecutor;
-import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
 import com.donts.backend.agent.infrastructure.persistence.task.DocumentWorkflowProgress;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;

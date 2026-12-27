@@ -28,7 +28,7 @@ import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
 import com.donts.backend.agent.infrastructure.engine.MaxTokensRecovery.RecoveryPlan;
 import com.donts.backend.agent.infrastructure.engine.cloud.AgentInitialInputAssembler;
-import com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages;
+import com.donts.backend.agent.infrastructure.engine.context.cloud.OutputInputMessages;
 import com.donts.backend.agent.infrastructure.engine.trace.ExecutionMessages;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;

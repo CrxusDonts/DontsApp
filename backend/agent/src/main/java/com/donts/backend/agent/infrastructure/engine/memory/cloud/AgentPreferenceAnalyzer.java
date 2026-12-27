@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.memory;
+package com.donts.backend.agent.infrastructure.engine.memory.cloud;
 
 import com.donts.backend.agent.application.memory.dto.*;
 import com.donts.backend.agent.application.memory.port.PreferenceAnalysisException;
@@ -12,12 +12,12 @@ import com.donts.backend.agent.application.model.port.TaskModelSelectionStore;
 import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;
 import com.donts.backend.agent.domain.memory.service.PreferenceTextSanitizer;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
+import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.model.cloud.CompleteJsonReply;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.observability.ModelCallTraceContext;
 import com.donts.backend.agent.infrastructure.engine.observability.TraceRequest;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
-import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;

@@ -19,9 +19,10 @@ import com.donts.backend.agent.infrastructure.engine.cloud.AgentInitialInputAsse
 import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeToolBridge;
 import com.donts.backend.agent.infrastructure.engine.cloud.CloudTools;
 import com.donts.backend.agent.infrastructure.engine.contentedit.*;
-import com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages;
+import com.donts.backend.agent.infrastructure.engine.context.cloud.OutputInputMessages;
 import com.donts.backend.agent.infrastructure.engine.delegation.cloud.DelegateTasksTool;
 import com.donts.backend.agent.infrastructure.engine.mcp.*;
+import com.donts.backend.agent.infrastructure.engine.mcp.cloud.McpCallToolHandler;
 import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.tool.*;
 import java.util.*;
@@ -149,8 +150,8 @@ final class CurrentEngineFixtures {
     return selections;
   }
 
-  static com.donts.backend.agent.infrastructure.execution.task.AgentModelGate gate() {
-    return new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate();
+  static com.donts.backend.agent.infrastructure.engine.model.AgentModelGate gate() {
+    return new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate();
   }
 
   static Toolkit core(RunLease lease, boolean tavily) {

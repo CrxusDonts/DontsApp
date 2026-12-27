@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.context;
+package com.donts.backend.agent.infrastructure.engine.context.cloud;
 
 import com.donts.backend.agent.application.sandbox.WorkspaceOutputs;
 import com.donts.backend.agent.application.sandbox.dto.OutputImage;

@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.mcp;
+package com.donts.backend.agent.infrastructure.engine.mcp.cloud;
 
 import com.donts.backend.agent.application.approval.ApprovalService;
 import com.donts.backend.agent.application.approval.dto.ProposalSummary;

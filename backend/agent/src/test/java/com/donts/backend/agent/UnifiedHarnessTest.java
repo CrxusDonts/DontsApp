@@ -52,6 +52,7 @@ import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeToolBridge;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DiagramRenderTool;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.mcp.*;
+import com.donts.backend.agent.infrastructure.engine.mcp.cloud.McpCallToolHandler;
 import com.donts.backend.agent.infrastructure.engine.model.*;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool;
@@ -127,7 +128,7 @@ class UnifiedHarnessTest {
           Schedulers.immediate());
   final ToolSearch toolSearch =
       new ToolSearch(
-          new com.donts.backend.agent.infrastructure.engine.mcp.McpToolDirectory(
+          new com.donts.backend.agent.infrastructure.engine.mcp.cloud.McpToolDirectory(
               connections, fence),
           (o, q, d) -> Map.of(),
           Schedulers.immediate());
@@ -304,7 +305,7 @@ class UnifiedHarnessTest {
         ignored -> checkpoint,
         factory,
         selections,
-        new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate(),
+        new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate(),
         sandbox,
         CurrentEngineFixtures.materials(materialStore, history),
         new ApprovalResumption(approvalStore, null),

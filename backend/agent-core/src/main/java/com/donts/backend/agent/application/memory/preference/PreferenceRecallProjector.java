@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.persistence.memory;
+package com.donts.backend.agent.application.memory.preference;
 
 import com.donts.backend.agent.application.memory.dto.PersonalMemory;
 import com.donts.backend.agent.application.memory.dto.PreferenceCandidate;
@@ -63,7 +63,8 @@ public final class PreferenceRecallProjector {
   }
 
   /** 对已排序的个人记忆候选列表执行边界安全的分页裁剪。 */
-  static PreferenceListPage paginate(List<PreferenceCandidate> matched, int offset, int limit) {
+  public static PreferenceListPage paginate(
+      List<PreferenceCandidate> matched, int offset, int limit) {
     int safeOffset = Math.max(0, offset);
     int safeLimit = Math.clamp(limit, 1, 100);
     if (safeOffset >= matched.size()) {
@@ -75,7 +76,8 @@ public final class PreferenceRecallProjector {
   }
 
   /** 按空白分词执行大小写不敏感全词子串筛选（稀疏路候选）。 */
-  static List<PreferenceCandidate> filterCandidates(List<PreferenceCandidate> all, String query) {
+  public static List<PreferenceCandidate> filterCandidates(
+      List<PreferenceCandidate> all, String query) {
     String normalizedQuery = PreferenceTextSanitizer.normalizeKey(query);
     if (normalizedQuery.isEmpty()) {
       return all;

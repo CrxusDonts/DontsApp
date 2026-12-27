@@ -1,5 +1,6 @@
-package com.donts.backend.agent.infrastructure.engine.observability;
+package com.donts.backend.agent.infrastructure.engine.observability.cloud;
 
+import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;

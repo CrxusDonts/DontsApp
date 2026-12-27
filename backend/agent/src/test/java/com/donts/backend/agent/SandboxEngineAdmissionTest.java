@@ -92,7 +92,7 @@ class SandboxEngineAdmissionTest {
         ignored -> new InMemoryAgentStateStore(),
         models,
         selections(),
-        new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate(),
+        new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate(),
         sandbox,
         CurrentEngineFixtures.materials(fixture.materialStore, fixture.history),
         new ApprovalResumption(approvals, null),

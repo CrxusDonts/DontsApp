@@ -6,7 +6,7 @@ import com.donts.backend.agent.application.skill.BuiltInSkillCatalog;
 import com.donts.backend.agent.application.skill.dto.AgentSkillDetail;
 import com.donts.backend.agent.application.skill.dto.AgentSkillFile;
 import com.donts.backend.agent.application.skill.dto.AgentSkillFileSummary;
-import com.donts.backend.agent.infrastructure.skill.AgentScopeSkillMarkdownParser;
+import com.donts.backend.agent.infrastructure.engine.skill.AgentScopeSkillMarkdownParser;
 import com.donts.backend.common.digest.DigestUtils;
 import java.nio.charset.StandardCharsets;
 import java.util.List;

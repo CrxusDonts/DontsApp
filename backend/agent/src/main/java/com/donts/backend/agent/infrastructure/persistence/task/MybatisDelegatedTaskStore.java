@@ -18,7 +18,7 @@ import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;
 import com.donts.backend.agent.domain.task.model.DelegatedStepStatus;
-import com.donts.backend.agent.infrastructure.engine.observability.BackgroundTraceContext;
+import com.donts.backend.agent.infrastructure.engine.observability.cloud.BackgroundTraceContext;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.common.error.BusinessException;

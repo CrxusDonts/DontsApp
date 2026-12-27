@@ -695,8 +695,7 @@ class AgentModelSwitchingAcceptanceIT extends ManualTaskRuns {
       var model =
           new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
               selections, modelFactory, lease);
-      model.setModelGate(
-          new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
+      model.setModelGate(new com.donts.backend.agent.infrastructure.engine.model.AgentModelGate());
       var user =
           io.agentscope.core.message.Msg.builder()
               .role(io.agentscope.core.message.MsgRole.USER)

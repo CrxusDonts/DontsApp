@@ -6,6 +6,8 @@ import com.donts.backend.agent.application.memory.dto.MemoryReviewSource;
 import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
 import com.donts.backend.agent.application.memory.dto.SemanticDuplicateMatch;
 import com.donts.backend.agent.application.memory.port.PersonalMemorySemanticGuard;
+import com.donts.backend.agent.application.memory.preference.PreferenceValidator;
+import com.donts.backend.agent.application.memory.preference.PreparedPreference;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.engine.embedding.EmbeddingVectors;
 import java.util.ArrayList;

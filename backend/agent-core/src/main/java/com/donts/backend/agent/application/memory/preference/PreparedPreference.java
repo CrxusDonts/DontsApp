@@ -1,7 +1,7 @@
-package com.donts.backend.agent.infrastructure.persistence.memory;
+package com.donts.backend.agent.application.memory.preference;
 
 /**
- * 已由持久化用户原话核对的偏好观察。
+ * 已通过字段安全检查与规范化的偏好。原始消息归属由宿主核对。
  *
  * @param topic 保留可读格式的稳定主题
  * @param normalizedTopic 规范化主题（用于去重键）
@@ -11,7 +11,7 @@ package com.donts.backend.agent.infrastructure.persistence.memory;
  * @param normalizedAssertion 规范化断言（用于候选哈希与重复比对）
  * @param quote 可选来源原句（可为空）
  */
-record PreparedPreference(
+public record PreparedPreference(
     String topic,
     String normalizedTopic,
     String scope,

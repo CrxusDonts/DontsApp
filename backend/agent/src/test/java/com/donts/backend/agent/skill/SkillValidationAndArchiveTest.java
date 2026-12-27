@@ -9,7 +9,7 @@ import com.donts.backend.agent.application.skill.dto.AgentSkillSourceKind;
 import com.donts.backend.agent.application.skill.dto.DiscoveredArchiveSkill;
 import com.donts.backend.agent.application.skill.dto.ParsedSkillDocument;
 import com.donts.backend.agent.application.skill.port.SkillMarkdownParser;
-import com.donts.backend.agent.infrastructure.skill.AgentScopeSkillMarkdownParser;
+import com.donts.backend.agent.infrastructure.engine.skill.AgentScopeSkillMarkdownParser;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import java.io.ByteArrayOutputStream;

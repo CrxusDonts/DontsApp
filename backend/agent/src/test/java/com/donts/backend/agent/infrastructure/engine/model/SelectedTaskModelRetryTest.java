@@ -21,7 +21,6 @@ import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.observability.ModelCallTraceContext;
-import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
 import com.google.genai.errors.ApiException;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;

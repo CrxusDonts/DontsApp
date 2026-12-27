@@ -13,6 +13,7 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.AgentEngine;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
+import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import java.time.Duration;
 import java.util.List;

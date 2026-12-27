@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.persistence.memory;
+package com.donts.backend.agent.application.memory.preference;
 
 import com.donts.backend.agent.application.memory.dto.PersonalMemory;
 import com.donts.backend.agent.application.memory.dto.PreferenceCandidate;
@@ -31,7 +31,7 @@ public record PreferenceChange(
         : declined(prepared.rejection());
   }
 
-  static PreferenceChange save(Scope scope, int capacity, PreparedPreference item) {
+  private static PreferenceChange save(Scope scope, int capacity, PreparedPreference item) {
     PreferenceReceipt duplicate = duplicate(scope, item);
     return duplicate == null
         ? create(scope, capacity, item.topic(), item.scope(), item.assertion())
@@ -39,7 +39,7 @@ public record PreferenceChange(
   }
 
   /** 云端后台观察也先检查重复，独立来源和证据水位另由宿主确认。 */
-  static PreferenceReceipt duplicate(Scope scope, PreparedPreference item) {
+  public static PreferenceReceipt duplicate(Scope scope, PreparedPreference item) {
     String key = PreferenceValidator.preferenceKey(item.normalizedTopic(), item.normalizedScope());
     PersonalMemory existing = scope.byTopic(key);
     if (existing != null) {
@@ -56,7 +56,7 @@ public record PreferenceChange(
     return null;
   }
 
-  static PreferenceChange create(
+  public static PreferenceChange create(
       Scope scope, int capacity, String topic, String range, String content) {
     if (scope.activeCount() >= capacity) {
       return declined(

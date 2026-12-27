@@ -2,9 +2,13 @@ package com.donts.backend.bootstrap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.Test;
@@ -12,6 +16,24 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 class ModuleTopologyTest {
+  @Test
+  void agentRuntimeAndCloudHostOwnSeparateInfrastructurePackages() throws IOException {
+    Set<Path> runtime = infrastructurePackages("agent-core");
+    Set<Path> cloud = infrastructurePackages("agent");
+    assertThat(runtime).isNotEmpty().doesNotContainAnyElementsOf(cloud);
+    assertThat(cloud).isNotEmpty();
+  }
+
+  private static Set<Path> infrastructurePackages(String module) throws IOException {
+    Path root = Path.of("..", module, "src/main/java/com/donts/backend/agent/infrastructure");
+    try (var files = Files.walk(root)) {
+      return files
+          .filter(file -> file.toString().endsWith(".java"))
+          .map(file -> root.relativize(file.getParent()))
+          .collect(Collectors.toSet());
+    }
+  }
+
   @Test
   void reactorKeepsBusinessBoundariesInsteadOfOneModulePerFeatureOrLayer() throws Exception {
     DocumentBuilderFactory xml = DocumentBuilderFactory.newInstance();

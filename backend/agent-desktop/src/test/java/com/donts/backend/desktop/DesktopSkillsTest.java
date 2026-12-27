@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.donts.backend.agent.application.skill.BuiltInSkillCatalog;
 import com.donts.backend.agent.application.skill.dto.FrozenSkill;
-import com.donts.backend.agent.infrastructure.skill.AgentScopeSkillMarkdownParser;
+import com.donts.backend.agent.infrastructure.engine.skill.AgentScopeSkillMarkdownParser;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

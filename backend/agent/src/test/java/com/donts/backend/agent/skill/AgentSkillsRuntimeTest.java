@@ -37,6 +37,7 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.ExecutionLimits;
 import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
+import com.donts.backend.agent.infrastructure.engine.skill.AgentScopeSkillMarkdownParser;
 import com.donts.backend.agent.infrastructure.engine.skill.SkillToolHandler;
 import com.donts.backend.agent.infrastructure.persistence.skill.AgentSkillMapper;
 import com.donts.backend.agent.infrastructure.persistence.skill.AgentSkillRow;
@@ -44,7 +45,6 @@ import com.donts.backend.agent.infrastructure.persistence.skill.MybatisAgentSkil
 import com.donts.backend.agent.infrastructure.sandbox.E2bRunSession;
 import com.donts.backend.agent.infrastructure.sandbox.FencedSandbox;
 import com.donts.backend.agent.infrastructure.sandbox.workspace.SandboxSkillProjector;
-import com.donts.backend.agent.infrastructure.skill.AgentScopeSkillMarkdownParser;
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;

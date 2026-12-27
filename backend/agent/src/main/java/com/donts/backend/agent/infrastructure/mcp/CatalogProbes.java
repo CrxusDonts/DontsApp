@@ -3,6 +3,7 @@ package com.donts.backend.agent.infrastructure.mcp;
 import com.donts.backend.agent.application.mcp.dto.McpConnectionData;
 import com.donts.backend.agent.application.mcp.dto.McpToolRisk;
 import com.donts.backend.agent.application.mcp.dto.McpToolView;
+import com.donts.backend.agent.infrastructure.engine.mcp.GitHubToolRisk;
 import com.donts.backend.agent.infrastructure.mcp.McpProperties.Profile;
 import com.donts.backend.agent.infrastructure.mcp.McpProperties.WriteTool;
 import com.donts.backend.common.error.BusinessException;

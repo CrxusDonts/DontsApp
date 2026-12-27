@@ -57,13 +57,13 @@ import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeEngine;
 import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeToolBridge;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DiagramRenderTool;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
-import com.donts.backend.agent.infrastructure.engine.mcp.McpCallToolHandler;
+import com.donts.backend.agent.infrastructure.engine.mcp.cloud.McpCallToolHandler;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
+import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
 import com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution;
 import com.donts.backend.agent.infrastructure.engine.tavily.TavilyTools;
-import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.agent.infrastructure.persistence.approval.ApprovalMapper;
 import com.donts.backend.agent.infrastructure.persistence.approval.MybatisApprovalStore;
@@ -454,8 +454,8 @@ class UserInputHitlTest {
             CurrentEngineFixtures.cloudTools()
                 .toolSearch(
                     new ToolSearch(
-                        new com.donts.backend.agent.infrastructure.engine.mcp.McpToolDirectory(
-                            mock(McpConnectionStore.class), fence),
+                        new com.donts.backend.agent.infrastructure.engine.mcp.cloud
+                            .McpToolDirectory(mock(McpConnectionStore.class), fence),
                         null,
                         Schedulers.immediate()))
                 .mcpCallTool(

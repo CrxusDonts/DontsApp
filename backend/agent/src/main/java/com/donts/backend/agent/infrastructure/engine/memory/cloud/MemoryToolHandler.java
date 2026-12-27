@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine.memory;
+package com.donts.backend.agent.infrastructure.engine.memory.cloud;
 
 import com.donts.backend.agent.application.execution.dto.ToolAccessMode;
 import com.donts.backend.agent.application.execution.dto.ToolCall;
@@ -14,6 +14,7 @@ import com.donts.backend.agent.application.memory.port.PersonalMemorySemanticGua
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
+import com.donts.backend.agent.infrastructure.engine.memory.MemoryToolProtocol;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

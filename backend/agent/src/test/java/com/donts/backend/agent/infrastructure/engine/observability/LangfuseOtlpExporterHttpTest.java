@@ -2,6 +2,8 @@ package com.donts.backend.agent.infrastructure.engine.observability;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.donts.backend.agent.infrastructure.engine.observability.cloud.LangfuseSdkHandle;
+import com.donts.backend.agent.infrastructure.engine.observability.cloud.LangfuseTracingProperties;
 import com.sun.net.httpserver.HttpServer;
 import io.opentelemetry.api.trace.Span;
 import java.io.IOException;

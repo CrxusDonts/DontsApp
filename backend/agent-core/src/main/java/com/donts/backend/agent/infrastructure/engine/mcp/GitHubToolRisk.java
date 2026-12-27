@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.mcp;
+package com.donts.backend.agent.infrastructure.engine.mcp;
 
 import com.donts.backend.agent.application.mcp.dto.McpToolRisk;
 import java.util.Set;

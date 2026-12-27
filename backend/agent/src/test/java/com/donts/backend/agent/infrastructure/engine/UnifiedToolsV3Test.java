@@ -35,7 +35,7 @@ import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.domain.task.model.MaterialRef;
 import com.donts.backend.agent.infrastructure.engine.context.BoundedToolOutput;
-import com.donts.backend.agent.infrastructure.engine.mcp.McpCallToolHandler;
+import com.donts.backend.agent.infrastructure.engine.mcp.cloud.McpCallToolHandler;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
@@ -210,7 +210,7 @@ class UnifiedToolsV3Test {
 
     ToolSearch discover =
         new ToolSearch(
-            new com.donts.backend.agent.infrastructure.engine.mcp.McpToolDirectory(
+            new com.donts.backend.agent.infrastructure.engine.mcp.cloud.McpToolDirectory(
                 connections, fence),
             null,
             Schedulers.immediate());

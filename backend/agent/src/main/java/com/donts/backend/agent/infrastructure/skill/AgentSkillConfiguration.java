@@ -2,6 +2,7 @@ package com.donts.backend.agent.infrastructure.skill;
 
 import com.donts.backend.agent.application.skill.BuiltInSkillCatalog;
 import com.donts.backend.agent.application.skill.port.SkillMarkdownParser;
+import com.donts.backend.agent.infrastructure.engine.skill.AgentScopeSkillMarkdownParser;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
