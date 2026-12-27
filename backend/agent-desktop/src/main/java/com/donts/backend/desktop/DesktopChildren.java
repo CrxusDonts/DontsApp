@@ -28,7 +28,8 @@ final class DesktopChildren {
       Turn turn = run.snapshot();
       List<DesktopChildReport> entries = new ArrayList<>(turn.children());
       entries.addAll(batch);
-      run.persist(turn.toBuilder().children(entries).build(), receipt);
+      Turn admitted = turn.toBuilder().children(entries).build();
+      run.persist(admitted, receipt);
       batch.forEach(this::emit);
     }
   }
@@ -50,7 +51,8 @@ final class DesktopChildren {
     Turn turn = run.snapshot();
     List<DesktopChildReport> entries = new ArrayList<>(turn.children());
     entries.set(entries.indexOf(current), next);
-    run.persist(turn.toBuilder().children(entries).build(), null);
+    Turn changed = turn.toBuilder().children(entries).build();
+    run.persist(changed, null);
     if (!current.view().equals(next.view())) {
       emit(next);
     }
@@ -69,7 +71,8 @@ final class DesktopChildren {
       }
       List<Step> steps = new ArrayList<>(current.steps());
       steps.add(step);
-      save(current, current.toBuilder().steps(steps).build());
+      DesktopChildReport reading = current.toBuilder().steps(steps).build();
+      save(current, reading);
       return steps.size() - 1;
     }
   }

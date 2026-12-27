@@ -8,8 +8,11 @@ import com.donts.backend.agent.infrastructure.engine.durable.MainTurn;
 import com.donts.backend.agent.infrastructure.engine.durable.MainTurnHarness;
 import com.donts.backend.desktop.DesktopEngine.Binding;
 import io.agentscope.durable.DurableException;
+import io.agentscope.durable.DurableRuntime;
 import io.agentscope.durable.DurableTypes.ThreadBinding;
 import io.agentscope.durable.SessionBackend;
+import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 
 /** 将已获准的本机回合接入共享运行时。推理和工具执行期间不占用会话准入锁。 */
@@ -31,10 +34,40 @@ final class DesktopMainTurn extends MainTurnHarness<DesktopMainTurn.Command> {
   /** 已绑定本机工具的共享模型循环。 */
   private final DesktopEngine engine;
 
-  DesktopMainTurn(SessionBackend backend, DesktopSession session, DesktopEngine engine) {
+  /** 对应操作的项目授权。 */
+  private final DesktopTaskBindings bindings;
+
+  /** 共享当前会话内已注册的后台工具与 Job。 */
+  private final DesktopDelegation delegation;
+
+  DesktopMainTurn(
+      SessionBackend backend,
+      DesktopSession session,
+      DesktopEngine engine,
+      DesktopTaskBindings bindings,
+      DesktopDelegation delegation) {
     super(backend, DEFINITION, Command.class);
     this.session = session;
     this.engine = engine;
+    this.bindings = bindings;
+    this.delegation = delegation;
+  }
+
+  DurableRuntime runtime() {
+    return runtimeBuilder(List.of(delegation.getJobs()))
+        .parallelism(5)
+        .leaseDuration(Duration.ofSeconds(5))
+        .pollInterval(Duration.ofMillis(200))
+        .onError(
+            (key, error) ->
+                System.getLogger(DesktopMainTurn.class.getName())
+                    .log(
+                        System.Logger.Level.WARNING,
+                        "Desktop runtime failure: "
+                            + (error instanceof DurableException failure
+                                ? failure.code().name()
+                                : error.getClass().getSimpleName())))
+        .build();
   }
 
   @Override
@@ -69,10 +102,9 @@ final class DesktopMainTurn extends MainTurnHarness<DesktopMainTurn.Command> {
       } else {
         run.assertActive(run.lease());
         if (Conversation.AWAITING.equals(run.turn().status())) {
-          session.getBindings().verify(run);
+          bindings.verify(run);
         }
         DurableCheckpoint state = execution.checkpoint(run.lease(), run.turn().wakeFrom());
-        DesktopDelegation delegation = session.getDelegation();
         EngineRunResult result =
             engine.execute(binding, state, delegation.tool(run), delegation.completion(run.turn()));
         switch (result) {

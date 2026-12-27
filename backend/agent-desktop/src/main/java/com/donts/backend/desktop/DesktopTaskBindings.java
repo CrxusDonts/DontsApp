@@ -1,10 +1,13 @@
 package com.donts.backend.desktop;
 
+import com.donts.backend.agent.infrastructure.engine.durable.MainTurn;
 import com.donts.backend.desktop.Conversation.Input;
 import com.donts.backend.desktop.Conversation.Turn;
 import com.donts.backend.desktop.DesktopEngine.Binding;
 import com.donts.backend.desktop.DesktopEngine.Credentials;
+import com.donts.backend.desktop.DesktopMainTurn.Command;
 import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
+import io.agentscope.durable.DurableException;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Objects;
@@ -49,6 +52,16 @@ final class DesktopTaskBindings {
             && binding != null
             && turn.operation().equals(binding.run().getOperationId())
         ? binding.run()
+        : null;
+  }
+
+  /** 审批只能指向当前任务的当前操作，同一任务可因分工接续而再次挂起。 */
+  LocalRun current(String taskId, String operationId) {
+    LocalRun run = current();
+    return run != null
+            && taskId.equals(run.lease().taskId())
+            && operationId.equals(run.getOperationId())
+        ? run
         : null;
   }
 
@@ -103,7 +116,52 @@ final class DesktopTaskBindings {
     }
   }
 
-  Binding wake(Turn previous, Binding source) {
+  /** 会话锁内查找原操作授权，只有已确认的同一批分工才可创建下一轮。 */
+  Binding prepare(Command cmd, MainTurn execution) {
+    Binding binding = bindings.get(cmd.taskId());
+    Turn turn = journal.current().turn(cmd.taskId());
+    if (cmd.operationId().equals(turn.operation())) {
+      if (!turn.active()) {
+        return null;
+      }
+      if (binding == null) {
+        throw new DurableException(
+            DurableException.Code.UNAVAILABLE, "Missing desktop authorization");
+      }
+      return binding;
+    }
+    if (binding == null
+        || !turn.operation().equals(cmd.wakeFrom())
+        || !turn.ready()
+        || !turn.wakeOperation().equals(cmd.operationId())) {
+      return null;
+    }
+    // 已变更的工作区不能继承旧授权，停止意图和失租优先于续跑。
+    if (execution.settling()
+        || execution.verifyControl().cancellationRequested()
+        || !binding.run().keepWorking()) {
+      dismiss(turn);
+      return null;
+    }
+    try {
+      return wake(turn, binding);
+    } catch (DesktopFailure error) {
+      Turn latest = journal.current().turn(cmd.taskId());
+      if (latest.active()) {
+        new LocalRun(journal, latest, CommandMode.NONE).finish(null, error.getMessage(), () -> {});
+      } else {
+        dismiss(latest);
+      }
+      return null;
+    }
+  }
+
+  void dismiss(Turn turn) {
+    journal.dismiss(turn);
+    release(turn.taskId());
+  }
+
+  private Binding wake(Turn previous, Binding source) {
     CommandMode mode = verifyGrant.apply(previous.input());
     source.run().detach();
     LocalRun run = new LocalRun(journal, journal.wake(previous), mode);

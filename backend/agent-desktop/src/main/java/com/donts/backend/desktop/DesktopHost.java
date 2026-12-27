@@ -107,8 +107,8 @@ final class DesktopHost implements AutoCloseable {
         reply(
             request,
             "cancel".equals(method)
-                ? session.cancel(taskId, uuid(params, OPERATION))
-                : session.cancelChild(taskId, uuid(params, "childId")));
+                ? session.cancel(taskId, uuid(params, OPERATION), slotAvailable())
+                : session.cancelChild(taskId, uuid(params, "childId"), slotAvailable()));
       }
       case "delete", "decide", STEER -> {
         control(method, conversationId(params), params);
@@ -120,10 +120,7 @@ final class DesktopHost implements AutoCloseable {
 
   private void get(String request, String id, Map<String, Object> params) {
     DesktopSession session = sessions.get(id);
-    Conversation stored = session == null ? store.require(id) : session.getJournal().current();
-    LocalRun current = session == null ? null : session.getBindings().current();
     Map<String, Object> fields = new java.util.LinkedHashMap<>();
-    fields.put("contextUsage", DesktopContext.usage(store, stored));
     if (params.containsKey("pendingOperationId") || params.containsKey("pendingText")) {
       String pending = uuid(params, "pendingOperationId");
       String text = string(params, "pendingText", 65536);
@@ -134,25 +131,15 @@ final class DesktopHost implements AutoCloseable {
               .isPresent();
       fields.put("accepted", accepted);
     }
-    if (current == null) {
-      Map<String, Object> view = stored.view();
-      Optional<Turn> unbound =
-          session == null
-              ? stored.turns().stream().filter(Turn::live).findFirst()
-              : session.getBindings().unbound();
-      unbound.ifPresent(turn -> view.putAll(DesktopTaskBindings.target(turn)));
-      view.putAll(fields);
-      reply(request, view);
-      return;
-    }
-    synchronized (current) {
-      Map<String, Object> view = current.view();
-      session
-          .getBindings()
-          .unbound()
-          .ifPresent(turn -> view.putAll(DesktopTaskBindings.target(turn)));
-      view.putAll(fields);
-      reply(request, view);
+    Consumer<Map<String, Object>> deliver =
+        view -> {
+          view.putAll(fields);
+          reply(request, view);
+        };
+    if (session == null) {
+      deliver.accept(DesktopJournal.coldSnapshot(store, id));
+    } else {
+      session.snapshot(deliver);
     }
   }
 
@@ -216,29 +203,25 @@ final class DesktopHost implements AutoCloseable {
         store.delete(id);
       }
       case "decide" -> {
-        LocalRun current = session == null ? null : session.getBindings().current();
-        if (current == null
-            || !current.getOperationId().equals(uuid(params, OPERATION))
-            || !current.lease().taskId().equals(uuid(params, TASK_ID))) {
+        if (session == null) {
           throw new DesktopFailure(DesktopFailure.EXPIRED);
         }
         if (!(params.get("approved") instanceof Boolean approved)) {
           throw new DesktopFailure(DesktopFailure.INVALID);
         }
         requireSlot(session);
-        session.decide(current, uuid(params, "approvalId"), approved);
+        session.decide(
+            uuid(params, TASK_ID), uuid(params, OPERATION), uuid(params, "approvalId"), approved);
       }
       case STEER -> {
         if (session == null) {
           throw new DesktopFailure("child_expired");
         }
-        session
-            .getDelegation()
-            .steer(
-                uuid(params, TASK_ID),
-                uuid(params, "childId"),
-                uuid(params, OPERATION),
-                string(params, "content", 4096));
+        session.steer(
+            uuid(params, TASK_ID),
+            uuid(params, "childId"),
+            uuid(params, OPERATION),
+            string(params, "content", 4096));
       }
       default -> throw new DesktopFailure(DesktopFailure.INVALID);
     }
@@ -253,10 +236,13 @@ final class DesktopHost implements AutoCloseable {
 
   /** 管道串行接纳用户消息、恢复和决定。取消与读取不受执行名额限制。 */
   private void requireSlot(DesktopSession session) {
-    if ((session == null || !session.executing())
-        && sessions.values().stream().filter(DesktopSession::executing).count() >= MAX_RUNS) {
+    if ((session == null || !session.executing()) && !slotAvailable()) {
       throw new DesktopFailure(DesktopFailure.BUSY);
     }
+  }
+
+  private boolean slotAvailable() {
+    return sessions.values().stream().filter(DesktopSession::executing).count() < MAX_RUNS;
   }
 
   private DesktopSession open(Conversation before) {
@@ -319,7 +305,7 @@ final class DesktopHost implements AutoCloseable {
     Input input = input(params, workspace, mcp);
     DesktopSession session = sessions.get(id);
     Optional<Conversation> found =
-        session == null ? store.load(id) : Optional.of(session.getJournal().current());
+        session == null ? store.load(id) : Optional.of(session.current());
     if (found.isPresent()) {
       Conversation existing = found.get();
       if (!Objects.equals(expected, existing.root())) {
@@ -334,10 +320,7 @@ final class DesktopHost implements AutoCloseable {
         return;
       }
       if (compacting.containsKey(id)
-          || existing.last().active()
-          || (session == null
-              ? existing.turns().stream().anyMatch(Turn::live)
-              : session.getBindings().unbound().isPresent())) {
+          || (session == null && existing.turns().stream().anyMatch(Turn::live))) {
         throw new DesktopFailure(DesktopFailure.BUSY);
       }
     }
@@ -349,7 +332,7 @@ final class DesktopHost implements AutoCloseable {
     try {
       target.send(input, key, mode, mcp, taskId -> reply(request, Map.of(TASK_ID, taskId)));
     } finally {
-      if (target.getJournal().current().turns().isEmpty()) {
+      if (target.current().turns().isEmpty()) {
         sessions.remove(id).close();
       }
     }

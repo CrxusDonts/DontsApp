@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verify;
 
 import com.donts.backend.agent.application.task.ParentRequestReservedException;
 import com.donts.backend.common.error.BusinessException;
@@ -337,10 +338,9 @@ class DesktopDelegationTest extends DesktopScenario {
     }
   }
 
-  @Test
-  void stoppedBeforeReauthorizationCannotWakeOrSpendAcrossTwoTargets() throws Exception {
+  private Conversation twoTargetConversation(String conversationId) {
     var grant = new Conversation.Grant(project.toString(), identity);
-    var base = Conversation.empty(id, grant);
+    var base = Conversation.empty(conversationId, grant);
     var original =
         Conversation.Input.builder()
             .operationId(UUID.randomUUID().toString())
@@ -379,15 +379,46 @@ class DesktopDelegationTest extends DesktopScenario {
             .status("running")
             .wakeId(null)
             .build();
-    var history =
-        initial
-            .update(
-                first.toBuilder()
-                    .status("completed")
-                    .answer("两项已派发")
-                    .children(List.of(waiting, active))
-                    .build())
-            .admit(second);
+    return initial
+        .update(
+            first.toBuilder()
+                .status("completed")
+                .answer("两项已派发")
+                .children(List.of(waiting, active))
+                .build())
+        .admit(second);
+  }
+
+  @Test
+  void partiallyAuthorizedSessionsLeaveTheExecutionSlotsFree() throws Exception {
+    List<String> waiting =
+        java.util.stream.Stream.generate(() -> UUID.randomUUID().toString()).limit(4).toList();
+    try (var files = new SqliteConversations(profile)) {
+      waiting.forEach(name -> files.admit(twoTargetConversation(name)));
+    }
+    when(model.stream(anyList(), any(), any())).thenReturn(answer("可以正常执行"));
+    try (Client client = new Client(profile)) {
+      for (String name : waiting) {
+        var auth = new HashMap<>(send("恢复", "read"));
+        auth.put("conversationId", name);
+        auth.keySet().removeAll(List.of("text", "access", "operationId"));
+        var pending = client.ok("resume", auth);
+        assertThat(pending.path("provider").asString()).isEqualTo("gemini");
+        assertThat(pending.path("resumable").asBoolean()).isTrue();
+      }
+      client.ok("send", send("独立问题", "read"));
+      var reply = client.event("done");
+      assertThat(reply.path("conversationId").asString()).isEqualTo(id);
+      assertThat(reply.path("text").asString()).isEqualTo("可以正常执行");
+    }
+    verify(model).stream(anyList(), any(), any());
+  }
+
+  @Test
+  void stoppedBeforeReauthorizationCannotWakeOrSpendAcrossTwoTargets() throws Exception {
+    var history = twoTargetConversation(id);
+    var first = history.turns().getFirst();
+    var waiting = first.children().getFirst();
     try (var files = new SqliteConversations(profile)) {
       files.admit(history);
     }
@@ -401,12 +432,7 @@ class DesktopDelegationTest extends DesktopScenario {
       assertThat(client.event("child").at("/child/reporting").asBoolean()).isFalse();
       var firstStop =
           Map.<String, Object>of(
-              "conversationId",
-              id,
-              "taskId",
-              first.taskId(),
-              "operationId",
-              original.operationId());
+              "conversationId", id, "taskId", first.taskId(), "operationId", first.operation());
       var other = client.ok("cancel", firstStop);
       assertThat(other.path("provider").asString()).isEqualTo("gemini");
       assertThat(client.event("child").at("/child/status").asString()).isEqualTo("cancelled");
@@ -420,7 +446,7 @@ class DesktopDelegationTest extends DesktopScenario {
                   "taskId",
                   history.last().taskId(),
                   "operationId",
-                  second.operationId()));
+                  history.last().operation()));
       assertThat(last.path("taskIds").isEmpty()).isTrue();
       assertThat(client.event("done").path("status").asString()).isEqualTo("cancelled");
     }

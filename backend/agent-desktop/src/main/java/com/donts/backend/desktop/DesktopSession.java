@@ -15,7 +15,6 @@ import io.agentscope.durable.DurableRuntime;
 import io.agentscope.durable.DurableTypes.SessionKey;
 import io.agentscope.durable.DurableTypes.TurnReceipt;
 import io.agentscope.durable.SessionBackend;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -27,10 +26,10 @@ import lombok.Getter;
 /** 会话只在原账号和项目重新授权后启动，主回答和后台续跑由同一个 Durable 主线程串行执行。 */
 final class DesktopSession implements AutoCloseable {
   /** 由账户私有目录持有的会话投影。 */
-  @Getter private final DesktopJournal journal;
+  private final DesktopJournal journal;
 
   /** 本会话的模型和项目访问授权。 */
-  @Getter private final DesktopTaskBindings bindings;
+  private final DesktopTaskBindings bindings;
 
   /** 由 AgentScope 管理检查点和作业的 SQLite 存储。 */
   private final SessionBackend backend;
@@ -39,7 +38,7 @@ final class DesktopSession implements AutoCloseable {
   private final DurableTurns main;
 
   /** 当前会话的只读后台能力。 */
-  @Getter private final DesktopDelegation delegation;
+  private final DesktopDelegation delegation;
 
   /** 此会话内唯一的执行宿主。 */
   private final DurableRuntime runtime;
@@ -60,31 +59,33 @@ final class DesktopSession implements AutoCloseable {
     journal = new DesktopJournal(store, output, before);
     bindings = new DesktopTaskBindings(journal, engine, memory, verifyGrant);
     backend = DesktopState.open(store.directory(), before.id());
-    delegation = new DesktopDelegation(backend, journal, bindings.getActive(), this::afterProgress);
     try {
-      DesktopMainTurn adapter = new DesktopMainTurn(backend, this, engine);
+      delegation =
+          new DesktopDelegation(backend, journal, bindings.getActive(), this::afterProgress);
+      DesktopMainTurn adapter = new DesktopMainTurn(backend, this, engine, bindings, delegation);
       main =
           DurableTurns.open(
               backend, new SessionKey("desktop", before.id()), DesktopMainTurn.DEFINITION);
-      runtime =
-          adapter
-              .runtimeBuilder(List.of(delegation.getJobs()))
-              .parallelism(5)
-              .leaseDuration(Duration.ofSeconds(5))
-              .pollInterval(Duration.ofMillis(200))
-              .onError(
-                  (key, error) ->
-                      System.getLogger(DesktopSession.class.getName())
-                          .log(
-                              System.Logger.Level.WARNING,
-                              "Desktop runtime failure: "
-                                  + (error instanceof DurableException failure
-                                      ? failure.code().name()
-                                      : error.getClass().getSimpleName())))
-              .build();
+      runtime = adapter.runtime();
     } catch (RuntimeException error) {
       backend.close();
       throw new DesktopFailure(DesktopFailure.STORAGE);
+    }
+  }
+
+  Conversation current() {
+    return journal.current();
+  }
+
+  /** 按会话、回合、业务账本的次序读取，避免先收到唤醒再被上一轮的快照覆盖。 */
+  synchronized void snapshot(Consumer<Map<String, Object>> reply) {
+    LocalRun run = bindings.current();
+    if (run == null) {
+      journal.snapshot(null, bindings.unbound(), reply);
+    } else {
+      synchronized (run) {
+        journal.snapshot(run, bindings.unbound(), reply);
+      }
     }
   }
 
@@ -94,14 +95,13 @@ final class DesktopSession implements AutoCloseable {
 
   /** 尚未授权的冷会话不占执行名额。后台有结果等待接续时，名额仍归原会话。 */
   synchronized boolean executing() {
-    if (bindings.getActive().isEmpty()) {
+    if (!started || bindings.getActive().isEmpty()) {
       return false;
     }
     List<Turn> turns = journal.current().turns();
-    if (!started
-        || turns.stream()
-            .flatMap(turn -> turn.children().stream())
-            .anyMatch(DesktopChildReport::running)) {
+    if (turns.stream()
+        .flatMap(turn -> turn.children().stream())
+        .anyMatch(DesktopChildReport::running)) {
       return true;
     }
     LocalRun run = bindings.current();
@@ -111,7 +111,8 @@ final class DesktopSession implements AutoCloseable {
   synchronized void send(
       Input input, String key, CommandMode mode, DesktopMcp mcp, Consumer<String> accepted) {
     // 用户消息与刚到达的完成通知共用下面的准入锁，不允许两个可见主回合交错。
-    if (journal.current().turns().stream().anyMatch(turn -> turn.active() || turn.ready())) {
+    if (bindings.unbound().isPresent()
+        || journal.current().turns().stream().anyMatch(turn -> turn.active() || turn.ready())) {
       throw new DesktopFailure(DesktopFailure.BUSY);
     }
     Turn turn = journal.admit(input).last();
@@ -173,8 +174,9 @@ final class DesktopSession implements AutoCloseable {
     return Map.of("taskIds", live.stream().map(Turn::taskId).toList());
   }
 
-  synchronized void decide(LocalRun run, String id, boolean approved) {
-    if (closed || !started || run != bindings.current()) {
+  synchronized void decide(String taskId, String operationId, String id, boolean approved) {
+    LocalRun run = bindings.current(taskId, operationId);
+    if (closed || !started || run == null) {
       throw new DesktopFailure(DesktopFailure.EXPIRED);
     }
     if (approved) {
@@ -202,6 +204,10 @@ final class DesktopSession implements AutoCloseable {
     }
   }
 
+  synchronized void steer(String taskId, String childId, String operationId, String content) {
+    delegation.steer(taskId, childId, operationId, content);
+  }
+
   private TurnReceipt submit(Turn turn) {
     return main.submit(new Command(turn.taskId(), turn.operation(), turn.wakeFrom()));
   }
@@ -220,16 +226,16 @@ final class DesktopSession implements AutoCloseable {
     }
   }
 
-  synchronized Map<String, ?> cancelChild(String taskId, String childId) {
+  synchronized Map<String, ?> cancelChild(String taskId, String childId, boolean slotAvailable) {
     Turn turn = journal.current().turn(taskId);
     delegation.cancel(bindings.control(turn), childId, !started);
     if (started || !journal.current().turn(taskId).live()) {
       afterProgress(taskId);
     }
-    return started ? Map.of() : startWhenReady();
+    return afterCancel(slotAvailable);
   }
 
-  synchronized Map<String, ?> cancel(String taskId, String operationId) {
+  synchronized Map<String, ?> cancel(String taskId, String operationId, boolean slotAvailable) {
     Turn turn = journal.current().turn(taskId);
     if (!turn.live() || !operationId.equals(turn.operation())) {
       throw new DesktopFailure(DesktopFailure.EXPIRED);
@@ -243,58 +249,26 @@ final class DesktopSession implements AutoCloseable {
     } else if (run.turn().live()) {
       // 保留已交付的原回答。即使完成通知已排队，回执也不得再唤醒主任务。
       run.detach();
-      stopWake(run.turn());
+      bindings.dismiss(run.turn());
       main.cancel(run.turn().wakeOperation());
     }
     delegation.stopChildren(turn);
-    return started ? Map.of() : startWhenReady();
+    return afterCancel(slotAvailable);
+  }
+
+  /** 冷态取消可能移除最后一个待授权目标。名额已满时只接受停止，不越过上限启动其余工作。 */
+  private Map<String, ?> afterCancel(boolean slotAvailable) {
+    if (started) {
+      return Map.of();
+    }
+    if (!slotAvailable) {
+      bindings.close();
+    }
+    return startWhenReady();
   }
 
   synchronized Binding prepare(Command cmd, MainTurn execution) {
-    if (closed) {
-      return null;
-    }
-    Binding binding = bindings.getActive().get(cmd.taskId());
-    Turn turn = journal.current().turn(cmd.taskId());
-    if (cmd.operationId().equals(turn.operation())) {
-      if (!turn.active()) {
-        return null;
-      }
-      if (binding == null) {
-        throw new DurableException(
-            DurableException.Code.UNAVAILABLE, "Missing desktop authorization");
-      }
-      return binding;
-    }
-    if (binding == null
-        || !turn.operation().equals(cmd.wakeFrom())
-        || !turn.ready()
-        || !turn.wakeOperation().equals(cmd.operationId())) {
-      return null;
-    }
-    // 已变更的工作区不能继承旧授权，停止意图和失租优先于续跑。
-    if (execution.settling()
-        || execution.verifyControl().cancellationRequested()
-        || !binding.run().keepWorking()) {
-      stopWake(turn);
-      return null;
-    }
-    try {
-      return bindings.wake(turn, binding);
-    } catch (DesktopFailure error) {
-      Turn latest = journal.current().turn(cmd.taskId());
-      if (latest.active()) {
-        new LocalRun(journal, latest, CommandMode.NONE).finish(null, error.getMessage(), () -> {});
-      } else {
-        stopWake(latest);
-      }
-      return null;
-    }
-  }
-
-  private void stopWake(Turn turn) {
-    journal.dismiss(turn);
-    bindings.release(turn.taskId());
+    return closed ? null : bindings.prepare(cmd, execution);
   }
 
   /**
@@ -318,13 +292,9 @@ final class DesktopSession implements AutoCloseable {
   }
 
   synchronized void publishApproval(Command cmd) {
-    if (!closed) {
-      LocalRun run = bindings.current();
-      if (run != null
-          && cmd.taskId().equals(run.lease().taskId())
-          && cmd.operationId().equals(run.getOperationId())) {
-        run.approvals().publish();
-      }
+    LocalRun run = bindings.current(cmd.taskId(), cmd.operationId());
+    if (!closed && run != null) {
+      run.approvals().publish();
     }
   }
 

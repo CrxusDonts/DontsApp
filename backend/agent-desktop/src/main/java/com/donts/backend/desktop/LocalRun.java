@@ -177,14 +177,6 @@ final class LocalRun implements RunControl, TaskFence {
     return work.get();
   }
 
-  synchronized Map<String, Object> view() {
-    Conversation saved = journal.current();
-    Map<String, Object> result = saved.update(snapshot()).view();
-    result.put("updatedAt", saved.updatedAt());
-    approvals.visible().ifPresent(details -> result.put("approval", details));
-    return result;
-  }
-
   /** 同一次写入合并正文和工具轨迹。主答完成后，后台计量不得覆盖已结算的内容。 */
   Turn snapshot() {
     Turn current = turn();

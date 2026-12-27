@@ -3,6 +3,7 @@ package com.donts.backend.desktop;
 import com.donts.backend.desktop.Conversation.Turn;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /** 同一会话各轮共用的业务记录。主回答、后台进度和主动汇报只能改写自己的部分。 */
@@ -28,6 +29,31 @@ final class DesktopJournal {
 
   synchronized Conversation current() {
     return current;
+  }
+
+  static Map<String, Object> coldSnapshot(DesktopStore store, String id) {
+    Conversation saved = store.require(id);
+    return view(store, saved, saved.turns().stream().filter(Turn::live).findFirst());
+  }
+
+  /** 调用方已锁定当前回合。未刷盘的流可以展示，但不能替换最近的持久化时间。 */
+  synchronized void snapshot(
+      LocalRun run, Optional<Turn> unbound, Consumer<Map<String, Object>> reply) {
+    Conversation visible = run == null ? current : current.update(run.snapshot());
+    Map<String, Object> result = view(store, visible, unbound);
+    if (run != null) {
+      result.put("updatedAt", current.updatedAt());
+      run.approvals().visible().ifPresent(details -> result.put("approval", details));
+    }
+    reply.accept(result);
+  }
+
+  private static Map<String, Object> view(
+      DesktopStore store, Conversation source, Optional<Turn> unbound) {
+    Map<String, Object> result = source.view();
+    unbound.ifPresent(turn -> result.putAll(DesktopTaskBindings.target(turn)));
+    result.put("contextUsage", DesktopContext.usage(store, source));
+    return result;
   }
 
   synchronized Conversation admit(Conversation.Input input) {
