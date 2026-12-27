@@ -21,7 +21,9 @@ test('backend compiles Java with the repository wrapper and packages assets insi
   assert.match(backend, /WORKDIR \/app\/backend/);
   assert.match(backend, /COPY backend\/ \.\//);
   assert.match(backend, /RUN --mount=type=cache[^\n]*target=\/root\/\.m2[^\n]*\n?\s*\.\/mvnw/);
-  for (const flag of ['-Dmaven.test.skip=true', '-Dspotless.skip=true', '-Dcheckstyle.skip=true'])
+  assert.match(backend, /-pl backend-app -am package/);
+  assert.doesNotMatch(backend, /-Dmaven\.test\.skip\b/, 'agent-core must produce its shared test JAR');
+  for (const flag of ['-DskipTests', '-Dspotless.skip=true', '-Dcheckstyle.skip=true'])
     assert.ok(backend.includes(flag), flag);
   assert.match(
     backend,

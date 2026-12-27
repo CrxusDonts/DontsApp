@@ -23,8 +23,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends unzip \
 WORKDIR /app/backend
 COPY backend/ ./
 COPY --from=blog-build /app/backend/blog/frontend/dist-assets /app/backend/blog/frontend/dist-assets
+# backend-app resolves agent-core's test JAR during packaging. Compile it without running tests.
 RUN --mount=type=cache,id=dontsapp-maven,target=/root/.m2 \
-    ./mvnw --batch-mode package -Dmaven.test.skip=true -Dspotless.skip=true -Dcheckstyle.skip=true \
+    ./mvnw --batch-mode -pl backend-app -am package -DskipTests -Dspotless.skip=true -Dcheckstyle.skip=true \
     && jar tf backend-app/target/donts-backend.jar | grep -Fx BOOT-INF/classes/static/blog-assets/.vite/manifest.json
 
 FROM eclipse-temurin:25-jre-noble AS runtime

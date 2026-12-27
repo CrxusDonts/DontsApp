@@ -44,7 +44,7 @@ SSH 严格核验宿主密钥，服务器使用独立只读 GitHub deploy key 拉
 [backend/deploy/Dockerfile](../deploy/Dockerfile) 采用三阶段构建：
 
 1. `blog-build`（`node:22.23.1-bookworm-slim`）：通过 BuildKit 缓存挂载复用 pnpm store，构建 `@dontsapp/blog` 并校验 `dist-assets/.vite/manifest.json` 非空。
-2. `java-build`（`eclipse-temurin:25-jdk-noble`）：通过 BuildKit 缓存挂载复用 `/root/.m2`，按 `backend/.mvn/settings.xml` 打包可执行 JAR 并校验 JAR 内包含 `BOOT-INF/classes/static/blog-assets/.vite/manifest.json`。
+2. `java-build`（`eclipse-temurin:25-jdk-noble`）通过 BuildKit 复用 `/root/.m2`，按 `backend/.mvn/settings.xml` 只构建 `backend-app` 和它依赖的模块。打包使用 `-DskipTests` 跳过测试执行，仍会编译 `agent-core` 提供的共用测试包，供 Maven 解析测试依赖。最终服务 JAR 包含 `BOOT-INF/classes/static/blog-assets/.vite/manifest.json`，不包含测试包或本机助手。
 3. `runtime`（`eclipse-temurin:25-jre-noble`）：以非 root 用户 `UID 10001` 运行 `/app/server.jar`，监听 `0.0.0.0:8080`。
 
 宿主机仅需 Git、Python、Docker/Compose 与 SSH，无需安装 Node、pnpm 或 JDK；文章发布与撤回不触发任何软件构建。BuildKit 缓存仅加速下载与编译，不能替代完整 SHA、资源清单、镜像 revision label 与运行后健康核验。
