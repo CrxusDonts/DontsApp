@@ -153,26 +153,33 @@ final class LocalSession implements AutoCloseable {
       return LocalTaskBindings.target(waiting.get());
     }
     List<Turn> live = journal.current().turns().stream().filter(Turn::live).toList();
-    if (!started && !live.isEmpty()) {
-      // 用户消息可能已落盘，但进程在 Durable 受理前退出。先恢复主队首，再接收任何旧批次的通知。
-      for (Turn turn : live) {
-        if (turn.active()) {
-          TurnReceipt receipt = submit(turn);
-          if (Conversation.AWAITING.equals(turn.status())) {
-            // 重建预览或接上已保存的决定。唤醒本身永远不代表用户批准。
-            main.notifyDecision(receipt, "attach:" + UUID.randomUUID(), turn.ordinal());
-          }
-        }
+    if (!live.isEmpty()) {
+      if (!started) {
+        restoreAdmissions(live);
       }
-      for (Turn turn : live) {
-        delegation.recover(bindings.getActive().get(turn.taskId()).run());
-        if (!turn.active()) {
-          afterProgress(turn.taskId());
-        }
-      }
+      delegation.recoverReads();
       start();
     }
     return Map.of("taskIds", live.stream().map(Turn::taskId).toList());
+  }
+
+  private void restoreAdmissions(List<Turn> live) {
+    // 用户消息可能已落盘，但进程在 Durable 受理前退出。先恢复主队首，再接收任何旧批次的通知。
+    for (Turn turn : live) {
+      if (turn.active()) {
+        TurnReceipt receipt = submit(turn);
+        if (Conversation.AWAITING.equals(turn.status())) {
+          // 重建预览或接上已保存的决定。唤醒本身永远不代表用户批准。
+          main.notifyDecision(receipt, "attach:" + UUID.randomUUID(), turn.ordinal());
+        }
+      }
+    }
+    for (Turn turn : live) {
+      delegation.recoverAdmissions(bindings.getActive().get(turn.taskId()).run());
+      if (!turn.active()) {
+        afterProgress(turn.taskId());
+      }
+    }
   }
 
   synchronized void decide(String taskId, String operationId, String id, boolean approved) {

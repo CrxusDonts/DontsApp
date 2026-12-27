@@ -144,7 +144,7 @@ public final class SuperAgentJobs implements HarnessModule {
     }
   }
 
-  /** 仅用于云端交接，既有任务重启或只读回执丢失时核对，平时不查询分工。 */
+  /** 两端在启动或只读回执未送达时核对分工。正常运行期间无需查询。 */
   public void recoverReads(Runnable reconcile) {
     if (!readRecoveryNeeded.getAndSet(false)) {
       return;

@@ -330,7 +330,7 @@ final class LocalDelegation implements SuperAgentHost {
     }
   }
 
-  void recover(LocalRun run) {
+  void recoverAdmissions(LocalRun run) {
     run.turn().children().stream()
         .filter(LocalChildReport::running)
         .filter(c -> c.jobId() == null)
@@ -339,11 +339,20 @@ final class LocalDelegation implements SuperAgentHost {
                 LocalChildReport::callId,
                 Collectors.mapping(LocalChildReport::childId, Collectors.toList())))
         .forEach((id, batch) -> repairAdmission(run, id, batch));
-    for (LocalChildReport child : run.turn().children()) {
-      if (child.running() && child.jobId() != null) {
-        jobs.reconcileRead(new Job(task(child.taskId()), child.childId(), child.jobId()));
-      }
-    }
+  }
+
+  /** 冷启动或框架提示回执未送达时，只核对已授权、已受理且还在执行的分工。 */
+  void recoverReads() {
+    jobs.recoverReads(
+        () -> {
+          for (Binding binding : bindings.values()) {
+            for (LocalChildReport child : binding.run().turn().children()) {
+              if (child.running() && child.jobId() != null) {
+                jobs.reconcileRead(new Job(task(child.taskId()), child.childId(), child.jobId()));
+              }
+            }
+          }
+        });
   }
 
   private void repairAdmission(LocalRun run, String call, List<String> ids) {

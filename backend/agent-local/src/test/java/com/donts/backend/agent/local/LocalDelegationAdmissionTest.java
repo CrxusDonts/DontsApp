@@ -2,6 +2,15 @@ package com.donts.backend.agent.local;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 import com.donts.backend.agent.local.workspace.WorkspaceTools.CommandMode;
 import com.donts.backend.common.error.BusinessException;
@@ -11,9 +20,9 @@ import io.agentscope.core.message.TextBlock;
 import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.ToolCallParam;
+import io.agentscope.durable.DurableException;
 import io.agentscope.durable.DurableTypes.SessionKey;
 import io.agentscope.durable.DurableTypes.SessionSpec;
-import io.agentscope.durable.DurableTypes.ThreadBinding;
 import io.agentscope.durable.SessionBackend;
 import java.time.Duration;
 import java.util.List;
@@ -65,7 +74,20 @@ class LocalDelegationAdmissionTest extends LocalScenario {
 
     try (var files = new SqliteConversations(profile);
         var backend = LocalState.open(profile, id)) {
-      var resumed = open(files, backend);
+      var available = mock(SessionBackend.class, delegatesTo(backend));
+      var resumed = open(files, available);
+      String live = resumed.run().children().get(second).jobId();
+      doThrow(new DurableException(DurableException.Code.UNAVAILABLE, "offline"))
+          .doAnswer(delegatesTo(backend))
+          .when(available)
+          .job(any(), eq(live), isNull());
+      assertThatThrownBy(resumed.host()::recoverReads)
+          .isInstanceOfSatisfying(
+              BusinessException.class,
+              failure -> assertThat(failure.getCode()).isEqualTo(ErrorCode.DEPENDENCY_UNAVAILABLE));
+      resumed.host().recoverReads();
+      resumed.host().recoverReads();
+      verify(available, times(2)).job(any(), anyString(), isNull());
       var replay = resumed.assign("mixed", "月份", "编号");
       assertThat(replay.at("/tasks/0/id").asString()).isEqualTo(second);
       assertThat(replay.at("/tasks/1/id").asString()).isEqualTo(first);
@@ -95,10 +117,7 @@ class LocalDelegationAdmissionTest extends LocalScenario {
                 new LocalEngine.Credentials(SECRET, null),
                 new LocalMemory(files));
     backend.create(
-        new SessionSpec(
-            new SessionKey(Conversation.OWNER_ID, id),
-            new ThreadBinding("donts-local", "1", "1"),
-            null));
+        new SessionSpec(new SessionKey(Conversation.OWNER_ID, id), LocalMainTurn.DEFINITION, null));
     var host =
         new LocalDelegation(backend, journal, Map.of(run.lease().taskId(), binding), ignored -> {});
     return new Fixture(run, host, host.tool(run));

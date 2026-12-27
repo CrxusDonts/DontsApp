@@ -58,16 +58,29 @@ final class LocalMainTurn extends MainTurnHarness<LocalMainTurn.Command> {
         .parallelism(5)
         .leaseDuration(Duration.ofSeconds(5))
         .pollInterval(Duration.ofMillis(200))
-        .onError(
-            (key, error) ->
-                System.getLogger(LocalMainTurn.class.getName())
-                    .log(
-                        System.Logger.Level.WARNING,
-                        "Local runtime failure: "
-                            + (error instanceof DurableException failure
-                                ? failure.code().name()
-                                : error.getClass().getSimpleName())))
+        .onError((key, error) -> onError(error))
         .build();
+  }
+
+  private void onError(Throwable error) {
+    warn(error);
+    if (!session.isClosed()) {
+      try {
+        delegation.recoverReads();
+      } catch (RuntimeException unavailable) {
+        // recoverReads 保留待补送标记。重连时再核对，不将工具参数写入日志。
+        warn(unavailable);
+      }
+    }
+  }
+
+  private static void warn(Throwable error) {
+    String category =
+        error instanceof DurableException failure
+            ? failure.code().name()
+            : error.getClass().getSimpleName();
+    System.getLogger(LocalMainTurn.class.getName())
+        .log(System.Logger.Level.WARNING, "Local runtime failure: " + category);
   }
 
   @Override
