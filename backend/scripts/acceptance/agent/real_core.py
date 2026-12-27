@@ -302,6 +302,15 @@ def exercise_delegation(runtime, token, other, pg, report, record, *, restart=No
         if parent['status'] == 'waiting_confirmation':
             break
         if parent['status'] not in {'running', 'queued', 'completed'} or (receipt and parent['status'] == 'completed'):
+            # Only keep counters and tool names. The generated text and model inputs stay private.
+            stats = ledger(runtime, token, pg, parent, None)
+            answer = parent.get('answer') or ''
+            case.update({k: stats[k] for k in ('tools', 'failedTools', 'usage', 'activeMillis')})
+            case.update(answerEvidence=sum(value in answer for value in fixture.values.values()),
+                        readersWithEvidence=sum(value in (child.get('summary') or '')
+                                                for value, child in zip(fixture.values.values(), children)),
+                        containsQuestionMarker=marker in answer)
+            record()
             raise AssertionError('original task ended without article approval')
         if any(child['status'] in {'failed', 'cancelled'} for child in children):
             raise AssertionError('not all three background reads succeeded')
