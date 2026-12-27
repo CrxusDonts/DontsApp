@@ -23,6 +23,11 @@ def modules(directory: Path, report: Path) -> str:
     packages = set()
     for jar in jars:
         with zipfile.ZipFile(jar) as archive:
+            # Apple inspects native code inside JARs, which the outer codesign step cannot sign.
+            embedded = [name for name in archive.namelist() if name.lower().endswith((".dylib", ".jnilib"))]
+            if embedded:
+                raise RuntimeError(f"Embedded macOS libraries in {jar.name}: {embedded}. "
+                                   "Exclude unused dependencies or ship separately signed libraries.")
             packages.update(name.rpartition("/")[0].replace("/", ".")
                             for name in archive.namelist() if name.endswith(".class"))
 

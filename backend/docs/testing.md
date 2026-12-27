@@ -138,8 +138,9 @@ bash scripts/build-local-agent.sh
 ```
 
 1. [模块分析](../scripts/local_modules.py)对照 `agent.jar` 的 `Class-Path` 和实际 JAR，再用 `jdeps` 递归扫描。清单不符时先核对 `runtime-classpath`。如果自有代码缺少依赖，或引用的 JDK 类、自有类、已打包依赖中的类缺失，构建会中止。第三方引用未打包的可选组件或缺少 JetBrains 注解时会告警。扫描详情见 `agent-local/target/jdeps-missing.txt`。
-2. `jpackage` 按 `jlink roots` 所列模块构建压缩运行时，连同 arm64 SQLite 动态库一起装入应用。输出的 `MODULES=` 列出最终模块，构建后也能在 `agent-local/target/donts-agent.app/Contents/runtime/Contents/Home/release` 复查。用户运行时无需另装 Java。
-3. 脚本对临时构建做本地签名并启动它，向临时 SQLite 库写入故障现场，再冷启动核对命令和 Git 回执、已过期的批准、记忆设置及取消记录。缺少可恢复运行的审批应过期。已批准却没有结果的命令必须保持 `unknown`，不能重复执行。只有看到 `Built …/donts-agent.app`，本次构建才完成替换。
+2. Apple 公证会检查 JAR 里的原生库。构建发现内嵌的 `.dylib` 或 `.jnilib` 时会列出 JAR 和库路径并停止。遇到这类错误，先核对本机是否使用该依赖。例如项目命令通过签名的 XPC 服务执行，本机模块排除了未使用的 Tree-sitter 解析器和仅面向 Intel 的 Netty DNS 原生库。必须使用的 SQLite 驱动则保留官方纯 Java 包，单独打包和签名 arm64 动态库。
+3. `jpackage` 按 `jlink roots` 所列模块构建压缩运行时，连同 arm64 SQLite 动态库一起装入应用。输出的 `MODULES=` 列出最终模块，构建后也能在 `agent-local/target/donts-agent.app/Contents/runtime/Contents/Home/release` 复查。用户运行时无需另装 Java。
+4. 脚本对临时构建做本地签名并启动它，向临时 SQLite 库写入故障现场，再冷启动核对命令和 Git 回执、已过期的批准、记忆设置及取消记录。缺少可恢复运行的审批应过期。已批准却没有结果的命令必须保持 `unknown`，不能重复执行。只有看到 `Built …/donts-agent.app`，本次构建才完成替换。
 
 要复查已经生成的包，可直接执行下面的离线检查。`--verify-bundle` 接受启动器文件。看到 `Offline SQLite approvals, independent memory, cold restart and cancellation passed.` 表示这些恢复断言通过。该脚本构造中断记录，真实审批期间强杀进程的检查见下文。
 

@@ -54,6 +54,20 @@
           <groupId>io.netty</groupId>
           <artifactId>netty-transport-native-epoll</artifactId>
         </exclusion>
+        <!-- The native resolver is Intel-only here. Project commands use our signed XPC
+             service, not AgentScope's optional shell parser. Do not ship their JNI payloads. -->
+        <exclusion>
+          <groupId>io.netty</groupId>
+          <artifactId>netty-resolver-dns-native-macos</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>io.github.bonede</groupId>
+          <artifactId>tree-sitter</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>io.github.bonede</groupId>
+          <artifactId>tree-sitter-bash</artifactId>
+        </exclusion>
       </exclusions>
     </dependency>
     <!-- Keep the official driver unmodified. The signed bundle supplies its single JNI library. -->
