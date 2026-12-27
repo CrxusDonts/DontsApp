@@ -51,6 +51,7 @@ class WorkspaceActivityMapperSqlTest {
             .getSql();
     assertBaseTablesOnly(agentCountsSql);
     assertThat(agentCountsSql)
+        .doesNotContain("agent_local_model_calls")
         .contains(
             "agent_conversation_messages",
             "agent_tasks",
@@ -65,6 +66,8 @@ class WorkspaceActivityMapperSqlTest {
     assertBaseTablesOnly(modelsSql);
     assertThat(modelsSql)
         .contains(
+            "agent_local_model_calls",
+            "UNION ALL",
             "agent_model_calls",
             "agent_tasks",
             "agent_conversations",

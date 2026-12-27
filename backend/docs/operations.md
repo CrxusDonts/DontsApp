@@ -57,6 +57,7 @@ docker build -t donts-backend:local .
 | [V13](../backend-app/src/main/resources/db/migration/V13__agent_durable_runtime.sql) | 创建 AgentScope PostgreSQL 存储与队列索引。框架启动只校验结构。业务任务保留待提交标记和执行权标识 |
 | [V14](../backend-app/src/main/resources/db/migration/V14__agent_background_jobs.sql) 至 V15 | 后台分工归属、派发关联、停止、用量归集与记录状态维护。Flyway 按序执行全部迁移 |
 | [V16](../backend-app/src/main/resources/db/migration/V16__agent_background_resume.sql) | 为任务与分工增加唤醒标识，为主任务记录接续开始时间，使同一目标与预算下的续答可追踪 |
+| [V17](../backend-app/src/main/resources/db/migration/V17__agent_local_model_usage.sql) | 记录账号服务受理的本机模型请求及已核实的 Token 总数。没有可信回执时总数为空。表内没有消息、工具参数、项目路径或本机会话号 |
 
 旧迁移链和当前基线可能出现相同版本号。判断是否兼容要核对实际迁移历史、文件名与校验和。不要改已应用文件、手工修改历史表、启用自动基线、执行 `repair` 或清库绕过错误。
 

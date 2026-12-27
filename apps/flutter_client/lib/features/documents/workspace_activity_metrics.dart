@@ -25,9 +25,9 @@ class WorkspaceActivityMetrics extends StatelessWidget {
     ];
     final agent = [
       if (counts.activeConversations case final count?)
-        ('活跃会话', '$count', null),
+        ('云端活跃会话', '$count', null),
       if (summary.modelRequests case final count?)
-        ('模型请求尝试', '$count', '已绑定模型并预留预算的次数，包括本地预检失败。'),
+        ('模型请求', '$count', '包括云端任务已预留的请求和服务端已受理的本机请求。'),
       if (summary.knownTokens case final tokens?)
         ('已记录 Token', _compactTokens(tokens), '$tokens Token'),
     ];

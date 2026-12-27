@@ -9,6 +9,20 @@ import org.apache.ibatis.annotations.*;
 @Mapper
 public interface ModelProfileMapper {
   @Insert(
+      """
+      INSERT INTO agent_local_model_calls(owner_id, request_id, model_name)
+      VALUES (#{owner}, #{requestId}, #{modelName})
+      """)
+  void recordInvocation(String owner, String requestId, String modelName);
+
+  @Update(
+      """
+      UPDATE agent_local_model_calls SET known_tokens = #{tokens}
+      WHERE owner_id = #{owner} AND request_id = #{requestId} AND known_tokens IS NULL
+      """)
+  void settleInvocation(String owner, String requestId, long tokens);
+
+  @Insert(
       "INSERT INTO agent_account_settings(owner_id,setting_type,value,revision) VALUES(#{owner},'model_catalog','{\"defaultSource\":null,\"defaultProfileId\":null}'::jsonb,0) ON CONFLICT(owner_id,setting_type) DO NOTHING")
   void initializeCatalog(String owner);
 

@@ -4353,12 +4353,12 @@ export interface components {
             activeDays: number;
             /**
              * Format: int64
-             * @description 区间内有活动的不同会话数
+             * @description 区间内有活动的不同云端会话数
              */
             activeConversations: number;
             /**
              * Format: int64
-             * @description 已绑定模型并预留预算的请求尝试总数，包含随后在本地预检结束的尝试
+             * @description 云端任务已预留预算的模型请求与服务端已受理的本机模型请求总数
              */
             modelRequests: number;
             /**

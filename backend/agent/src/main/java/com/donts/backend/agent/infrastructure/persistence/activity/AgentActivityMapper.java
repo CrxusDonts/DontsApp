@@ -10,7 +10,7 @@ import org.apache.ibatis.annotations.Select;
 /** Agent 对话活跃度与模型用量只读查询 Mapper，仅访问 {@code agent_*} 基表。 */
 @Mapper
 public interface AgentActivityMapper {
-  /** 会话活跃度和模型用量共用同一模型请求筛选口径，结算状态仅影响 Token 小计。 */
+  /** 云端请求同时参与会话活跃度与模型用量。本机请求只计入下方账号用量汇总。 */
   String MODEL_REQUESTS_CTE =
       """
       WITH model_requests AS (
@@ -89,28 +89,37 @@ public interface AgentActivityMapper {
   @Select(
       MODEL_REQUESTS_CTE
           + """
-      , usage_by_request AS (
-          SELECT NULLIF(mc.binding #>> '{model,name}', '') AS model_name,
-              CASE WHEN mc.settled THEN mc.input_tokens::bigint + mc.charged_output END AS known_tokens
-          FROM model_requests mc
-          JOIN agent_conversations c
-            ON c.id = mc.conversation_id AND c.owner_id = mc.owner_id
-      ),
-      models AS (
-          SELECT model_name,
-              COUNT(*) AS requests,
-              SUM(known_tokens) AS tokens,
-              COUNT(*) FILTER (WHERE known_tokens IS NULL) AS unknown
-          FROM usage_by_request
-          GROUP BY model_name
-      )
-      SELECT COALESCE(SUM(requests),0) AS model_requests,
-          CASE WHEN COUNT(*)=0 THEN 0 ELSE SUM(tokens) END AS known_tokens,
-          COALESCE(SUM(unknown),0) AS unknown_requests,
-          (SELECT model_name FROM models WHERE model_name IS NOT NULL
-           ORDER BY requests DESC, model_name COLLATE "C" LIMIT 1) AS top_model
-      FROM models
-      """)
+          , usage_by_request AS (
+              SELECT NULLIF(mc.binding #>> '{model,name}', '') AS model_name,
+                  CASE WHEN mc.settled THEN mc.input_tokens::bigint + mc.charged_output END AS known_tokens,
+                  mc.created_at
+              FROM model_requests mc
+              JOIN agent_conversations c
+                ON c.id = mc.conversation_id AND c.owner_id = mc.owner_id
+              UNION ALL
+              SELECT NULLIF(l.model_name, ''), l.known_tokens, l.created_at
+              FROM agent_local_model_calls l
+              WHERE l.owner_id = #{owner}
+                AND l.created_at >= COALESCE(CAST(#{start} AS timestamptz), '-infinity'::timestamptz)
+                AND l.created_at < #{end}
+          ),
+          models AS (
+              SELECT model_name,
+                  COUNT(*) AS requests,
+                  SUM(known_tokens) AS tokens,
+                  MIN(created_at) AS first_request_at,
+                  COUNT(*) FILTER (WHERE known_tokens IS NULL) AS unknown
+              FROM usage_by_request
+              GROUP BY model_name
+          )
+          SELECT COALESCE(SUM(requests),0) AS model_requests,
+              CASE WHEN COUNT(*)=0 THEN 0 ELSE SUM(tokens) END AS known_tokens,
+              COALESCE(SUM(unknown),0) AS unknown_requests,
+              (SELECT model_name FROM models WHERE model_name IS NOT NULL
+               ORDER BY requests DESC, model_name COLLATE "C" LIMIT 1) AS top_model,
+              MIN(first_request_at) AS first_request_at
+          FROM models
+          """)
   ModelUsageRow models(
       @Param("owner") String owner, @Param("start") Instant start, @Param("end") Instant end);
 
@@ -161,9 +170,14 @@ public interface AgentActivityMapper {
    * @param knownTokens 已知 Token 总量
    * @param unknownRequests 未知 Token 请求数
    * @param topModel 调用次数最多模型名
+   * @param firstRequestAt 区间内最早请求时间，无请求时为空
    */
   record ModelUsageRow(
-      long modelRequests, Long knownTokens, long unknownRequests, String topModel) {}
+      long modelRequests,
+      Long knownTokens,
+      long unknownRequests,
+      String topModel,
+      Instant firstRequestAt) {}
 
   /**
    * 对话活动窗口投影行。

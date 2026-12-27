@@ -19,6 +19,7 @@ import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelInvocation;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
 import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
+import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
 import com.donts.backend.agent.application.model.dto.ModelView;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.*;
@@ -507,13 +508,26 @@ public class ModelProfiles {
             profile.configurationVersionId(),
             true,
             resolveApiStyle(owner, profile));
+    String requestId = UUID.randomUUID().toString();
+    store.recordInvocation(owner, requestId, selected.name());
     return ModelRequestBinding.builder()
-        .requestId(UUID.randomUUID().toString())
+        .requestId(requestId)
         .ownerId(owner)
         .model(selected)
         .options(bounded)
         .dispatchAllowed(true)
         .build();
+  }
+
+  /** 缓存命中包含在输入中。按派发时的账号结算，用户之后切换档案不影响已受理的调用。 */
+  @Transactional
+  public void settleInvocation(ModelRequestBinding binding, ModelTokenUsage usage) {
+    if (usage != null && usage.isTrustworthy()) {
+      store.settleInvocation(
+          binding.ownerId(),
+          binding.requestId(),
+          (long) usage.inputTokens() + usage.outputTokens());
+    }
   }
 
   private Optional<ModelProfileReceipt> checkReplay(

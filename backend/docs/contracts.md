@@ -34,7 +34,7 @@
 | `GET /health/ready` | 200 / 503 | 应用、PostgreSQL 与 Redis 就绪状态（不探测 S3 或模型） |
 | `GET /health/liveness` | 200 / 503 | 应用进程存活状态 |
 | `GET /api/v1/application` | 200 | 读取可信 Web 部署元数据（需鉴权，不暴露中间件配置） |
-| `GET /api/v1/workspace/activity` | 200 | 汇总登录账号在指定自然日范围内的写作、收集与 Agent 活动及 Token 小计 |
+| `GET /api/v1/workspace/activity` | 200 | 汇总登录账号的写作、收集、云端活跃会话和两端模型用量。只累计可信回执中的 Token，未知次数单列 |
 | `GET /api/v1/workspace/activity/day` | 200 | 分页读取指定自然日有活动且当前可访问的页面、收集与会话明细 |
 
 ### 认证、设备授权与账号偏好

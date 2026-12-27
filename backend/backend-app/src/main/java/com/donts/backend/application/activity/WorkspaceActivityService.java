@@ -68,12 +68,19 @@ public class WorkspaceActivityService {
         agentActivity.activitySummary(owner, start, end, timeZone);
 
     List<WorkspaceActivityDay> days = mergeDays(docSummary, capSummary, agentSummary);
+    AgentActivityApi.ModelUsage model = agentSummary.models();
     if (first == null) {
       first = days.isEmpty() ? today : days.getFirst().date();
+      // 本机请求计入账号用量，但没有可以在工作区打开的云端会话。
+      if (model.firstRequestAt() != null) {
+        LocalDate firstRequest = model.firstRequestAt().atZone(zone).toLocalDate();
+        if (firstRequest.isBefore(first)) {
+          first = firstRequest;
+        }
+      }
     }
     long activeDays =
         days.stream().filter(day -> day.editedPages() > 0 || day.newCaptures() > 0).count();
-    AgentActivityApi.ModelUsage model = agentSummary.models();
     return WorkspaceActivitySummary.builder()
         .from(first)
         .to(today)

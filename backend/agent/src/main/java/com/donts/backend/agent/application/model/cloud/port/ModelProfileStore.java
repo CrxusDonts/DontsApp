@@ -14,6 +14,12 @@ import java.util.Optional;
 public interface ModelProfileStore {
   long lock(String owner);
 
+  /** 在会话、版本和参数核验通过后登记本机发来的单次调用。 */
+  void recordInvocation(String owner, String requestId, String modelName);
+
+  /** 仅填入原账号、原请求的首份可信总用量。 */
+  void settleInvocation(String owner, String requestId, long tokens);
+
   Optional<ModelProviderRecord> provider(String owner, String id);
 
   List<ModelProviderRecord> providers(String owner);

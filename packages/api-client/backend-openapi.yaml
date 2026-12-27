@@ -10355,8 +10355,8 @@ components:
         editedPages: {type: integer, format: int64, minimum: 0, description: 区间内保存过的不同页面数}
         newCaptures: {type: integer, format: int64, minimum: 0}
         activeDays: {type: integer, minimum: 0, description: 有页面保存或新增收集的自然日数}
-        activeConversations: {type: integer, format: int64, minimum: 0, description: 区间内有活动的不同会话数}
-        modelRequests: {type: integer, format: int64, minimum: 0, description: 已绑定模型并预留预算的请求尝试总数，包含随后在本地预检结束的尝试}
+        activeConversations: {type: integer, format: int64, minimum: 0, description: 区间内有活动的不同云端会话数}
+        modelRequests: {type: integer, format: int64, minimum: 0, description: 云端任务已预留预算的模型请求与服务端已受理的本机模型请求总数}
         knownTokens: {type: [integer, 'null'], format: int64, minimum: 0, description: 已结算的输入和输出 Token 之和。有请求但全部未知时为 null，无请求时为 0}
         unknownRequests: {type: integer, format: int64, minimum: 0}
         topModel: {type: [string, 'null'], description: 区间内按请求次数使用最多的模型名称}

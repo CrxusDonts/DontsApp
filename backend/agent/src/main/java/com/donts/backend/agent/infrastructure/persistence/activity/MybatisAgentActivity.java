@@ -30,7 +30,8 @@ public class MybatisAgentActivity implements AgentActivityApi {
             modelRow.modelRequests(),
             modelRow.knownTokens(),
             modelRow.unknownRequests(),
-            modelRow.topModel());
+            modelRow.topModel(),
+            modelRow.firstRequestAt());
     return new Summary(total.activeConversations(), days, models);
   }
 

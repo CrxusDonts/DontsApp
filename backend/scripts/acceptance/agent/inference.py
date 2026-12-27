@@ -68,6 +68,9 @@ def exercise(runtime, token, other, model, checks):
             assert not blocks and terminal['type'] == 'error' and terminal['failure']['code'] == 'model_changed'
         assert not model.inference, 'unauthorized upstream call'
         before = runtime.call('GET', '/api/v1/agent/conversations', token)
+        activity = '/api/v1/workspace/activity?range=all&timeZone=UTC'
+        initial = runtime.call('GET', activity, token)
+        assert initial['modelRequests'] == 0
         blocks, terminal = stream(token, request)
         assert any(b['kind'] == 'call' and b.get('name') == 'read_file' for b in blocks)
         assert terminal['type'] == 'complete' and not any(b['kind'] == 'result' for b in blocks)
@@ -79,6 +82,11 @@ def exercise(runtime, token, other, model, checks):
         assert terminal['type'] == 'error' and terminal['failure']['code'] == 'incomplete'
         assert model.inference == [dict(authorized=True, name='contract-only', limit=512)] * 3
         assert before == runtime.call('GET', '/api/v1/agent/conversations', token)
+        summary = runtime.call('GET', activity, token)
+        assert summary['modelRequests'] == 3 and summary['unknownRequests'] == 2
+        assert summary['knownTokens'] == 22 and summary['topModel'] == profile['name']
+        assert summary['activeConversations'] == 0 and summary['days'] == initial['days']
+        assert runtime.call('GET', activity, other)['modelRequests'] == 0
         checks.append('account inference checks owner and version, streams tool calls without executing them, '
                       'settles terminal usage, refuses truncated output and creates no cloud thread')
     finally:

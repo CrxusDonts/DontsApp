@@ -34,6 +34,16 @@ public class MybatisModelProfileStore implements ModelProfileStore {
     return mapper.lockCatalog(owner);
   }
 
+  @Override
+  public void recordInvocation(String owner, String requestId, String modelName) {
+    mapper.recordInvocation(owner, requestId, modelName);
+  }
+
+  @Override
+  public void settleInvocation(String owner, String requestId, long tokens) {
+    mapper.settleInvocation(owner, requestId, tokens);
+  }
+
   public Optional<ModelProviderRecord> provider(String owner, String id) {
     return Optional.ofNullable(mapper.provider(owner, id));
   }

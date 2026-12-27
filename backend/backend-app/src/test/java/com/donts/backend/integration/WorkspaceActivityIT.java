@@ -8,12 +8,17 @@ import static com.donts.backend.integration.BackendTestSupport.request;
 import static com.donts.backend.integration.BackendTestSupport.responseData;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.donts.backend.agent.infrastructure.persistence.model.ModelProfileMapper;
 import java.sql.Connection;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
+import org.apache.ibatis.mapping.Environment;
+import org.apache.ibatis.session.Configuration;
+import org.apache.ibatis.session.SqlSessionFactoryBuilder;
+import org.apache.ibatis.transaction.jdbc.JdbcTransactionFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -40,7 +45,7 @@ class WorkspaceActivityIT {
 
   @BeforeAll
   static void startRealApplication() throws Exception {
-    // 启动一次正式 JAR 并运行真实迁移；四个互相隔离的登录主体只属于本次 PostgreSQL。
+    // 启动一次正式 JAR 并运行真实迁移，隔离的登录主体只属于本次 PostgreSQL。
     BackendTestSupport.start();
     String hash = new BCryptPasswordEncoder().encode(TEST_PASSWORD);
     try (Connection connection = database()) {
@@ -49,6 +54,7 @@ class WorkspaceActivityIT {
           List.of(
               "alice@example.test",
               "bob@example.test",
+              "local@example.test",
               "features@example.test",
               "outsider@example.test")) {
         sql.update(
@@ -180,6 +186,53 @@ class WorkspaceActivityIT {
     assertThat(items.get(1).path("title").asString()).isEqualTo(currentTitle);
     assertThat(items.get(2).path("title").asString()).isEqualTo("https://example.test/");
     assertThat(detail.toString()).doesNotContain(PRIVATE, "?token=");
+  }
+
+  @Test
+  void countsAccountInferenceWithoutInventingCloudConversations() throws Exception {
+    String token = login("local@example.test");
+    String owner = owner(token);
+    String other = owner(login("outsider@example.test"));
+    LocalDate first = LocalDate.now(ZONE).minusDays(12);
+    OffsetDateTime at = first.atStartOfDay(ZONE).toOffsetDateTime();
+    try (Connection connection = database()) {
+      var source = new SingleConnectionDataSource(connection, true);
+      var sql = new JdbcTemplate(source);
+      var config = new Configuration(new Environment("test", new JdbcTransactionFactory(), source));
+      config.addMapper(ModelProfileMapper.class);
+      try (var session = new SqlSessionFactoryBuilder().build(config).openSession(true)) {
+        var calls = session.getMapper(ModelProfileMapper.class);
+        String request = id();
+        calls.recordInvocation(owner, request, "写作");
+        calls.recordInvocation(other, id(), "不可见的外部模型");
+        calls.settleInvocation(other, request, 999L);
+        sql.update(
+            "UPDATE agent_local_model_calls SET created_at=? WHERE request_id=?", at, request);
+        JsonNode local = summary(token, "all");
+        assertThat(local.path("from").asString()).isEqualTo(first.toString());
+        assertThat(local.path("modelRequests").asLong()).isOne();
+        assertThat(local.path("unknownRequests").asLong()).isOne();
+        assertThat(local.path("knownTokens").isNull()).isTrue();
+        assertThat(local.path("topModel").asString()).isEqualTo("写作");
+        assertThat(local.path("activeConversations").asLong()).isZero();
+        assertThat(local.path("days")).isEmpty();
+        assertThat(day(token, first, ZONE.getId(), 1).path("items")).isEmpty();
+        assertThat(summary(token, "7d").path("modelRequests").asLong()).isZero();
+
+        calls.settleInvocation(owner, request, 41L);
+        calls.settleInvocation(owner, request, 999L);
+        calls.recordInvocation(owner, id(), "写作");
+        String task = task(sql, owner, conversation(sql, owner), at.plusDays(1));
+        model(sql, owner, task, at.plusDays(1), "Alpha", true, 2);
+        JsonNode mixed = summary(token, "30d");
+        assertThat(mixed.path("modelRequests").asLong()).isEqualTo(3);
+        assertThat(mixed.path("unknownRequests").asLong()).isOne();
+        assertThat(mixed.path("knownTokens").asLong()).isEqualTo(41 + 17);
+        assertThat(mixed.path("topModel").asString()).isEqualTo("写作");
+        assertThat(mixed.path("activeConversations").asLong()).isOne();
+        assertThat(mixed.path("days")).hasSize(1);
+      }
+    }
   }
 
   @Test

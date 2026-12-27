@@ -35,7 +35,8 @@ class MigrationBaselineContractTest {
             "V13__agent_durable_runtime.sql",
             "V14__agent_background_jobs.sql",
             "V15__agent_legacy_delegations.sql",
-            "V16__agent_background_resume.sql");
+            "V16__agent_background_resume.sql",
+            "V17__agent_local_model_usage.sql");
 
     var v1 =
         java.util.Arrays.stream(resources)

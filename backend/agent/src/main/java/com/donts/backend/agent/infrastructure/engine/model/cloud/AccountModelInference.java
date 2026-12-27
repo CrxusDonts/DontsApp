@@ -23,6 +23,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -31,6 +32,7 @@ import reactor.core.scheduler.Scheduler;
 /** 与云端任务共用模型目录、并发许可和供应商调用。此处没有对话仓储或工具执行入口。 */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public final class AccountModelInference implements ModelInference {
   /** 账号配置、会话撤销与归档校验。 */
   private final ModelProfiles profiles;
@@ -65,9 +67,9 @@ public final class AccountModelInference implements ModelInference {
   }
 
   private Flux<ModelStreamEvent> dispatch(SessionReference session, ModelInvocation request) {
-    ModelRequestBinding binding = profiles.bindInvocation(session, request);
     List<Msg> messages = ModelExchange.messages(request);
     List<ToolSchema> tools = ModelExchange.tools(request);
+    ModelRequestBinding binding = profiles.bindInvocation(session, request);
     ModelExecutionOptions policy = binding.options();
     long millis =
         Math.min(policy.requestTimeoutSeconds() * 1000L, request.limits().timeoutMillis());
@@ -85,14 +87,32 @@ public final class AccountModelInference implements ModelInference {
     ModelRequestObservation observation = protocol.observe(binding, usage::set);
     Model model = models.createBound(binding, observation);
     Flux<ChatResponse> provider = protocol.stream(model, messages, tools, options, observation);
-    // 原始请求在本机已预留。只回传可信终态用量，由原任务结算；不在两端分别重试。
+    // 本机结算任务预算，服务端汇总账号用量。两者采用同一份可信终态回执。
     return ModelDeadlines.enforce(provider, deadline, policy.idleDeadline(millis))
         .doOnCancel(observation::cancel)
         .doOnError(observation::fail)
         .doOnComplete(observation::complete)
         .map(ModelExchange::chunk)
-        .concatWith(Mono.fromSupplier(() -> ModelStreamEvent.complete(usage.get())))
-        .onErrorResume(error -> Mono.just(failure(error, usage.get())));
+        .concatWith(Mono.defer(() -> terminal(binding, ModelStreamEvent.complete(usage.get()))))
+        .onErrorResume(error -> terminal(binding, failure(error, usage.get())));
+  }
+
+  private Mono<ModelStreamEvent> terminal(ModelRequestBinding binding, ModelStreamEvent event) {
+    if (event.usage() == null) {
+      return Mono.just(event);
+    }
+    // 只将数据库写入切到阻塞线程。统计失败时保留未知用量，避免客户端误判调用失败后再次付费。
+    return Mono.fromRunnable(() -> profiles.settleInvocation(binding, event.usage()))
+        .subscribeOn(agentBlockingScheduler)
+        .onErrorResume(
+            error -> {
+              log.warn(
+                  "本机模型用量结算失败，requestId={}，类别={}",
+                  binding.requestId(),
+                  error.getClass().getSimpleName());
+              return Mono.empty();
+            })
+        .thenReturn(event);
   }
 
   private static ModelStreamEvent failure(Throwable error, ModelTokenUsage usage) {

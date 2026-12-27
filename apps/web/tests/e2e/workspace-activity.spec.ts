@@ -369,7 +369,7 @@ test('missing fields are omitted while measured daily counts remain visible', as
   const activity = page.getByRole('region', { name: '工作区活动' });
   await expect(activity.getByRole('heading', { name: 'Agent 用量' })).toBeVisible();
   await expect(activity.getByRole('heading', { name: '写作与收集' })).toHaveCount(0);
-  await expect(activity.getByText(/未知|NaN|模型请求尝试|常用模型/)).toHaveCount(0);
+  await expect(activity.getByText(/未知|NaN|模型请求|常用模型/)).toHaveCount(0);
   await expect(activity.getByText('已记录 Token')).toBeVisible();
   await expectRollingText(activity, '42');
   await expectRollingText(activity, '编辑 0 篇');

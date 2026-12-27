@@ -44,7 +44,12 @@ function ActivityMetrics({
   if (!available.length && !model) return null;
   return (
     <div className={cn('min-w-0', agent && 'lg:not-first:border-l-[0.5px] lg:border-da-hairline lg:not-first:pl-6')}>
-      <h3 className="m-0 mb-2 text-[13px] font-semibold text-da-ink-2">{title}</h3>
+      <h3
+        className="m-0 mb-2 text-[13px] font-semibold text-da-ink-2"
+        title={agent ? '模型请求包括云端任务已预留的请求和服务端已受理的本机请求。' : undefined}
+      >
+        {title}
+      </h3>
       {available.length > 0 && (
         <dl className="m-0 grid auto-cols-fr grid-flow-col gap-3">
           {available.map(([label, value, compact], index) => {
@@ -193,8 +198,8 @@ export function WorkspaceActivity({
               title="Agent 用量"
               model={summary.topModel?.trim() || null}
               metrics={[
-                ['活跃会话', summary.activeConversations],
-                ['模型请求尝试', summary.modelRequests],
+                ['云端活跃会话', summary.activeConversations],
+                ['模型请求', summary.modelRequests],
                 ['已记录 Token', summary.knownTokens, true],
               ]}
             />

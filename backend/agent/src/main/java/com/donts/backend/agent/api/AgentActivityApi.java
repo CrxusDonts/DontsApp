@@ -41,12 +41,18 @@ public interface AgentActivityApi {
   /**
    * 账号模型请求的区间用量统计；全部未知时 {@code knownTokens} 为空。
    *
-   * @param modelRequests 已绑定且进入计费窗口的模型请求总次数
+   * @param modelRequests 云端任务已预留及服务端已受理的本机模型请求总次数
    * @param knownTokens 已结算请求的已知输入输出 Token 总量（无已知记录或无请求时见调用方约定）
    * @param unknownRequests 未结算或 Token 未知的请求次数
    * @param topModel 调用次数最多的模型名（并列按字典序取首位，可为空）
+   * @param firstRequestAt 区间内最早请求时间，包含没有云端对话的本机请求，无请求时为空
    */
-  record ModelUsage(long modelRequests, Long knownTokens, long unknownRequests, String topModel) {}
+  record ModelUsage(
+      long modelRequests,
+      Long knownTokens,
+      long unknownRequests,
+      String topModel,
+      Instant firstRequestAt) {}
 
   /**
    * Agent 模块区间活跃对话与模型用量汇总。
