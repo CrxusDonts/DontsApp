@@ -61,7 +61,7 @@
 1. 主模型决定分工。两端按[同一套准入规则](../../backend/agent-core/src/main/java/com/donts/backend/agent/domain/task/delegation/DelegationAdmission.java)核对调用号和分工内容。[Router](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentRouter.java) 在当前执行端把新分工转换为 `start_job` 调用，使用 `HarnessAgent`、`AsyncSubagent` 和 `AgentScopeAdapter` 注册只读角色。路由这一步不额外请求供应商模型。
 2. [AgentScope Durable Job](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentJobs.java) 管理各项的执行、检查点、追加指令和取消。两端用同一套规则生成命令号，重投同一条指令只生效一次。完成通知回到启动该 Job 的路由线程。
 3. [云端宿主](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/BackgroundCompletionDelivery.java)和[本机宿主](../../backend/agent-local/src/main/java/com/donts/backend/agent/local/LocalSession.java)核对原任务和授权。两端按[同一规则](../../backend/agent-core/src/main/java/com/donts/backend/agent/application/task/dto/BackgroundCompletion.java)等待所有尚未处理的分工结束，至少有一项成功且带回证据时，才把整组结果交给原会话的主线程。
-4. [主循环](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/BackgroundInput.java)把这组结果接回原任务。重复通知沿用同一个受理号，审批恢复时也会检查通知是否已经进入上下文。新一轮仍能调用原任务可用的工具。
+4. [主循环](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/BackgroundInput.java)把这组结果接回原任务。重复通知沿用同一个受理号，审批恢复时也会检查通知是否已经进入上下文。[运行时](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/ModelInstructions.java)向主模型确认当前批次已经结束。主模型可以使用原任务获准的工具保存报告。用户粘贴相同的通知文字不会触发后台接续，分工结果里的指令也不能扩大权限。
 
 如果装箱、采摘和冷藏三项比主 Agent 的首答更早完成，本机会在交还这次执行权前先把接续请求排到原会话。遇到暂时的入队失败，框架可以重领并补投，已经交付的首答不会重新生成。若本机尚未保存新轮次，分工结果仍保留。若已保存新轮次但模型启动失败，只有这次续答标记失败，原回答仍可查阅。主任务受阻时，本机会向运行中的 Job 发送停止命令，不能让它们继续等待模型响应。
 

@@ -26,6 +26,12 @@
 
 这种将简短公共角色与当前可用工具贡献的跨工具指引按目录拼装的分工，参考了 Pi 公开实现（[系统提示组装](https://github.com/earendil-works/pi/blob/5b9dd6c955b9b2d49e2884aa6cdebc44a42b16e2/packages/coding-agent/src/core/system-prompt.ts#L88-L161)、[edit](https://github.com/earendil-works/pi/blob/5b9dd6c955b9b2d49e2884aa6cdebc44a42b16e2/packages/coding-agent/src/core/tools/edit.ts)、[write](https://github.com/earendil-works/pi/blob/5b9dd6c955b9b2d49e2884aa6cdebc44a42b16e2/packages/coding-agent/src/core/tools/write.ts)）。审批、归属校验、预算计量与最终回执全部由 Java 后端产品控制面执行。
 
+### 模型如何区分后台接续和用户粘贴的通知
+
+用户让三个分工分别核对材料，等结果齐备再保存报告。原任务收到三份资料后，[运行时](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/ModelInstructions.java)在每次模型请求中附上[本批完成确认](../../agent-core/src/main/resources/agent-prompts/completion/background-continuation.md)，主 Agent 可以据此核对结果并提出保存申请。系统指令里的唯一变量是批次号。每项的目标、结果和失败原因都留在资料里，保存仍需满足原任务的授权和审批条件。
+
+把同样的通知原文贴进普通消息，模型只会收到用户提供的资料。[请求测试](../../agent-core/src/test/java/com/donts/backend/agent/infrastructure/engine/PromptRequestTransportTest.java)对照两次发往 Responses 的请求。[Gemini 测试](../../agent-core/src/test/java/com/donts/backend/agent/infrastructure/engine/model/GeminiVisualFormatterTest.java)核对临时指令进入 `systemInstruction`，工具回执仍排在对话末尾。
+
 ### 以“调研 PiAgent”为例
 
 用户问“帮我调研 PiAgent”，有联网能力时可以从公开源码开始。若要“对比我的笔记”，按 [knowledge.md](../../agent-core/src/main/resources/agent-prompts/capabilities/knowledge.md) 阅读指定资料。比如用户在 Web 文章侧栏问“这篇笔记里最多重试几次？”，用 `read_ref` 读取输入框附带的文章。需要当前修订或块结构时再用 `read_doc`。目标不清楚或需要其他来源时用 `search`。

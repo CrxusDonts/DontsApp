@@ -121,7 +121,8 @@ A、B、C 的 `operationId` 各不相同。C 的模型输入包括 A 的目标�
 
 1. `MainTurn.finish` 在成功回合的输出中只记已结算检查点的位置。每次接续使用新的 `operationId`，`wakeFrom` 指向这次派发所属的操作。
 2. [DurableCheckpoint](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/checkpoint/DurableCheckpoint.java) 优先复用当前任务的状态。若线程已被船期问题推进，就按原操作的受理回执查找成功回合，校验框架版本、任务、目标修订、结算和未决操作后读入原生状态。核对不通过时停止接续，主线程不回滚。
-3. [BackgroundInput](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/BackgroundInput.java) 将第二批证据交给原任务。模型同时看到编号和月份，不会收到船期问答。压缩时保留最近一批的标识，重启读取同一通知不会再次添加证据，下一批仍能接续。
+3. [BackgroundInput](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/BackgroundInput.java) 将第二批证据交给原任务。模型同时看到编号和月份，不会收到船期问答。压缩时摘要正文保留最近的批次号，检查点元数据保留同一标记。重启后读取同一通知不会再次添加证据。
+4. [ModelInstructions](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/ModelInstructions.java) 从本次执行的 `RuntimeContext` 读取已核实的 `BackgroundCompletion`，在发给模型的系统指令里确认这个批次已结束。分工内容和结果仍作为资料传入。审批恢复时重新生成当轮指令，下一次用户提问不会继承确认。
 
 [BackgroundCompletion](../../agent-core/src/main/java/com/donts/backend/agent/application/task/dto/BackgroundCompletion.java) 表达有序结果。主 Agent 可以继续阅读、提出写入、再派任务或结束。后台请求只占原任务的额度，不能接管主回合的控制权。进程退出后重新取得执行权，由宿主核对当前目标和授权，再按相同的操作号处理已有工作。
 
