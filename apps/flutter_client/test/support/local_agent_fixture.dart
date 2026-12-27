@@ -71,6 +71,7 @@ const localTurnDetails = <String, dynamic>{
 
 class LocalAgentFixture {
   final conversations = <String, LocalPayload>{};
+  final opened = <String>[];
   final sends = <LocalPayload>[];
   final history = <LocalPayload>[];
   final compactions = <LocalPayload>[];
@@ -122,11 +123,24 @@ class LocalAgentFixture {
       case 'memory':
         reply(onMemory!(params));
       case 'list':
-        reply({'conversations': conversations.values.toList()});
+        reply({
+          'conversations': [
+            for (final item in conversations.values)
+              {
+                'id': item['id'],
+                'title': item['title'],
+                'workspace': item['workspace'],
+                'updatedAt': item['updatedAt'],
+                'attention': ?item['attention'],
+                'unavailable': ?item['unavailable'],
+              },
+          ],
+        });
       case 'get':
       case 'history':
         final conversation = conversations[id]!;
         final get = request['method'] == 'get';
+        if (get) opened.add(id as String);
         final all = (conversation['messages'] as List).cast<LocalPayload>();
         final operations = all
             .map((message) => message['operationId'])

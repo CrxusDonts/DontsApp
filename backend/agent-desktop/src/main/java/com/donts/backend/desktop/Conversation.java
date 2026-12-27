@@ -488,6 +488,11 @@ record Conversation(
     return result;
   }
 
+  /** 列表只用于定位。操作号、审批标识与预览均不经此处传递。 */
+  static Map<String, String> attention(String taskId, boolean needsDecision) {
+    return Map.of("kind", needsDecision ? "approval" : "task", TASK_ID, taskId);
+  }
+
   static Map<String, Object> page(List<Turn> page) {
     Map<String, Object> result = new LinkedHashMap<>();
     List<Map<String, Object>> messages = new ArrayList<>();
@@ -521,7 +526,13 @@ record Conversation(
     result.put(
         STATUS,
         switch (last().status()) {
-          case RUNNING, AWAITING, INTERRUPTED, UNKNOWN -> last().status();
+          case RUNNING, INTERRUPTED, UNKNOWN -> last().status();
+          // 决定已落盘，恢复信号可能还未发出。此时不应再次提示用户决定。
+          case AWAITING ->
+              last().effects().stream()
+                      .anyMatch(e -> e.approval() == ApprovalState.PENDING && e.approved() == null)
+                  ? AWAITING
+                  : RUNNING;
           default -> "idle";
         });
     result.put(

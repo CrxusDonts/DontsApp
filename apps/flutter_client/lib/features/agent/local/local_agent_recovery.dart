@@ -62,9 +62,8 @@ extension _LocalAgentRecovery on LocalAgentController {
       restored[old.id] = updated;
     }
     if (_disposed) return;
-    _threads
-      ..clear()
-      ..addAll(restored);
+    _threads.clear();
+    restored.values.forEach(_track);
     if (_unavailable(_draft.id)) _draft = LocalThread.draft();
     if (previous == _draft &&
         (_draft.draft.isNotEmpty || _draft.workspace != null)) {

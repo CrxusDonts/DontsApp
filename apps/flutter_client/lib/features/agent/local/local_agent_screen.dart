@@ -12,6 +12,7 @@ import '../agent_conversation_list.dart';
 import '../agent_interactive_card.dart';
 import '../agent_interactive_model.dart';
 import '../agent_protocol.dart';
+import '../agent_quick_menu.dart' show groupAgentConversations;
 import '../agent_screen_main_column.dart';
 import '../agent_thread_view.dart';
 import '../agent_ui_kit.dart';
@@ -180,7 +181,16 @@ class _LocalHistory extends StatefulWidget {
 
 class _LocalHistoryState extends State<_LocalHistory> {
   final _search = TextEditingController();
-  final _expanded = <String>{'今天'};
+  // Seed once, after list recovery. A task can span midnight, and a manual
+  // collapse must survive subsequent progress events.
+  late final _expanded = <String>{
+    '今天',
+    for (final group in groupAgentConversations(
+      vm.conversations.where((c) => c['attention'] != null).toList(),
+      DateTime.now(),
+    ))
+      group.label,
+  };
   final _collapsed = <String>{};
   LocalAgentController get vm => widget.controller;
 
@@ -219,7 +229,7 @@ class _LocalHistoryState extends State<_LocalHistory> {
             loading: !vm.ready && vm.busy,
             touchMode: false,
             searchController: _search,
-            expandedGroups: _expanded,
+            expandedGroups: vm.ready ? _expanded : const {'今天'},
             collapsedSearchGroups: _collapsed,
             onSearchChanged: (_) => setState(_collapsed.clear),
             onToggleGroup: (label) => setState(() {

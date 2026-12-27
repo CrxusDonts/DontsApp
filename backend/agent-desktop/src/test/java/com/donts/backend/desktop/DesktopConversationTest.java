@@ -240,9 +240,16 @@ class DesktopConversationTest extends DesktopScenario {
     }
     try (Client other = new Client(temp.resolve("second-profile"))) {
       other.error("get", ref(), "not_found");
+      assertThat(other.ok("list", Map.of()).path("conversations")).isEmpty();
     }
     try (Client reopened = new Client(profile)) {
+      JsonNode summary = reopened.ok("list", Map.of()).at("/conversations/0");
+      assertThat(summary.path("attention")).hasSize(1);
+      assertThat(summary.at("/attention/0/kind").asString()).isEqualTo("approval");
+      assertThat(summary.toString())
+          .doesNotContain("messages", "effects", "approvalId", "preview", "不能写入", "operationId");
       JsonNode restored = reopened.get();
+      assertThat(summary.at("/attention/0/taskId")).isEqualTo(restored.get("taskId"));
       assertThat(restored.get("status").asString()).isEqualTo("awaiting_approval");
       assertThat(restored.has("approval")).isFalse();
       assertThat(restored.path("resumable").asBoolean()).isTrue();
@@ -256,7 +263,77 @@ class DesktopConversationTest extends DesktopScenario {
               "operationId",
               restored.get("operationId").asString()));
       assertThat(reopened.get().path("status").asString()).isEqualTo("idle");
+      assertThat(reopened.ok("list", Map.of()).at("/conversations/0").has("attention")).isFalse();
       assertThat(project.resolve("cancelled.txt")).doesNotExist();
+    }
+  }
+
+  @Test
+  void listFindsOlderBackgroundWorkAndNeverRepeatsARecordedDecision() throws Exception {
+    var input =
+        Conversation.Input.builder()
+            .operationId(UUID.randomUUID().toString())
+            .text("分头核对")
+            .provider("openai")
+            .model(MODEL_NAME)
+            .access("edit")
+            .build();
+    Conversation conversation = Conversation.empty(id, null).admit(input);
+    String first = conversation.last().taskId();
+    var child =
+        DesktopChildReport.builder()
+            .taskId(first)
+            .childId(UUID.randomUUID().toString())
+            .ordinal(1)
+            .title("后台核对")
+            .status("succeeded")
+            .wakeId(UUID.randomUUID().toString())
+            .callId("call")
+            .fingerprint("fingerprint")
+            .steps(List.of())
+            .build();
+    var original = conversation.last().finish(Conversation.COMPLETED, null);
+    conversation = conversation.update(original.toBuilder().children(List.of(child)).build());
+    for (int i = 0; i < Conversation.PAGE_SIZE; i++) {
+      conversation =
+          conversation.admit(input.toBuilder().operationId(UUID.randomUUID().toString()).build());
+      conversation = conversation.update(conversation.last().finish(Conversation.COMPLETED, null));
+    }
+    try (var store = new SqliteConversations(profile)) {
+      store.admit(conversation);
+    }
+    try (var store = new SqliteConversations(profile)) {
+      Conversation restored = store.require(id);
+      assertThat(store.list().getFirst().get("attention"))
+          .isEqualTo(List.of(Map.of("kind", "task", "taskId", first)));
+      var request =
+          WorkspaceRequest.builder()
+              .callId("write")
+              .tool("write_file")
+              .path("survey.txt")
+              .digest("digest")
+              .preview("不应出现在侧栏")
+              .build();
+      var proposal = Conversation.Effect.pending(UUID.randomUUID().toString(), request);
+      var next =
+          restored.admit(input.toBuilder().operationId(UUID.randomUUID().toString()).build());
+      store.save(restored, next, null, null);
+      var paused =
+          next.last().toBuilder().status(Conversation.AWAITING).effects(List.of(proposal)).build();
+      var waiting = next.update(paused);
+      store.save(next, waiting, paused, null);
+      assertThat(store.list().getFirst().get("attention"))
+          .isEqualTo(List.of(Map.of("kind", "approval", "taskId", paused.taskId())));
+      var decision = proposal.toBuilder().approved(false).build();
+      var decided = paused.toBuilder().effects(List.of(decision)).build();
+      store.save(waiting, waiting.update(decided), decided, null);
+    }
+    try (var store = new SqliteConversations(profile)) {
+      var latest = store.require(id);
+      assertThat(store.list().getFirst().get("attention"))
+          .isEqualTo(List.of(Map.of("kind", "task", "taskId", latest.last().taskId())));
+      assertThat(latest.view()).containsEntry("status", "running");
+      verifyNoInteractions(model);
     }
   }
 

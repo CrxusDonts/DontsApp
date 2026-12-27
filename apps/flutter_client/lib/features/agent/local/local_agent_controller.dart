@@ -26,6 +26,9 @@ class LocalAgentController extends ChangeNotifier {
   late final StreamSubscription<LocalPayload> _subscription;
   final _threads = <String, LocalThread>{};
   final _history = <String, LocalPayload>{};
+  // Cold-start hints contain no operation or credential. Once opened, only
+  // the live thread may drive this conversation's indicator.
+  final _unopenedWork = <String, LocalPayload>{};
   LocalThread _draft = LocalThread.draft();
   late LocalThread current = _draft;
   LocalModels models = const LocalModels();
@@ -65,21 +68,16 @@ class LocalAgentController extends ChangeNotifier {
   bool get closed => _disposed;
   bool get running => _threads.values.any((thread) => thread.usingHost);
   bool get awaitingApproval =>
-      _threads.values.any((thread) => thread.awaitingApproval);
+      _threads.values.any((thread) => thread.awaitingApproval) ||
+      _unopenedWork.values.any((item) => item['kind'] == 'approval');
 
   List<LocalPayload> get conversations => [
     for (final entry in _history.entries)
       {
         ...entry.value,
-        if (_threads[entry.key] case final thread? when thread.hasWork)
-          'attention': [
-            {
-              'kind': thread.awaitingApproval ? 'approval' : 'task',
-              'taskId':
-                  thread.taskId ?? thread.children.values.firstOrNull?.taskId,
-              'status': 'running',
-            },
-          ],
+        if (_threads[entry.key]?.attention ?? _unopenedWork[entry.key]
+            case final target?)
+          'attention': [target],
       },
   ];
 
@@ -147,15 +145,21 @@ class LocalAgentController extends ChangeNotifier {
       final result = await _process.request('list');
       if (_disposed) return;
       _history.clear();
+      _unopenedWork.clear();
       for (final item
           in (result['conversations'] as List).cast<LocalPayload>()) {
-        _history[item['id'] as String] = {
+        final id = item['id'] as String;
+        final summary = {
           ...item,
           'updatedAt': DateTime.fromMillisecondsSinceEpoch(
             item['updatedAt'] as int,
             isUtc: true,
           ).toIso8601String(),
         };
+        if (summary.remove('attention') case [final LocalPayload target]) {
+          _unopenedWork[id] = {...target, 'status': 'resumable'};
+        }
+        _history[id] = summary;
       }
       await _recover();
       if (_disposed) return;
@@ -183,6 +187,11 @@ class LocalAgentController extends ChangeNotifier {
   }
 
   bool _unavailable(String id) => _history[id]?['unavailable'] == true;
+
+  void _track(LocalThread thread) {
+    _unopenedWork.remove(thread.id);
+    _threads[thread.id] = thread;
+  }
 
   void _remember(LocalThread thread, String text) {
     _history[thread.id] = {
@@ -213,7 +222,7 @@ class LocalAgentController extends ChangeNotifier {
     final previous = current;
     _selectedMcp = null;
     current = next;
-    if (next != _draft) _threads[next.id] = next;
+    if (next != _draft) _track(next);
     _releaseIfIdle(previous);
     await _probe(next);
     await _resumeIfReady(next);
@@ -264,7 +273,9 @@ class LocalAgentController extends ChangeNotifier {
   Future<void> delete(String id) => _perform(() async {
     if (_unavailable(id)) throw const LocalAgentFailure('storage_error');
     final thread = _threads[id];
-    if (thread?.hasWork == true) throw const LocalAgentFailure('busy');
+    if (thread?.hasWork == true || _unopenedWork.containsKey(id)) {
+      throw const LocalAgentFailure('busy');
+    }
     // Include any acknowledged operation whose initial outbox cleanup
     // failed, so deleting history cannot revive it as an unsent message.
     for (final record in await _storage.pending()) {
@@ -422,7 +433,7 @@ class LocalAgentController extends ChangeNotifier {
     if (_disposed) return;
     await _storage.stage(submission);
     if (_disposed) return;
-    _threads[thread.id] = thread;
+    _track(thread);
     _selectedMcp = null;
     try {
       if (thread.running) throw const LocalAgentFailure('busy');
@@ -544,6 +555,7 @@ class LocalAgentController extends ChangeNotifier {
     _process.dispose();
     unawaited(_subscription.cancel());
     _history.clear();
+    _unopenedWork.clear();
     _threads.clear();
     current = _draft = LocalThread.draft();
     models = const LocalModels();

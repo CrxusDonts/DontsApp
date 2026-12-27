@@ -16,6 +16,100 @@ import '../../support/local_agent_fixture.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('冷启动列表提示未打开的待审批和待恢复对话，选中后只以实时状态为准', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    DaMotion.disableContinuousAnimations = true;
+    addTearDown(() => DaMotion.disableContinuousAnimations = false);
+    tester.view.physicalSize = const Size(1120, 830);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final helper = LocalAgentFixture();
+    final vm = helper.start(
+      LocalAgentStorage(
+        'https://test.invalid',
+        'cold-list',
+        outbox: LocalAgentMemoryOutbox(),
+      ),
+    );
+    addTearDown(vm.dispose);
+    final today = DateTime.now();
+    final yesterday = DateTime(today.year, today.month, today.day - 1, 23, 59);
+    for (final id in ['approval', 'task']) {
+      helper.conversations[id] = {
+        'id': id,
+        'title': id == 'approval' ? '准备写入' : '整理资料',
+        'updatedAt':
+            (id == 'approval' ? today : yesterday).millisecondsSinceEpoch,
+        'attention': [
+          {'kind': id, 'taskId': 'task-$id'},
+        ],
+        'status': id == 'approval' ? 'awaiting_approval' : 'running',
+        'taskId': 'task-$id',
+        'operationId': 'op-$id',
+        'provider': 'openai',
+        'model': 'demo',
+        'resumable': true,
+        'requiresMcp': false,
+        'messages': [
+          {'role': 'user', 'operationId': 'op-$id', 'text': '未展开的正文'},
+        ],
+        'children': [],
+      };
+    }
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: workspaceTheme(Brightness.light),
+        home: LocalAgentScreen(controller: vm, onCloud: () {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(vm.awaitingApproval, isTrue);
+    expect(vm.running, isFalse);
+    expect(find.text('待确认'), findsOneWidget);
+    expect(find.text('待恢复').hitTestable(), findsOneWidget);
+    expect(find.text('未展开的正文'), findsNothing);
+    expect(helper.opened, isEmpty);
+    expect(helper.resumes, isEmpty);
+    await tester.tap(find.text('待确认'));
+    await tester.pumpAndSettle();
+    expect(helper.opened, ['approval']);
+    expect(vm.current.approval, isNull);
+    expect(find.textContaining('任务待审批'), findsOneWidget);
+    expect(find.text('允许一次'), findsNothing);
+    helper.onStop = (params) {
+      helper.pipe.emit({
+        ...params,
+        ...localTurnDetails,
+        'event': 'done',
+        'text': '',
+        'status': 'cancelled',
+      });
+      return {'taskIds': []};
+    };
+    await vm.cancel();
+    await vm.newConversation();
+    await tester.pumpAndSettle();
+    expect(vm.awaitingApproval, isFalse);
+    expect(find.text('待确认'), findsNothing);
+    expect(find.text('待恢复'), findsOneWidget);
+    await tester.tap(find.text('待恢复'));
+    await tester.pumpAndSettle();
+    expect(helper.opened, ['approval', 'task']);
+    expect(vm.current.resumeTarget?.model, 'demo');
+    expect(find.text('待恢复'), findsOneWidget);
+    expect(helper.resumes, isEmpty);
+    expect(helper.decisions, isEmpty);
+    helper.onResume = () => {
+      'taskIds': ['task-task'],
+    };
+    await vm.configure(LocalProvider.openai, 'demo', 'test-credential');
+    await tester.pumpAndSettle();
+    expect(helper.resumes.single['conversationId'], 'task');
+    expect(vm.running, isTrue);
+    expect(find.text('待恢复'), findsNothing);
+    expect(find.byTooltip('处理中'), findsOneWidget);
+  });
+
   testWidgets('待审命令中断后绑定原项目和模型才可操作，未获授权仍可停止', (tester) async {
     FlutterSecureStorage.setMockInitialValues({});
     DaMotion.disableContinuousAnimations = true;

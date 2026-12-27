@@ -28,6 +28,26 @@ final class SqliteConversations implements DesktopStore {
       SELECT conversation_id,operation_id FROM children WHERE status='running' OR wake_id IS NOT NULL
       """;
 
+  /** 一个会话只提示一次。主回合必为最新一轮，空闲时取仍有分工的最近一轮。 */
+  private static final String LIST =
+      """
+      WITH pending AS (%s), latest AS (
+        SELECT p.conversation_id,MAX(t.ordinal) AS ordinal
+        FROM pending p JOIN turns t USING(conversation_id,operation_id)
+        GROUP BY p.conversation_id
+      )
+      SELECT c.id,c.title,c.updated_at,c.workspace,t.task_id,
+        t.status='awaiting_approval' AND EXISTS (
+          SELECT 1 FROM effects e WHERE e.conversation_id=t.conversation_id
+          AND e.operation_id=t.operation_id AND e.state='PENDING' AND e.approved IS NULL
+        ) AS needs_decision
+      FROM conversations c
+      LEFT JOIN latest l ON l.conversation_id=c.id
+      LEFT JOIN turns t ON t.conversation_id=c.id AND t.ordinal=l.ordinal
+      WHERE c.deleting=0 ORDER BY c.updated_at DESC,c.id
+      """
+          .formatted(PENDING);
+
   /** 账号内会话更新的修订号冲突。 */
   private static final String CONFLICT = "operation_conflict";
 
@@ -107,17 +127,19 @@ final class SqliteConversations implements DesktopStore {
     return database.read(
         db -> {
           List<Map<String, Object>> items = new ArrayList<>();
-          try (PreparedStatement query =
-                  db.prepareStatement(
-                      """
-              SELECT id,title,updated_at,workspace FROM conversations
-              WHERE deleting=0 ORDER BY updated_at DESC,id
-              """);
+          try (PreparedStatement query = db.prepareStatement(LIST);
               ResultSet rows = query.executeQuery()) {
             while (rows.next()) {
-              items.add(
+              Map<String, Object> summary =
                   Conversation.summary(
-                      rows.getString(1), rows.getString(2), rows.getLong(3), rows.getString(4)));
+                      rows.getString(1), rows.getString(2), rows.getLong(3), rows.getString(4));
+              String taskId = rows.getString("task_id");
+              if (taskId != null) {
+                summary.put(
+                    "attention",
+                    List.of(Conversation.attention(taskId, rows.getBoolean("needs_decision"))));
+              }
+              items.add(summary);
             }
           }
           return items;

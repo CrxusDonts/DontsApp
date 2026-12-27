@@ -205,19 +205,22 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
       if (singleItem != null) {
         final isApproval = singleItem['kind'] == 'approval';
         final isQueued = singleItem['status'] == 'queued';
+        final isResumable = singleItem['status'] == 'resumable';
         final label = isApproval
             ? '待确认'
+            : isResumable
+            ? '待恢复'
             : isQueued
             ? '排队中'
             : '处理中';
         final title = '${singleItem['title'] ?? ''}'.trim();
         final tooltip = title.isEmpty ? label : '$label · $title';
-        final Widget indicator = isApproval
-            ? const AgentStatusTag(
-                label: '待确认',
-                tone: DaStatusTone.warning,
+        final Widget indicator = isApproval || isResumable
+            ? AgentStatusTag(
+                label: label,
+                tone: isApproval ? DaStatusTone.warning : DaStatusTone.neutral,
                 showDot: true,
-                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               )
             : isQueued
             ? DaBreathingDot(color: da.fgMuted, size: 6.5)
@@ -233,7 +236,7 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                     constraints: BoxConstraints(
                       minHeight: widget.touch ? 48 : 0,
                     ),
-                    padding: isApproval
+                    padding: isApproval || isResumable
                         ? EdgeInsets.zero
                         : const EdgeInsets.all(4),
                     child: Align(

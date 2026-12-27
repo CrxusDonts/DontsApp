@@ -282,6 +282,16 @@ class LocalThread {
       children.values.any((child) => child.active && !suspended(child.taskId));
   bool _waitingForApproval = false;
   bool get awaitingApproval => _waitingForApproval;
+  LocalPayload? get attention {
+    if (!hasWork) return null;
+    return {
+      'kind': awaitingApproval ? 'approval' : 'task',
+      'taskId':
+          taskId ?? children.values.where((c) => c.active).firstOrNull?.taskId,
+      'status': resumeTarget == null ? 'running' : 'resumable',
+    };
+  }
+
   LocalApproval? _approval;
   // The host can emit the restored preview before acknowledging resume.
   // It becomes available for both inspection and decisions only on binding.
