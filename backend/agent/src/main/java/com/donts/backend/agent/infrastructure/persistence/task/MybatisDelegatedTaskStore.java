@@ -151,7 +151,13 @@ public class MybatisDelegatedTaskStore implements DelegatedTaskStore {
     if (receipt == null) {
       delegated.record(lease, request.getCallId(), request.getFingerprint(), JsonUtils.toJson(ids));
     }
-    return new DelegatedTaskBatch(selected.stream().map(DelegatedTaskRow::view).toList(), started);
+    return new DelegatedTaskBatch(
+        selected.stream().map(DelegatedTaskRow::view).toList(),
+        started,
+        selected.stream()
+            .filter(DelegatedTaskRow::pendingReport)
+            .map(DelegatedTaskRow::id)
+            .collect(Collectors.toSet()));
   }
 
   @Override

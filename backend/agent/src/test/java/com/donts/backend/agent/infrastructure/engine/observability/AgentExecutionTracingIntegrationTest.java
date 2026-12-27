@@ -21,6 +21,7 @@ import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
 import com.donts.backend.agent.application.model.dto.ModelView;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
+import com.donts.backend.agent.application.task.dto.DelegatedTaskBatch;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.application.task.dto.DocumentWorkflowInput;
 import com.donts.backend.agent.application.task.dto.DocumentWorkflowSource;
@@ -216,7 +217,7 @@ class AgentExecutionTracingIntegrationTest {
               Schedulers.boundedElastic(),
               (call, input) -> {
                 captured.set(BackgroundTraceContext.capture());
-                return List.of(child);
+                return new DelegatedTaskBatch(List.of(child), true, Set.of());
               });
       Span parentToolSpan =
           tracer.startSpan(

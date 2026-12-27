@@ -33,7 +33,7 @@ public class DelegateTasksTool {
           if (batch.started()) {
             handoff.start(lease, batch.tasks());
           }
-          return batch.tasks();
+          return batch;
         });
   }
 }

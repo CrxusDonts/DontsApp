@@ -52,12 +52,15 @@ class DesktopMemoryTest {
       assertThat(memory.manage(LIST)).containsEntry("enabled", false);
       memory.manage(ENABLE);
       assertThat(disabled.session.tools()).isEmpty();
+      String alternate = "周报用  ｍａｒｋｄｏｗｎ 列出风险！";
       String margin = "普通正文".repeat(1_200);
       String message =
           margin
               + "\n请记住，"
               + RULE
-              + "。\n> 引用资料\n~~~\n文件输出\n~~~\n记住我的密码：super-secret-123\n"
+              + "。\n排版也记下，"
+              + alternate
+              + "\n> 引用资料\n~~~\n文件输出\n~~~\n记住我的密码：super-secret-123\n"
               + margin;
       var turn = new Turn(files, memory, grant, message);
       assertThat(turn.session.tools()).hasSize(1);
@@ -97,8 +100,7 @@ class DesktopMemoryTest {
       assertThat(sameContent.get("outcome").asString()).isEqualTo("UNCHANGED");
       assertThat(sameContent.has("memoryId")).isFalse();
       assertThat(sameContent.has("revision")).isFalse();
-      var reformatted =
-          turn.call(Map.of("action", "save", "topic", "排版", "assertion", "周报用  ｍａｒｋｄｏｗｎ 列出风险！"));
+      var reformatted = turn.call(Map.of("action", "save", "topic", "排版", "assertion", alternate));
       assertThat(reformatted.get("outcome").asString()).isEqualTo("UNCHANGED");
       assertThat(memory.manage(LIST)).isEqualTo(snapshot);
       var visible = tree(memory.manage(LIST));

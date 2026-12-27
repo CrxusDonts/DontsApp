@@ -21,6 +21,7 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
@@ -28,6 +29,64 @@ import tools.jackson.databind.JsonNode;
 
 /** 同一个本机协议、框架数据库与真实文件访问，模型网络替身用来控制交错顺序。 */
 class DesktopDelegationTest extends DesktopScenario {
+  @Test
+  void aFinishedReaderReturnsEvidenceOnlyInTheScheduledContinuation() throws Exception {
+    String proof = "原始凭据 RD-314";
+    Sinks.Empty<Void> retry = Sinks.empty();
+    var beforeWake = new AtomicReference<String>();
+    var afterWake = new AtomicReference<String>();
+    var parents = new AtomicInteger();
+    var readers = new AtomicInteger();
+    when(model.stream(anyList(), any(), any()))
+        .thenAnswer(
+            invocation -> {
+              List<ToolSchema> tools = invocation.getArgument(1);
+              if (tools.stream().noneMatch(tool -> "delegate_tasks".equals(tool.getName()))) {
+                readers.incrementAndGet();
+                return answer(proof);
+              }
+              List<Msg> messages = invocation.getArgument(0);
+              return switch (parents.incrementAndGet()) {
+                case 1 ->
+                    call("delegate_tasks", Map.of("assignments", List.of(Map.of("goal", "核对凭据"))));
+                case 2 ->
+                    retry
+                        .asMono()
+                        .thenMany(
+                            call(
+                                "delegate_tasks",
+                                Map.of("assignments", List.of(Map.of("goal", " 核对凭据 ")))));
+                case 3 -> {
+                  beforeWake.set(JsonUtils.toJson(messages));
+                  yield answer("已受理");
+                }
+                default -> {
+                  afterWake.set(JsonUtils.toJson(messages));
+                  yield answer("已核实");
+                }
+              };
+            });
+    try (Client client = new Client(profile)) {
+      String task = client.ok("send", send("核对原始材料", "read")).path("taskId").asString();
+      // Worker 已成功，但主任务仍在执行第一轮。让它用另一调用号追问同一项。
+      JsonNode reader;
+      do {
+        reader = client.event("child").path("child");
+      } while (!reader.path("reporting").asBoolean());
+      assertThat(reader.path("status").asString()).isEqualTo("succeeded");
+      retry.tryEmitEmpty();
+      assertThat(client.event("done").path("text").asString()).isEqualTo("已受理");
+      assertThat(client.event("wake").path("taskId").asString()).isEqualTo(task);
+      var done = client.event("done");
+      assertThat(done.path("text").asString()).isEqualTo("已核实");
+      assertThat(done.path("requests").asInt()).isEqualTo(5);
+      assertThat(beforeWake.get()).contains("reporting").doesNotContain(proof);
+      assertThat(afterWake.get()).contains("后台分工完成通知").containsOnlyOnce(proof);
+      assertThat(readers.get()).isOne();
+      assertThat(client.get().path("messages").size()).isEqualTo(3);
+    }
+  }
+
   @Test
   void steeringOneReaderAndCancellingAnotherSurviveMainReplyAndNewMessage() throws Exception {
     Files.writeString(project.resolve("a.md"), "证据 42");

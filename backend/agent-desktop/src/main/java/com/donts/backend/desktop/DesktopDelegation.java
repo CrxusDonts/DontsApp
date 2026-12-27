@@ -6,6 +6,7 @@ import com.donts.backend.agent.application.task.DelegationAdmission.Receipt;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion.Outcome;
 import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
+import com.donts.backend.agent.application.task.dto.DelegatedTaskBatch;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;
 import com.donts.backend.agent.infrastructure.engine.delegation.DelegatedScope;
@@ -20,8 +21,10 @@ import com.donts.backend.desktop.DesktopEngine.Binding;
 import io.agentscope.core.tool.AgentTool;
 import io.agentscope.durable.SessionBackend;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -96,7 +99,7 @@ final class DesktopDelegation implements SuperAgentHost {
    */
   private record Admission(List<DesktopChildReport> selected, List<Assignment> fresh) {}
 
-  private List<DelegatedTaskView> start(LocalRun run, String id, List<DelegatedAssignment> items) {
+  private DelegatedTaskBatch start(LocalRun run, String id, List<DelegatedAssignment> items) {
     DelegationAdmission request = new DelegationAdmission(id, items);
     Admission batch = admit(run, request);
     // 读取已完成的 Job 或交接新 Job 都不能持有进度锁。
@@ -112,18 +115,24 @@ final class DesktopDelegation implements SuperAgentHost {
         throw failure;
       }
     }
-    return batch.selected().stream()
-        .map(this::outcome)
-        .map(
-            item ->
-                DelegatedTaskView.builder()
-                    .id(item.childId())
-                    .goal(item.goal())
-                    .status(item.status())
-                    .summary(item.summary())
-                    .truncated(item.truncated())
-                    .build())
-        .toList();
+    List<DelegatedTaskView> tasks = new ArrayList<>();
+    Set<String> pending = new HashSet<>();
+    for (DesktopChildReport child : batch.selected()) {
+      DelegatedTaskView.DelegatedTaskViewBuilder view =
+          DelegatedTaskView.builder()
+              .id(child.childId())
+              .goal(child.title())
+              .status(child.status());
+      if (child.wakeId() != null) {
+        // 待汇报项由原回合接续时统一读取，工具重试只投影进度。
+        pending.add(child.childId());
+      } else if (SUCCEEDED.equals(child.status())) {
+        Outcome evidence = outcome(child);
+        view.summary(evidence.summary()).truncated(evidence.truncated());
+      }
+      tasks.add(view.build());
+    }
+    return new DelegatedTaskBatch(tasks, !batch.fresh().isEmpty(), pending);
   }
 
   private Admission admit(LocalRun run, DelegationAdmission request) {

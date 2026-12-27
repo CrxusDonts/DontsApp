@@ -223,6 +223,7 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
     assertThat(retry.started()).isTrue();
     assertThat(retry.tasks()).extracting("status").containsExactly("running", "succeeded");
     assertThat(retry.tasks().getLast().id()).isEqualTo(firstId);
+    assertThat(retry.pendingReports()).containsExactly(firstId);
     assertThat(retry.tasks().getFirst().id()).isNotEqualTo(started.tasks().getLast().id());
     assertThat(tasks.findView(owner, parent.id()).orElseThrow().delegatedTasks())
         .extracting("status")
@@ -290,6 +291,7 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
     var replay = delegation.start(after, "resumed-provider-call", assignments);
     assertThat(replay.tasks().getFirst().id()).isEqualTo(ready);
     assertThat(replay.tasks().getFirst().summary()).isEqualTo("第一份摘要");
+    assertThat(replay.pendingReports()).containsExactly(ready);
     assertThat(replay.tasks().getLast().status()).isEqualTo("running");
     assertThat(replay.tasks().getLast().id()).isEqualTo(unfinished);
     finishAssessed(after, "父任务完成");
@@ -480,8 +482,7 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
         .isEqualTo(PreferenceOutcome.SAVED);
     assertThat(memories.observe(first, weekly(null, "risks-first")))
         .isEqualTo(PreferenceOutcome.UNCHANGED);
-    assertThat(
-            memories.observe(first, new PreferenceEvidence("风险排序", "周报", "ＲＩＳＫＳ-first！", null)))
+    assertThat(memories.observe(first, new PreferenceEvidence("风险排序", "周报", "ＲＩＳＫＳ-first！", null)))
         .isEqualTo(PreferenceOutcome.UNCHANGED);
     assertThat(memories.list(owner)).hasSize(1);
     var saved = memories.list(owner).getFirst();

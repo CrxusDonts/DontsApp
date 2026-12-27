@@ -33,6 +33,7 @@ import lombok.Builder;
  * @param startedAt 开始执行时刻，可为空
  * @param finishedAt 结束时刻，可为空
  * @param durationMs 执行耗时（毫秒），可为空
+ * @param wakeId 已接纳这项结果的主回合，尚未交付时为空
  */
 @Builder
 public record DelegatedTaskRow(
@@ -60,8 +61,14 @@ public record DelegatedTaskRow(
     Integer fullResultChars,
     Instant startedAt,
     Instant finishedAt,
-    Long durationMs)
+    Long durationMs,
+    String wakeId)
     implements DelegatedAssignment.Existing {
+
+  /** 只有成功且带回证据的项可以触发汇报。整批被接纳后才能在后续调用里复用摘要。 */
+  boolean pendingReport() {
+    return wakeId == null && "succeeded".equals(status) && summary != null && !summary.isBlank();
+  }
 
   /**
    * 映射为父任务快照与 SSE 共用的轻量摘要视图（不包含背景、完整正文与技术诊断）。

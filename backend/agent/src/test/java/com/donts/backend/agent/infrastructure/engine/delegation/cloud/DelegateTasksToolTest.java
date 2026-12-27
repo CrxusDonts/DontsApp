@@ -29,6 +29,7 @@ import java.sql.SQLTransientException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import org.junit.jupiter.api.Test;
@@ -106,8 +107,8 @@ class DelegateTasksToolTest {
             new DelegatedAssignment("甲", "私有内容", null), new DelegatedAssignment("乙", null, null));
     when(tasks.start(LEASE, "batch", assignments))
         .thenReturn(
-            new DelegatedTaskBatch(List.of(first, second), true),
-            new DelegatedTaskBatch(List.of(first, second), false));
+            new DelegatedTaskBatch(List.of(first, second), true, Set.of()),
+            new DelegatedTaskBatch(List.of(first, second), false, Set.of()));
     when(bindings.owned(OWNER, TASK, FIRST)).thenReturn(row(FIRST, "running", null));
     when(bindings.batch(OWNER, TASK, "dispatch"))
         .thenReturn(
@@ -139,6 +140,38 @@ class DelegateTasksToolTest {
   }
 
   @Test
+  void aMixedReceiptOnlyGivesTheModelResultsFromAlreadyConsumedBatches() {
+    var tasks = mock(DelegatedTaskStore.class);
+    var received =
+        DelegatedTaskView.builder()
+            .id(FIRST)
+            .goal("编号")
+            .status("succeeded")
+            .summary("已汇报 PK-35")
+            .build();
+    var pending =
+        DelegatedTaskView.builder()
+            .id(SECOND)
+            .goal("月份")
+            .status("succeeded")
+            .summary("未汇报 2024-03")
+            .truncated(true)
+            .build();
+    when(tasks.start(eq(LEASE), eq("check"), any()))
+        .thenReturn(new DelegatedTaskBatch(List.of(received, pending), false, Set.of(SECOND)));
+    var args =
+        Map.<String, Object>of("assignments", List.of(Map.of("goal", "编号"), Map.of("goal", "月份")));
+    var use = new ToolUseBlock("check", AgentToolNames.DELEGATE_TASKS, args);
+    var call = ToolCallParam.builder().toolUseBlock(use).input(args).build();
+    var tool = new DelegateTasksTool(tasks, commands, Schedulers.immediate()).tool(LEASE);
+    var response = tool.callAsync(call).block(Duration.ofSeconds(2));
+    assertThat(((TextBlock) response.getOutput().getFirst()).getText())
+        .contains("accepted", "reporting", "自动汇报", "已汇报 PK-35")
+        .doesNotContain("未汇报 2024-03", "\"truncated\":true", "finished");
+    verifyNoInteractions(bindings, jobs);
+  }
+
+  @Test
   void finishedReceiptOnlyReturnsSuccessfulEvidenceAndPromisesNoFurtherWake() {
     var tasks = mock(DelegatedTaskStore.class);
     var done =
@@ -158,7 +191,7 @@ class DelegateTasksToolTest {
             .errorMessage("诊断信息")
             .build();
     when(tasks.start(eq(LEASE), eq("replay"), any()))
-        .thenReturn(new DelegatedTaskBatch(List.of(done, cancelled), false));
+        .thenReturn(new DelegatedTaskBatch(List.of(done, cancelled), false, Set.of()));
     var args =
         Map.<String, Object>of(
             "assignments", List.of(Map.of("goal", "编号", "context", "私有内容"), Map.of("goal", "月份")));

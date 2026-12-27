@@ -22,7 +22,7 @@ public interface DelegatedTaskMapper {
           + "iteration_count,max_iterations,tool_call_count,trace_version,"
           + "error_code,error_message,error_diagnostic,truncated,"
           + "full_result_ref,full_result_chars,started_at,finished_at,"
-          + "duration_ms::bigint AS duration_ms FROM agent_delegated_tasks ";
+          + "duration_ms::bigint AS duration_ms,wake_id FROM agent_delegated_tasks ";
 
   @Select(
       COLUMNS
