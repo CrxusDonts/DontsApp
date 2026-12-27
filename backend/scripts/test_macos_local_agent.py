@@ -538,12 +538,12 @@ def main():
     identifier = "dev.local.agentprobe." + secrets.token_hex(12)
     container = Path.home() / "Library/Containers" / identifier
     require(not container.exists() and not container.is_symlink(), "unused bundle ID")
-    base = ROOT / ".local/agent-tests"
-    base.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=base, prefix="signed-agent.") as root:
+    # A checkout inside .codex is intentionally ineligible for a project grant.
+    # Use a private system fixture and the canonical path returned by macOS bookmarks.
+    with tempfile.TemporaryDirectory(prefix="donts-signed-agent.") as root:
         try:
             with_account_model(args, lambda: exercise_signed_agent(
-                args, Path(root), identifier, container / "Data/AgentProfile"))
+                args, Path(root).resolve(), identifier, container / "Data/AgentProfile"))
         finally:
             dispose(container, identifier)
     print("Signed restart and grant release passed.")
