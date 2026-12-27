@@ -13,6 +13,7 @@ import com.donts.backend.agent.application.task.cloud.dto.TaskRunBinding;
 import com.donts.backend.agent.application.task.cloud.dto.TaskView;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.cloud.model.AgentTask;
+import com.donts.backend.agent.domain.task.cloud.model.AgentTask.RunPurpose;
 import com.donts.backend.agent.domain.task.cloud.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.cloud.model.TaskTransition;
 import com.donts.backend.agent.domain.task.model.DeliveryRequirement;
@@ -71,14 +72,12 @@ class TaskLeaseCoordinator {
       return Optional.empty();
     }
     AgentTask aggregate = TaskControlRepository.toAggregate(row, approvals);
-    boolean wake = binding.wakeId() != null && !binding.wakeId().equals(row.getWakeId());
-    if (wake) {
-      if (!wakeups.begin(binding, row)) {
-        return Optional.empty();
-      }
-    } else if (aggregate.status() != TaskStatus.QUEUED
-        && aggregate.status() != TaskStatus.RUNNING
-        && aggregate.status() != TaskStatus.STOPPING) {
+    RunPurpose purpose = binding.purpose(row.getWakeId());
+    if (!purpose.permits(aggregate.status())) {
+      return Optional.empty();
+    }
+    boolean wake = purpose == RunPurpose.BACKGROUND_WAKE;
+    if (wake && !wakeups.begin(binding, row)) {
       return Optional.empty();
     }
     if (tasks.bindEpoch(binding) != 1) {
@@ -93,7 +92,7 @@ class TaskLeaseCoordinator {
       streamSupport.close(aggregate.ownerId(), aggregate.id(), conversationId);
     }
     String runId = binding.runId();
-    AgentTask next = aggregate.bindRun(runId, wake).next();
+    AgentTask next = aggregate.bindRun(runId, purpose).next();
     int updated =
         tasks.casUpdateTask(
             aggregate.id(),

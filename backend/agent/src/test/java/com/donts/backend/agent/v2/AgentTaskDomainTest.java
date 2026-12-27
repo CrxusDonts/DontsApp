@@ -16,6 +16,7 @@ import com.donts.backend.agent.application.task.cloud.port.TaskStore;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.cloud.model.AgentTask;
+import com.donts.backend.agent.domain.task.cloud.model.AgentTask.RunPurpose;
 import com.donts.backend.agent.domain.task.cloud.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.cloud.model.TaskEventIntent;
 import com.donts.backend.agent.domain.task.cloud.model.TaskTransition;
@@ -104,7 +105,7 @@ class AgentTaskDomainTest {
             .blocker(TaskBlockerCode.EXECUTION_INTERRUPTED.getCode())
             .build();
 
-    TaskTransition transition = queued.bindRun("  " + RUN_ID + "  ", false);
+    TaskTransition transition = queued.bindRun("  " + RUN_ID + "  ", RunPurpose.EXECUTE);
     AgentTask next = transition.next();
 
     assertThat(next.status()).isEqualTo(TaskStatus.RUNNING);
@@ -122,7 +123,7 @@ class AgentTaskDomainTest {
   void rebindingPreservesStopIntentButRejectsFinishedOrWaitingTasks() {
     for (TaskStatus status : List.of(TaskStatus.RUNNING, TaskStatus.STOPPING)) {
       AgentTask previous = baseTask(status).toBuilder().fence(3L).currentRunId("old").build();
-      AgentTask next = previous.bindRun(RUN_ID, false).next();
+      AgentTask next = previous.bindRun(RUN_ID, RunPurpose.EXECUTE).next();
       assertThat(next.status()).isEqualTo(status);
       assertThat(next.fence()).isEqualTo(4L);
       assertThat(next.currentRunId()).isEqualTo(RUN_ID);
@@ -134,12 +135,12 @@ class AgentTaskDomainTest {
             TaskStatus.BLOCKED,
             TaskStatus.CANCELLED)) {
       AgentTask task = baseTask(status);
-      assertConflict(() -> task.bindRun(RUN_ID, false));
+      assertConflict(() -> task.bindRun(RUN_ID, RunPurpose.EXECUTE));
     }
 
     AgentTask queued = baseTask(TaskStatus.QUEUED);
-    assertInvalidInput(() -> queued.bindRun(null, false));
-    assertInvalidInput(() -> queued.bindRun("   ", false));
+    assertInvalidInput(() -> queued.bindRun(null, RunPurpose.EXECUTE));
+    assertInvalidInput(() -> queued.bindRun("   ", RunPurpose.EXECUTE));
   }
 
   @Test
@@ -150,7 +151,7 @@ class AgentTaskDomainTest {
             .budgetEpoch(2)
             .goalRevision(3L)
             .build();
-    TaskTransition transition = original.bindRun(RUN_ID, true);
+    TaskTransition transition = original.bindRun(RUN_ID, RunPurpose.BACKGROUND_WAKE);
     assertThat(transition.next().status()).isEqualTo(TaskStatus.RUNNING);
     assertThat(transition.next().answer()).isNull();
     assertThat(transition.next().budgetEpoch()).isEqualTo(2);
@@ -158,7 +159,7 @@ class AgentTaskDomainTest {
     assertThat(transition.openNewBudgetEpoch()).isFalse();
     for (TaskStatus other : TaskStatus.values()) {
       if (other != TaskStatus.COMPLETED) {
-        assertConflict(() -> baseTask(other).bindRun(RUN_ID, true));
+        assertConflict(() -> baseTask(other).bindRun(RUN_ID, RunPurpose.BACKGROUND_WAKE));
       }
     }
   }

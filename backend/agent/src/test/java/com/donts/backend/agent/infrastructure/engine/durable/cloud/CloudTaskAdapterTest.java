@@ -45,6 +45,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class CloudTaskAdapterTest {
   private static final ThreadKey MAIN = new ThreadKey(new SessionKey("account", "chat"), "main");
@@ -91,11 +93,8 @@ class CloudTaskAdapterTest {
             invocation -> {
               TaskRunBinding binding = invocation.getArgument(0);
               bindings.add(binding);
-              task =
-                  task.bindRun(
-                          binding.runId(),
-                          binding.wakeId() != null && task.status() == TaskStatus.COMPLETED)
-                      .next();
+              String currentWake = task.status() == TaskStatus.COMPLETED ? null : wakeId;
+              task = task.bindRun(binding.runId(), binding.purpose(currentWake)).next();
               return Optional.of(
                   RunLease.builder()
                       .taskId(task.id())
@@ -278,29 +277,86 @@ class CloudTaskAdapterTest {
             })
         .when(worker)
         .execute(any(), any(), any());
-    doAnswer(
-            invocation -> {
-              task =
-                  task.toBuilder()
-                      .status(TaskStatus.BLOCKED)
-                      .blocker(invocation.getArgument(2))
-                      .currentRunId(null)
-                      .build();
-              return null;
-            })
-        .when(coordinator)
-        .finish(any(), isNull(), anyString());
+    finishWithAggregate(false);
     String turn;
     try (SessionBackend backend = LocalBackend.open(directory)) {
       turn = interrupt(backend);
+      task = task.toBuilder().hasPendingProposals(true).build();
     }
     try (SessionBackend backend = LocalBackend.open(directory);
         DurableRuntime runtime = runtime(backend)) {
       runtime.tick(MAIN);
       assertThat(backend.turn(MAIN, turn).status()).isEqualTo(TurnStatus.FAILED);
+      assertThat(task.hasPendingProposals()).isFalse();
       assertThat(task.blocker()).isEqualTo("external_outcome_unknown");
       verify(worker, times(1)).execute(any(), any(), any());
     }
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void forcedSettlementRevokesProposalsAndWaitsForTheBusinessReceipt(boolean persisted) {
+    doAnswer(
+            invocation -> {
+              RunLease lease = invocation.getArgument(0);
+              task = task.toBuilder().hasPendingProposals(true).build();
+              if (persisted) {
+                task =
+                    task.finish(
+                            lease.runId(),
+                            lease.fencing(),
+                            lease.goalRevision(),
+                            null,
+                            "approval_required")
+                        .next();
+              }
+              throw new DurableException(DurableException.Code.INVALID, "interrupted before park");
+            })
+        .when(worker)
+        .execute(any(), any(), any());
+    // 还未落下业务收尾时模拟一次过期租约。原执行者不能越过围栏确认框架终态。
+    finishWithAggregate(!persisted);
+    String turn;
+    // 手动 tick 不等待生产环境的轮询间隔。第二个宿主可立即领取被围栏挡回的收尾。
+    try (SessionBackend backend = LocalBackend.open(directory);
+        DurableRuntime runtime =
+            adapter(backend).runtimeBuilder(List.of()).releaseDelay(Duration.ZERO).build()) {
+      turn = submit(backend);
+      runtime.tick(MAIN);
+      if (!persisted) {
+        assertThat(backend.turn(MAIN, turn).status().terminal()).isFalse();
+      }
+    }
+    try (SessionBackend backend = LocalBackend.open(directory);
+        DurableRuntime runtime = runtime(backend)) {
+      runtime.tick(MAIN);
+      assertThat(backend.turn(MAIN, turn).status()).isEqualTo(TurnStatus.FAILED);
+      assertThat(task.status()).isEqualTo(TaskStatus.BLOCKED);
+      assertThat(task.blocker()).isEqualTo("execution_interrupted");
+      assertThat(task.hasPendingProposals()).isFalse();
+      verify(worker, times(1)).execute(any(), any(), any());
+    }
+  }
+
+  private void finishWithAggregate(boolean skipFirst) {
+    AtomicBoolean skipped = new AtomicBoolean(skipFirst);
+    doAnswer(
+            invocation -> {
+              RunLease lease = invocation.getArgument(0);
+              if (!skipped.getAndSet(false)) {
+                task =
+                    task.finish(
+                            lease.runId(),
+                            lease.fencing(),
+                            lease.goalRevision(),
+                            null,
+                            invocation.getArgument(2))
+                        .next();
+              }
+              return null;
+            })
+        .when(coordinator)
+        .finish(any(), isNull(), anyString());
   }
 
   @Test

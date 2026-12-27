@@ -150,15 +150,28 @@ public final class AgentTask {
    */
   private final String supersededByTaskId;
 
+  /** 待批回合只有在框架指定收尾时可以重领，不能由此发起新的模型调用。 */
+  public enum RunPurpose {
+    /** 正常领取或中断后按原操作继续。 */
+    EXECUTE,
+    /** 新一批后台结果第一次进入主循环。 */
+    BACKGROUND_WAKE,
+    /** 只终止被撤销或框架已停止恢复的回合，原提案不能再执行。 */
+    SETTLE;
+
+    public boolean permits(TaskStatus status) {
+      return switch (status) {
+        case QUEUED, RUNNING, STOPPING -> this != BACKGROUND_WAKE;
+        case WAITING_CONFIRMATION -> this == SETTLE;
+        case COMPLETED -> this == BACKGROUND_WAKE;
+        case CANCELLED, BLOCKED -> false;
+      };
+    }
+  }
+
   /** 新执行权重建业务围栏。只有接纳了全新分工结果组才能从已完成状态继续原目标。 */
-  public TaskTransition bindRun(String runId, boolean backgroundWake) {
-    boolean allowed =
-        backgroundWake
-            ? status == TaskStatus.COMPLETED
-            : status == TaskStatus.QUEUED
-                || status == TaskStatus.RUNNING
-                || status == TaskStatus.STOPPING;
-    if (!allowed) {
+  public TaskTransition bindRun(String runId, RunPurpose purpose) {
+    if (!purpose.permits(status)) {
       throw new BusinessException(ErrorCode.OPERATION_CONFLICT);
     }
     if (runId == null || runId.isBlank()) {
@@ -169,7 +182,7 @@ public final class AgentTask {
             .status(status == TaskStatus.STOPPING ? TaskStatus.STOPPING : TaskStatus.RUNNING)
             .fence(fence + 1)
             .currentRunId(runId.strip())
-            .answer(backgroundWake ? null : answer)
+            .answer(purpose == RunPurpose.BACKGROUND_WAKE ? null : answer)
             .blocker(null)
             .build();
     return TaskTransition.builder()

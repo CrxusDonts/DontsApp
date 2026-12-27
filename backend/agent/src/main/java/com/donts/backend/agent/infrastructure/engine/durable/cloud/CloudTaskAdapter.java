@@ -107,6 +107,7 @@ public class CloudTaskAdapter extends MainTurnHarness<CloudTaskInput> {
             .wakeId(input.wakeId())
             .wakeGoalRevision(input.goalRevision())
             .epoch(claim.epoch())
+            .settling(turn.settling())
             .budgetEpoch(task.budgetEpoch())
             .runId(run)
             .expiresAt(Instant.ofEpochMilli(claim.expiresAt()))
@@ -115,14 +116,15 @@ public class CloudTaskAdapter extends MainTurnHarness<CloudTaskInput> {
   }
 
   private static TaskBlockerCode blocked(AgentTask task, MainTurn turn, RunLease lease) {
-    if (!turn.stopping(task.status()) && task.hasPendingProposals()) {
-      return TaskBlockerCode.APPROVAL_REQUIRED;
-    }
     if (TaskBlockerCode.requiresVerification(
         task.blocker(), task.hasInFlightExternalAction(), task.hasUnknownDelivery())) {
       return TaskBlockerCode.EXTERNAL_OUTCOME_UNKNOWN;
     }
-    return turn.recoveryBlocker(lease, task.status());
+    TaskBlockerCode blocker = turn.recoveryBlocker(lease, task.status());
+    if (blocker != null) {
+      return blocker;
+    }
+    return task.hasPendingProposals() ? TaskBlockerCode.APPROVAL_REQUIRED : null;
   }
 
   private void executeRun(MainTurn turn, RunLease lease, CloudTaskInput input) {

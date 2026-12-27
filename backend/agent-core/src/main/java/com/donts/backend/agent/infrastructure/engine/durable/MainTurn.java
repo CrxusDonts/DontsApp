@@ -69,7 +69,7 @@ public final class MainTurn {
     return settlement != null;
   }
 
-  public boolean stopping(TaskStatus status) {
+  private boolean stopping(TaskStatus status) {
     return status == TaskStatus.STOPPING || settlement == TurnStatus.CANCELLED;
   }
 
@@ -114,7 +114,12 @@ public final class MainTurn {
   }
 
   TurnStatus finish(Result result) {
-    TurnStatus status = settling() ? settlement : turnStatus(result.status());
+    TurnStatus projected = turnStatus(result.status());
+    // 业务围栏拒绝了迟到的写入时，强制收尾也不能跨过仍在执行或待审批的回合。
+    if (settling() && !projected.terminal()) {
+      throw new DurableException(DurableException.Code.UNAVAILABLE, "Task settlement not recorded");
+    }
+    TurnStatus status = settling() ? settlement : projected;
     Frame frame = context.frame();
     // 挂起时只能确认本轮开始前已看到的决断，保留提交期间刚收到的唤醒信号。
     Frame observed = status.terminal() ? frame : context.initialFrame();

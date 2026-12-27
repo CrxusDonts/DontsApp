@@ -25,20 +25,27 @@ abstract class ManualTaskRuns {
             + TaskMapper.ACTIVE_STATUSES
             + "))"
             + " ORDER BY t.created_at,t.id LIMIT 1";
-    return manualJdbc.queryForList(select, String.class).stream().findFirst().flatMap(this::bind);
+    return manualJdbc.queryForList(select, String.class).stream()
+        .findFirst()
+        .flatMap(id -> bind(id, false));
   }
 
   protected RunLease rebindRun(RunLease previous) {
-    return bind(previous.taskId()).orElseThrow();
+    return bind(previous.taskId(), false).orElseThrow();
   }
 
-  private Optional<RunLease> bind(String taskId) {
+  protected RunLease bindForSettlement(RunLease previous) {
+    return bind(previous.taskId(), true).orElseThrow();
+  }
+
+  private Optional<RunLease> bind(String taskId, boolean settling) {
     TaskRunBinding binding =
         manualJdbc.queryForObject(
             "SELECT owner_id,conversation_id,budget_epoch,durable_epoch FROM agent_tasks WHERE id=?",
             (row, index) ->
                 TaskRunBinding.builder()
                     .taskId(taskId)
+                    .settling(settling)
                     .ownerId(row.getString(1))
                     .conversationId(row.getString(2))
                     .budgetEpoch(row.getInt(3))

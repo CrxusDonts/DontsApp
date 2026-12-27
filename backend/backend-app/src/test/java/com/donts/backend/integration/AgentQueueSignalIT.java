@@ -301,8 +301,14 @@ class AgentQueueSignalIT extends ManualTaskRuns {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"execution_interrupted", "proposal_rejected", "proposal_expired"})
-  void blockedParentStopsReadersButStillSettlesDispatchedUsage(String reason) throws Exception {
+  @CsvSource({
+    "execution_interrupted,false",
+    "execution_interrupted,true",
+    "proposal_rejected,true",
+    "proposal_expired,true"
+  })
+  void blockedParentStopsReadersButStillSettlesDispatchedUsage(
+      String reason, boolean awaitingApproval) throws Exception {
     SessionReference session = signedIn();
     String owner = session.ownerId();
     String chat =
@@ -324,14 +330,24 @@ class AgentQueueSignalIT extends ManualTaskRuns {
     RunLease reader = jobs.owned(owner, task, active).lease();
     String request = UUID.randomUUID().toString();
     charges.reserveDelegatedModel(reader, request, 16);
-    if (!reason.equals("execution_interrupted")) {
+    if (awaitingApproval) {
       var content = authoring.compileCreateProposal(parent, "笔记", "第一章小结", null);
       var proposal = fence.fenced(parent, () -> approvals.freezeCreate(parent, "note", content));
       tasks.finish(parent, null, "approval_required");
       assertThat(tasks.findView(owner, task).orElseThrow().status())
           .isEqualTo("waiting_confirmation");
       fence.assertReadable(reader);
-      if (reason.equals("proposal_rejected")) {
+      if (reason.equals("execution_interrupted")) {
+        // 已写业务待批但框架恢复失败。普通执行权不能越过审批，强制收尾必须使提案失效。
+        assertThat(claimRun()).isEmpty();
+        RunLease settlement = bindForSettlement(parent);
+        tasks.finish(settlement, null, reason);
+        assertThatThrownBy(
+                () ->
+                    approvals.confirm(
+                        session, proposal.id(), UUID.randomUUID().toString(), proposal.digest()))
+            .isInstanceOf(BusinessException.class);
+      } else if (reason.equals("proposal_rejected")) {
         approvals.reject(session, proposal.id(), UUID.randomUUID().toString(), proposal.digest());
       } else {
         jdbc.update(
