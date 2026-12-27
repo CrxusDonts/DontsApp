@@ -15,13 +15,6 @@ import org.apache.commons.lang3.StringUtils;
 
 /** 在同一任务和目标修订内决定复用或新建分工。宿主负责锁定任务、验证授权及原子落盘。 */
 public final class DelegationAdmission {
-  /** 宿主已有的单项分工，不需要读取输入正文和结果。 */
-  public interface Previous {
-    String fingerprint();
-
-    String status();
-  }
-
   /** @param assignment 已校验的分工
    * @param fingerprint 目标、背景及角色的规范化指纹
    */
@@ -68,7 +61,7 @@ public final class DelegationAdmission {
   }
 
   /** 原调用始终指向原分工。新调用可以重派失败或已取消的项，成功结果与在途任务直接复用。 */
-  public <T extends Previous> List<T> resolve(
+  public <T extends DelegatedAssignment.Existing> List<T> resolve(
       Map<String, T> current, Receipt receipt, Function<Item, T> create) {
     if (receipt != null) {
       if (!fingerprint.equals(receipt.fingerprint()) || receipt.childIds().size() != items.size()) {

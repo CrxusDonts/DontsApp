@@ -1,8 +1,8 @@
 package com.donts.backend.desktop;
 
 import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
-import com.donts.backend.agent.application.task.DelegationAdmission;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
+import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,7 +43,7 @@ record DesktopChildReport(
     String jobId,
     String wakeId,
     int iteration)
-    implements BackgroundCompletion.Item, DelegationAdmission.Previous {
+    implements BackgroundCompletion.Item, DelegatedAssignment.Existing {
   DesktopChildReport {
     steps = List.copyOf(steps);
   }

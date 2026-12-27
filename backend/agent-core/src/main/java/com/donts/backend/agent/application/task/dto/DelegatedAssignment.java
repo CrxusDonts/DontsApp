@@ -12,6 +12,13 @@ import org.apache.commons.lang3.StringUtils;
  * @param role 子 Agent 角色短标签（1～40 字符），可为空
  */
 public record DelegatedAssignment(String goal, String context, String role) {
+  /** 准入时只需要已登记分工的指纹和状态，不需要宿主提供原始问题或完整结果。 */
+  public interface Existing {
+    String fingerprint();
+
+    String status();
+  }
+
   /** 独立目标的最大码点数。 */
   public static final int MAX_GOAL = 2000;
 

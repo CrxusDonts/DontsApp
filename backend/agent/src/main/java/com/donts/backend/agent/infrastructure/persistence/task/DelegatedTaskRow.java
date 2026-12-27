@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
-import com.donts.backend.agent.application.task.DelegationAdmission;
+import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import java.time.Instant;
 import lombok.Builder;
@@ -61,7 +61,7 @@ public record DelegatedTaskRow(
     Instant startedAt,
     Instant finishedAt,
     Long durationMs)
-    implements DelegationAdmission.Previous {
+    implements DelegatedAssignment.Existing {
 
   /**
    * 映射为父任务快照与 SSE 共用的轻量摘要视图（不包含背景、完整正文与技术诊断）。
