@@ -95,7 +95,7 @@ python3 scripts/dev.py run
 ./mvnw -pl agent-core -am test
 ```
 
-想嵌入自己的 Java 进程，可以从 [AgentRuntimeTest](../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java) 跟读一轮只读调用。示例使用内存检查点，演示如何提供执行身份、预算、模型和事件出口。接入工具时按[宿主契约](designs/agent-core.md#在-java-宿主中执行一轮)显式提供所需能力。
+想嵌入自己的 Java 进程，可以从 [AgentRuntimeTest](../agent-core/src/test/java/com/donts/backend/agent/embedding/AgentRuntimeTest.java) 跟读一轮只读调用。示例使用内存检查点，演示如何提供执行身份、预算、模型和事件出口。接入工具时按[宿主契约](designs/agent-core.md#在-java-宿主中执行一轮)显式提供所需能力。
 
 ### 调试 Mac 本机会话
 

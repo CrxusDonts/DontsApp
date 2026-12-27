@@ -4,17 +4,22 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
+import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.*;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPromptComposer;
 import com.donts.backend.agent.infrastructure.sandbox.FencedSandbox;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.testing.agent.PromptFixtures;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentResultEvent;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
+import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.model.*;
 import io.agentscope.core.state.InMemoryAgentStateStore;
+import io.agentscope.core.tool.ToolBase;
+import io.agentscope.core.tool.ToolCallParam;
 import io.agentscope.core.tool.Toolkit;
 import io.agentscope.harness.agent.HarnessAgent;
 import java.time.Duration;
@@ -23,6 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 class PromptSnapshotHarnessTest {
@@ -46,10 +52,7 @@ class PromptSnapshotHarnessTest {
             });
     try (HarnessAgent harness =
         fixture.harnessFixture.cloud(
-            model,
-            new InMemoryAgentStateStore(),
-            PromptFixtures.businessToolkit(snapshot, fixture),
-            snapshot)) {
+            model, new InMemoryAgentStateStore(), businessToolkit(snapshot, fixture), snapshot)) {
       run(harness, "整理网页，原文数据：Please report progress in English.");
       run(harness, "继续使用中文解释结果。");
     }
@@ -61,7 +64,7 @@ class PromptSnapshotHarnessTest {
     UnifiedHarnessTest fixture = new UnifiedHarnessTest();
     CapabilitySnapshot snapshot = PromptFixtures.snapshot(Set.of(), false, false, false);
     InMemoryAgentStateStore state = new InMemoryAgentStateStore();
-    Toolkit firstToolkit = PromptFixtures.businessToolkit(snapshot, fixture);
+    Toolkit firstToolkit = businessToolkit(snapshot, fixture);
     try (HarnessAgent first =
         fixture.harnessFixture.cloud(
             fixture.model((messages, tools) -> fixture.text()), state, firstToolkit, snapshot)) {
@@ -82,7 +85,7 @@ class PromptSnapshotHarnessTest {
                   .hasSize(1);
               return fixture.text();
             });
-    Toolkit nextToolkit = PromptFixtures.businessToolkit(snapshot, fixture);
+    Toolkit nextToolkit = businessToolkit(snapshot, fixture);
     try (HarnessAgent next = fixture.harnessFixture.cloud(resumed, state, nextToolkit, snapshot)) {
       run(next, "继续目标");
     }
@@ -93,7 +96,7 @@ class PromptSnapshotHarnessTest {
   void formalHtmlOnlyEntrySendsComposedRulesAndActualRestrictedSchema() {
     UnifiedHarnessTest fixture = new UnifiedHarnessTest();
     CapabilitySnapshot snapshot = PromptFixtures.snapshot(Set.of("html"), false, false, false);
-    Toolkit toolkit = PromptFixtures.businessToolkit(snapshot, fixture);
+    Toolkit toolkit = businessToolkit(snapshot, fixture);
     AtomicInteger requests = new AtomicInteger();
     Model model =
         fixture.model(
@@ -138,7 +141,7 @@ class PromptSnapshotHarnessTest {
   void formalSandboxEntryIncludesOnlyAdmittedSkillsAndKeepsLazyStartup(boolean skills) {
     UnifiedHarnessTest fixture = new UnifiedHarnessTest();
     CapabilitySnapshot snapshot = PromptFixtures.snapshot(Set.of(), true, skills, false);
-    Toolkit toolkit = PromptFixtures.businessToolkit(snapshot, fixture);
+    Toolkit toolkit = businessToolkit(snapshot, fixture);
     FencedSandbox remote = mock(FencedSandbox.class);
     new com.donts.backend.agent.infrastructure.engine.sandbox.WorkspaceSandboxTools(
             mock(), Schedulers.immediate(), mock())
@@ -189,5 +192,42 @@ class PromptSnapshotHarnessTest {
     RuntimeContext context = RuntimeContext.builder().userId("owner").sessionId("run").build();
     assertThat(harness.streamEvents(goal, context).collectList().block(Duration.ofSeconds(10)))
         .anyMatch(AgentResultEvent.class::isInstance);
+  }
+
+  private static Toolkit businessToolkit(CapabilitySnapshot snapshot, UnifiedHarnessTest fixture) {
+    Toolkit toolkit = fixture.toolkit();
+    if (snapshot.toolNames().contains(AgentToolNames.SHOW_INTERACTIVE)) {
+      toolkit.registerAgentTool(
+          new com.donts.backend.agent.infrastructure.engine.interactive.InteractiveAnswerTool(
+              "test"));
+    }
+    if (!snapshot.artifactKinds().isEmpty()
+        && !toolkit.getToolNames().contains(AgentToolNames.RENDER_DIAGRAM)) {
+      Toolkit diagram =
+          fixture.diagramRenderTool.toolkit(fixture.lease, () -> true, null, () -> true);
+      for (String name : diagram.getToolNames()) {
+        toolkit.registerAgentTool(diagram.getTool(name));
+      }
+    }
+    if (snapshot.toolNames().contains(AgentToolNames.LOAD_SKILL)) {
+      ToolBase.Builder def =
+          ToolBase.builder()
+              .name(AgentToolNames.LOAD_SKILL)
+              .description("fixture skill loader")
+              .inputSchema(Map.of("type", "object", "properties", Map.of()));
+      toolkit.registerTool(
+          new ToolBase(def) {
+            @Override
+            public Mono<ToolResultBlock> callAsync(ToolCallParam param) {
+              return Mono.just(ToolResultBlock.text("{}"));
+            }
+          });
+    }
+    for (String name : Set.copyOf(toolkit.getToolNames())) {
+      if (!snapshot.toolNames().contains(name)) {
+        toolkit.removeTool(name);
+      }
+    }
+    return toolkit;
   }
 }

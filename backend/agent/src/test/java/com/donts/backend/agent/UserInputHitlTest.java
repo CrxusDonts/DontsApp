@@ -88,6 +88,7 @@ import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.knowledge.api.KnowledgeApi;
 import com.donts.backend.knowledge.api.KnowledgeEditApi;
 import com.donts.backend.knowledge.api.KnowledgeSearchApi;
+import com.donts.testing.agent.PromptFixtures;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.TextBlock;

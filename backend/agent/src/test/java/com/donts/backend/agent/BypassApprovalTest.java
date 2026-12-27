@@ -51,6 +51,7 @@ import com.donts.backend.knowledge.api.KnowledgeEditApi.EditReceipt;
 import com.donts.backend.knowledge.api.KnowledgeEditApi.PreparedEdit;
 import com.donts.backend.knowledge.api.edit.ContentEditPlan;
 import com.donts.backend.knowledge.api.edit.ContentEditPreview;
+import com.donts.testing.agent.PromptFixtures;
 import io.agentscope.core.message.ToolUseBlock;
 import java.time.Instant;
 import java.util.List;

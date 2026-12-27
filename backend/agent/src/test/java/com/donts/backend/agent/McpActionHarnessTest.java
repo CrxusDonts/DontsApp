@@ -12,7 +12,7 @@ import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
-import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
+import com.donts.backend.agent.infrastructure.engine.cloud.HarnessFixture;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentResultEvent;
 import io.agentscope.core.event.RequireExternalExecutionEvent;

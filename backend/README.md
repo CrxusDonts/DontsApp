@@ -15,7 +15,7 @@
 | 修改一段正文 | [knowledge](knowledge) | [块级编辑](docs/features/content-operations.md)、[版本历史](docs/features/document-history.md)与[资源引用](docs/features/content-assets.md) |
 | 收下网页或追记想法 | [capture](capture) | [网页快照、后台理解和转为文章](docs/features/captures.md) |
 | 分享最新稿或发布定稿 | [blog](blog) | [实时分享](blog/src/main/java/com/donts/backend/blog/application/share/DocumentShareService.java)、[发布快照](docs/features/publishing.md)与[阅读页资源](blog/frontend/README.md) |
-| 查看一次模型调用怎样执行 | [agent-core](agent-core) | 从 [AgentRuntime](agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) 读到[最小宿主测试](agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java) |
+| 查看一次模型调用怎样执行 | [agent-core](agent-core) | 从 [AgentRuntime](agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) 读到[最小宿主测试](agent-core/src/test/java/com/donts/backend/agent/embedding/AgentRuntimeTest.java) |
 | 请云端助手改写一段话 | [agent](agent) | [跟读一次改稿](../docs/internal-agent.md#一次改稿经过哪些代码)、[审批与后台执行](docs/agent-runtime.md) |
 | 请 Mac 助手核对项目文件 | [agent-desktop](agent-desktop) | [私有管道入口](agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java)、[目录授权和重启恢复](docs/designs/agent-core.md) |
 | 跨模块搜索或查看活动 | [backend-app](backend-app) | 应用装配、[全局检索](docs/features/search.md)、[活动统计](backend-app/src/main/java/com/donts/backend/application/activity/WorkspaceActivityService.java)和[数据库迁移](backend-app/src/main/resources/db/migration) |

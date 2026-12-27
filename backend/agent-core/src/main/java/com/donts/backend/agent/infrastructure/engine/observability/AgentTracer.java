@@ -127,23 +127,12 @@ public class AgentTracer {
   }
 
   /**
-   * 返回零开销的 no-op 追踪器，供脱离 Spring 容器的单测默认使用。
+   * 未启用追踪时复用空实现。
    *
    * @return 禁用态追踪器
    */
   public static AgentTracer noop() {
     return NOOP;
-  }
-
-  /**
-   * 构造供同包单元测试使用的内存态追踪器。
-   *
-   * @param openTelemetry 测试用 OpenTelemetrySdk
-   * @param environment 可选环境标签
-   * @return 激活态追踪器
-   */
-  static AgentTracer forTesting(OpenTelemetry openTelemetry, String environment) {
-    return new AgentTracer(openTelemetry, true, environment);
   }
 
   /**

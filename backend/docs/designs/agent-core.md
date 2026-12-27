@@ -34,11 +34,11 @@ backend-app → agent ────────┐
 | `agent` | 云端 Spring 宿主。处理 HTTP、SSE、身份、框架租约与任务投影、提案、PostgreSQL、知识库和外部服务 | [AgentScopeEngine](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeEngine.java)、[CloudTools](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/CloudTools.java) |
 | `agent-desktop` | 使用随包 JVM 的 Java 25 独立进程。负责私有管道、账号目录、工作区、单次批准和 SQLite 存储 | [DesktopMain](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java)、[DesktopEngine](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java)、[LocalModels](../../agent-desktop/src/main/java/com/donts/backend/desktop/LocalModels.java) |
 
-### 一个生产包只属于一个构件
+### 一个 Java 包只属于一个构件
 
 以任务为例，共享 [RunLease](../../agent-core/src/main/java/com/donts/backend/agent/application/task/dto/RunLease.java) 和 [TaskStatus](../../agent-core/src/main/java/com/donts/backend/agent/domain/task/model/TaskStatus.java) 描述两端都认识的身份和状态。服务端专有的 [TaskCoordinator](../../agent/src/main/java/com/donts/backend/agent/application/task/cloud/TaskCoordinator.java) 位于 `application.task.cloud`，[AgentTask](../../agent/src/main/java/com/donts/backend/agent/domain/task/cloud/model/AgentTask.java) 位于 `domain.task.cloud.model`。本机持有账号私有的 [Conversation](../../agent-desktop/src/main/java/com/donts/backend/desktop/Conversation.java)。处理同一概念时，宿主通过公开端口引用核心，不能跨 JAR 访问包内实现。
 
-[ModuleTopologyTest](../../backend-app/src/test/java/com/donts/backend/bootstrap/ModuleTopologyTest.java) 解析三个构件所有生产源文件的包声明，核对目录和归属。同一包可以有不同的子包，同名的完整包不能分散在两个构件中。在 `backend/` 执行 `./mvnw -pl backend-app -am test -Dtest=ModuleTopologyTest -Dsurefire.failIfNoSpecifiedTests=false` 即可检查。
+[ModuleTopologyTest](../../backend-app/src/test/java/com/donts/backend/bootstrap/ModuleTopologyTest.java) 解析三个构件生产和测试源码中的包声明，核对目录和归属。测试可以与同一个构件的实现放在同一包。宿主使用公开端口调用核心，不能借测试类的位置访问另一个构件的包内成员。在 `backend/` 执行 `./mvnw -pl backend-app -am test -Dtest=ModuleTopologyTest -Dsurefire.failIfNoSpecifiedTests=false` 即可检查。
 
 ### 桌面宿主从哪里进入
 
@@ -52,7 +52,7 @@ backend-app → agent ────────┐
 
 ### 在 Java 宿主中执行一轮
 
-用[最小宿主测试](../../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java)看完整装配。它使用内存检查点和可控模型，独立于 Spring、MyBatis、PostgreSQL 与 Flutter。下面摘出只读场景的调用方式，变量由宿主提供。`input` 必须包含与本次 `lease` 一致的任务、执行策略和已冻结的授权。
+用[最小宿主测试](../../agent-core/src/test/java/com/donts/backend/agent/embedding/AgentRuntimeTest.java)看完整装配。它使用内存检查点和可控模型，独立于 Spring、MyBatis、PostgreSQL 与 Flutter。下面摘出只读场景的调用方式，变量由宿主提供。`input` 必须包含与本次 `lease` 一致的任务、执行策略和已冻结的授权。
 
 ```java
 var ports = EnginePersistencePorts.builder()
@@ -304,7 +304,7 @@ sequenceDiagram
 
 | 想确认什么 | 对照哪份用例 |
 | --- | --- |
-| 共享库能独立运行，缺少必需能力时提前拒绝 | [AgentRuntimeTest](../../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java) |
+| 共享库能独立运行，缺少必需能力时提前拒绝 | [AgentRuntimeTest](../../agent-core/src/test/java/com/donts/backend/agent/embedding/AgentRuntimeTest.java) |
 | 业务收尾被围栏拒绝、挂起前框架停止重试 | [云端执行权与收尾](../../agent/src/test/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapterTest.java) |
 | 分工提前结束、接续首次投递失败、主任务受阻后中断 Worker | [重领与补投](../../agent-desktop/src/test/java/com/donts/backend/desktop/DesktopRecoveryTest.java) · [分工生命周期](../../agent-desktop/src/test/java/com/donts/backend/desktop/DesktopDelegationTest.java) |
 | 重投、压缩、审批、取消、交错提问和原任务续答 | [ConversationContract](../../agent-core/src/test/java/com/donts/testing/agent/ConversationContract.java) 在 [SQLite](../../agent-desktop/src/test/java/com/donts/backend/desktop/DesktopConversationContractTest.java) 与 [PostgreSQL](../../backend-app/src/test/java/com/donts/backend/integration/AgentConversationContractAcceptanceIT.java) 运行 |

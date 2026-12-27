@@ -127,7 +127,7 @@ python3 scripts/test_blog.py --client-root /absolute/path/to/DontsApp --caddy
 ./mvnw -pl agent-desktop -am package
 ```
 
-用 JDK 25 运行。该命令执行 `agent-core` 与桌面宿主的快速测试，打包 JAR 并写出 `agent-desktop/target/runtime-classpath`。独立宿主用[内存检查点](../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java)验证只读执行和审批能力缺失时的拒绝。桌面用临时项目和账号库，覆盖同一操作重发、审批时文件变化、拒绝、取消、分页与账号隔离。模型响应可控，测试使用真实执行循环和 SQLite。端云相同行为的断言见[共享会话契约](#agent-持久层集成-pagent-integration)。
+用 JDK 25 运行。该命令执行 `agent-core` 与桌面宿主的快速测试，打包 JAR 并写出 `agent-desktop/target/runtime-classpath`。独立宿主用[内存检查点](../agent-core/src/test/java/com/donts/backend/agent/embedding/AgentRuntimeTest.java)验证只读执行和审批能力缺失时的拒绝。桌面用临时项目和账号库，覆盖同一操作重发、审批时文件变化、拒绝、取消、分页与账号隔离。模型响应可控，测试使用真实执行循环和 SQLite。端云相同行为的断言见[共享会话契约](#agent-持久层集成-pagent-integration)。
 
 #### 打包并离线检查同一份 JVM
 

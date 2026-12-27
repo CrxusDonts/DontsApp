@@ -8,17 +8,14 @@ import com.donts.backend.agent.application.conversation.dto.VisibleWorkRef;
 import com.donts.backend.agent.application.material.dto.MaterialView;
 import com.donts.backend.agent.application.skill.dto.FrozenSkill;
 import com.donts.backend.agent.application.task.dto.RunInput;
-import com.donts.backend.agent.domain.task.model.ConversationDigest;
 import com.donts.backend.agent.domain.task.model.ConversationExchange;
 import com.donts.backend.agent.domain.task.model.DocumentRef;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
-import com.donts.backend.agent.domain.task.model.TaskRef;
-import com.donts.backend.agent.infrastructure.engine.InitialInputFixture;
+import com.donts.backend.agent.infrastructure.engine.cloud.InitialInputFixture;
 import com.donts.backend.common.json.JsonUtils;
+import com.donts.testing.agent.PromptFixtures;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
-import io.agentscope.core.state.AgentStateStore;
-import io.agentscope.core.state.InMemoryAgentStateStore;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -64,13 +61,8 @@ class ContextInjectionTest {
             .goal("整理本周材料")
             .capabilities(available.toBuilder().skills(List.of(optional, pinned)).build())
             .build();
-    var checkpoint = mock(AgentStateStore.class);
-    when(checkpoint.exists(anyString(), anyString())).thenReturn(resumed);
-    var messages = InitialInputFixture.assemble(input, checkpoint, fixture.materialStore);
-    assertThat(messages)
-        .extracting(Msg::getRole)
-        .containsExactly(MsgRole.USER, MsgRole.USER, MsgRole.USER);
-    assertThat(messages.getLast().getTextContent()).isEqualTo(input.goal());
+    var messages = InitialInputFixture.assemble(input, !resumed, fixture.materialStore);
+    assertThat(messages).extracting(Msg::getRole).containsExactly(MsgRole.USER, MsgRole.USER);
     var materials =
         JsonUtils.fromJson(messages.getFirst().getTextContent().split("\n", 2)[1], Map.class);
     assertThat(materials.get("contextKind")).isEqualTo("materials");
@@ -82,71 +74,29 @@ class ContextInjectionTest {
   }
 
   @Test
-  void injectsFrozenFactsAndRealIncompleteHistoryAsDataBeforeTheCurrentGoal() throws Exception {
+  void injectsTheFrozenWorkingSetOnlyWhenStartingAFreshContext() {
     var fixture = new UnifiedHarnessTest();
-    var history =
-        new HistoryWindow(
-            List.of(new ConversationExchange("old", "上次问题", "已停止解释", "blocked", "实际原因")),
-            3,
-            List.of(
-                new ConversationDigest(
-                    new TaskRef("earlier", 2), "周报归档", "completed", null, List.of("旧图表"))));
-    RunInput runInput =
+    var input =
         RunInput.builder()
             .lease(fixture.lease)
             .goal("精简刚才那篇")
-            .modelId("m")
-            .modelVersion("v")
-            .history(history)
+            .history(
+                HistoryWindow.freeze(
+                    List.of(new ConversationExchange("old", "帮我整理成文", "已整理", "completed", null))))
             .visibleRefs(visibleRefs())
             .previousOutput("")
             .policy(fixture.policy)
             .capabilities(fixture.currentSnapshot())
             .build();
-    List<Msg> input =
-        InitialInputFixture.assemble(
-            runInput, new InMemoryAgentStateStore(), fixture.materialStore);
-    assertThat(input.getLast().getTextContent()).isEqualTo("精简刚才那篇");
-    assertThat(input.getFirst().getTextContent())
-        .contains("history_recap", "earlier", "周报归档", "旧图表", "read_ref");
-    assertThat(input.get(1).getTextContent()).isEqualTo("上次问题");
-    assertThat(input)
-        .filteredOn(message -> message.getRole() == MsgRole.USER)
-        .extracting(Msg::getTextContent)
-        .anySatisfy(text -> assertThat(text).contains("真实文章", "d1", "doc", "7"));
-    assertThat(input)
-        .extracting(Msg::getTextContent)
-        .anySatisfy(text -> assertThat(text).contains("blocked", "实际原因"));
-    assertThat(input)
-        .extracting(Msg::getTextContent)
-        .anySatisfy(text -> assertThat(text).contains("省略", "3"));
-  }
 
-  @Test
-  void checkpointResumeDoesNotReinjectHistoryOrWorkingSet() throws Exception {
-    var fixture = new UnifiedHarnessTest();
-    var history =
-        new HistoryWindow(
-            List.of(new ConversationExchange("old", "上次问题", "已停止解释", "blocked", "实际原因")),
-            3,
-            List.of(
-                new ConversationDigest(
-                    new TaskRef("earlier", 2), "周报归档", "completed", null, List.of("旧图表"))));
-    RunInput runInput =
-        RunInput.builder()
-            .lease(fixture.lease)
-            .goal("精简刚才那篇")
-            .modelId("m")
-            .modelVersion("v")
-            .history(history)
-            .visibleRefs(visibleRefs())
-            .previousOutput("")
-            .policy(fixture.policy)
-            .capabilities(fixture.currentSnapshot())
-            .build();
-    var checkpoint = mock(AgentStateStore.class);
-    when(checkpoint.exists(anyString(), anyString())).thenReturn(true);
-    List<Msg> input = InitialInputFixture.assemble(runInput, checkpoint, fixture.materialStore);
-    assertThat(input).extracting(Msg::getTextContent).containsExactly("精简刚才那篇");
+    var start = InitialInputFixture.assemble(input, true, fixture.materialStore);
+    assertThat(start)
+        .singleElement()
+        .satisfies(
+            message -> {
+              assertThat(message.getRole()).isEqualTo(MsgRole.USER);
+              assertThat(message.getTextContent()).contains("真实文章", "d1", "doc", "7");
+            });
+    assertThat(InitialInputFixture.assemble(input, false, fixture.materialStore)).isEmpty();
   }
 }

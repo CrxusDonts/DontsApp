@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.model.cloud.ModelProfiles;
 import com.donts.backend.agent.application.model.cloud.dto.ModelProfileCommand;
+import com.donts.backend.agent.application.model.cloud.dto.ModelProviderRecord;
 import com.donts.backend.agent.application.model.cloud.port.ModelCredentials;
 import com.donts.backend.agent.application.model.cloud.port.ModelDefaults;
 import com.donts.backend.agent.application.model.cloud.port.ModelProfileStore;
@@ -452,5 +453,66 @@ class ModelProfilesTest {
     var resolvedExplicit = service.optionsForDispatch("owner", explicitSelection);
     assertThat(resolvedExplicit.maxOutputTokens()).isEqualTo(128_000);
     assertThat(resolvedExplicit.outputCapSource()).isEqualTo("explicit");
+  }
+
+  @Test
+  void modelProfilesDefaultsReasoningSummaryTrueForNewGeminiThinkingProfile() {
+    ModelProfileStore store = mock(ModelProfileStore.class);
+    ModelCredentials credentials = mock(ModelCredentials.class);
+    when(credentials.available()).thenReturn(true);
+    String geminiProviderId = "00000000-0000-4000-8000-000000000021";
+    ModelProviderRecord geminiProvider =
+        ModelProviderRecord.builder()
+            .id(geminiProviderId)
+            .ownerId("owner")
+            .apiStyle("gemini")
+            .baseUrl("https://generativelanguage.googleapis.com")
+            .currentVersionId("ver-gem")
+            .build();
+    when(store.provider("owner", geminiProviderId)).thenReturn(Optional.of(geminiProvider));
+    ModelProfiles service = new ModelProfiles(store, credentials, mock(ModelDefaults.class), null);
+
+    // 1. 新建 Gemini 思考模型且未显式传入 reasoningSummary 时默认开启 true。
+    ModelProfileView thinkingDefault =
+        service.create(
+            "owner",
+            ModelProfileCommand.builder()
+                .operationId(UUID.randomUUID().toString())
+                .baseRevision(0L)
+                .name("Gemini 4 Neon Default")
+                .providerId(geminiProviderId)
+                .modelName("gemini-4-neon")
+                .enabled(true)
+                .build());
+    assertThat(thinkingDefault.reasoningSummary()).isTrue();
+
+    // 2. 显式关闭 reasoningSummary=false 时尊重用户选择。
+    ModelProfileView thinkingExplicitFalse =
+        service.create(
+            "owner",
+            ModelProfileCommand.builder()
+                .operationId(UUID.randomUUID().toString())
+                .baseRevision(0L)
+                .name("Gemini 4 Neon Disabled")
+                .providerId(geminiProviderId)
+                .modelName("gemini-4-neon")
+                .enabled(true)
+                .reasoningSummary(false)
+                .build());
+    assertThat(thinkingExplicitFalse.reasoningSummary()).isFalse();
+
+    // 3. 非思考 Gemini（如 gemini-2.0-flash）未显式传入时默认 false，不触发校验报错。
+    ModelProfileView nonThinkingDefault =
+        service.create(
+            "owner",
+            ModelProfileCommand.builder()
+                .operationId(UUID.randomUUID().toString())
+                .baseRevision(0L)
+                .name("Gemini 2.0 Flash")
+                .providerId(geminiProviderId)
+                .modelName("gemini-2.0-flash")
+                .enabled(true)
+                .build());
+    assertThat(nonThinkingDefault.reasoningSummary()).isFalse();
   }
 }

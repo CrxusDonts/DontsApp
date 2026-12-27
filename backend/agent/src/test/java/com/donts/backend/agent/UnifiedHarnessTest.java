@@ -51,6 +51,7 @@ import com.donts.backend.agent.infrastructure.engine.approval.UserInputTools;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.FencedAgentStateStore;
 import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeEngine;
 import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeToolBridge;
+import com.donts.backend.agent.infrastructure.engine.cloud.HarnessFixture;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DiagramRenderTool;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.mcp.*;

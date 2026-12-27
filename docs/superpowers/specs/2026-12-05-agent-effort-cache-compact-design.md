@@ -599,7 +599,7 @@ corepack pnpm --filter @dontsapp/api-client backend:generate \
 
 ### 8.1 必须同步更新的既有测试
 
-- [GeminiModelTransportTest.java](../../../backend/agent/src/test/java/com/donts/backend/agent/infrastructure/engine/GeminiModelTransportTest.java#L108-L128)：更新 `rejectsUnknownProtocolAndUnsupportedReasoningOptions`——区分非推理 Gemini 模型（如 `gemini-2.0-flash` 仍拒绝）与推理模型（`gemini-3.1-pro` 下发 `thinkingConfig.thinkingLevel = "HIGH"`、`gemini-2.5-flash` 下发 `thinkingConfig.thinkingBudget = 24576`，且严禁同时发送两字段）。
+- [GeminiModelTransportTest.java](../../../backend/agent-core/src/test/java/com/donts/backend/agent/infrastructure/engine/GeminiModelTransportTest.java#L108-L128)：更新 `rejectsUnknownProtocolAndUnsupportedReasoningOptions`——区分非推理 Gemini 模型（如 `gemini-2.0-flash` 仍拒绝）与推理模型（`gemini-3.1-pro` 下发 `thinkingConfig.thinkingLevel = "HIGH"`、`gemini-2.5-flash` 下发 `thinkingConfig.thinkingBudget = 24576`，且严禁同时发送两字段）。
 - [ModelProfilesTest.java](../../../backend/agent/src/test/java/com/donts/backend/agent/ModelProfilesTest.java)：补充 Gemini 思考模型配置通过、非推理 Gemini 拒绝、`supportedEfforts=[]` + 默认 `reasoningEffort="high"` 自动推断校验通过、以及 `effectiveSupportedEfforts` / `supportedEffortsSource` 输出断言。
 - [ConversationCompactionServiceTest.java](../../../backend/agent/src/test/java/com/donts/backend/agent/application/conversation/cloud/ConversationCompactionServiceTest.java#L479-L505)：覆盖 `xhigh`/`max` 降级与 `gpt-5.4-pro` 最低档位保底（`medium`）。
 

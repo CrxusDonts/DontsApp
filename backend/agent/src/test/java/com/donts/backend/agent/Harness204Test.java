@@ -2,7 +2,7 @@ package com.donts.backend.agent;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
+import com.donts.backend.agent.infrastructure.engine.cloud.HarnessFixture;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentResultEvent;
 import io.agentscope.core.message.Msg;

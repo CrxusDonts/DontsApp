@@ -20,9 +20,9 @@
 
 ## 成本与约束
 
-- **依赖方向。** 三个构件属于同一业务域。每个生产 Java 包只归一个构件。共享规则和端口归 `agent-core`，两个宿主按需实现。相同功能可以使用父子包，例如共享的 `application.task` 与服务端的 `application.task.cloud`。新增类由[模块检查](../../backend-app/src/test/java/com/donts/backend/bootstrap/ModuleTopologyTest.java)核对包归属和源码路径。
+- **依赖方向。** 三个构件属于同一业务域。每个 Java 包只归一个构件，生产和测试源码都在检查范围内。共享规则和端口归 `agent-core`，两个宿主按需实现。相同功能可以使用父子包，例如共享的 `application.task` 与服务端的 `application.task.cloud`。新增类由[模块检查](../../backend-app/src/test/java/com/donts/backend/bootstrap/ModuleTopologyTest.java)核对包归属和源码路径。
 - **交付。** `jdeps` 分析随包 JAR，`jpackage` 使用 `jlink` 裁剪和压缩，再逐层签名启动器、动态库与命令服务。安装包中包含 JVM 和模型 SDK。静态依赖分析无法证明全部动态加载行为，必须验证实际生成物。
 - **框架边界。** 框架可以恢复程序进度，无法推断中断前的外部命令是否已经改变文件。应用保留单次决定、操作摘要、执行回执与结果待核实状态。重启不代表批准。
-- **升级。** 工程固定 AgentScope Java `2.1.0-beta2` 预发布版。变更依赖时运行[最小宿主测试](../../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java)、[端云会话契约](../../agent-core/src/test/java/com/donts/testing/agent/ConversationContract.java)与[随包 JVM 验收](../testing.md#本机-agent-与随包-jvm)。检查真实模型、后台接续、审批重启和重复写入，另核对签名命令路径。
+- **升级。** 工程固定 AgentScope Java `2.1.0-beta2` 预发布版。变更依赖时运行[最小宿主测试](../../agent-core/src/test/java/com/donts/backend/agent/embedding/AgentRuntimeTest.java)、[端云会话契约](../../agent-core/src/test/java/com/donts/testing/agent/ConversationContract.java)与[随包 JVM 验收](../testing.md#本机-agent-与随包-jvm)。检查真实模型、后台接续、审批重启和重复写入，另核对签名命令路径。
 
 [实现与调用示例](../designs/agent-core.md) · [后端运行说明](../agent-runtime.md) · [客户端协议](../../../docs/agent-protocol.md)

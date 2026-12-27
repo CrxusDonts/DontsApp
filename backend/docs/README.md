@@ -11,7 +11,7 @@
 - [两次保存如何串行](../../docs/document-save.md) · [历史标记和恢复](features/document-history.md)
 - [文件上传成功后还要做什么](../../docs/assets-api.md) · [正文与历史资源引用](features/content-assets.md)
 - [一次 Agent 改稿，前后端怎样配合](../../docs/agent-protocol.md) · [后台执行与租约](agent-runtime.md)
-- [本机和云端怎样共用执行入口](designs/agent-core.md) · [最小 Java 宿主](../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java) · [两端共用的会话契约](testing.md#agent-持久层集成-pagent-integration)
+- [本机和云端怎样共用执行入口](designs/agent-core.md) · [最小 Java 宿主](../agent-core/src/test/java/com/donts/backend/agent/embedding/AgentRuntimeTest.java) · [两端共用的会话契约](testing.md#agent-持久层集成-pagent-integration)
 
 ## 入门与工程约定
 
