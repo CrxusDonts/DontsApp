@@ -55,9 +55,25 @@ class PersonalMemoryHybridSearch {
     this.clock = clock == null ? Clock.systemUTC() : clock;
   }
 
-  /** 在当前事务内执行超额个人记忆混合检索；Embedding 未启用、失败或尚无匹配向量时无缝回退为子串筛选。 */
+  /** 在会话和账号锁之外调用向量服务，不可用时按文本检索。 */
+  QueryEmbeddings embed(String owner, String query) {
+    if (hybridMapper == null || queryEmbeddings == null) {
+      return null;
+    }
+    return queryEmbeddings
+        .embedQueries(owner, List.of(query.strip()))
+        .filter(result -> !result.vectors().isEmpty())
+        .orElse(null);
+  }
+
+  /** 仅在重新核准后的事务内读取当前有效的候选和索引。 */
   PreferenceListPage search(
-      String owner, List<PersonalMemoryCandidateRow> rows, String query, int offset, int limit) {
+      String owner,
+      List<PersonalMemoryCandidateRow> rows,
+      String query,
+      QueryEmbeddings denseQuery,
+      int offset,
+      int limit) {
     List<PreferenceCandidate> allCandidates = new ArrayList<>(rows.size());
     Map<String, PreferenceCandidate> candidateById = new LinkedHashMap<>(rows.size());
     Map<String, Instant> updatedAtById = new LinkedHashMap<>(rows.size());
@@ -70,15 +86,6 @@ class PersonalMemoryHybridSearch {
 
     List<PreferenceCandidate> sparseMatched =
         PreferenceRecallProjector.filterCandidates(allCandidates, query);
-    if (hybridMapper == null || queryEmbeddings == null) {
-      return PreferenceRecallProjector.paginate(sparseMatched, offset, limit);
-    }
-    QueryEmbeddings denseQuery =
-        queryEmbeddings.embedQueries(owner, List.of(query.strip())).orElse(null);
-    if (denseQuery == null || denseQuery.vectors().isEmpty()) {
-      return PreferenceRecallProjector.paginate(sparseMatched, offset, limit);
-    }
-
     int dim = denseQuery.dimensions();
     if (EmbeddingVectors.isHnswIndexedDimension(dim)) {
       hybridMapper.enableRelaxedHnswScan();

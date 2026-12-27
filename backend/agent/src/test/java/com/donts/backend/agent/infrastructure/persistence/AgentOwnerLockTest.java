@@ -24,6 +24,7 @@ import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.identity.api.OwnerLockApi;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionOperations;
 
 class AgentOwnerLockTest {
   @Test
@@ -33,7 +34,12 @@ class AgentOwnerLockTest {
     OwnerLockApi ownerLocks = mock(OwnerLockApi.class);
     MybatisPersonalMemoryStore store =
         new MybatisPersonalMemoryStore(
-            mapper, conversations, ownerLocks, optionalBean(null), optionalBean(null));
+            mapper,
+            conversations,
+            ownerLocks,
+            TransactionOperations.withoutTransaction(),
+            optionalBean(null),
+            optionalBean(null));
     when(ownerLocks.lockOwner("agent.memory", "missing")).thenReturn(false);
 
     assertThatThrownBy(

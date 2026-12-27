@@ -1,6 +1,8 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
+import static com.donts.backend.agent.MemoryFixtures.optionalBean;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -15,24 +17,229 @@ import static org.mockito.Mockito.when;
 
 import com.donts.backend.agent.application.embedding.dto.QueryEmbeddings;
 import com.donts.backend.agent.application.embedding.port.QueryEmbeddingResolver;
+import com.donts.backend.agent.application.execution.dto.ToolCall;
+import com.donts.backend.agent.application.execution.dto.ToolOutcome;
+import com.donts.backend.agent.application.memory.EpisodeMemorySearch;
+import com.donts.backend.agent.application.memory.dto.EpisodeSearchQuery;
+import com.donts.backend.agent.application.memory.dto.MemorySettings;
 import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
 import com.donts.backend.agent.application.memory.dto.SemanticDuplicateMatch;
 import com.donts.backend.agent.application.memory.port.PersonalMemorySemanticGuard;
+import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.infrastructure.engine.memory.MemoryToolHandler;
+import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
+import com.donts.backend.identity.api.OwnerLockApi;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.support.TransactionCallback;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class PersonalMemorySemanticGuardTest {
-  private static final String OWNER = "owner-1";
+  private static final String OWNER = UUID.randomUUID().toString();
+  private static final String CONVERSATION = UUID.randomUUID().toString();
+  private static final String SENSITIVE = "Bearer secret-value";
+  private static final PreferenceEvidence RULE = new PreferenceEvidence("周报", null, "先列风险。", null);
   private static final String FINGERPRINT = "fp-1536";
   private static final Instant NOW = Instant.parse("2026-12-07T12:00:00Z");
 
   private final QueryEmbeddingResolver queryEmbeddings = mock(QueryEmbeddingResolver.class);
   private final HybridMemorySearchMapper hybridMapper = mock(HybridMemorySearchMapper.class);
   private final PersonalMemoryMapper memoryMapper = mock(PersonalMemoryMapper.class);
+  private final MemoryReviewMapper reviews = mock(MemoryReviewMapper.class);
+  private final ConversationMapper conversations = mock(ConversationMapper.class);
+  private final OwnerLockApi ownerLocks = mock(OwnerLockApi.class);
+  private final RunLease lease =
+      RunLease.builder()
+          .ownerId(OWNER)
+          .conversationId(CONVERSATION)
+          .taskId("task")
+          .runId("run")
+          .goalRevision(1)
+          .build();
+  private final MemoryEvidenceSource source =
+      MemoryEvidenceSource.builder()
+          .id("message")
+          .ownerId(OWNER)
+          .conversationId(CONVERSATION)
+          .taskId("task")
+          .createdAt(NOW)
+          .userAuthored(true)
+          .independent(true)
+          .build();
+  private boolean inTransaction;
+  private final TransactionOperations transactions =
+      new TransactionTemplate() {
+        @Override
+        public <T> T execute(TransactionCallback<T> action) {
+          assertThat(inTransaction).isFalse();
+          inTransaction = true;
+          try {
+            return action.doInTransaction(new SimpleTransactionStatus());
+          } finally {
+            inTransaction = false;
+          }
+        }
+      };
+  private final MybatisPersonalMemoryStore memories =
+      new MybatisPersonalMemoryStore(
+          memoryMapper,
+          conversations,
+          ownerLocks,
+          transactions,
+          optionalBean(
+              new PersonalMemoryHybridSearch(hybridMapper, queryEmbeddings, Clock.systemUTC())),
+          optionalBean(null));
   private final PgvectorPersonalMemorySemanticGuard guard =
-      new PgvectorPersonalMemorySemanticGuard(queryEmbeddings, hybridMapper, memoryMapper, null);
+      new PgvectorPersonalMemorySemanticGuard(
+          queryEmbeddings, hybridMapper, memoryMapper, memories, reviews, transactions);
+
+  @BeforeEach
+  void prepare() {
+    when(conversations.lockConversation(OWNER, CONVERSATION)).thenReturn(CONVERSATION);
+    when(ownerLocks.lockOwner("agent.memory", OWNER)).thenReturn(true);
+    when(memoryMapper.lockActiveSource(lease)).thenReturn(source);
+  }
+
+  private ToolOutcome<Object> save() {
+    var handler =
+        new MemoryToolHandler(memories, mock(EpisodeMemorySearch.class), optionalBean(guard));
+    var input =
+        handler
+            .inputSchema(false)
+            .decode(Map.of("action", "save", "topic", RULE.topic(), "assertion", RULE.assertion()));
+    var call =
+        ToolCall.builder()
+            .lease(lease)
+            .callId("save")
+            .toolName("memory")
+            .active(() -> true)
+            .build();
+    return handler.invoke(input, call);
+  }
+
+  @Test
+  void rejectsSecretsDisabledSettingsAndIneligibleSourcesBeforeEmbedding() {
+    for (var fields :
+        List.of(
+            new PreferenceEvidence(SENSITIVE, null, RULE.assertion(), null),
+            new PreferenceEvidence(RULE.topic(), SENSITIVE, RULE.assertion(), null),
+            new PreferenceEvidence(RULE.topic(), null, SENSITIVE, null))) {
+      assertThat(guard.findNearDuplicate(lease, fields)).isEmpty();
+    }
+    when(memoryMapper.settings(OWNER)).thenReturn(new MemorySettings(false, 2));
+    assertThat(save())
+        .isInstanceOfSatisfying(
+            ToolOutcome.Failed.class,
+            failure -> assertThat(failure.code()).isEqualTo("memory_disabled"));
+    when(memoryMapper.settings(OWNER)).thenReturn(new MemorySettings(true, 3));
+    when(memoryMapper.lockActiveSource(lease))
+        .thenReturn(MemoryEvidenceSource.builder().ownerId(OWNER).userAuthored(false).build());
+    assertThat(save())
+        .isInstanceOfSatisfying(
+            ToolOutcome.Failed.class,
+            failure -> assertThat(failure.code()).isEqualTo("memory_rejected"));
+    when(memoryMapper.lockActiveSource(lease)).thenReturn(source);
+    when(memoryMapper.evidenceWatermark(OWNER))
+        .thenReturn(new MemoryEvidenceWatermark(NOW.plusSeconds(1), null));
+    assertThat(save()).isInstanceOf(ToolOutcome.Failed.class);
+    verifyNoInteractions(queryEmbeddings, hybridMapper);
+    verify(memoryMapper, never()).insertPreference(any(), any(), any(), any(), any(), any());
+  }
+
+  @Test
+  void disablingDuringEmbeddingPreventsBothDuplicateDisclosureAndPersistence() {
+    when(queryEmbeddings.embedQueries(eq(OWNER), anyList()))
+        .thenAnswer(
+            call -> {
+              assertThat(inTransaction).isFalse();
+              when(memoryMapper.settings(OWNER)).thenReturn(new MemorySettings(false, 2));
+              return Optional.of(
+                  new QueryEmbeddings(FINGERPRINT, 1536, List.of(new float[] {1.0f})));
+            });
+    assertThat(save())
+        .isInstanceOfSatisfying(
+            ToolOutcome.Failed.class,
+            failure -> assertThat(failure.code()).isEqualTo("memory_disabled"));
+    verify(queryEmbeddings).embedQueries(eq(OWNER), anyList());
+    verifyNoInteractions(hybridMapper);
+    verify(memoryMapper, never()).activeMatchesByIds(any(), anyList());
+    verify(memoryMapper, never()).insertPreference(any(), any(), any(), any(), any(), any());
+  }
+
+  @Test
+  void losingTheLeaseWhileListingPreferencesDoesNotRevealRows() {
+    when(queryEmbeddings.embedQueries(OWNER, List.of("周报")))
+        .thenAnswer(
+            call -> {
+              assertThat(inTransaction).isFalse();
+              when(memoryMapper.lockActiveSource(lease)).thenReturn(null);
+              return Optional.empty();
+            });
+    assertThatThrownBy(() -> memories.listActive(lease, "周报", 0, 5))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            error -> assertThat(error.getCode()).isEqualTo(ErrorCode.AGENT_LEASE_LOST));
+    verify(memoryMapper, never()).listCandidates(any());
+    verify(memoryMapper, never()).listCandidateRows(any());
+  }
+
+  @Test
+  void queriesStayLocalForSensitiveTermsAndEpisodeRecallRechecksPermissionAfterEmbedding() {
+    var mapper = mock(EpisodeMemoryMapper.class);
+    var episodes =
+        new MybatisEpisodeMemoryStore(
+            mapper, optionalBean(hybridMapper), optionalBean(queryEmbeddings), optionalBean(null));
+    when(mapper.isAllowed(OWNER, CONVERSATION)).thenReturn(true);
+    memories.listActive(lease, SENSITIVE, 0, 5);
+    episodes.search(
+        UUID.fromString(OWNER),
+        UUID.fromString(CONVERSATION),
+        new EpisodeSearchQuery(List.of(SENSITIVE), List.of(), List.of(), null));
+    verifyNoInteractions(queryEmbeddings);
+    when(mapper.isAllowed(OWNER, CONVERSATION)).thenReturn(true, false);
+    var lookup = new EpisodeSearchQuery(List.of("周报"), List.of("周报"), List.of(), null);
+    assertThat(episodes.search(UUID.fromString(OWNER), UUID.fromString(CONVERSATION), lookup))
+        .isEmpty();
+    verify(queryEmbeddings).embedQueries(OWNER, List.of("周报"));
+    verify(mapper, never()).searchSparseCandidates(any(), any(), any(), any(), any(), anyInt());
+    verifyNoInteractions(hybridMapper);
+  }
+
+  @Test
+  void reviewChecksOriginalMessageBeforeAndAfterEmbeddingAndRejectsSensitiveCandidates() {
+    var row =
+        new MemoryReviewSourceRow(OWNER, CONVERSATION, "task", "message", NOW, "以后周报先列风险", null);
+    var original = row.toSource();
+    when(reviews.sourceRow(OWNER, "message")).thenReturn(row);
+    assertThat(guard.isDuplicate(original, new PreferenceEvidence("周报", null, SENSITIVE, null)))
+        .isFalse();
+    assertThat(guard.isDuplicate(original.toBuilder().content("另一条消息").build(), RULE)).isFalse();
+    when(reviews.taskAlreadyMutatedMemory(OWNER, "task")).thenReturn(true);
+    assertThat(guard.isDuplicate(original, RULE)).isFalse();
+    verifyNoInteractions(queryEmbeddings);
+    when(reviews.taskAlreadyMutatedMemory(OWNER, "task")).thenReturn(false);
+    when(queryEmbeddings.embedQueries(eq(OWNER), anyList()))
+        .thenAnswer(
+            call -> {
+              assertThat(inTransaction).isFalse();
+              when(reviews.sourceRow(OWNER, "message")).thenReturn(null);
+              return Optional.of(
+                  new QueryEmbeddings(FINGERPRINT, 1536, List.of(new float[] {1.0f})));
+            });
+    assertThat(guard.isDuplicate(original, RULE)).isFalse();
+    verify(queryEmbeddings).embedQueries(eq(OWNER), anyList());
+    verifyNoInteractions(hybridMapper);
+  }
 
   @Test
   void returnsClosestNearDuplicateWithDifferentPreferenceKeyAndEnablesRelaxedHnswScan() {
@@ -62,7 +269,7 @@ class PersonalMemorySemanticGuardTest {
     when(memoryMapper.activeMatchesByIds(OWNER, List.of("mem-existing")))
         .thenReturn(List.of(existingRow));
 
-    Optional<SemanticDuplicateMatch> match = guard.findNearDuplicate(OWNER, candidate);
+    Optional<SemanticDuplicateMatch> match = guard.findNearDuplicate(lease, candidate);
 
     assertThat(match).isPresent();
     assertThat(match.get().id()).isEqualTo("mem-existing");
@@ -75,7 +282,7 @@ class PersonalMemorySemanticGuardTest {
   @Test
   void bypassesExactSamePreferenceKeyAndSkipsRelaxedScanForNonHnswDimension() {
     PreferenceEvidence candidate = new PreferenceEvidence("周报", "周报", "先列风险再列进展。", null);
-    String sameKey = PreferenceValidator.candidatePreferenceKey(candidate);
+    String sameKey = PreferenceValidator.preferenceKey("周报", "周报");
     QueryEmbeddings embeddings = new QueryEmbeddings("fp-512", 512, List.of(new float[] {0.5f}));
     when(queryEmbeddings.embedQueries(eq(OWNER), anyList())).thenReturn(Optional.of(embeddings));
     when(hybridMapper.searchDenseMemories(
@@ -98,7 +305,7 @@ class PersonalMemorySemanticGuardTest {
     when(memoryMapper.activeMatchesByIds(OWNER, List.of("mem-same-key")))
         .thenReturn(List.of(sameKeyRow));
 
-    Optional<SemanticDuplicateMatch> match = guard.findNearDuplicate(OWNER, candidate);
+    Optional<SemanticDuplicateMatch> match = guard.findNearDuplicate(lease, candidate);
 
     assertThat(match).isEmpty();
     verify(hybridMapper, never()).enableRelaxedHnswScan();
@@ -114,7 +321,7 @@ class PersonalMemorySemanticGuardTest {
             anyString(), anyString(), anyInt(), anyString(), anyDouble(), anyInt()))
         .thenReturn(List.of());
 
-    Optional<SemanticDuplicateMatch> match = guard.findNearDuplicate(OWNER, candidate);
+    Optional<SemanticDuplicateMatch> match = guard.findNearDuplicate(lease, candidate);
 
     assertThat(match).isEmpty();
     verify(memoryMapper, never()).activeMatchesByIds(anyString(), anyList());
@@ -124,19 +331,16 @@ class PersonalMemorySemanticGuardTest {
   void degradesGracefullyWhenEmbeddingIsUnavailableOrThrows() {
     PreferenceEvidence candidate = new PreferenceEvidence("写作", null, "保持简洁。", null);
 
-    PgvectorPersonalMemorySemanticGuard disabledGuard =
-        new PgvectorPersonalMemorySemanticGuard(null, hybridMapper, memoryMapper, null);
-    assertThat(disabledGuard.findNearDuplicate(OWNER, candidate)).isEmpty();
-    verifyNoInteractions(hybridMapper, memoryMapper);
-
     when(queryEmbeddings.embedQueries(eq(OWNER), anyList())).thenReturn(Optional.empty());
-    assertThat(guard.findNearDuplicate(OWNER, candidate)).isEmpty();
-    verifyNoInteractions(hybridMapper, memoryMapper);
+    assertThat(guard.findNearDuplicate(lease, candidate)).isEmpty();
+    verifyNoInteractions(hybridMapper);
+    verify(memoryMapper, never()).activeMatchesByIds(any(), anyList());
 
     when(queryEmbeddings.embedQueries(eq(OWNER), anyList()))
         .thenThrow(new IllegalStateException("embedding upstream down"));
-    assertThat(guard.findNearDuplicate(OWNER, candidate)).isEmpty();
-    verifyNoInteractions(hybridMapper, memoryMapper);
+    assertThat(guard.findNearDuplicate(lease, candidate)).isEmpty();
+    verifyNoInteractions(hybridMapper);
+    verify(memoryMapper, never()).activeMatchesByIds(any(), anyList());
   }
 
   @Test
@@ -149,7 +353,7 @@ class PersonalMemorySemanticGuardTest {
             anyString(), anyString(), anyInt(), anyString(), anyDouble(), anyInt()))
         .thenThrow(new RuntimeException("pgvector temporarily unavailable"));
 
-    assertThat(guard.findNearDuplicate(OWNER, candidate)).isEmpty();
+    assertThat(guard.findNearDuplicate(lease, candidate)).isEmpty();
     verify(memoryMapper, never()).activeMatchesByIds(any(), any());
   }
 }

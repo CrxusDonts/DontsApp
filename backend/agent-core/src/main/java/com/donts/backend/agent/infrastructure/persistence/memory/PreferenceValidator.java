@@ -62,18 +62,6 @@ final class PreferenceValidator {
     return DigestUtils.sha256Hex(JsonUtils.toJson(Arrays.asList(normalizedTopic, normalizedScope)));
   }
 
-  static String candidatePreferenceKey(PreferenceEvidence evidence) {
-    if (evidence == null || StringUtils.isBlank(evidence.topic())) {
-      return null;
-    }
-    String normalizedTopic = PreferenceTextSanitizer.normalizeKey(evidence.topic());
-    String normalizedScope =
-        StringUtils.isBlank(evidence.scope())
-            ? null
-            : PreferenceTextSanitizer.normalizeKey(evidence.scope());
-    return preferenceKey(normalizedTopic, normalizedScope);
-  }
-
   static String safeText(String value, int limit) {
     return PersonalMemoryPolicy.safeText(value, limit);
   }

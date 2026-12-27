@@ -77,24 +77,34 @@ final class PersonalMemoryMutations {
     return settings == null ? new MemorySettings(true, 1) : settings;
   }
 
-  MemoryMutationResult observe(MemoryEvidenceSource source, PreferenceEvidence evidence) {
+  /** 前台语义检索与最终写入共用同一份来源、字段和时效校验。 */
+  PreferenceValidator.Preparation prepareSave(
+      MemoryEvidenceSource source, PreferenceEvidence evidence) {
     String owner = source.ownerId();
     if (!settings(owner).enabled()) {
-      return MemoryMutationResult.withoutEvent(PreferenceReceipt.disabled());
+      return PreferenceValidator.Preparation.ofRejection(PreferenceReceipt.disabled());
     }
     PreferenceValidator.Preparation prepared = verified(source, evidence);
     if (prepared.rejection() != null) {
-      return MemoryMutationResult.withoutEvent(prepared.rejection());
+      return prepared;
     }
     if (!freshForOwner(source, owner)) {
-      return MemoryMutationResult.withoutEvent(
-          PreferenceReceipt.rejected("当前消息早于最近一次记忆清空或重置时间，不能重新写入。", "请基于用户最新的明确指令保存偏好。"));
+      return PreferenceValidator.Preparation.rejected(
+          "当前消息早于最近一次记忆清空或重置时间，不能重新写入。", "请基于用户最新的明确指令保存偏好。");
+    }
+    return prepared;
+  }
+
+  MemoryMutationResult observe(MemoryEvidenceSource source, PreferenceEvidence evidence) {
+    PreferenceValidator.Preparation prepared = prepareSave(source, evidence);
+    if (prepared.rejection() != null) {
+      return MemoryMutationResult.withoutEvent(prepared.rejection());
     }
     PreparedPreference preference = prepared.preference();
     String key =
         PreferenceValidator.preferenceKey(
             preference.normalizedTopic(), preference.normalizedScope());
-    PreferenceReceipt duplicate = checkDuplicateOrStale(source, owner, key, preference);
+    PreferenceReceipt duplicate = checkDuplicateOrStale(source, source.ownerId(), key, preference);
     if (duplicate != null) {
       return MemoryMutationResult.withoutEvent(duplicate);
     }

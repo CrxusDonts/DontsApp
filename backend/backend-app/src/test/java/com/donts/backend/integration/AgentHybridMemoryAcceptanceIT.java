@@ -43,6 +43,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -411,6 +412,47 @@ class AgentHybridMemoryAcceptanceIT extends ManualTaskRuns {
 
     finishRun(lease);
     finishRun(otherLease);
+  }
+
+  @Test
+  void disablingMemoryWhileTheEmbeddingRequestIsOpenDoesNotBlockOrReturnOldResults()
+      throws Exception {
+    String owner = newOwner().toString();
+    SessionReference session = SandboxDatabase.liveSession(owner);
+    PersonalModelFixture.select(modelProviders, modelProfiles, owner);
+    RunLease lease = activePreferenceRun(owner, session, "记住周报先列风险");
+    var disabled = new AtomicBoolean();
+    var armed = new AtomicBoolean();
+    String path = "/privacy-" + UUID.randomUUID();
+    var endpoint =
+        mockEmbeddingServer.createContext(
+            path + "/embeddings",
+            exchange -> {
+              // 在独立线程和连接上变更开关。若检索跨 HTTP 持有账号锁，调用方会超时并读到原条目。
+              if (armed.compareAndSet(true, false)) {
+                var settings =
+                    personalMemories.settings(owner, UUID.randomUUID().toString(), 1L, false);
+                disabled.set(!settings.enabled());
+              }
+              handleEmbed(exchange);
+            });
+    try {
+      var saved =
+          personalMemories.observeReceipt(lease, new PreferenceEvidence("周报", null, "先列风险", null));
+      assertThat(saved.outcome()).isEqualTo(PreferenceOutcome.SAVED);
+      String base = "http://127.0.0.1:" + mockEmbeddingServer.getAddress().getPort() + path;
+      var provider = createEmbeddingProvider(session, "MemoryPrivacy", base);
+      saveEmbedding(session, 1L, true, provider.id(), MODEL_HNSW_1536, null);
+
+      armed.set(true);
+      assertThat(personalMemories.listActive(lease, "周报", 0, 10)).isNull();
+      assertThat(disabled).isTrue();
+      assertThat(personalMemories.recall(lease)).isEmpty();
+      assertThat(personalMemories.list(owner)).hasSize(1);
+    } finally {
+      mockEmbeddingServer.removeContext(endpoint);
+      finishRun(lease);
+    }
   }
 
   @Test

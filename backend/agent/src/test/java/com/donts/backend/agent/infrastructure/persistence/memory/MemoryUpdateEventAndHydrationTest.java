@@ -51,6 +51,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.transaction.support.TransactionOperations;
 
 class MemoryUpdateEventAndHydrationTest {
   private static final String OWNER = UUID.randomUUID().toString();
@@ -69,7 +70,12 @@ class MemoryUpdateEventAndHydrationTest {
         new PersonalMemoryEventPublisher(events, conversations, FIXED_CLOCK);
     MybatisPersonalMemoryStore store =
         new MybatisPersonalMemoryStore(
-            mapper, conversations, ownerLocks, optionalBean(null), optionalBean(publisher));
+            mapper,
+            conversations,
+            ownerLocks,
+            TransactionOperations.withoutTransaction(),
+            optionalBean(null),
+            optionalBean(publisher));
 
     RunLease lease =
         RunLease.builder()
@@ -236,7 +242,12 @@ class MemoryUpdateEventAndHydrationTest {
         new PersonalMemoryEventPublisher(events, conversations, FIXED_CLOCK);
     MybatisPersonalMemoryStore memoryStore =
         new MybatisPersonalMemoryStore(
-            memoryMapper, conversations, ownerLocks, optionalBean(null), optionalBean(publisher));
+            memoryMapper,
+            conversations,
+            ownerLocks,
+            TransactionOperations.withoutTransaction(),
+            optionalBean(null),
+            optionalBean(publisher));
     MybatisPreferenceReviewStore reviewStore =
         new MybatisPreferenceReviewStore(reviewMapper, memoryStore, optionalBean(publisher));
 

@@ -106,8 +106,7 @@ public class MemoryToolHandler extends MemoryToolProtocol
 
   private ToolOutcome<Object> saveOutcome(RunLease lease, PreferenceEvidence evidence) {
     if (semanticGuard != null) {
-      Optional<SemanticDuplicateMatch> duplicate =
-          semanticGuard.findNearDuplicate(lease.ownerId(), evidence);
+      Optional<SemanticDuplicateMatch> duplicate = semanticGuard.findNearDuplicate(lease, evidence);
       if (duplicate.isPresent()) {
         return semanticDuplicateOutcome(duplicate.get());
       }

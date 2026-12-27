@@ -142,11 +142,12 @@ public interface MemoryReviewMapper {
       LEFT JOIN agent_tasks t ON t.id=s.task_id AND t.owner_id=s.owner_id
       WHERE s.message_id=#{messageId} AND s.owner_id=#{ownerId}
       """)
-  MemoryReviewSourceRow sourceRow(MemoryReviewClaim claim);
+  MemoryReviewSourceRow sourceRow(
+      @Param("ownerId") String ownerId, @Param("messageId") String messageId);
 
   /** 按领取凭证读取后台回顾来源并附带来源任务答复的有界只读上下文。 */
   default MemoryReviewSource source(MemoryReviewClaim claim) {
-    MemoryReviewSourceRow row = sourceRow(claim);
+    MemoryReviewSourceRow row = sourceRow(claim.ownerId(), claim.messageId());
     return row == null ? null : row.toSource();
   }
 

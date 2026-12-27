@@ -43,7 +43,7 @@ public class PreferenceConsolidation implements MemoryReviewProcessor {
     PreferenceReviewSnapshot before = store.snapshot(source.ownerId());
     List<PreferenceSuggestion> suggestions =
         analyzer.analyze(source, cleaned, before.active(), before.pending());
-    List<PreferenceSuggestion> filtered = filterSemanticDuplicates(source.ownerId(), suggestions);
+    List<PreferenceSuggestion> filtered = filterSemanticDuplicates(source, suggestions);
     return () -> {
       if (!filtered.isEmpty()) {
         store.apply(source, before, filtered);
@@ -52,7 +52,7 @@ public class PreferenceConsolidation implements MemoryReviewProcessor {
   }
 
   private List<PreferenceSuggestion> filterSemanticDuplicates(
-      String ownerId, List<PreferenceSuggestion> suggestions) {
+      MemoryReviewSource source, List<PreferenceSuggestion> suggestions) {
     if (suggestions == null || suggestions.isEmpty()) {
       return List.of();
     }
@@ -61,8 +61,7 @@ public class PreferenceConsolidation implements MemoryReviewProcessor {
     }
     List<PreferenceSuggestion> kept = new ArrayList<>(suggestions.size());
     for (PreferenceSuggestion suggestion : suggestions) {
-      if (isSaveOrObserve(suggestion)
-          && semanticGuard.findNearDuplicate(ownerId, suggestion.evidence()).isPresent()) {
+      if (isSaveOrObserve(suggestion) && semanticGuard.isDuplicate(source, suggestion.evidence())) {
         continue;
       }
       kept.add(suggestion);

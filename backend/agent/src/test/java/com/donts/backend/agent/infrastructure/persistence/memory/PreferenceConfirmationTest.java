@@ -17,6 +17,7 @@ import com.donts.backend.agent.infrastructure.persistence.conversation.Conversat
 import com.donts.backend.identity.api.OwnerLockApi;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionOperations;
 
 class PreferenceConfirmationTest {
   private final PersonalMemoryMapper mapper = mock(PersonalMemoryMapper.class);
@@ -25,6 +26,7 @@ class PreferenceConfirmationTest {
           mapper,
           mock(ConversationMapper.class),
           mock(OwnerLockApi.class),
+          TransactionOperations.withoutTransaction(),
           optionalBean(null),
           optionalBean(null));
   private final Instant now = Instant.parse("2026-01-01T12:00:00Z");

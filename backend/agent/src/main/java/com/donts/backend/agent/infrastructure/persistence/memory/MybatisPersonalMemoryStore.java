@@ -1,5 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
+import com.donts.backend.agent.application.embedding.dto.QueryEmbeddings;
 import com.donts.backend.agent.application.memory.dto.MemorySettings;
 import com.donts.backend.agent.application.memory.dto.PendingPreferenceCandidate;
 import com.donts.backend.agent.application.memory.dto.PersonalMemory;
@@ -22,6 +23,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * 基于 MyBatis 的个人长期记忆与开关设置持久化适配器：仅守确定性安全、归属、配额、并发与版本底线，不维护自然语言词表。
@@ -49,6 +51,9 @@ public class MybatisPersonalMemoryStore implements PersonalMemoryStore {
   /** 账号存在性与事务级咨询锁契约。 */
   private final OwnerLockApi ownerLocks;
 
+  /** 检索资格校验与结果读取分开提交，向量化期间不持有用户和会话锁。 */
+  private final TransactionOperations transactions;
+
   /** 可选超额个人记忆混合检索器。 */
   private final PersonalMemoryHybridSearch hybridSearch;
 
@@ -62,11 +67,13 @@ public class MybatisPersonalMemoryStore implements PersonalMemoryStore {
       PersonalMemoryMapper mapper,
       ConversationMapper conversations,
       OwnerLockApi ownerLocks,
+      TransactionOperations transactions,
       ObjectProvider<PersonalMemoryHybridSearch> hybridSearchProvider,
       ObjectProvider<PersonalMemoryEventPublisher> eventPublisherProvider) {
     this.mapper = mapper;
     this.conversations = conversations;
     this.ownerLocks = ownerLocks;
+    this.transactions = transactions;
     this.hybridSearch = hybridSearchProvider.getIfAvailable();
     this.eventPublisher = eventPublisherProvider.getIfAvailable();
     this.mutations = new PersonalMemoryMutations(mapper);
@@ -180,26 +187,42 @@ public class MybatisPersonalMemoryStore implements PersonalMemoryStore {
   @Override
   @Transactional
   public String recall(RunLease lease) {
-    lockRun(lease);
-    String owner = lease.ownerId();
-    if (!settings(owner).enabled()) {
-      return "";
-    }
-    return PreferenceRecallProjector.renderRecall(list(owner));
+    return canRead(lease) ? PreferenceRecallProjector.renderRecall(list(lease.ownerId())) : "";
   }
 
   @Override
-  @Transactional
   public PreferenceListPage listActive(RunLease lease, String query, int offset, int limit) {
-    lockRun(lease);
     String owner = lease.ownerId();
-    if (!settings(owner).enabled()) {
+    boolean semantic =
+        hybridSearch != null
+            && StringUtils.isNotBlank(query)
+            && PersonalMemoryPolicy.isSafeText(query);
+    if (semantic && !transactions.execute(status -> canRead(lease))) {
       return null;
     }
-    if (StringUtils.isBlank(query) || hybridSearch == null) {
-      return PreferenceRecallProjector.listPage(mapper.listCandidates(owner), query, offset, limit);
-    }
-    return hybridSearch.search(owner, mapper.listCandidateRows(owner), query, offset, limit);
+    QueryEmbeddings dense = semantic ? hybridSearch.embed(owner, query) : null;
+    return transactions.execute(
+        status -> {
+          if (!canRead(lease)) {
+            return null;
+          }
+          if (dense == null) {
+            return PreferenceRecallProjector.listPage(
+                mapper.listCandidates(owner), query, offset, limit);
+          }
+          return hybridSearch.search(
+              owner, mapper.listCandidateRows(owner), query, dense, offset, limit);
+        });
+  }
+
+  private boolean canRead(RunLease lease) {
+    lockRun(lease);
+    return settings(lease.ownerId()).enabled();
+  }
+
+  /** 语义服务仅接收已通过前台写入资格校验的字段，返回命中前仍需在新事务内复验。 */
+  PreparedPreference prepareForSearch(RunLease lease, PreferenceEvidence evidence) {
+    return mutations.prepareSave(lockRun(lease), evidence).preference();
   }
 
   @Override

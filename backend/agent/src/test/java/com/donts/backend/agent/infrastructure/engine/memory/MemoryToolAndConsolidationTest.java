@@ -148,7 +148,7 @@ class MemoryToolAndConsolidationTest {
             .decode(
                 Map.of("action", "save", "topic", "技术博客文风", "assertion", "技术博客开头直接给结论，不要堆叠背景废话。"));
     String existingId = UUID.randomUUID().toString();
-    when(semanticGuard.findNearDuplicate(OWNER, input.evidence()))
+    when(semanticGuard.findNearDuplicate(lease, input.evidence()))
         .thenReturn(
             Optional.of(
                 new SemanticDuplicateMatch(existingId, 4L, "写作风格", null, "写技术文章先给核心结论，去除冗长铺垫。")));
@@ -196,7 +196,7 @@ class MemoryToolAndConsolidationTest {
             .inputSchema(false)
             .decode(Map.of("action", "save", "topic", "周报", "assertion", "周报先列风险再列进展。"));
     String newId = UUID.randomUUID().toString();
-    when(semanticGuard.findNearDuplicate(OWNER, input.evidence())).thenReturn(Optional.empty());
+    when(semanticGuard.findNearDuplicate(lease, input.evidence())).thenReturn(Optional.empty());
     when(store.observeReceipt(lease, input.evidence()))
         .thenReturn(PreferenceReceipt.saved(newId, 1L, "已保存长期记忆并立即生效。"));
 
@@ -242,12 +242,8 @@ class MemoryToolAndConsolidationTest {
 
     when(analyzer.analyze(eq(source), any(), eq(snapshot.active()), eq(snapshot.pending())))
         .thenReturn(List.of(saveSuggestion, observeSuggestion, correctSuggestion));
-    when(semanticGuard.findNearDuplicate(OWNER, dupSave))
-        .thenReturn(
-            Optional.of(new SemanticDuplicateMatch("other-1", 1L, "周报", null, "周报优先列出风险项。")));
-    when(semanticGuard.findNearDuplicate(OWNER, dupObserve))
-        .thenReturn(
-            Optional.of(new SemanticDuplicateMatch("other-2", 1L, "表达", null, "行文保持简短直接。")));
+    when(semanticGuard.isDuplicate(source, dupSave)).thenReturn(true);
+    when(semanticGuard.isDuplicate(source, dupObserve)).thenReturn(true);
 
     Runnable apply = consolidation.prepare(source);
     apply.run();
@@ -256,6 +252,6 @@ class MemoryToolAndConsolidationTest {
     ArgumentCaptor<List<PreferenceSuggestion>> appliedCaptor = ArgumentCaptor.forClass(List.class);
     verify(reviewStore).apply(eq(source), eq(snapshot), appliedCaptor.capture());
     assertThat(appliedCaptor.getValue()).containsExactly(correctSuggestion);
-    verify(semanticGuard, never()).findNearDuplicate(OWNER, correctEvidence);
+    verify(semanticGuard, never()).isDuplicate(source, correctEvidence);
   }
 }

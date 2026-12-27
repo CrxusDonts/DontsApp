@@ -6,6 +6,7 @@ import com.donts.backend.agent.application.memory.dto.EpisodeMemoryHit;
 import com.donts.backend.agent.application.memory.dto.EpisodeSearchQuery;
 import com.donts.backend.agent.application.memory.port.EpisodeMemoryStore;
 import com.donts.backend.agent.domain.memory.search.HybridRankFusion;
+import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;
 import com.donts.backend.agent.infrastructure.engine.embedding.EmbeddingVectors;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -60,24 +61,35 @@ public class MybatisEpisodeMemoryStore implements EpisodeMemoryStore {
     }
     String owner = ownerId.toString();
     String conversation = conversationId.toString();
-    if (!mapper.isAllowed(owner, conversation)) {
-      return List.of();
-    }
     if (query.queries().isEmpty()) {
       if (query.recentDays() == null) {
         return List.of();
       }
       return runReadOnly(
           () ->
-              mapper.findRecentTasks(owner, conversation, query.recentDays(), RESULT_LIMIT).stream()
-                  .map(EpisodeMemoryRow::hit)
-                  .toList());
+              mapper.isAllowed(owner, conversation)
+                  ? mapper
+                      .findRecentTasks(owner, conversation, query.recentDays(), RESULT_LIMIT)
+                      .stream()
+                      .map(EpisodeMemoryRow::hit)
+                      .toList()
+                  : List.of());
+    }
+    boolean semantic =
+        hybridMapper != null
+            && queryEmbeddings != null
+            && query.queries().stream().allMatch(PersonalMemoryPolicy::isSafeText);
+    if (semantic && !mapper.isAllowed(owner, conversation)) {
+      return List.of();
     }
     QueryEmbeddings denseQuery =
-        hybridMapper != null && queryEmbeddings != null
-            ? queryEmbeddings.embedQueries(owner, query.queries()).orElse(null)
-            : null;
-    return runReadOnly(() -> executeHybridSearch(owner, conversation, query, denseQuery));
+        semantic ? queryEmbeddings.embedQueries(owner, query.queries()).orElse(null) : null;
+    // 网络等待期间用户可能关闭了记忆，或当前会话已经删除。
+    return runReadOnly(
+        () ->
+            mapper.isAllowed(owner, conversation)
+                ? executeHybridSearch(owner, conversation, query, denseQuery)
+                : List.of());
   }
 
   private List<EpisodeMemoryHit> executeHybridSearch(
