@@ -63,14 +63,14 @@
 3. [云端宿主](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/BackgroundCompletionDelivery.java)和[本机宿主](../../backend/agent-local/src/main/java/com/donts/backend/agent/local/LocalSession.java)核对原任务和授权。两端按[同一规则](../../backend/agent-core/src/main/java/com/donts/backend/agent/application/task/dto/BackgroundCompletion.java)等待所有尚未处理的分工结束，至少有一项成功且带回证据时，才把整组结果交给原会话的主线程。
 4. [主循环](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/BackgroundInput.java)把这组结果接回原任务。重复通知沿用同一个受理号，审批恢复时也会检查通知是否已经进入上下文。新一轮仍能调用原任务可用的工具。
 
-如果装箱、采摘和冷藏三项比主 Agent 的首答更早完成，本机会在交还这次执行权前先把接续请求排到原会话。遇到暂时的入队失败，框架可以重领并补投，已经交付的首答不会重新生成。主任务受阻时，本机会向运行中的 Job 发送停止命令，不能让它们继续等待模型响应。
+如果装箱、采摘和冷藏三项比主 Agent 的首答更早完成，本机会在交还这次执行权前先把接续请求排到原会话。遇到暂时的入队失败，框架可以重领并补投，已经交付的首答不会重新生成。若本机尚未保存新轮次，分工结果仍保留。若已保存新轮次但模型启动失败，只有这次续答标记失败，原回答仍可查阅。主任务受阻时，本机会向运行中的 Job 发送停止命令，不能让它们继续等待模型响应。
 
 ### 中断后从哪里恢复
 
 | 看到的情况 | 如何处理 |
 | --- | --- |
 | 已受理，还没有 Job 编号 | 云端补交未确认的派发。本机按原调用号查询持久化回执，查不到则将相应分工记为失败，避免重复创建。 |
-| 进程在读取资料时退出 | 如果框架正等待确认这次读取的结果，[只读 Worker](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentWorker.java)会补交读取失败。模型仍需要这份证据时，可在剩余额度内重新读取。 |
+| 进程在读取资料时退出 | 如果框架正等待确认这次读取的结果，[只读 Worker](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentWorker.java)会补交读取失败。暂时无法写回时，云端在下次检查待办时补交，本机在运行时报告错误或重连时补交。模型仍需要这份证据时，可在剩余额度内重新读取。 |
 | 主任务正在等待批准 | 云端重新打开原提案。本机重新授权后再看预览。云端重复确认同一笔操作可以取回原回执，本机用过的审批号会返回 `approval_expired`。 |
 | 主任务执行受阻 | 尚在运行的分工停止，不能再请求模型或读取材料。已发出的请求仍可能产生用量，迟到的结果不会唤醒已受阻的任务。 |
 | 已派发写入或命令，但结果不明 | 先检查目标文件、业务回执或远端服务。系统不会因重启自动重发这次操作。 |

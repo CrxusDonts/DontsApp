@@ -73,7 +73,7 @@ RunBindings host = () -> RunBindings.Host.LOCAL;
 var result = runtime.execute(input, output, state, host);
 ```
 
-在 `backend/` 执行 `./mvnw -pl agent-core -am test -Dtest=AgentRuntimeTest -Dsurefire.failIfNoSpecifiedTests=false`。一个用例先证明缺少审批实现的可写任务在第一次模型请求前被拒绝，再执行只读任务。另一个用例驱动多次工具调用，检查回执进入下一次模型请求。
+在 `backend/` 执行 `./mvnw -pl agent-core -am test -Dtest=AgentRuntimeTest -Dsurefire.failIfNoSpecifiedTests=false`。用例从公开入口执行纯问答和只读工作区任务，逐项核对模型收到的工具、提示和历史。缺少审批实现、工具超出授权或注册不完整的任务，在请求模型前就会被拒绝。测试还检查云端切成只读时移除沙箱工具，以及多次工具调用的回执按顺序进入下一次模型请求。
 
 | 宿主提供什么 | 用途和边界 |
 | --- | --- |
@@ -114,6 +114,8 @@ var result = runtime.execute(input, output, state, host);
 | C | 原任务 | 只有助手续答“已确认 GW-907” | 原任务，沿用 A 的授权和余额 |
 
 A、B、C 的 `operationId` 各不相同。C 的模型输入包括 A 的目标、初次答复和分工结果，不能把 B 的问答混进原工作。随后压缩整个会话时，三轮按展示顺序进入摘要，A 的问题只出现一次。重投 A 只能取回已受理的任务。
+
+本机创建 C 时，[LocalTaskBindings](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalTaskBindings.java) 复核项目授权，再由 [LocalJournal](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalJournal.java) 在同一笔事务中关闭 A 的待汇报标记并写入 C。事务失败时，原绑定和结果仍可用于重试。提交后才释放 A 的绑定。如果此时模型装配失败，C 收到一次失败回执，A 的回答保持不变，用户可以继续提问。[接续测试](../../agent-local/src/test/java/com/donts/backend/agent/local/LocalRecoveryTest.java) 分别在队列提交、事务提交和模型装配时注入故障。
 
 **如果主 Agent 在第一次接续时又派出一批工作呢？** 以“先核对蓝本编号，再查签发月份”为例，第一批交回 `GW-907`，主 Agent 回答“已收到第一项，等待第二项”。用户插问船期并得到答复。第二批交回 `2024-03` 时，上一条可见答复和当前线程的最新上下文都不足以还原这项工作。
 
@@ -161,7 +163,7 @@ sequenceDiagram
     Host-->>UI: 返回执行记录和后续回答
 ```
 
-[LocalApprovals](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalApprovals.java)通过 `ToolSuspendException` 交回控制权。`MainTurn.finish` 在挂起时只消费本轮开始前已观察到的信号。`DurableTurns.notifyDecision` 发送独立的通知号和轮次序号，通知不含批准决定。`LocalSession` 的会话锁保证恢复入口不能在写入决定之前开始处理。
+[LocalApprovals](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalApprovals.java)直接实现 `RunBindings.Approvals`。挂起时核对当前租约和工具调用号，恢复时按原调用顺序返回已记录的回执。首次提出请求时，工具通过 `ToolSuspendException` 交回控制权。`MainTurn.finish` 在挂起时只消费本轮开始前已观察到的信号。`DurableTurns.notifyDecision` 发送独立的通知号和轮次序号，通知不含批准决定。`LocalSession` 的会话锁保证恢复入口不能在写入决定之前开始处理。
 
 - 通知失败时不保存决定。若通知已送达而 SQLite 写入失败，原预览仍可重试。恢复时只有持久化的决定能让工具继续。重新授权也不能替用户批准。
 - 同批有多项待审时，先收齐决定，再按调用顺序执行或取回结果。没有运行中的分工时，等待确认的会话让出执行名额。更换目录需要重启共享进程，必须等当前工作结束。
