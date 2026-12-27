@@ -170,7 +170,7 @@ class CaptureDetailMetadataCard extends StatelessWidget {
                         LucideIcons.sparkles,
                         size: 14,
                         color: enrichment?['status'] == 'pending'
-                            ? da.amber
+                            ? da.accentFg
                             : da.ink2,
                       ),
                       const SizedBox(width: 6),

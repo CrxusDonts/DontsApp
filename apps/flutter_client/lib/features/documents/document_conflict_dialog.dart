@@ -114,7 +114,6 @@ class _DocumentConflictDialogState extends State<DocumentConflictDialog> {
         const SizedBox(height: 8),
         Expanded(
           child: DaReadingSheet(
-            solid: true,
             radius: da.radiusTile,
             showShadow: false,
             child: EditorView(

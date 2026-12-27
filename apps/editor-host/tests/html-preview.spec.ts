@@ -116,11 +116,22 @@ test('returns the count of eligible origins without network activity in offline 
   expect(requests).toEqual([]);
 });
 
-test('first script and later media events see the embedding page appearance', async ({ page }) => {
+test('first script and later media events see the embedding page appearance', async ({ page, browserName }) => {
   await page.goto(entry);
   const systemDark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
-  await page.evaluate(async dark => {
-    document.documentElement.style.colorScheme = dark ? 'only dark' : 'only light';
+  // macOS applies NSAppearance to the WKWebView before navigation and on
+  // updates. Android's WebView sets the wrapper's used color scheme instead.
+  const applyAppearance = async (dark: boolean) => {
+    if (browserName === 'webkit') {
+      await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light' });
+    } else {
+      await page.evaluate(value => {
+        document.documentElement.style.colorScheme = value ? 'only dark' : 'only light';
+      }, dark);
+    }
+  };
+  await applyAppearance(!systemDark);
+  await page.evaluate(async () => {
     const open = (window as unknown as HtmlPreviewWindow).dontsappHtmlPreviewOpen;
     await open(
       `
@@ -134,14 +145,12 @@ test('first script and later media events see the embedding page appearance', as
       false,
       [],
     );
-  }, !systemDark);
+  });
   const frame = page.frameLocator('iframe');
   await expect(frame.locator('body')).toHaveAttribute('data-initial-dark', String(!systemDark));
   await expect(frame.locator('body')).toHaveCSS('--scheme', systemDark ? 'light' : 'dark');
   await frame.getByRole('textbox').fill('未提交内容');
-  await page.evaluate(dark => {
-    document.documentElement.style.colorScheme = dark ? 'only dark' : 'only light';
-  }, systemDark);
+  await applyAppearance(systemDark);
   await expect(frame.locator('output')).toHaveText(String(systemDark));
   await expect(frame.getByRole('textbox')).toHaveValue('未提交内容');
 });

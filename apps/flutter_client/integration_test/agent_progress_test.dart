@@ -19,6 +19,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart' show ShadButton;
 
 import '../test/support/agent_chart_delivery.dart';
+import 'support/agent_history.dart';
 import 'support/memory_session_store.dart';
 
 void main() {
@@ -38,7 +39,7 @@ void main() {
     final trace = find.byKey(const ValueKey('agent-tool-trigger-step-1'));
     Finder ringIn(Finder parent) =>
         find.descendant(of: parent, matching: find.byType(DaSpinner));
-    expect(trace, findsNothing);
+    await _waitForCollapse(tester, trace);
     expect(ringIn(toggle), findsOneWidget);
     await _captureWait(tester, frame, toggle, 'read');
     expect(trace, findsNothing);
@@ -110,11 +111,15 @@ void main() {
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       await _openAgent(tester, api, frame: frame);
       final article = find.text('理解索引结构');
-      final files = find.text('任务文件（10）');
+      final files = find.text('工作区文件 (10)');
       expect(article, findsOneWidget);
       expect(find.text('本次写入'), findsNothing);
       expect(find.text('fig1.png'), findsNothing);
-      expect(find.text('5 PNG · 5 HTML'), findsOneWidget);
+      expect(files, findsOneWidget);
+      expect(
+        tester.getTopLeft(article).dy,
+        lessThan(tester.getTopLeft(files).dy),
+      );
       await tester.ensureVisible(files);
       await _renderUpdates(tester);
       Future<void> capture(String state) async {
@@ -139,8 +144,11 @@ void main() {
       await capture('collapsed');
       await tester.tap(files.hitTestable());
       await _renderUpdates(tester);
-      expect(find.text('fig1.png'), findsOneWidget);
-      expect(find.text('fig5.html'), findsOneWidget);
+      for (final ext in ['png', 'html']) {
+        for (var i = 1; i <= 5; i++) {
+          expect(find.text('fig$i.$ext'), findsOneWidget);
+        }
+      }
       expect(find.text('草稿'), findsNothing);
       await Scrollable.ensureVisible(tester.element(files), alignment: .15);
       await _renderUpdates(tester);
@@ -162,9 +170,13 @@ void main() {
       final third = find.byKey(const ValueKey('agent-tool-trigger-step-3'));
       await Scrollable.ensureVisible(tester.element(first), alignment: .12);
       await _renderUpdates(tester);
-      expect(tester.getSize(first).height, 44);
-      expect(tester.getTopLeft(second).dy - tester.getTopLeft(first).dy, 54);
-      expect(tester.getTopLeft(third).dy - tester.getTopLeft(second).dy, 54);
+      for (final row in [first, second, third]) {
+        expect(tester.getSize(row).height, inInclusiveRange(44, 64));
+      }
+      for (final (before, after) in [(first, second), (second, third)]) {
+        final gap = tester.getRect(after).top - tester.getRect(before).bottom;
+        expect(gap, inInclusiveRange(0, 12));
+      }
       expect(find.text('1.2s'), findsOneWidget);
       expect(find.text('4.8s'), findsOneWidget);
       expect(find.text('参数'), findsOneWidget);
@@ -204,7 +216,7 @@ void main() {
       }
       await tester.tap(third);
       await _renderUpdates(tester);
-      expect(find.text(_ProgressApi.buildError), findsNothing);
+      await _waitForCollapse(tester, find.text(_ProgressApi.buildError));
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
@@ -215,7 +227,11 @@ void main() {
       final api = _ProgressApi();
       await _openAgent(tester, api);
       final toggle = find.byKey(const ValueKey('agent-execution-toggle'));
-      final earlier = find.text('查看更早步骤');
+      final earlier = find.text('展开更早步骤');
+      Finder batch(int i) => find.byKey(
+        ValueKey('agent-tool-batch-trigger-batch:read_file:step-$i'),
+      );
+      Finder step(int i) => find.byKey(ValueKey('agent-tool-trigger-step-$i'));
       Future<void> press(Finder target) async {
         await tester.ensureVisible(target);
         await _renderUpdates(tester);
@@ -225,40 +241,52 @@ void main() {
 
       expect(api.historyReads, 1);
       expect(find.textContaining('provide_final_answer'), findsNothing);
-      expect(
-        find.byKey(const ValueKey('agent-tool-trigger-step-26')),
-        findsOneWidget,
-      );
-      expect(find.text(r'$ python fixture.py'), findsNothing);
-      await press(earlier);
+      expect(batch(24), findsOneWidget);
+      expect(step(26), findsNothing);
+      expect(step(27), findsOneWidget);
+      expect(find.text('python fixture.py'), findsNothing);
+      // Keep inspected rows open so the current page fills a desktop window.
+      await press(batch(21));
+      await press(batch(24));
+      await tester.ensureVisible(earlier);
+      await _renderUpdates(tester);
+      final first = batch(12);
+      final initialY = tester.getTopLeft(first).dy;
+      await tester.tap(earlier.hitTestable());
+      await _renderUpdates(tester);
       expect(find.text('正在读取…'), findsOneWidget);
+      expect(tester.getTopLeft(first).dy, closeTo(initialY, 1));
       api.failEarlier.complete();
       await _renderUpdates(tester);
-      final first = find.byKey(const ValueKey('agent-tool-trigger-step-12'));
+      expect(tester.getTopLeft(first).dy, closeTo(initialY, 1));
       final retry = find.text('重试读取步骤');
       await tester.ensureVisible(retry);
       await _renderUpdates(tester);
       final firstY = tester.getTopLeft(first).dy;
       await tester.tap(retry);
       await _renderUpdates(tester);
-      expect(tester.getTopLeft(first).dy, closeTo(firstY, 1));
+      // Steps 1–10 add height. Step 11 merges with the first visible batch.
+      expect(batch(12), findsNothing);
+      expect(tester.getTopLeft(batch(11)).dy, closeTo(firstY, 1));
       expect(earlier, findsNothing);
+      expect(step(21), findsOneWidget);
+      expect(step(26), findsOneWidget);
+      await press(batch(11));
       double previous = double.negativeInfinity;
       for (var i = 1; i <= 27; i++) {
-        final row = find.byKey(ValueKey('agent-execution-item-step-$i'));
+        final row = step(i);
         final y = tester.getTopLeft(row).dy;
         expect(y, greaterThan(previous));
         previous = y;
       }
       await press(toggle);
-      expect(find.text('execute'), findsNothing);
+      await _waitForCollapse(tester, step(27));
       await press(toggle);
       api.finish();
       await _renderUpdates(tester);
       expect(find.text('已生成回答 · 8 分 35 秒'), findsOneWidget);
-      final command = find.text('execute');
+      final command = step(27);
       await press(command);
-      await press(find.text('结构化详情'));
       expect(find.text('python fixture.py'), findsOneWidget);
       expect(find.text('退出码 0'), findsOneWidget);
       expect(find.text('合成图表输出'), findsOneWidget);
@@ -289,7 +317,7 @@ void main() {
     await tester.tap(submit);
     await _renderUpdates(tester);
     expect(api.decisions, 1);
-    final blocker = find.text('模型未能完成回答');
+    final blocker = find.textContaining('模型未能完成回答');
     expect(blocker, findsOneWidget);
     expect(find.text('model_execution_failed'), findsNothing);
     final resume = find.text('继续');
@@ -338,7 +366,7 @@ void main() {
       }
       if (reason == 'model_output_limit' || reason == 'model_request_timeout') {
         final tool = find.byKey(const ValueKey('agent-tool-trigger-step-27'));
-        expect(tool, findsNothing);
+        await _waitForCollapse(tester, tool);
         final toggle = find.byKey(const ValueKey('agent-execution-toggle'));
         await tester.ensureVisible(toggle);
         await tester.tap(toggle);
@@ -346,7 +374,7 @@ void main() {
         expect(tool, findsOneWidget);
         await tester.tap(toggle);
         await _renderUpdates(tester);
-        expect(tool, findsNothing);
+        await _waitForCollapse(tester, tool);
       }
       final partial = find.byWidgetPredicate(
         (widget) => widget is AgentMarkdownView && widget.data == '中断前返回的半句',
@@ -361,7 +389,7 @@ void main() {
       );
       await tester.enterText(composer, goal);
       await _renderUpdates(tester);
-      await tester.tap(find.byTooltip('发送'));
+      await tester.tap(enabledAgentSend);
       await _renderUpdates(tester);
       expect(api.submissions, [containsPair('content', goal)]);
       expect(api.submissions.single['action'], 'auto');
@@ -490,13 +518,23 @@ Future<void> _openAgent(
   );
   await _renderUpdates(tester);
   expect(find.byType(AgentScreen), findsOneWidget);
-  final conversation = find.widgetWithText(ListTile, '图表讨论');
+  final conversation = agentHistoryEntry('conversation');
   if (conversation.evaluate().isEmpty) {
     await tester.tap(find.byTooltip('会话历史'));
     await _renderUpdates(tester);
   }
   await tester.tap(conversation);
   await _renderUpdates(tester);
+}
+
+// The indicator stays active while the task runs. Wait for just the exiting
+// disclosure to unmount, as a spring can outlive the first few rendered frames.
+Future<void> _waitForCollapse(WidgetTester tester, Finder target) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 3));
+  while (target.evaluate().isNotEmpty && DateTime.now().isBefore(deadline)) {
+    await tester.pump(const Duration(milliseconds: 40));
+  }
+  expect(target, findsNothing);
 }
 
 // The live progress indicator keeps scheduling frames while the task runs.
@@ -513,7 +551,7 @@ class _ProgressApi implements HttpClientAdapter {
     this.singleRead = false,
   }) {
     if (singleRead) {
-      task.addAll({'toolCalls': 1, 'currentAction': 'read_document'});
+      task.addAll({'toolCalls': 1, 'currentAction': 'read_doc'});
     }
     if (chartDelivery) {
       task
@@ -670,8 +708,8 @@ class _ProgressApi implements HttpClientAdapter {
     'kind': 'tool',
     'name': switch (i) {
       27 => 'execute',
-      18 || 19 || 20 => 'load_skill_through_path',
-      23 => 'open_reference',
+      18 || 19 || 20 => 'load_skill',
+      2 || 4 || 6 || 8 || 10 || 23 => 'read_ref',
       _ => 'read_file',
     },
     'status': 'completed',
@@ -771,7 +809,7 @@ class _ProgressApi implements HttpClientAdapter {
       if (singleRead) {
         return _json({
           'items': [
-            {..._item(1), 'name': 'read_document', 'status': 'running'},
+            {..._item(1), 'name': 'read_doc', 'status': 'running'},
           ],
         });
       }

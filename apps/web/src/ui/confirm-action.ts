@@ -23,7 +23,7 @@ export function confirmAction(
     const dialog = document.createElement('dialog');
     pending = dialog;
     dialog.className =
-      'brand-confirm da-reading-sheet [--da-elevation:var(--da-shadow-overlay)] fixed m-auto box-border max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-da-hero-panel p-6 font-da-ui text-da-ink backdrop:bg-(--da-scrim) backdrop:backdrop-blur-(--da-blur-scrim) w-[min(28rem,calc(100vw-2rem))]';
+      'brand-confirm da-reading-sheet [--da-elevation:var(--da-shadow-overlay)] fixed m-auto box-border max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-da-hero-panel p-6 font-da-ui text-da-ink backdrop:bg-(--da-scrim) w-[min(28rem,calc(100vw-2rem))]';
     dialog.setAttribute('aria-labelledby', 'brand-confirm-title');
     dialog.setAttribute('aria-describedby', 'brand-confirm-message');
     const heading = document.createElement('h2');

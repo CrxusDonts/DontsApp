@@ -3,7 +3,7 @@ import { contrastRatio, expectNoHorizontalOverflow } from './support/pure-style'
 
 test.skip(process.env.E2E_LAYOUT_FIXTURE !== 'true', 'Requires isolated Vite fixtures.');
 for (const theme of ['light', 'dark'] as const) {
-  test(`${theme} glass keeps popup text readable and modal menus in viewport coordinates`, async ({ page }, info) => {
+  test(`${theme} Soft keeps popup text readable and modal menus in viewport coordinates`, async ({ page }, info) => {
     await page.goto(`/dev/design-system?theme=${theme}`);
     await page.evaluate(theme => {
       document.documentElement.dataset.theme = theme;
@@ -25,7 +25,8 @@ for (const theme of ['light', 'dark'] as const) {
       };
       return { text: css.color, black: composite('#000'), white: composite('#fff'), blur: css.backdropFilter };
     });
-    expect(colors.blur).toContain('blur');
+    expect(colors.blur).toBe('none');
+    expect(colors.black).toBe(colors.white);
     expect(contrastRatio(colors.text, colors.black)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(colors.text, colors.white)).toBeGreaterThanOrEqual(4.5);
     await page.keyboard.press('Escape');
@@ -49,7 +50,7 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(editor).toBeVisible();
       await expect(page.locator('body')).toHaveCSS(
         'background-color',
-        theme === 'light' ? 'rgb(246, 246, 244)' : 'rgb(20, 26, 34)',
+        theme === 'light' ? 'rgb(250, 250, 250)' : 'rgb(12, 12, 12)',
       );
       expect(await page.locator('.workspace-main').evaluate(node => getComputedStyle(node).backdropFilter)).toBe(
         'none',

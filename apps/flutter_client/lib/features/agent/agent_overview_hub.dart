@@ -358,6 +358,7 @@ class _AgentOverviewTriggerState extends State<AgentOverviewTrigger> {
       child: Tooltip(
         message: _semanticLabel,
         child: DaPressFeedback(
+          focusRadius: context.da.borderRadiusFull,
           variant: DaPressVariant.capsule,
           onTap: widget.onTap,
           onHoverChanged: (v) => setState(() => _hovered = v),

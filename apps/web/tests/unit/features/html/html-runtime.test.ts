@@ -12,6 +12,19 @@ const policy = (document: Document) =>
   document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content') ?? '';
 
 describe('HTML runtime', () => {
+  it.each([
+    ['<p>默认样式</p>', false],
+    ['<!-- <style>ignored</style> --><p>正文</p>', false],
+    ['<script>const example = "<style>p{color:red}</style>";</script>', false],
+    ['<style>h1{color:navy}</style><h1>标题</h1>', true],
+    ['<meta name="color-scheme" content="light dark">', true],
+    ['<link href="https://cdn.example.com/site.css" rel="stylesheet">', true],
+    ['<body bgcolor="#fff">文字</body>', true],
+    ['<span style="color:#234">颜色</span>', true],
+  ] as const)('detects authored appearance before adding runtime markup for %s', (html, expected) => {
+    expect(buildHtmlRuntime(html, options).hasAuthorStyles).toBe(expected);
+  });
+
   it('puts its policy and status bootstrap before original scripts and preserves source', () => {
     const source =
       '<!doctype html><html lang="zh"><head><script>window.original = true</script></head><body class="report"><h1>报告</h1></body></html>';

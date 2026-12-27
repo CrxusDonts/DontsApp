@@ -21,7 +21,7 @@ type CheckpointProps = {
 );
 
 const actionClass =
-  'relative inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 font-medium text-da-ink outline-none transition-colors hover:bg-da-well focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11';
+  'relative inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-da-control border-0 bg-transparent px-2 font-medium text-da-ink outline-none transition-colors hover:bg-da-well focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11';
 
 export function Checkpoint(props: CheckpointProps) {
   const { label, time, inspectRef, onInspect } = props;
@@ -50,7 +50,7 @@ export function Checkpoint(props: CheckpointProps) {
             {label}
           </span>
           {revision && props.earlier && (
-            <span className="ml-auto shrink-0 rounded-full bg-da-well px-2 py-0.5 text-[11px]">较早修订</span>
+            <span className="ml-auto shrink-0 rounded-da-ribbon bg-da-well px-2 py-0.5 text-[11px]">较早修订</span>
           )}
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-x-2">

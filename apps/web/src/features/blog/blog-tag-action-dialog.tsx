@@ -243,7 +243,7 @@ export function BlogTagActionDialog({
                         {post.sourceDocumentId ? (
                           <a
                             href={`/documents/${post.sourceDocumentId}`}
-                            className="break-words text-da-amber hover:underline"
+                            className="break-words text-da-accent-fg hover:underline"
                           >
                             {post.metadata.title}
                           </a>

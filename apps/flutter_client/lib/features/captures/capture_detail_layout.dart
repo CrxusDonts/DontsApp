@@ -205,7 +205,6 @@ class _CaptureDetailLayoutState extends State<CaptureDetailLayout>
           key: const ValueKey('capture-detail-surface'),
           radius: context.da.radiusPanel * (1 - progress),
           showShadow: false,
-          solid: true,
           // Only the outer shape changes. The single live Flutter reader
           // keeps its line breaks, text controllers and focus throughout.
           child: OverflowBox(

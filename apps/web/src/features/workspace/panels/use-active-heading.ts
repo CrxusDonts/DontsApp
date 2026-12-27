@@ -38,15 +38,23 @@ export function useActiveHeading(root: RefObject<HTMLElement | null>, documentId
       lockTimer = undefined;
     };
 
+    // A jump can be interrupted by another scroll before the target arrives.
+    // Re-read the settled viewport once, without animating through every heading.
+    const finishJump = () => {
+      if (!lockedHeading) return;
+      clearLock();
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
     const extendLock = (idleMs = 160) => {
       if (!lockedHeading) return;
       clearTimeout(lockTimer);
       const remaining = lockDeadline - Date.now();
       if (remaining <= 0) {
-        clearLock();
+        finishJump();
         return;
       }
-      lockTimer = setTimeout(clearLock, Math.min(idleMs, remaining));
+      lockTimer = setTimeout(finishJump, Math.min(idleMs, remaining));
     };
 
     const update = () => {
@@ -116,8 +124,8 @@ export function useActiveHeading(root: RefObject<HTMLElement | null>, documentId
     mutation.observe(editor, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-blockid'] });
     window.addEventListener('scroll', schedule, { passive: true });
     scrollRoot?.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('scrollend', clearLock, { passive: true });
-    scrollRoot?.addEventListener('scrollend', clearLock, { passive: true });
+    window.addEventListener('scrollend', finishJump, { passive: true });
+    scrollRoot?.addEventListener('scrollend', finishJump, { passive: true });
     window.addEventListener('wheel', clearLock, { passive: true });
     window.addEventListener('touchstart', clearLock, { passive: true });
     window.addEventListener('pointerdown', clearLock, { passive: true });
@@ -132,8 +140,8 @@ export function useActiveHeading(root: RefObject<HTMLElement | null>, documentId
       mutation.disconnect();
       window.removeEventListener('scroll', schedule);
       scrollRoot?.removeEventListener('scroll', schedule);
-      window.removeEventListener('scrollend', clearLock);
-      scrollRoot?.removeEventListener('scrollend', clearLock);
+      window.removeEventListener('scrollend', finishJump);
+      scrollRoot?.removeEventListener('scrollend', finishJump);
       window.removeEventListener('wheel', clearLock);
       window.removeEventListener('touchstart', clearLock);
       window.removeEventListener('pointerdown', clearLock);

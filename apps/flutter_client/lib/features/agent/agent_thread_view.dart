@@ -272,6 +272,7 @@ class _AgentThreadViewState extends State<AgentThreadView> {
 
   void _scrollToBottomSmooth() {
     if (!mounted || !_scrollController.hasClients) return;
+    _scrollToTaskToken++;
     _holdingReadingPosition = false;
     _pinnedToBottom = true;
     final max = _scrollController.position.maxScrollExtent;

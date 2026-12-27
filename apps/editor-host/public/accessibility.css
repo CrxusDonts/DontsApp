@@ -1,0 +1,136 @@
+/* Coarse pointer touch targets (44px minimum on mobile / touch) */
+@media (pointer: coarse) {
+  #format button,
+  .selection-toolbar > button,
+  .selection-toolbar > details > summary,
+  .selection-panel button,
+  .selection-link button,
+  .selection-agent-form button,
+  #find-replace button,
+  .table-toolbar > button,
+  .table-toolbar > details > summary,
+  .table-toolbar-more button,
+  #block-menu button,
+  .editor-link-card button,
+  #command-menu button,
+  .native-select-option,
+  .html-card-actions button,
+  .tiptap .asset-upload-placeholder button,
+  .tiptap [data-type="details"] > button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .selection-swatches button {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
+/* Reduced transparency & forced colors fallbacks */
+@media (prefers-reduced-transparency: reduce) {
+  .selection-toolbar::before,
+  .selection-panel:not([hidden]),
+  #find-replace:not([hidden]),
+  .table-toolbar::before,
+  .table-toolbar-more,
+  #block-menu,
+  .editor-link-card:not([hidden]),
+  #command-menu,
+  .html-card-status,
+  .native-select-menu:not([hidden]) {
+    background: var(--da-glass-solid);
+    border-color: var(--da-hairline);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .selection-toolbar,
+  .selection-toolbar::before,
+  .selection-panel:not([hidden]),
+  #find-replace:not([hidden]),
+  .table-toolbar::before,
+  .table-toolbar-more,
+  #block-menu,
+  .editor-link-card:not([hidden]),
+  #command-menu,
+  .html-card-status,
+  .native-select-menu:not([hidden]) {
+    background: Canvas;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  #command-menu button[aria-selected="true"],
+  .native-select-option[data-highlighted],
+  .native-select-option:focus-visible,
+  .selection-panel button[aria-pressed="true"],
+  .selection-toolbar > button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .tiptap ul[data-type="taskList"] input {
+    appearance: auto;
+    accent-color: auto;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .selection-toolbar,
+  .selection-toolbar::before,
+  .selection-panel:not([hidden]),
+  #find-replace:not([hidden]),
+  .table-toolbar::before,
+  .table-toolbar-more,
+  #block-menu,
+  .editor-link-card:not([hidden]),
+  #command-menu,
+  .native-select-menu:not([hidden]) {
+    animation: none;
+  }
+  .block-target-flash {
+    background-color: var(--da-accent-soft);
+    animation: none;
+  }
+  #format button,
+  .tiptap a,
+  .tiptap a[data-internal-link],
+  .tiptap hr,
+  .tiptap th,
+  .tiptap td,
+  .tiptap [data-type="details"],
+  .tiptap [data-type="details"] > button,
+  .tiptap [data-type="details"] > button::before,
+  .tiptap ul[data-type="taskList"] > li > label > input,
+  .tiptap li[data-checked="true"] > div,
+  .tiptap .html-card,
+  .html-card-actions button,
+  .tiptap .asset-upload-placeholder button,
+  .selection-toolbar button,
+  .selection-toolbar summary,
+  .selection-panel button,
+  #find-replace input,
+  #find-replace button,
+  .table-toolbar button,
+  .table-toolbar summary,
+  #block-menu button,
+  .editor-link-card button,
+  #command-menu button,
+  .native-select-chevron,
+  .native-select-option {
+    transition: none;
+  }
+  #format button:active,
+  .selection-toolbar > button:active,
+  .selection-toolbar > details > summary:active,
+  #find-replace button:enabled:active,
+  .tiptap ul[data-type="taskList"] > li > label > input:active {
+    transform: none;
+    opacity: 1;
+  }
+}

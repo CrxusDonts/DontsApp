@@ -2,6 +2,7 @@ import { backendData } from '@dontsapp/api-client';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { IconButton } from '@dontsapp/ui/kit/button';
 import { Dialog, DialogContent, DialogTitle } from '@dontsapp/ui/kit/dialog';
+import { prefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { useRouter } from '@tanstack/react-router';
 import { Zap as LightningIcon, X as XIcon } from 'lucide-react';
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -9,7 +10,6 @@ import { useAuthSession } from '../../../app/auth-providers';
 import { useBackendClient } from '../../../app/providers';
 import { registerDesktopDeparture } from '../../../platform/desktop-lifecycle';
 import { platformStorageName } from '../../../platform/storage-scope';
-import { prefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { type AssetApi, createAssetApi } from '../../assets/asset-api';
 import type { AuthSession } from '../../auth/auth-session';
 import { type CaptureWriterApi, createCaptureWriterApi } from '../capture-api';
@@ -114,10 +114,10 @@ export function CaptureComposer(props: CaptureComposerProps) {
       >
         <header className="flex items-center justify-between gap-4 border-b-[0.5px] border-da-hairline pb-3.5">
           <div className="flex items-center gap-2 text-da-ink">
-            <LightningIcon size={17} className="text-da-amber" aria-hidden="true" />
+            <LightningIcon size={17} className="text-da-accent-fg" aria-hidden="true" />
             <DialogTitle className="font-da-ui text-[19px] font-semibold tracking-[-0.02em]">收集</DialogTitle>
           </div>
-          <IconButton variant="glass" size="sm" label="关闭收集" icon={<XIcon aria-hidden="true" />} onClick={close} />
+          <IconButton variant="ghost" size="sm" label="关闭收集" icon={<XIcon aria-hidden="true" />} onClick={close} />
         </header>
         {props.store ? (
           <OwnedCaptureComposer

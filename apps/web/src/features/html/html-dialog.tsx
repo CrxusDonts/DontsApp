@@ -19,9 +19,9 @@ import { type HtmlDraftSessionOptions, useHtmlDraftSession } from './use-html-dr
 export { rememberHtmlDialogTrigger } from './html-dialog-focus';
 
 const inputClassName =
-  'w-full rounded-full border-[0.5px] border-da-hairline bg-da-glass px-3.5 py-2 text-da-ink transition-colors hover:border-da-line-strong focus-visible:border-da-amber focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-da-ring';
+  'w-full rounded-da-ribbon border-[0.5px] border-da-hairline bg-da-glass px-3.5 py-2 text-da-ink transition-colors hover:border-da-line-strong focus-visible:border-da-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-da-ring';
 const textareaClassName =
-  'w-full rounded-da-tile border-[0.5px] border-da-hairline bg-da-glass px-4 py-3 text-da-ink transition-colors hover:border-da-line-strong focus-visible:border-da-amber focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-da-ring';
+  'w-full rounded-da-tile border-[0.5px] border-da-hairline bg-da-glass px-4 py-3 text-da-ink transition-colors hover:border-da-line-strong focus-visible:border-da-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-da-ring';
 
 export interface HtmlDialogProps extends HtmlDraftSessionOptions {
   excludedOrigins?: readonly string[];
@@ -191,8 +191,8 @@ function HtmlDialogSession(props: HtmlDialogProps) {
           </h2>
           <Button
             size="sm"
-            variant="glass"
-            className="size-9 rounded-full p-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+            variant="ghost"
+            className="size-9 rounded-da-ribbon p-0 text-da-ink-2 hover:text-da-ink"
             aria-label="关闭 HTML 窗口"
             disabled={closing}
             onClick={() => void requestClose()}
@@ -245,7 +245,7 @@ function HtmlDialogSession(props: HtmlDialogProps) {
               <div
                 ref={dropTarget}
                 tabIndex={0}
-                className={`grid min-h-72 place-items-center rounded-da-tile border border-dashed p-8 text-center focus-visible:outline-2 focus-visible:outline-da-amber ${dragging ? 'border-da-amber bg-da-accent-soft' : 'border-da-hairline bg-da-well/50'}`}
+                className={`grid min-h-72 place-items-center rounded-da-tile border border-dashed p-8 text-center focus-visible:outline-2 focus-visible:outline-da-accent ${dragging ? 'border-da-accent-fg bg-da-accent-soft' : 'border-da-hairline bg-da-well/50'}`}
                 onDragOver={event => {
                   if (!disabled && event.dataTransfer.types.includes('Files')) {
                     event.preventDefault();
@@ -263,7 +263,7 @@ function HtmlDialogSession(props: HtmlDialogProps) {
                 }}
               >
                 <div className="grid justify-items-center gap-3">
-                  <FileCode size={36} className="text-da-amber" aria-hidden="true" />
+                  <FileCode size={36} className="text-da-accent-fg" aria-hidden="true" />
                   <p className="m-0 text-base font-medium">把 HTML 文件拖到这里</p>
                   <p className="m-0 text-sm text-da-fg-muted">保存 AI 生成的网页、图表或交互内容</p>
                   <div className="mt-2 flex flex-wrap justify-center gap-2">
@@ -446,7 +446,7 @@ function HtmlDialogSession(props: HtmlDialogProps) {
                   </p>
                 )}
                 <details className="html-import-settings rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/45 px-4 py-2.5">
-                  <summary className="min-h-9 cursor-pointer content-center text-sm text-da-ink-2 focus-visible:outline-2 focus-visible:outline-da-amber">
+                  <summary className="min-h-9 cursor-pointer content-center text-sm text-da-ink-2 focus-visible:outline-2 focus-visible:outline-da-accent">
                     更多设置
                   </summary>
                   <div className="grid gap-4 pt-3 pb-2">

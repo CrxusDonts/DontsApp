@@ -152,13 +152,30 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       for (let i = 0; i < 'writing'.length; i++) await page.keyboard.press('Shift+ArrowLeft');
       const toolbar = page.getByRole('toolbar', { name: '文字格式' });
       await expectAnchoredEntrance(toolbar, toolbar.locator('[data-slot="selection-toolbar-surface"]'));
+      await toolbar.click({ position: { x: 3, y: 16 } });
+      await expect(editor).toBeFocused();
+      await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe('writing');
 
       await toolbar.getByRole('button', { name: '添加链接' }).click();
       const linkPopover = page.locator('[data-slot="popover-content"][aria-label="编辑链接"]');
       await expect(linkPopover).toBeVisible();
       await page.getByRole('textbox', { name: '链接地址' }).fill('https://example.test');
+      const target = () => page.evaluate(() => Array.from(CSS.highlights.get('da-selection-target') ?? [], String));
+      await expect.poll(target).toEqual(['writing']);
+      await expect
+        .poll(() =>
+          linkPopover.evaluate(el => {
+            const line = Array.from(CSS.highlights.get('da-selection-target') ?? [])[0];
+            if (!(line instanceof Range)) return false;
+            const text = line.getBoundingClientRect();
+            const panel = el.getBoundingClientRect();
+            return panel.top >= text.bottom || panel.bottom <= text.top;
+          }),
+        )
+        .toBe(true);
       await page.getByRole('button', { name: '应用链接' }).click();
       await expect(linkPopover).toHaveCount(0);
+      await expect.poll(target).toEqual([]);
       const anchor = paragraph.getByRole('link');
       await expect(anchor).toHaveText('writing');
 

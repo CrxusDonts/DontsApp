@@ -1,6 +1,6 @@
-import { AtmosphereBackdrop, type AtmosphereVariant } from '@dontsapp/ui/kit/atmosphere';
+import { AtmosphereBackdrop } from '@dontsapp/ui/kit/atmosphere';
 import { Badge } from '@dontsapp/ui/kit/badge';
-import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { Button } from '@dontsapp/ui/kit/button';
 import { Checkbox } from '@dontsapp/ui/kit/checkbox';
 import { Combobox } from '@dontsapp/ui/kit/combobox';
 import {
@@ -30,7 +30,6 @@ import {
 import { GlassPanel } from '@dontsapp/ui/kit/glass-panel';
 import { Input } from '@dontsapp/ui/kit/input';
 import { Kbd } from '@dontsapp/ui/kit/kbd';
-import { DA_SPRINGS } from '@dontsapp/ui/kit/motion';
 import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
@@ -39,11 +38,12 @@ import { Switch } from '@dontsapp/ui/kit/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
 import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
-import { Home, Inbox, Plus, Search, Settings, Sparkles } from 'lucide-react';
-import { LayoutGroup, motion } from 'motion/react';
+import { Sparkles } from 'lucide-react';
 import { useLayoutEffect, useState } from 'react';
 import { applyTheme } from '../../app/theme';
 import { notify } from '../../ui/notifications';
+import { MobileNav } from '../shell/mobile-nav';
+import { mobileWorkspaceAreas, type PrimaryWorkspaceArea } from '../shell/workspace-areas';
 import {
   DesignSystemButtonsSection,
   DesignSystemHeroSection,
@@ -56,9 +56,8 @@ export function DesignSystemPage() {
   const [theme, setTheme] = useState<'light' | 'dark'>(() =>
     new URLSearchParams(window.location.search).get('theme') === 'dark' ? 'dark' : 'light',
   );
-  const [atmosphere, setAtmosphere] = useState<AtmosphereVariant>('scenic');
   const [width, setWidth] = useState<'narrow' | 'standard' | 'wide'>('standard');
-  const [activeTab, setActiveTab] = useState<'home' | 'inbox' | 'agent'>('home');
+  const [activeTab, setActiveTab] = useState<PrimaryWorkspaceArea>('knowledge');
   const [targetPage, setTargetPage] = useState('writing-philosophy');
   const [commandOpen, setCommandOpen] = useState(false);
 
@@ -80,34 +79,21 @@ export function DesignSystemPage() {
   return (
     <TooltipProvider>
       <div className="relative isolate min-h-dvh font-da-ui text-[13px] text-da-ink">
-        <AtmosphereBackdrop variant={atmosphere} fixed={false} />
+        <AtmosphereBackdrop fixed={false} />
 
         <main className="mx-auto max-w-[1040px] space-y-8 px-4 pt-5 pb-16 sm:px-6 sm:pt-7">
-          {/* 透明浮动顶栏 */}
           <header className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="da-glass-chrome inline-flex h-11 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold text-da-ink">
-                <Sparkles aria-hidden="true" className="size-3.5 text-da-amber" />
+              <span className="inline-flex h-10 shrink-0 items-center gap-2 rounded-da-tile bg-da-accent-soft px-3 text-[15px] font-semibold text-da-accent-fg">
+                <Sparkles aria-hidden="true" className="size-3.5 text-da-accent-fg" />
                 DontsApp
               </span>
               <div className="min-w-0">
                 <h1 className="m-0 text-[28px] sm:text-[34px] font-bold leading-tight text-da-ink">设计系统</h1>
-                <p className="m-0 text-[13px] text-da-ink-2">
-                  Stringers Native（Liquid Glass · 方案 A）Token 与核心组件画廊
-                </p>
+                <p className="m-0 text-[13px] text-da-ink-2">DesignMe Soft · 组件与主题</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <Segmented
-                aria-label="大气氛围"
-                value={atmosphere}
-                onValueChange={setAtmosphere}
-                options={[
-                  { value: 'scenic', label: 'Scenic' },
-                  { value: 'quiet', label: 'Quiet' },
-                  { value: 'warm-scenic', label: 'Warm' },
-                ]}
-              />
               <Segmented
                 aria-label="主题"
                 value={theme}
@@ -117,9 +103,6 @@ export function DesignSystemPage() {
                   { value: 'dark', label: '暗色' },
                 ]}
               />
-              <Tooltip content="设置">
-                <IconButton label="设置" variant="glass" size="lg" icon={<Settings aria-hidden="true" />} />
-              </Tooltip>
             </div>
           </header>
 
@@ -127,68 +110,18 @@ export function DesignSystemPage() {
           <DesignSystemMaterialsSection />
           <DesignSystemButtonsSection />
 
-          {/* 移动端悬浮玻璃底栏示例 */}
-          <DesignSystemSection title="移动端悬浮玻璃胶囊底栏">
-            <GlassPanel material="clear" radius="panel" className="p-5">
-              <div className="mx-auto flex max-w-[393px] items-center gap-2.5">
-                <LayoutGroup id="design-system-mobile-nav">
-                  <nav
-                    aria-label="移动端底栏示例"
-                    className="da-glass-chrome flex h-[62px] flex-1 items-center rounded-full p-1"
-                  >
-                    {(
-                      [
-                        { id: 'home', label: '首页', icon: Home },
-                        { id: 'inbox', label: '收集箱', icon: Inbox },
-                        { id: 'agent', label: 'Agent', icon: Sparkles },
-                      ] as const
-                    ).map(item => {
-                      const Icon = item.icon;
-                      const active = activeTab === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setActiveTab(item.id)}
-                          className={`relative flex h-full flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full border-0 transition-colors duration-(--da-spring-snappy-dur) ease-(--da-spring-snappy) ${
-                            active ? 'bg-transparent text-da-amber' : 'bg-transparent text-da-ink hover:bg-da-hover'
-                          }`}
-                        >
-                          {active ? (
-                            <motion.span
-                              aria-hidden="true"
-                              layoutId="design-system-mobile-nav-pill"
-                              transition={DA_SPRINGS.snappy}
-                              className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
-                            />
-                          ) : null}
-                          <Icon aria-hidden="true" className="relative z-1 size-[22px]" strokeWidth={1.9} />
-                          <span className="relative z-1 text-[10px] font-semibold leading-none">{item.label}</span>
-                        </button>
-                      );
-                    })}
-                  </nav>
-                </LayoutGroup>
-                <button
-                  type="button"
-                  aria-label={activeTab === 'inbox' ? '快速收集' : '全局搜索'}
-                  onClick={() => setCommandOpen(true)}
-                  className={
-                    activeTab === 'inbox'
-                      ? 'inline-flex size-[62px] shrink-0 cursor-pointer items-center justify-center rounded-full border-[0.5px] border-da-rim-flat bg-da-glow text-da-on-glow shadow-[inset_0_0.5px_0_0_var(--da-rim-top),var(--da-shadow-glass-layer)] transition-transform duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) hover:bg-da-glow-hover active:scale-[0.97]'
-                      : 'da-glass-circle size-[62px] shrink-0 cursor-pointer transition-transform duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) active:scale-[0.97]'
-                  }
-                >
-                  {activeTab === 'inbox' ? (
-                    <Plus aria-hidden="true" className="size-6" strokeWidth={2} />
-                  ) : (
-                    <Search aria-hidden="true" className="size-6" strokeWidth={2} />
-                  )}
-                </button>
-              </div>
-              <p className="m-0 mt-3 text-center text-[12px] text-da-ink-2">
-                点击切换底栏标签：在「收集箱」下独立圆钮切换为唯一 Glow + 按钮（深墨图标）
-              </p>
+          <DesignSystemSection title="移动端导航">
+            <GlassPanel radius="panel" className="px-2 py-5 sm:px-5">
+              <MobileNav
+                active={activeTab}
+                captureCount={2}
+                agentHasAttention={false}
+                onNavigate={href => {
+                  const match = mobileWorkspaceAreas().find(item => item.href === href);
+                  if (match) setActiveTab(match.area);
+                }}
+                onSearch={() => setCommandOpen(true)}
+              />
             </GlassPanel>
           </DesignSystemSection>
 
@@ -197,7 +130,7 @@ export function DesignSystemPage() {
             <GlassPanel radius="panel" className="space-y-5 p-5">
               <div className="grid min-w-0 gap-4 sm:grid-cols-3">
                 <label className="grid min-w-0 gap-1.5 text-[13px] font-medium text-da-ink">
-                  普通输入（胶囊）
+                  普通输入
                   <Input defaultValue="页面标题" />
                 </label>
                 <label className="grid min-w-0 gap-1.5 text-[13px] font-medium text-da-ink">
@@ -212,7 +145,7 @@ export function DesignSystemPage() {
                   </span>
                 </label>
                 <label className="grid min-w-0 gap-1.5 text-[13px] font-medium text-da-ink sm:col-span-2">
-                  多行输入（24px Tile 圆角）
+                  多行输入
                   <Textarea placeholder="写下你的想法…" />
                 </label>
                 <div className="grid min-w-0 content-start gap-3">
@@ -256,7 +189,7 @@ export function DesignSystemPage() {
                 </label>
                 <label className="inline-flex items-center gap-2 text-[13px]">
                   <Switch defaultChecked />
-                  自动保存（Amber）
+                  自动保存
                 </label>
                 <Segmented
                   aria-label="正文宽度"
@@ -283,7 +216,7 @@ export function DesignSystemPage() {
                     <TabsTrigger value="references">引用</TabsTrigger>
                   </TabsList>
                   <TabsContent value="outline" className="text-[13px] text-da-ink-2">
-                    页面目录显示在这里（琥珀下划线指示）。
+                    目录会标出当前正在阅读的章节。
                   </TabsContent>
                   <TabsContent value="references" className="text-[13px] text-da-ink-2">
                     页面引用显示在这里。
@@ -295,7 +228,7 @@ export function DesignSystemPage() {
                     <TabsTrigger value="source">源码</TabsTrigger>
                   </TabsList>
                   <TabsContent value="preview" className="text-[13px] text-da-ink-2">
-                    产物实时预览视图（胶囊凹槽滑块）。
+                    切换到代码可查看原文。
                   </TabsContent>
                   <TabsContent value="source" className="text-[13px] text-da-ink-2">
                     只读源码视图。
@@ -306,7 +239,7 @@ export function DesignSystemPage() {
           </DesignSystemSection>
 
           {/* 浮层与交互 */}
-          <DesignSystemSection title="玻璃浮层与弹窗">
+          <DesignSystemSection title="菜单、弹窗与抽屉">
             <GlassPanel radius="panel" className="space-y-4 p-5">
               <div className="flex flex-wrap items-center gap-3">
                 <DropdownMenu>
@@ -327,7 +260,7 @@ export function DesignSystemPage() {
                   </PopoverTrigger>
                   <PopoverContent className="p-4">
                     <p className="m-0 font-semibold text-da-ink">页面信息</p>
-                    <p className="mb-0 mt-1 text-da-ink-2">26px 磨砂玻璃浮层与轻量操作。</p>
+                    <p className="mb-0 mt-1 text-da-ink-2">修改只会影响当前文档。</p>
                   </PopoverContent>
                 </Popover>
                 <Dialog>
@@ -336,9 +269,7 @@ export function DesignSystemPage() {
                   </DialogTrigger>
                   <DialogContent size="xl">
                     <DialogTitle>历史版本</DialogTitle>
-                    <DialogDescription>
-                      28px 实感纸面弹窗示例，不施加容器级 backdrop-filter 以保障嵌套定位。
-                    </DialogDescription>
+                    <DialogDescription>选择一个版本即可预览当时的内容。</DialogDescription>
                     <p className="m-0">历史版本内容显示在这里。</p>
                   </DialogContent>
                 </Dialog>
@@ -348,7 +279,7 @@ export function DesignSystemPage() {
                   </SheetTrigger>
                   <SheetContent side="right">
                     <SheetTitle>页面详情</SheetTitle>
-                    <SheetDescription>28px 左侧圆角悬浮玻璃抽屉。</SheetDescription>
+                    <SheetDescription>从这里切换工作区。</SheetDescription>
                     <p className="m-0">目录、引用与页面属性。</p>
                   </SheetContent>
                 </Sheet>
@@ -358,7 +289,7 @@ export function DesignSystemPage() {
                   </SheetTrigger>
                   <SheetContent side="bottom">
                     <SheetTitle>快速操作</SheetTitle>
-                    <SheetDescription>28px 顶部圆角玻璃 Sheet，顶部居中 36×5px 拖拽条。</SheetDescription>
+                    <SheetDescription>向下拖动或按 Esc 关闭。</SheetDescription>
                     <Button variant="primary" size="xl" className="w-full">
                       确认提交
                     </Button>
@@ -377,7 +308,7 @@ export function DesignSystemPage() {
                 >
                   显示错误提示
                 </Button>
-                <Tooltip content="悬浮提示胶囊" shortcut="⌘K">
+                <Tooltip content="搜索工作区" shortcut="⌘K">
                   <Button variant="ghost">悬停查看提示</Button>
                 </Tooltip>
                 <Button onClick={() => setCommandOpen(true)}>打开命令面板</Button>
@@ -390,8 +321,8 @@ export function DesignSystemPage() {
                     aria-label="示例卡片，可打开上下文菜单"
                     className="w-full max-w-[300px] rounded-da-tile bg-da-well/75 p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-da-ring"
                   >
-                    <div className="text-[15px] font-semibold text-da-ink">右键示例瓦片 · 24px 圆角</div>
-                    <p className="mb-0 mt-1 text-[13px] text-da-ink-2">右键或按菜单键打开 26px 磨砂玻璃菜单</p>
+                    <div className="text-[15px] font-semibold text-da-ink">文档操作</div>
+                    <p className="mb-0 mt-1 text-[13px] text-da-ink-2">右键单击或按菜单键展开操作</p>
                   </div>
                 </ContextMenuTrigger>
                 <ContextMenuContent>

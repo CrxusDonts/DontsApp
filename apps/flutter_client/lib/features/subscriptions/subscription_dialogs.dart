@@ -105,10 +105,10 @@ class _OverlayBody extends StatelessWidget {
 }
 
 ButtonStyle _primaryGlowStyle(DaTokens da) => FilledButton.styleFrom(
-  backgroundColor: da.glow,
-  foregroundColor: da.onGlow,
+  backgroundColor: da.action,
+  foregroundColor: da.onAction,
   minimumSize: const Size(0, 44),
-  shape: RoundedRectangleBorder(borderRadius: da.borderRadiusFull),
+  shape: RoundedRectangleBorder(borderRadius: da.borderRadiusControl),
 );
 
 Future<SubscriptionSource?> showAddSubscription(
@@ -308,7 +308,7 @@ class _AddSubscriptionState extends State<_AddSubscription> {
                 ],
                 Row(
                   children: [
-                    Icon(LucideIcons.rss, size: 18, color: da.amber),
+                    Icon(LucideIcons.rss, size: 18, color: da.accentFg),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -368,7 +368,8 @@ class _AddSubscriptionState extends State<_AddSubscription> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      ShadButton.ghost(
+                      daButton(
+                        variant: ShadButtonVariant.ghost,
                         size: ShadButtonSize.sm,
                         onPressed: _busy
                             ? null
@@ -392,7 +393,8 @@ class _AddSubscriptionState extends State<_AddSubscription> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        ShadButton.outline(
+                        daButton(
+                          variant: ShadButtonVariant.outline,
                           size: ShadButtonSize.sm,
                           onPressed: _busy ? null : _createInlineGroup,
                           child: const Text('创建'),
@@ -446,13 +448,14 @@ class _AddSubscriptionState extends State<_AddSubscription> {
             style: da.uiTextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: da.onGlow,
+              color: da.onAction,
             ),
           ),
         ),
         if (candidate != null) ...[
           const SizedBox(height: 8),
-          ShadButton.ghost(
+          daButton(
+            variant: ShadButtonVariant.ghost,
             onPressed: _busy
                 ? null
                 : () => setState(() {

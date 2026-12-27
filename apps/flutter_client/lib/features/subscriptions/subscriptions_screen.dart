@@ -215,34 +215,31 @@ class SubscriptionsScreenState extends State<SubscriptionsScreen>
         builder: (context, _, _) => LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
-            final effectiveWidth = math.min(screenWidth, width);
-            final mode = workspaceViewportModeOf(
+            final routeWidth = workspaceRouteWidth(
               context,
-              width: effectiveWidth,
+              constraints,
+              usesShell: _slot != null,
             );
+            final mode = workspaceViewportModeOf(context, width: routeWidth);
             final isDesktop = mode == WorkspaceViewportMode.desktop;
             final isFoldable = mode == WorkspaceViewportMode.foldableWide;
-            final desktopSources =
-                isDesktop &&
-                effectiveWidth >= 1060 + 95 * math.max(0.0, fontScale - 1);
             final foldableSplit = hinge == null
-                ? effectiveWidth - kWorkspaceFoldableRailWidth >=
+                ? routeWidth - kWorkspaceFoldableRailWidth >=
                       leftNeed + rightNeed + 32
                 : hinge.left - kWorkspaceFoldableRailWidth >= leftNeed + 8 &&
-                      effectiveWidth - hinge.right >= rightNeed + 8;
+                      routeWidth - hinge.right >= rightNeed + 8;
             final compactFoldable = isFoldable && !foldableSplit;
             _slot?.bind(
               _path,
               this,
               signature: this,
-              forceHidden:
-                  _focusMode ||
-                  (isDesktop && !desktopSources) ||
-                  (compactFoldable && _reader.opened),
+              // Keep the user's desktop sidebar choice. Feeding the remaining
+              // width back into sidebar visibility causes an open/close loop.
+              forceHidden: _focusMode || (compactFoldable && _reader.opened),
               builder: _buildSidebar,
             );
 
-            final nominalMargin = isDesktop && desktopSources ? 12.0 : 8.0;
+            final nominalMargin = isDesktop ? kWorkspaceFloatingMargin : 8.0;
             final panelWidth = math.max(0.0, width - nominalMargin * 2);
             final foldStart = hinge == null
                 ? null
@@ -289,18 +286,23 @@ class SubscriptionsScreenState extends State<SubscriptionsScreen>
             }
 
             final showExpandControl =
-                isDesktop && desktopSources && sidebarCollapsed && !_focusMode;
-            final desktopTopClearance = showExpandControl
-                ? kMacTitlebarHeight
-                : math.max(
-                    kWorkspaceFloatingMargin,
-                    _chromeController.trafficLightTopClearance,
-                  );
-            final topInset = isDesktop
-                ? (_focusMode ? 0.0 : desktopTopClearance)
-                : isFoldable
-                ? 12.0
-                : 0.0;
+                isDesktop && sidebarCollapsed && !_focusMode;
+            // The single-column list has its own draggable header beside the
+            // visible sidebar. Only floating panes align with its top edge.
+            final topInset = switch (mode) {
+              WorkspaceViewportMode.desktop when _focusMode => 0.0,
+              WorkspaceViewportMode.desktop when showExpandControl =>
+                kMacTitlebarHeight,
+              WorkspaceViewportMode.desktop
+                  when _single && showList && _slot != null =>
+                0.0,
+              WorkspaceViewportMode.desktop => math.max(
+                kWorkspaceFloatingMargin,
+                _chromeController.trafficLightTopClearance,
+              ),
+              WorkspaceViewportMode.foldableWide => kWorkspaceFloatingMargin,
+              _ => 0.0,
+            };
             final bottomInset = math.max(
               isDesktop || isFoldable ? 12.0 : 8.0,
               MediaQuery.paddingOf(context).bottom,
@@ -308,9 +310,17 @@ class SubscriptionsScreenState extends State<SubscriptionsScreen>
             final mobileNavShown =
                 !_focusMode && showList && !isDesktop && !isFoldable;
 
-            final listPane = _buildListPane(context, compact: !split);
+            // Keep the source controls before the entries even when the list
+            // and its header have separate scroll and transition wrappers.
+            final listPane = FocusTraversalGroup(
+              policy: WidgetOrderTraversalPolicy(),
+              child: _buildListPane(context, compact: !split),
+            );
             final articleFocus = Focus(
               focusNode: _readerFocus,
+              // Programmatic shortcut target. The selection area owns the
+              // reader's keyboard stop after its toolbar.
+              skipTraversal: true,
               onKeyEvent: _shortcuts,
               child: Listener(
                 onPointerDown: (_) {
@@ -320,13 +330,14 @@ class SubscriptionsScreenState extends State<SubscriptionsScreen>
                 },
                 child: PageStorage(
                   bucket: _pageStorage,
-                  child: _buildArticlePane(
-                    context,
-                    width: split && !hingeWithin
-                        ? math.max(rightNeed, panelWidth - _listWidth - 12)
-                        : panelWidth,
-                    single: _single && !_focusMode,
-                    supportFocus: isDesktop || _focusMode,
+                  // Hinge and resizable splits can both be narrower than the window.
+                  child: LayoutBuilder(
+                    builder: (context, pane) => _buildArticlePane(
+                      context,
+                      width: pane.maxWidth,
+                      single: _single && !_focusMode,
+                      supportFocus: isDesktop || _focusMode,
+                    ),
                   ),
                 ),
               ),
@@ -355,28 +366,7 @@ class SubscriptionsScreenState extends State<SubscriptionsScreen>
               content = _buildResizableSplit(
                 context,
                 listPane: listPane,
-                articlePane: LayoutBuilder(
-                  builder: (context, articleConstraints) => Focus(
-                    focusNode: _readerFocus,
-                    onKeyEvent: _shortcuts,
-                    child: Listener(
-                      onPointerDown: (_) {
-                        if (!_readerFocus.hasFocus) {
-                          _readerFocus.requestFocus();
-                        }
-                      },
-                      child: PageStorage(
-                        bucket: _pageStorage,
-                        child: _buildArticlePane(
-                          context,
-                          width: articleConstraints.maxWidth,
-                          single: false,
-                          supportFocus: isDesktop || _focusMode,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                articlePane: articleFocus,
               );
             } else if (split && hingeWithin) {
               final listW = (foldStart - 6).clamp(0.0, panelWidth).toDouble();
@@ -485,9 +475,9 @@ class SubscriptionsScreenState extends State<SubscriptionsScreen>
                         : 0,
                     decoration: BoxDecoration(
                       color: dragging
-                          ? da.amber
+                          ? da.accentFg
                           : highlighted
-                          ? da.amber.withValues(alpha: 0.45)
+                          ? da.accentFg.withValues(alpha: 0.45)
                           : Colors.transparent,
                       borderRadius: da.borderRadiusFull,
                     ),

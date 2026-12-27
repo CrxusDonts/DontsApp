@@ -19,6 +19,7 @@ import 'package:flutter/gestures.dart';
 import 'package:dontsapp_client/features/captures/capture_repository.dart';
 import 'package:dontsapp_client/features/captures/capture_widgets.dart';
 import 'package:dontsapp_client/features/documents/document_session.dart';
+import 'package:dontsapp_client/features/documents/document_tree_row.dart';
 import 'package:dontsapp_client/features/documents/documents_screen.dart';
 import 'package:dontsapp_client/features/documents/html_page_creation.dart';
 import 'package:dontsapp_client/features/settings/exchange_files.dart';
@@ -33,7 +34,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'support/agent_history.dart' show enabledAgentSend;
 import 'support/memory_session_store.dart';
+import '../test/support/labeled_field.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -53,7 +56,7 @@ void main() {
     late final String adjacentCaptureId;
     late final String galleryCaptureId;
     const replacementBlockId = 'native-image-replacement';
-    await tester.runAsync(() async {
+    final initialized = await tester.runAsync(() async {
       final config = jsonDecode(
         await File(configPath).readAsString(),
       ) as Map<String, dynamic>;
@@ -451,6 +454,7 @@ void main() {
       final observedEvents = <AgentEvent>[];
       String? acceptedTaskId;
       Object? streamError;
+      var streamClosed = false;
       final subscription =
           parseAgentEvents(
             session.api.stream(
@@ -460,6 +464,7 @@ void main() {
             conversation,
           ).listen(
             observedEvents.add,
+            onDone: () => streamClosed = true,
             onError: (Object error) {
               streamError = error;
             },
@@ -498,19 +503,22 @@ void main() {
         reason:
             'Agent 未完成：${controller.error}，状态：${tasks.map((t) => [t['status'], t['blocker']]).toList()}',
       );
-      expect(streamError, isNull, reason: 'SSE 解析失败');
-      expect(
-        observedEvents.any((event) => event.kind == 'message_delta'),
-        isTrue,
-        reason: '未接收到消息 SSE',
-      );
-      expect(
-        observedEvents.any((event) => event.kind == 'result'),
-        isTrue,
-        reason: '未接收到结果 SSE',
-      );
       final task = tasks.singleWhere((item) => item['status'] == 'completed');
       expect(acceptedTaskId, task['id']);
+      // 控制器与验收监听器分别订阅事件，任务快照可能先于另一条连接更新。
+      bool received(String kind) => observedEvents.any(
+        (event) => event.taskId == acceptedTaskId && event.kind == kind,
+      );
+      while (!streamClosed &&
+          streamError == null &&
+          DateTime.now().isBefore(deadline) &&
+          !(received('message_delta') && received('result'))) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      await subscription.cancel();
+      expect(streamError, isNull, reason: 'SSE 解析失败');
+      expect(received('message_delta'), isTrue, reason: '未接收到消息 SSE');
+      expect(received('result'), isTrue, reason: '未接收到结果 SSE');
       final workspace = agentMap(
         await session.api.get('/api/v1/agent/tasks/${task['id']}/workspace'),
       );
@@ -539,7 +547,6 @@ void main() {
         await session.api.get('/api/v1/documents/${answerPage['id']}'),
       );
       expect(jsonEncode(answerDocument['content']), contains('合约回答'));
-      await subscription.cancel();
       controller.dispose();
 
       final workflowCapture = await repository.create(rawText: '隔离卡片原文');
@@ -824,7 +831,7 @@ void main() {
         htmlSource,
       );
 
-      // SyntheticModel's EDIT_DOCUMENT route uses the real Agent tool loop;
+      // WorkspaceModel's EDIT_DOCUMENT route uses the real Agent tool loop;
       // the target is created only in this explicitly isolated test account.
       final blockId = uuid.v4();
       final approvalDocument = agentMap(
@@ -892,7 +899,7 @@ void main() {
         waitingTask,
         isNotNull,
         reason:
-            '未获得待确认任务：${approvalController.error}，${approvalController.snapshot?.tasks}',
+            '未获得待确认任务，状态为${approvalController.snapshot?.tasks.map((task) => task['status'])}',
       );
       final proposals = agentList(waitingTask!['proposals']);
       final edits = proposals
@@ -942,12 +949,15 @@ void main() {
           .join();
       expect(text, '审批新文与其他文字。');
       approvalController.dispose();
+      return true;
     });
+    // runAsync 已上报初始化失败。依赖这些数据的界面断言会掩盖原始错误。
+    if (initialized != true) return;
 
     await tester.pumpWidget(DontsApp(session: session));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('nav-documents')), findsOneWidget);
-    expect(find.text('待整理收集'), findsOneWidget);
+    await _waitForWidget(tester, find.text('最近收集'));
     final settings = find.byType(SettingsScreen);
     Future<void> accountItem(String label) async {
       await tester.tap(find.byTooltip('账户'));
@@ -963,7 +973,7 @@ void main() {
     await _waitForWidget(tester, find.text('保存当前文章'));
     await accountItem('设置');
     await _waitForWidget(tester, find.text('文章字体'));
-    final appearanceRow = find.widgetWithText(SettingsRow, '外观');
+    final appearanceRow = find.widgetWithText(SettingsGroup, '界面主题');
     await _waitForWidget(tester, appearanceRow);
     Future<void> selectTheme(String label, String theme, ThemeMode mode) async {
       final option = find.descendant(
@@ -991,7 +1001,7 @@ void main() {
         of: appearanceRow,
         matching: find.byWidgetPredicate(
           (widget) =>
-              widget is DaSegmentedControl<String> && widget.value == theme,
+              widget is RadioGroup<String> && widget.groupValue == theme,
           description: 'appearance control selected $theme',
         ),
       );
@@ -1008,22 +1018,22 @@ void main() {
     await selectTheme('跟随系统', 'system', ThemeMode.system);
     await tester.tap(find.byKey(const ValueKey('nav-captures')));
     await tester.pumpAndSettle();
-    expect(find.text('收集'), findsOneWidget);
+    await _waitForWidget(tester, find.byKey(const ValueKey('capture-list')));
     final disposableCapture = find.text('原生待清理收集');
     await _waitForWidget(tester, disposableCapture);
     await tester.tap(disposableCapture.first);
     final nextCapture = find.byTooltip('下一张卡片 (J)');
-    await _waitForWidget(tester, nextCapture);
+    await _waitForWidget(tester, nextCapture.hitTestable());
     await tester.tap(nextCapture);
     Finder captureDetail(String id) =>
         find.byKey(ValueKey('capture-detail-$id'));
     await _waitForWidget(tester, captureDetail(adjacentCaptureId));
     final previousCapture = find.byTooltip('上一张卡片 (K)');
-    await _waitForWidget(tester, previousCapture);
+    await _waitForWidget(tester, previousCapture.hitTestable());
     await tester.tap(previousCapture);
     await _waitForWidget(tester, captureDetail(disposableCaptureId));
     final editTitleButton = find.byTooltip('编辑标题');
-    await _waitForWidget(tester, editTitleButton);
+    await _waitForWidget(tester, editTitleButton.hitTestable());
     await tester.tap(editTitleButton);
     await tester.pumpAndSettle();
     final cardTitle = find.widgetWithText(TextField, '卡片标题');
@@ -1070,7 +1080,7 @@ void main() {
     final cardMenu = find.byKey(cardMenuKey);
     final cardEnabled = find.byWidgetPredicate(
       (widget) =>
-          widget is PopupMenuButton &&
+          widget is DaPopupMenuButton &&
           widget.key == cardMenuKey &&
           widget.enabled,
     );
@@ -1119,7 +1129,7 @@ void main() {
     );
     await _waitForWidget(tester, cardEnabled);
     await _waitForWidget(tester, find.byIcon(LucideIcons.pin));
-    await captureCardAction('移到回收站');
+    await captureCardAction('移入回收站');
     await _waitForWidget(tester, find.text('已移入回收站'));
     Future<void> selectCaptureView(String view, String dropdownLabel) async {
       final option = find.byKey(ValueKey('capture-filter-view-$view'));
@@ -1129,9 +1139,11 @@ void main() {
         await _waitForWidget(tester, option.hitTestable());
         await tester.tap(option.hitTestable());
       } else {
-        await tester.tap(find.byType(DropdownButton<String>).first);
+        await tester.tap(find.byKey(const ValueKey('capture-view-select')));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(dropdownLabel).last);
+        await tester.tap(
+          find.widgetWithText(ShadOption<String>, dropdownLabel),
+        );
       }
       await tester.pumpAndSettle();
     }
@@ -1255,10 +1267,7 @@ void main() {
     await tester.pumpAndSettle();
     await _waitForWidget(tester, settings);
     Future<void> selectCategory(SettingsCategory category) async {
-      final select = find.descendant(
-        of: settings,
-        matching: find.byKey(const ValueKey('settings-category-select')),
-      );
+      final select = find.byKey(const ValueKey('settings-category-select'));
       if (select.evaluate().isNotEmpty) {
         await tester.tap(select);
         await tester.pumpAndSettle();
@@ -1268,22 +1277,20 @@ void main() {
               .last,
         );
       } else {
-        await tester.tap(
-          find.descendant(
-            of: settings,
-            matching: find.byKey(ValueKey('settings-nav-${category.name}')),
-          ),
-        );
+        final button = find.byKey(ValueKey('settings-nav-${category.name}'));
+        await tester.ensureVisible(button);
+        await tester.tap(button.hitTestable());
       }
       await tester.pumpAndSettle();
     }
 
-    await _waitForWidget(tester, find.text('新建技能'));
+    final skills = find.descendant(of: settings, matching: find.text('技能'));
+    await _waitForWidget(tester, skills.hitTestable());
+    await tester.tap(skills);
+    await _waitForWidget(tester, find.text('新建技能').hitTestable());
     await tester.tap(find.text('新建技能'));
     await tester.pumpAndSettle();
-    Finder skillField(String label) => find.byWidgetPredicate(
-      (widget) => widget is TextField && widget.decoration?.labelText == label,
-    );
+    Finder skillField(String label) => labeledTextField(label);
     await tester.enterText(skillField('技能名称'), 'native-verify');
     await tester.enterText(skillField('技能简介'), '从 macOS 创建');
     await tester.tap(find.text('保存技能'));
@@ -1335,7 +1342,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ShadButton, 'MCP 服务'));
     await tester.pumpAndSettle();
-    await _waitForWidget(tester, find.text('隔离目录服务 · 待连接'));
+    final connection = find.byKey(ValueKey('agent-connection-$connectionId'));
+    Finder serviceLabel(String text) =>
+        find.descendant(of: connection, matching: find.text(text));
+    await _waitForWidget(tester, serviceLabel('隔离目录服务'));
+    await _waitForWidget(tester, serviceLabel('待连接'));
     await tester.ensureVisible(find.text('继续连接'));
     await tester.tap(find.text('继续连接'));
     final confirmConnection = find.descendant(
@@ -1344,29 +1355,29 @@ void main() {
     );
     await _waitForWidget(tester, confirmConnection);
     await tester.tap(confirmConnection);
-    await _waitForWidget(tester, find.text('隔离目录服务 · 已连接'));
+    await _waitForWidget(tester, serviceLabel('已连接'));
     await tester.runAsync(() async {
       final grants = agentList(
         await session.api.get('/api/v1/agent/connections/$connectionId/grants'),
       );
       expect(grants, isEmpty);
     });
+    final captureTab = find.widgetWithText(ShadButton, '收集授权');
+    await Scrollable.ensureVisible(tester.element(captureTab), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(captureTab.hitTestable());
+    await tester.pumpAndSettle();
     final selector = find.byKey(
       const ValueKey('capture-conversation-selector'),
     );
-    final conversationMenu = find.descendant(
-      of: selector,
-      matching: find.byType(DropdownButton<String>),
-    );
-    final options = tester
-        .widget<DropdownButton<String>>(conversationMenu)
-        .items!;
-    final targetOption = options.singleWhere(
-      (item) => item.value == permissionConversationId,
-    );
-    final targetLabel = (targetOption.child as Text).data!;
-    await tester.ensureVisible(conversationMenu);
-    await tester.tap(conversationMenu);
+    await _waitForWidget(tester, selector);
+    final targetLabel = tester
+        .widget<DaSelect<String>>(selector)
+        .options
+        .singleWhere((item) => item.value == permissionConversationId)
+        .label;
+    await tester.ensureVisible(selector);
+    await tester.tap(selector);
     await tester.pumpAndSettle();
     final conversationItem = find.text(targetLabel).last;
     await tester.ensureVisible(conversationItem);
@@ -1432,10 +1443,7 @@ void main() {
     await tester.tap(archive);
     await tester.pumpAndSettle();
     await tester.tap(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(DropdownButtonFormField<String>),
-      ),
+      find.byKey(const ValueKey('agent-model-archive-replacement')),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('隔离替代模型').last);
@@ -1528,9 +1536,26 @@ void main() {
     await tester.tap(find.byTooltip('新对话'));
     await _waitForWidget(tester, composer);
     await tester.enterText(composer, '侧栏未发送的内容');
-    final referenceConversation = (await conversationIds())
-        .difference(previousConversations)
-        .single;
+    expect(await conversationIds(), previousConversations);
+    const parentTitle = '隔离测试已保存';
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer();
+    addTearDown(mouse.removePointer);
+    Future<void> hoverPage(String title) async {
+      final row = find.widgetWithText(DocumentTreeRow, title);
+      await _waitForWidget(tester, row);
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await mouse.moveTo(tester.getCenter(row));
+      await tester.pumpAndSettle();
+    }
+
+    final expandParent = find.byTooltip('展开页面：$parentTitle');
+    if (expandParent.evaluate().isNotEmpty) {
+      await tester.tap(expandParent);
+      await tester.pumpAndSettle();
+    }
+    await hoverPage('隔离 HTML');
     final grip = find.byTooltip('拖拽到 Agent 输入框引用页面：隔离 HTML');
     await _waitForWidget(tester, grip);
     await tester.ensureVisible(grip);
@@ -1557,8 +1582,15 @@ void main() {
     expect(tester.widget<TextField>(composer).controller?.text, '侧栏未发送的内容');
     expect(attachedPage, findsOneWidget);
     expect(page.editorController.isOpen, true);
-    await tester.tap(find.byTooltip('发送'));
-    await tester.pump();
+    await _waitForWidget(tester, enabledAgentSend);
+    await tester.tap(enabledAgentSend);
+    final createDeadline = DateTime.now().add(const Duration(seconds: 12));
+    var createdIds = <String>{};
+    while (createdIds.isEmpty && DateTime.now().isBefore(createDeadline)) {
+      await tester.pump(const Duration(milliseconds: 120));
+      createdIds = (await conversationIds()).difference(previousConversations);
+    }
+    final referenceConversation = createdIds.single;
     await tester.runAsync(() async {
       final path =
           '/api/v1/agent/conversations/$referenceConversation/snapshot';
@@ -1631,7 +1663,6 @@ void main() {
         .singleWhere((block) => block['type'] == 'htmlEmbed');
     expect(agentMap(htmlBlock['attrs'])['assetId'], savedHtmlAsset);
 
-    const parentTitle = '隔离测试已保存';
     const childTitle = '原生页面树隔离子页';
     DocumentsScreenState documentScreen() =>
         tester.state<DocumentsScreenState>(find.byType(DocumentsScreen));
@@ -1643,6 +1674,11 @@ void main() {
       (row) => row['title'] == parentTitle,
     )['id'];
     Future<void> rowAction(String title, String action) async {
+      if (title == childTitle && expandParent.evaluate().isNotEmpty) {
+        await tester.tap(expandParent);
+        await tester.pumpAndSettle();
+      }
+      await hoverPage(title);
       final menu = find.byTooltip('页面操作：$title');
       await _waitForWidget(tester, menu);
       await tester.tap(menu);

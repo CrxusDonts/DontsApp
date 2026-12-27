@@ -218,7 +218,7 @@ export function HtmlNodeView({ node, editor, getPos }: NodeViewProps) {
     <div className="html-block-toolbar flex flex-nowrap items-center gap-1.5 border-b-[0.5px] border-da-hairline bg-da-well/55 px-3 py-1.5 font-da-ui text-da-ink">
       <div className="html-block-identity flex min-w-0 flex-1 items-center gap-1.5 [&>strong]:truncate [&>strong]:text-[12.5px] [&>strong]:font-medium">
         <strong>{attrs.title}</strong>
-        <span className="hidden shrink-0 rounded-full bg-da-well px-2 py-0.5 font-da-mono text-[10px] leading-none text-da-ink-2 sm:inline-block">
+        <span className="hidden shrink-0 rounded-da-ribbon bg-da-well px-2 py-0.5 font-da-mono text-[10px] leading-none text-da-ink-2 sm:inline-block">
           sandbox="allow-scripts"
         </span>
       </div>
@@ -380,7 +380,7 @@ export function HtmlNodeView({ node, editor, getPos }: NodeViewProps) {
             readOnly
             aria-label="HTML 源码"
             spellCheck={false}
-            className="box-border block min-h-70 w-full resize-none rounded-none border-0 bg-da-reading-surface-solid p-4 font-mono text-base leading-6 text-da-ink focus-visible:outline-2 focus-visible:outline-da-amber sm:text-sm"
+            className="box-border block min-h-70 w-full resize-none rounded-none border-0 bg-da-reading-surface-solid p-4 font-mono text-base leading-6 text-da-ink focus-visible:outline-2 focus-visible:outline-da-accent sm:text-sm"
             style={{ height: expanded ? '100%' : shownHeight }}
             value={current.source}
           />

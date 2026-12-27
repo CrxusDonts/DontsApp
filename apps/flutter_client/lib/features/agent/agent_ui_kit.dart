@@ -16,6 +16,18 @@ export 'agent_markdown_view.dart';
 export 'agent_status_meta.dart';
 export 'agent_soft_theme.dart';
 
+Future<bool?> confirmAgentSettingsDiscard(
+  BuildContext context, {
+  required bool pending,
+}) => showDaConfirmation(
+  context,
+  title: pending ? '保存尚未确认' : '放弃本次编辑？',
+  description: pending ? '关闭后请在模型服务中核对保存结果。' : '关闭后将丢失尚未保存的修改。',
+  action: '关闭编辑',
+  cancel: '继续编辑',
+  destructive: true,
+);
+
 /// 触屏和窄窗口使用底部面板，桌面使用居中对话框。
 Future<T?> showAgentAdaptiveSheet<T>({
   required BuildContext context,

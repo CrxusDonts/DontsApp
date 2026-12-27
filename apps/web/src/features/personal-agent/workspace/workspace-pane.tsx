@@ -3,6 +3,7 @@ import { cn } from '@dontsapp/ui/kit/cn';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@dontsapp/ui/kit/tabs';
 import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
+import { useId } from 'react';
 import { InlineNotice } from '../../../ui/inline-notice';
 import { Artifact } from '../designme/artifact';
 import type { ExecutionApi } from '../messages/execution-item';
@@ -75,6 +76,7 @@ export function WorkspacePane({
   onArticleAction,
   onModifyOutput,
 }: WorkspacePaneProps) {
+  const panelPrefix = useId();
   const pane = useWorkspacePaneState({
     tasks,
     selectedTaskId,
@@ -111,8 +113,9 @@ export function WorkspacePane({
         <TabsTrigger
           key={tab.value}
           value={tab.value}
+          aria-controls={panelPrefix + tab.value}
           aria-label={tab.label}
-          className="min-h-6 h-6 whitespace-nowrap rounded-full px-2 text-[11px] font-medium"
+          className="min-h-6 h-6 whitespace-nowrap rounded-da-ribbon px-2 text-[11px] font-medium"
         >
           <span>
             {tab.shortLabel}
@@ -127,7 +130,7 @@ export function WorkspacePane({
           {tab.running && (
             <span
               aria-hidden
-              className="inline-flex size-1.5 shrink-0 rounded-full bg-da-amber motion-safe:animate-pulse"
+              className="inline-flex size-1.5 shrink-0 rounded-full bg-da-accent-fg motion-safe:animate-pulse"
             />
           )}
         </TabsTrigger>
@@ -211,6 +214,7 @@ export function WorkspacePane({
             )}
           {((!compact && pane.showContextStrip) || pane.showTaskSwitcher) && (
             <WorkspacePaneContextStrip
+              panelId={panelPrefix + pane.effectiveTab}
               compact={compact}
               showOutputSwitcher={pane.showOutputSwitcher}
               showSubagentSwitcher={pane.showSubagentSwitcher}
@@ -246,6 +250,7 @@ export function WorkspacePane({
           )}
 
           <TabsContent
+            id={panelPrefix + 'outputs'}
             value="outputs"
             forceMount
             className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden data-[state=inactive]:hidden"
@@ -267,6 +272,7 @@ export function WorkspacePane({
           </TabsContent>
 
           <TabsContent
+            id={panelPrefix + 'files'}
             value="files"
             forceMount={pane.hasVisitedTab('files') ? true : undefined}
             className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden data-[state=inactive]:hidden"
@@ -290,6 +296,7 @@ export function WorkspacePane({
           </TabsContent>
 
           <TabsContent
+            id={panelPrefix + 'subagents'}
             value="subagents"
             forceMount={pane.hasVisitedTab('subagents') ? true : undefined}
             className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden data-[state=inactive]:hidden"
@@ -309,6 +316,7 @@ export function WorkspacePane({
           </TabsContent>
 
           <TabsContent
+            id={panelPrefix + 'trace'}
             value="trace"
             forceMount={pane.hasVisitedTab('trace') ? true : undefined}
             className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden data-[state=inactive]:hidden"
@@ -342,6 +350,7 @@ export function WorkspacePane({
           </TabsContent>
 
           <TabsContent
+            id={panelPrefix + 'terminal'}
             value="terminal"
             forceMount={pane.hasVisitedTab('terminal') ? true : undefined}
             className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden data-[state=inactive]:hidden"

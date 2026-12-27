@@ -217,7 +217,8 @@ class AgentDetailSection extends StatelessWidget {
                 runSpacing: 4,
                 children: <Widget>[
                   if (actionLabel case final label?)
-                    ShadButton.outline(
+                    daButton(
+                      variant: ShadButtonVariant.outline,
                       size: ShadButtonSize.sm,
                       onPressed: action,
                       child: Text(label),

@@ -20,20 +20,24 @@ beforeEach(() => {
   mocks.navigation.mockReturnValue({ favorites: [], error: null, retry: vi.fn() });
 });
 
-it.each([null, undefined])('omits the separator and scroll region when context is %s', context => {
-  const view = render(
-    <Sidebar
-      active="settings"
-      onNavigate={vi.fn()}
-      onOpenCommandPalette={vi.fn()}
-      context={context}
-      account={<p>账户</p>}
-    />,
-    { wrapper: QueryWrapper },
-  );
-  expect(screen.queryByRole('separator')).not.toBeInTheDocument();
-  expect(view.container.querySelector('.overflow-y-auto')).toBeNull();
-});
+it.each([null, undefined])(
+  'keeps the shell scrollable without a separator or nested scroll region when context is %s',
+  context => {
+    const view = render(
+      <Sidebar
+        active="settings"
+        onNavigate={vi.fn()}
+        onOpenCommandPalette={vi.fn()}
+        context={context}
+        account={<p>账户</p>}
+      />,
+      { wrapper: QueryWrapper },
+    );
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+    expect(view.container.querySelectorAll('.overflow-y-auto')).toHaveLength(1);
+    expect(view.container.firstElementChild).toHaveClass('overflow-y-auto');
+  },
+);
 
 it('renders ordered primary links, one active area and keeps settings outside main nav', () => {
   render(<AreaNav active="captures" onNavigate={vi.fn()} />);
@@ -90,7 +94,8 @@ it('opens command palette and collapses, with context between navigation and acc
   expect(
     screen.getByText('上下文').compareDocumentPosition(screen.getByText('账户')) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
-  expect(view.container.querySelector('.overflow-y-auto')).toHaveClass('pb-3');
+  expect(view.container.querySelectorAll('.overflow-y-auto')).toHaveLength(2);
+  expect(screen.getByText('上下文').closest('.overflow-y-auto')).toHaveClass('pb-3', 'scroll-pb-3');
   view.rerender(
     <QueryClientProvider client={new QueryClient()}>
       <Sidebar active="knowledge" onNavigate={vi.fn()} onOpenCommandPalette={search} account={null} />

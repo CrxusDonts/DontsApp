@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'blog_api.dart';
 
@@ -20,9 +19,6 @@ class BlogPostCatalog extends ChangeNotifier {
   };
 
   final query = TextEditingController();
-  final statusController = ShadSelectController<BlogPostStatus>(
-    initialValue: {BlogPostStatus.all},
-  );
   final List<Map> _posts = [];
   BlogPostStatus _status = BlogPostStatus.all;
   String _submittedQuery = '';
@@ -52,7 +48,6 @@ class BlogPostCatalog extends ChangeNotifier {
       _submittedQuery = '';
       query.clear();
       _status = BlogPostStatus.all;
-      statusController.value = {BlogPostStatus.all};
       _page = 1;
     }
   }
@@ -146,7 +141,6 @@ class BlogPostCatalog extends ChangeNotifier {
   void dispose() {
     _request++;
     _searchDelay?.cancel();
-    statusController.dispose();
     query.dispose();
     super.dispose();
   }

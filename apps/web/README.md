@@ -2,7 +2,7 @@
 
 [项目首页](../../README.md) · [文档中心](../../docs/README.md) · [使用指南](../../docs/user-guide.md) · [开发指南](../../docs/development.md)
 
-> DontsApp 的浏览器主工作区，基于 React 19 和 Tiptap 3 构建，直接对接同仓 `backend/` Java 服务。视觉遵循 Native 液态玻璃设计系统，用悬浮玻璃面板承接导航与工具栏，用高可读纸面承接长文写作。
+> DontsApp 的浏览器主工作区，基于 React 19 和 Tiptap 3 构建，直接对接同仓 `backend/` Java 服务。视觉遵循 Soft设计系统，用实色面板承接导航与工具栏，用高可读纸面承接长文写作。
 
 ## 常用命令
 
@@ -45,12 +45,12 @@ corepack pnpm --filter @dontsapp/web deploy:cf
 
 - 接口与登录会话：所有业务请求经 `useBackendClient` 和 `backendData` 调用 `@dontsapp/api-client` 生成的强类型客户端。登录采用登录邮箱与密码换取 30 天滑动续期的 opaque Bearer，会话绑定当前 origin，客户端不发独立刷新请求；公开博客路由会自动剥离应用凭据。
 - 正文与本地草稿：正文结构始终保持 `{ schemaVersion: 4, editor: ... }`。每次编辑先写入本机 IndexedDB，再异步提交服务器；服务端确认后只清理对应修订的草稿，不会覆盖尚未提交的新改动。
-- 设计系统边界：工作区组件复用 `@dontsapp/ui` 与 Native 亮暗 Token；公开博客有自己的阅读排版，不套用工作区玻璃壳。
+- 设计系统边界：工作区组件复用 `@dontsapp/ui` 与 Soft 亮暗 Token；公开博客有自己的阅读排版，不套用工作区外观。
 - 验收分层：运行 `python3 backend/scripts/test_client.py --client-root .` 可自动拉起临时中间件做真实 Java 全栈 UI 验收，不触碰日常数据库。Playwright fixture 测试与真实后端验收分开统计，浏览器自动化不能替代 macOS 和 Android 真机验收。
 
 ## 相关文档
 
 - [架构与数据模型](../../docs/architecture.md)
-- [Native 设计系统](../../docs/design/design-system.md)
+- [Soft 设计系统](../../docs/design/design-system.md)
 - [测试与环境说明](../../docs/testing-and-environments.md)
 - [博客浏览器资源](../../backend/blog/frontend/README.md)

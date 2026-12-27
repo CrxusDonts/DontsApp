@@ -5,7 +5,7 @@ import { chromium, expect as playwrightExpect } from '@playwright/test';
 import { submitTestLogin } from '../tests/e2e/support/auth.ts';
 
 const config = JSON.parse(await readFile(process.argv[2], 'utf8'));
-const { webOrigin, username, password, activity, evidenceDirectory } = config;
+const { webOrigin, email, password, activity, evidenceDirectory } = config;
 const address = new URL(webOrigin);
 assert.equal(address.hostname, '127.0.0.1');
 assert.equal(address.protocol, 'http:');
@@ -14,7 +14,7 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, timezoneId: 'Asia/Shanghai' });
   await page.goto(webOrigin + '/login');
-  await submitTestLogin(page, username, password);
+  await submitTestLogin(page, email, password);
   await page.waitForURL(url => url.pathname !== '/login');
 
   function summaryResponse(range) {
@@ -44,11 +44,12 @@ try {
     ['all', '全部', 3],
   ]) {
     const response = summaryResponse(range);
-    await panel.getByRole('button', { name: label, exact: true }).click();
+    await panel.getByRole('radio', { name: label, exact: true }).click();
     await verify(await response, count);
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await panel.getByRole('button', { name: '30 天', exact: true }).click();
+  await panel.getByRole('radio', { name: '30 天', exact: true }).click();
+  await panel.getByRole('group', { name: '所选范围合计' }).scrollIntoViewIfNeeded();
   await expect(panel.getByText('写作与收集', { exact: true }).first()).toBeInViewport();
   await expect(panel.getByText('Agent 用量', { exact: true })).toBeInViewport();
   await page.screenshot({ path: join(evidenceDirectory, 'web-mobile.png') });

@@ -59,6 +59,7 @@ void main() {
       final initialParagraphs = '长段落内容，供读者回滚阅读。\n\n' * 24;
       final output = ValueNotifier('初始段落。\n\n$initialParagraphs');
       addTearDown(output.dispose);
+      final thread = AgentThreadController();
       const composerKey = ValueKey('fixed-composer');
       const footerKey = ValueKey('msg:answer');
       const goalKey = ValueKey('goal:active');
@@ -74,6 +75,7 @@ void main() {
                     child: ValueListenableBuilder<String>(
                       valueListenable: output,
                       builder: (context, text, child) => AgentThreadView(
+                        controller: thread,
                         snapshot: AgentSnapshot(
                           {'id': 'c'},
                           [
@@ -183,6 +185,16 @@ void main() {
         find.byKey(const ValueKey('agent-jump-to-latest')),
         findsOneWidget,
       );
+
+      thread.scrollToBottom();
+      await tester.pump();
+      await tester.pump(DaMotion.fluidDuration);
+      await tester.pump();
+      expect(position.extentAfter, lessThanOrEqualTo(1));
+      expect(latest, findsNothing);
+      output.value += growingParagraph;
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(position.extentAfter, lessThanOrEqualTo(1));
     },
   );
 

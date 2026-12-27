@@ -44,7 +44,7 @@ export function CodeBlock({
         <CodeXml aria-hidden className="size-4 shrink-0" />
         {filename && <span className="min-w-0 truncate text-da-code-fg">{filename}</span>}
         {language && <span className="truncate">{language}</span>}
-        <div className="ms-auto flex items-center gap-px rounded-full bg-da-surface p-[3px] shadow-(--dm-shadow)">
+        <div className="ms-auto flex items-center gap-px rounded-da-ribbon bg-da-surface p-[3px] shadow-(--dm-shadow)">
           <button
             type="button"
             aria-label="自动换行"

@@ -195,7 +195,7 @@ const chipBaseClass =
   'mx-0.5 inline-flex max-w-full align-baseline items-center gap-1 rounded-[7px] border border-da-hairline bg-da-well/80 px-1.5 py-[1px] font-sans text-[0.87em] font-medium leading-[1.35] text-da-ink! no-underline! transition-colors duration-(--da-dur-fast) hover:border-da-ink-3/35 hover:bg-da-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring';
 
 const chipActiveClass =
-  'border-da-amber/45 bg-da-accent-soft/80 text-da-accent-fg! hover:border-da-amber/60 hover:bg-da-accent-soft';
+  'border-da-accent-fg/45 bg-da-accent-soft/80 text-da-accent-fg! hover:border-da-accent-fg/60 hover:bg-da-accent-soft';
 
 export function InlineWorkRefChip({ parsed, children }: { parsed: ParsedInlineWorkRef; children: ReactNode }) {
   const context = useContext(WorkRefContext);
@@ -235,7 +235,7 @@ export function InlineWorkRefChip({ parsed, children }: { parsed: ParsedInlineWo
 
     const inner = (
       <>
-        <Icon aria-hidden className={cn('size-3.5 shrink-0', isActive ? 'text-da-amber' : 'text-da-ink-2')} />
+        <Icon aria-hidden className={cn('size-3.5 shrink-0', isActive ? 'text-da-accent-fg' : 'text-da-ink-2')} />
         <span className="min-w-0 truncate">{children}</span>
       </>
     );

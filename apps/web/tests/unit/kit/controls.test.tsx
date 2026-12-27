@@ -16,7 +16,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 
 describe('kit controls', () => {
-  it('renders a non-submitting Glow capsule primary button with ink text', async () => {
+  it('renders a non-submitting Soft primary button with white text', async () => {
     const onClick = vi.fn();
     render(
       <form
@@ -31,9 +31,9 @@ describe('kit controls', () => {
     );
     const button = screen.getByRole('button', { name: '新建页面' });
     expect(button).toHaveAttribute('type', 'button');
-    expect(button.className).toContain('bg-da-glow');
-    expect(button.className).toContain('text-da-on-glow');
-    expect(button.className).toContain('rounded-full');
+    expect(button.className).toContain('bg-da-action');
+    expect(button.className).toContain('text-da-on-action');
+    expect(button.className).toContain('rounded-da-control');
     await userEvent.click(button);
     expect(onClick).toHaveBeenCalledOnce();
   });
@@ -49,11 +49,11 @@ describe('kit controls', () => {
     render(<IconButton label="打开 Agent" icon={<svg aria-hidden="true" />} />);
     const button = screen.getByRole('button', { name: '打开 Agent' });
     expect(button).toBeInTheDocument();
-    expect(button.className).toContain('rounded-full');
+    expect(button.className).toContain('rounded-da-ribbon');
     expect(button.className).toContain('pointer-coarse:min-h-11');
   });
 
-  it('marks invalid inputs and uses 24px tile radius on textarea', () => {
+  it('marks invalid inputs and uses 12px tile radius on textarea', () => {
     render(
       <>
         <Input aria-label="标题" aria-invalid="true" />
@@ -62,7 +62,7 @@ describe('kit controls', () => {
     );
     const input = screen.getByRole('textbox', { name: '标题' });
     expect(input.className).toContain('aria-invalid:border-da-danger');
-    expect(input.className).toContain('rounded-full');
+    expect(input.className).toContain('rounded-da-control');
     const textarea = screen.getByRole('textbox', { name: '备注' });
     expect(textarea.className).toContain('rounded-da-tile');
     expect(textarea.className).not.toContain('rounded-full');
@@ -137,11 +137,11 @@ describe('kit controls', () => {
     expect(within(group).getAllByRole('radio', { checked: true })).toHaveLength(1);
   });
 
-  it('renders badge tones with capsule geometry', () => {
+  it('renders badge tones with compact corners', () => {
     render(<Badge tone="warning">未保存</Badge>);
     const badge = screen.getByText('未保存');
     expect(badge.className).toContain('bg-da-warning-tint');
-    expect(badge.className).toContain('rounded-full');
+    expect(badge.className).toContain('rounded-da-ribbon');
   });
 
   it('forwards native input and textarea props to form fields', async () => {
@@ -214,7 +214,7 @@ describe('kit controls', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
-  it('uses Native glass capsules, well tracks, and amber semantic accents', () => {
+  it('uses opaque buttons, inset tracks and accent badges', () => {
     render(
       <>
         <Button variant="secondary">对比</Button>
@@ -231,20 +231,20 @@ describe('kit controls', () => {
       </>,
     );
     const secondary = screen.getByRole('button', { name: '对比' });
-    expect(secondary.className).toContain('rounded-full');
-    expect(secondary.className).toContain('da-glass-chrome');
+    expect(secondary.className).toContain('rounded-da-control');
+    expect(secondary.className).toContain('bg-da-surface');
     expect(secondary.className).toContain('text-da-ink');
 
     const badge = screen.getByText('待审阅');
-    expect(badge.className).toContain('rounded-full');
+    expect(badge.className).toContain('rounded-da-ribbon');
     expect(badge.className).toContain('bg-da-accent-soft');
 
     const segmented = screen.getByRole('radiogroup', { name: '格式' });
-    expect(segmented.className).toContain('rounded-full');
-    expect(segmented.className).toContain('bg-da-well');
+    expect(segmented.className).toContain('da-soft-track');
+    expect(segmented.querySelector('[data-slot="selection-indicator"]')).toHaveClass('da-soft-thumb');
   });
 
-  it('renders Native foundation primitives (AtmosphereBackdrop, GlassPanel, Figure, ListPanel/Row, StatTile, Stamps)', async () => {
+  it('renders Soft foundation primitives (AtmosphereBackdrop, GlassPanel, Figure, ListPanel/Row, StatTile, Stamps)', async () => {
     const onRowClick = vi.fn();
     render(
       <div>
@@ -275,7 +275,7 @@ describe('kit controls', () => {
     );
     const atmosphere = document.querySelector('[data-slot="atmosphere-backdrop"]')!;
     expect(atmosphere).toHaveAttribute('data-variant', 'scenic');
-    expect(atmosphere.querySelector('.da-atmosphere-disc')).toBeInTheDocument();
+    expect(atmosphere.querySelector('.da-atmosphere-disc')).not.toBeInTheDocument();
     expect(document.querySelector('[data-slot="glass-panel"]')?.className).toContain('da-glass-clear');
     expect(screen.getByText('14')).toBeInTheDocument();
     expect(screen.getByText('6,420')).toBeInTheDocument();

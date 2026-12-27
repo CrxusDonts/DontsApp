@@ -1,3 +1,4 @@
+import { historyShortcut } from '@dontsapp/editor/browser/history-shortcut';
 import {
   BlockTarget,
   type BlockTargetStorage,
@@ -23,10 +24,13 @@ import { createCommandMenu } from './command-menu';
 import { DiagramBridge } from './diagram-block';
 import { type OpenHostMessage, registerEditorMessageHandler } from './editor-messages';
 import { bindFindReplace } from './find-replace';
+import { prepareFormatToolbar } from './format-toolbar';
 import { HtmlEmbedBridge } from './html-embed-bridge';
 import { ImagePasteBridge } from './image-paste';
 import { bindInternalReferencePreview } from './internal-reference-preview';
 import { bindLinkCard, externalEditorLink } from './link-card';
+import { rememberVisibleCaret } from './visible-caret';
+import { bindPaletteFocus } from './palette-focus';
 import { bindSelectionToolbar } from './selection-toolbar';
 import { bindTableToolbar } from './table-toolbar';
 import { createTitleField } from './title-field';
@@ -52,6 +56,7 @@ export function createEditorHostController(
   bodyElement: HTMLElement,
   format: HTMLElement | null,
 ) {
+  const refreshFormat = prepareFormatToolbar(format);
   let editor: Editor | undefined;
   let session: string | undefined;
   let sequence = 0;
@@ -68,6 +73,15 @@ export function createEditorHostController(
   let baselineDoc: ProseMirrorNode | undefined;
   let lastPublishedDoc: ProseMirrorNode | undefined;
   let hasPublishedEdit = false;
+
+  bindPaletteFocus(
+    () => editor,
+    () => isComposing,
+  );
+  const caret = rememberVisibleCaret(
+    () => editor,
+    () => isComposing,
+  );
 
   function emit(type: string, fields: Record<string, unknown> = {}): void {
     window.webkit?.messageHandlers.editor?.postMessage(JSON.stringify({ version: 1, type, session, ...fields }));
@@ -319,13 +333,18 @@ export function createEditorHostController(
           htmlBridge.dropExtension(),
         ],
         editable: !readOnly,
+        onDestroy: caret.reset,
         onUpdate: ({ transaction, appendedTransactions }) => {
           const docChanged = transaction.docChanged || appendedTransactions.some(tr => tr.docChanged);
           if (docChanged) scheduleDocument();
           commandMenu.update();
         },
-        onSelectionUpdate: () => commandMenu.update(),
-        onTransaction: ({ transaction }) => {
+        onSelectionUpdate: () => {
+          caret.remember();
+          commandMenu.update();
+        },
+        onTransaction: ({ editor, transaction }) => {
+          if (transaction.docChanged || transaction.selectionSet || transaction.storedMarksSet) refreshFormat(editor);
           agentAnswer.map(transaction);
           htmlBridge.map(transaction);
           findReplace.refresh();
@@ -341,6 +360,7 @@ export function createEditorHostController(
       titleField.syncEditability();
       titleField.resize();
       if (format) format.hidden = readOnly;
+      refreshFormat(editor);
       let finished = false;
       const finishOpen = () => {
         if (finished || session !== openedSession || !editor) return;
@@ -394,6 +414,26 @@ export function createEditorHostController(
     });
   });
 
+  // AppKit cannot undo a ProseMirror transaction such as inserting a table
+  // row. Claim the native menu command for the focused document, including
+  // an empty history. Ordinary keyboard events already go through Tiptap.
+  const routeHistory = (event: Event, command: unknown) => {
+    if (event.defaultPrevented || isComposing || !editor?.isEditable || editor.isDestroyed || editor.view.composing)
+      return;
+    if (command !== 'undo' && command !== 'redo') return;
+    const target = event.target;
+    if (!(target instanceof HTMLElement) || target.closest('input, textarea, select')) return;
+    const bodyMenu = event.type === 'dontsapp-history' && target === editor.view.dom && editor.view.hasFocus();
+    const diagramTool =
+      !target.isContentEditable && target.closest('.native-code button, .native-mm-modal-backdrop, .da-mm-host');
+    if (!bodyMenu && !diagramTool) return;
+    event.preventDefault();
+    event.stopPropagation();
+    editor.commands[command]();
+  };
+  document.addEventListener('keydown', event => routeHistory(event, historyShortcut(event)));
+  document.addEventListener('dontsapp-history', event => routeHistory(event, (event as CustomEvent).detail));
+
   element.addEventListener('keydown', event => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
       event.preventDefault();
@@ -427,6 +467,7 @@ export function createEditorHostController(
 
   window.addEventListener('resize', () => {
     titleField.resize();
+    caret.resize();
     commandMenu.place();
     activeHeading.schedule();
   });

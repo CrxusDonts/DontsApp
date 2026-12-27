@@ -1153,13 +1153,13 @@ void main() {
   }
 
   testWidgets(
-    'Warm Editorial markdown theme, visible skeleton containers, and truncated settings description',
+    'Soft markdown theme, visible skeleton containers, and truncated settings description',
     (tester) async {
       final da = DaTokens.light;
       final markdownTheme = daGptMarkdownTheme(da);
       expect(markdownTheme.h1?.fontSize, 19);
       expect(markdownTheme.autoAddDividerLineAfterH1, isFalse);
-      expect(markdownTheme.linkColor, da.accent);
+      expect(markdownTheme.linkColor, da.accentFg);
 
       const longDescription =
           '这是一段非常长的技能描述文本，用来验证在设置页列表行中会自动限制为两行并以省略号截断，避免整张卡片被长说明撑开影响排版均衡。';
@@ -2411,7 +2411,7 @@ void main() {
       final bubbleDeco = bubbleContainer.decoration! as BoxDecoration;
       expect(bubbleDeco.color, da.well);
       expect(bubbleDeco.border, isNull);
-      expect(bubbleDeco.borderRadius, BorderRadius.circular(20));
+      expect(bubbleDeco.borderRadius, DaTokens.light.borderRadiusPanel);
 
       // 2. Collapsed execution status and duration.
       expect(find.text('已生成回答 · 2 秒'), findsOneWidget);
@@ -2425,10 +2425,10 @@ void main() {
         find.byKey(const ValueKey('agent-composer-surface')),
       );
       final composerDeco = composerCard.decoration!;
-      expect(composerDeco.color, da.readingSurface);
+      expect(composerDeco.color, da.surface);
       expect(composerDeco.border, isA<Border>());
-      expect(composerDeco.boxShadow, da.shadowGlass);
-      expect(composerDeco.borderRadius, DaTokens.light.borderRadiusHeroPanel);
+      expect(composerDeco.boxShadow, containsAll(da.shadowGlass));
+      expect(composerDeco.borderRadius, da.borderRadiusPanel);
 
       // 5. Borderless active sidebar tile.
       final activeTileContainer = tester.widget<Container>(

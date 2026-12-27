@@ -180,7 +180,6 @@ class DocumentHistoryDetailPane extends StatelessWidget {
                                   ? Padding(
                                       padding: const EdgeInsets.all(14),
                                       child: DaReadingSheet(
-                                        solid: true,
                                         radius: da.radiusTile,
                                         showShadow: false,
                                         child: EditorView(
@@ -397,7 +396,6 @@ class _HistoryBlockChangeView extends StatelessWidget {
             SizedBox(
               height: 200,
               child: DaReadingSheet(
-                solid: true,
                 radius: da.radiusTile,
                 showShadow: false,
                 child: EditorView(

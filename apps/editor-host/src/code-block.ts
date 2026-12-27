@@ -90,6 +90,15 @@ function makeCodeView(initial: ProseMirrorNode, editor: Editor, getPos: () => nu
   dom.className = 'native-code';
   dom.setAttribute('role', 'group');
   dom.setAttribute('aria-label', '代码块');
+  // In WebKit a pointer press on a button can focus its contenteditable
+  // ancestor instead, revealing the source before the click reaches the button.
+  dom.addEventListener('mousedown', event => {
+    if (event.button !== 0 || event.defaultPrevented || !(event.target instanceof Element)) return;
+    const button = event.target.closest('button');
+    if (!button || button.disabled) return;
+    event.preventDefault();
+    button.focus({ preventScroll: true });
+  });
   const toolbar = document.createElement('div');
   toolbar.className = 'native-code-toolbar';
   toolbar.contentEditable = 'false';
@@ -145,14 +154,16 @@ function makeCodeView(initial: ProseMirrorNode, editor: Editor, getPos: () => nu
         .toLowerCase()
     );
   }
-  function commitMindMapSource(nextData: MindMapBlockData): void {
+  function commitMindMapSource(nextData: MindMapBlockData, origin: 'canvas' | 'layout'): void {
     const position = getPos();
     if (!editor.isEditable || typeof position !== 'number') return;
     const current = editor.state.doc.nodeAt(position);
     if (!current || current.type.name !== 'codeBlock' || current.attrs.blockId !== node.attrs.blockId) return;
     const nextSource = serializeMindMapMarkdown(nextData);
     if (nextSource === current.textContent) return;
-    lastEmittedMindMapSource = nextSource;
+    // The canvas already reflects node edits. A toolbar layout change still
+    // needs the node view update to redraw the inline and full-screen maps.
+    lastEmittedMindMapSource = origin === 'canvas' ? nextSource : undefined;
     const tr = closeHistory(editor.state.tr).replaceWith(
       position + 1,
       position + current.nodeSize - 1,
@@ -212,7 +223,7 @@ function makeCodeView(initial: ProseMirrorNode, editor: Editor, getPos: () => nu
             data: latest.data,
             editable: editor.isEditable,
             fixedHeight: fixed,
-            onChange: nextData => commitMindMapSource(nextData),
+            onChange: nextData => commitMindMapSource(nextData, 'canvas'),
             onUndo: () => {
               editor.commands.undo();
             },
@@ -221,7 +232,7 @@ function makeCodeView(initial: ProseMirrorNode, editor: Editor, getPos: () => nu
             },
             onLayoutChange: nextLayout => {
               const curr = parseMindMapMarkdown(node.textContent);
-              if (curr.ok) commitMindMapSource({ ...curr.data, layout: nextLayout });
+              if (curr.ok) commitMindMapSource({ ...curr.data, layout: nextLayout }, 'layout');
             },
           });
         })
@@ -359,7 +370,7 @@ function makeCodeView(initial: ProseMirrorNode, editor: Editor, getPos: () => nu
     const parsed = parseMindMapMarkdown(node.textContent);
     if (!parsed.ok) return;
     const nextLayout: MindMapLayout = parsed.data.layout === 'both' ? 'right' : 'both';
-    commitMindMapSource({ ...parsed.data, layout: nextLayout });
+    commitMindMapSource({ ...parsed.data, layout: nextLayout }, 'layout');
   });
   viewToggle.addEventListener('click', () => {
     if (editor.view.composing) return;

@@ -10,6 +10,8 @@ import 'package:dontsapp_client/ui/core/ui_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/labeled_field.dart';
+
 class _FakeSkillEditorApi extends ApiClient {
   _FakeSkillEditorApi({
     required this.detail,
@@ -106,9 +108,7 @@ Map<String, dynamic> _sampleDetail({
   };
 }
 
-Finder _textField(String label) => find.byWidgetPredicate(
-  (widget) => widget is TextField && widget.decoration?.labelText == label,
-);
+Finder _textField(String label) => labeledTextField(label);
 
 Future<void> _openEditor(
   WidgetTester tester,

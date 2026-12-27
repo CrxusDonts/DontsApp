@@ -265,14 +265,16 @@ class _AgentMcpAccessCardState extends State<AgentMcpAccessCard> {
                 spacing: 6,
                 children: [
                   if (connection != null)
-                    ShadButton.outline(
+                    daButton(
+                      variant: ShadButtonVariant.outline,
                       size: ShadButtonSize.sm,
                       onPressed: _busy || _unknown
                           ? null
                           : () => _connect(connection),
                       child: const Text('继续连接'),
                     ),
-                  ShadButton.outline(
+                  daButton(
+                    variant: ShadButtonVariant.outline,
                     size: ShadButtonSize.sm,
                     onPressed: _busy || _unknown ? null : () => _connect(),
                     child: const Text('添加连接'),
@@ -282,11 +284,14 @@ class _AgentMcpAccessCardState extends State<AgentMcpAccessCard> {
             ],
             if (ready) ...[
               if (repository)
-                TextField(
-                  controller: _resource,
-                  enabled: !_busy && !_unknown,
-                  onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(labelText: '仓库 owner/repo'),
+                DaLabeledField(
+                  label: '仓库 owner/repo',
+                  child: TextField(
+                    style: Theme.of(context).textTheme.bodyMedium,
+                    controller: _resource,
+                    enabled: !_busy && !_unknown,
+                    onChanged: (_) => setState(() {}),
+                  ),
                 )
               else
                 const Text('授权范围：整个连接'),
@@ -322,12 +327,13 @@ class _AgentMcpAccessCardState extends State<AgentMcpAccessCard> {
               runSpacing: 4,
               children: [
                 if (!_unknown) ...[
-                  ShadButton.ghost(
+                  daButton(
+                    variant: ShadButtonVariant.ghost,
                     size: ShadButtonSize.sm,
                     onPressed: _busy ? null : () => _decide('reject'),
                     child: const Text('拒绝'),
                   ),
-                  ShadButton(
+                  daButton(
                     size: ShadButtonSize.sm,
                     onPressed: _busy || !canApprove
                         ? null
@@ -340,12 +346,14 @@ class _AgentMcpAccessCardState extends State<AgentMcpAccessCard> {
                     child: const Text('授权并继续'),
                   ),
                 ] else ...[
-                  ShadButton.outline(
+                  daButton(
+                    variant: ShadButtonVariant.outline,
                     size: ShadButtonSize.sm,
                     onPressed: _busy ? null : () => _decide('check'),
                     child: const Text('检查结果'),
                   ),
-                  ShadButton.outline(
+                  daButton(
+                    variant: ShadButtonVariant.outline,
                     size: ShadButtonSize.sm,
                     onPressed: _busy ? null : () => _decide('retry'),
                     child: const Text('重试原决定'),

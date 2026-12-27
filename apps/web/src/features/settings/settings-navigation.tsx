@@ -1,13 +1,12 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
-import { Input } from '@dontsapp/ui/kit/input';
 import { DA_SPRINGS, useMediaQuery, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
+import { SearchInput } from '@dontsapp/ui/kit/search-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
-import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
-import { Search, X } from 'lucide-react';
 import { LayoutGroup, motion } from 'motion/react';
 import { type KeyboardEvent, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { type SettingsSection, type SettingsSlug, settingsCategories } from './settings-categories';
 
 export type { SettingsSection } from './settings-categories';
@@ -45,13 +44,18 @@ function matchesCategory(category: NavigationCategory, keyword: string): boolean
 }
 
 export function SettingsNavigation({
+  sidebarSlot,
   value,
   onChange,
 }: {
+  sidebarSlot?: HTMLElement | null;
   value: SettingsSection;
   onChange: (value: SettingsSection) => void;
 }) {
-  const compact = useMediaQuery('(max-width: 767px)', false);
+  const mobile = useMediaQuery('(max-width: 767px)', false);
+  const shortWindow = useMediaQuery('(max-height: 720px)', false);
+  const dock = !mobile && sidebarSlot;
+  const compact = mobile || (dock && shortWindow);
   const reduced = usePrefersReducedMotion();
   const navGroupId = useId();
   const [filter, setFilter] = useState('');
@@ -67,9 +71,11 @@ export function SettingsNavigation({
       event.stopPropagation();
     }
   };
+  // Keep a single filter state as the shell sidebar collapses or reopens.
+  const place = (node: React.ReactElement) => (dock ? createPortal(node, dock) : node);
   if (compact)
-    return (
-      <div className="bg-transparent px-4 py-2">
+    return place(
+      <div className={dock ? 'py-1' : 'bg-transparent px-4 py-2'}>
         <Select
           value={value}
           onValueChange={next => {
@@ -79,7 +85,7 @@ export function SettingsNavigation({
         >
           <SelectTrigger
             aria-label="设置分类"
-            className="da-glass-chrome w-full rounded-full border-0"
+            className="da-glass-chrome w-full rounded-da-ribbon border-0"
             onCompositionStart={() => {
               composing.current = true;
             }}
@@ -110,7 +116,7 @@ export function SettingsNavigation({
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </div>,
     );
   const renderNavItem = ({ slug, label, icon: Icon }: NavigationCategory) => {
     const active = value === label;
@@ -120,7 +126,7 @@ export function SettingsNavigation({
         variant="ghost"
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'relative min-h-8.5 w-full justify-start gap-2.5 rounded-full px-2.5 font-normal text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink pointer-coarse:min-h-9',
+          'relative min-h-8.5 w-full justify-start gap-2.5 rounded-da-control px-2.5 font-normal text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink pointer-coarse:min-h-9',
           active && 'bg-transparent font-semibold text-da-ink shadow-none hover:bg-transparent',
         )}
         onClick={() => onChange(label)}
@@ -128,57 +134,40 @@ export function SettingsNavigation({
         {active && (
           <motion.span
             aria-hidden="true"
+            data-slot="selection-indicator"
             layoutId="settings-nav-pill"
             transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-            className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
+            className="pointer-events-none absolute inset-0 z-0 rounded-da-ribbon bg-da-accent-soft"
           />
         )}
         <Icon
           size={15}
           aria-hidden="true"
-          className={cn('relative z-1 shrink-0', active ? 'text-da-amber' : 'text-da-ink-2')}
+          className={cn('relative z-1 shrink-0', active ? 'text-da-accent-fg' : 'text-da-ink-2')}
         />
         <span className="relative z-1">{label}</span>
       </Button>
     );
   };
-  return (
+  return place(
     <LayoutGroup id={navGroupId}>
       <nav
         aria-label="设置分类"
-        className="da-glass-panel my-3 ml-4 box-border flex max-h-[calc(100%-1.5rem)] w-[190px] shrink-0 flex-col gap-3 self-start overflow-y-auto rounded-da-panel px-2.5 py-3.5"
+        className={cn(
+          'box-border flex min-h-0 flex-col self-start',
+          dock
+            ? 'w-full gap-2'
+            : 'da-glass-panel my-3 ml-4 max-h-[calc(100%-1.5rem)] w-[190px] shrink-0 gap-3 overflow-y-auto rounded-da-panel px-2.5 py-3.5',
+        )}
       >
-        <search aria-label="筛选设置分类" className="relative">
-          <Search
-            size={14}
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-da-ink-3"
-          />
-          <Input
-            type="search"
+        <search aria-label="筛选设置分类">
+          <SearchInput
             aria-label="搜索设置"
+            clearLabel="清空设置筛选"
             value={filter}
             placeholder="筛选设置…"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            className="h-8 rounded-full border-0 bg-da-well/80 pl-8 pr-7 text-[12.5px] shadow-none"
-            onChange={event => setFilter(event.target.value)}
+            onValueChange={setFilter}
           />
-          {filter && (
-            <TooltipProvider>
-              <Tooltip content="清空筛选">
-                <button
-                  type="button"
-                  aria-label="清空设置筛选"
-                  onClick={() => setFilter('')}
-                  className="absolute top-1/2 right-1.5 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-da-ink-3 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring focus-visible:outline-hidden"
-                >
-                  <X size={13} aria-hidden="true" />
-                </button>
-              </Tooltip>
-            </TooltipProvider>
-          )}
         </search>
         {trimmedFilter ? (
           filteredCategories.length ? (
@@ -197,6 +186,8 @@ export function SettingsNavigation({
               </Button>
             </div>
           )
+        ) : dock ? (
+          <div className="flex flex-col gap-0.5">{categories.map(renderNavItem)}</div>
         ) : (
           <div className="flex flex-col gap-4">
             {CATEGORY_GROUPS.map(group => {
@@ -213,6 +204,6 @@ export function SettingsNavigation({
           </div>
         )}
       </nav>
-    </LayoutGroup>
+    </LayoutGroup>,
   );
 }

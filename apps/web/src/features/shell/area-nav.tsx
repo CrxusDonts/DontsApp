@@ -22,7 +22,7 @@ export function navigateFromLink(
 }
 
 export const sidebarLinkClass =
-  'relative flex h-9 min-w-0 items-center gap-2.5 rounded-full px-3 text-[13.5px] text-da-ink-2 no-underline transition-colors duration-(--da-dur-fast) hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring pointer-coarse:min-h-11 aria-[current=page]:bg-da-well aria-[current=page]:font-semibold aria-[current=page]:text-da-ink';
+  'relative flex h-9 min-w-0 items-center gap-2.5 rounded-da-ribbon px-3 text-[13.5px] text-da-ink-2 no-underline transition-colors duration-(--da-dur-fast) hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring pointer-coarse:min-h-11 aria-[current=page]:bg-da-accent-soft aria-[current=page]:font-semibold aria-[current=page]:text-da-accent-fg';
 
 export function useCachedCaptureTotal(): number | undefined {
   const queryClient = useContext(QueryClientContext);
@@ -118,12 +118,12 @@ export function AreaNav({
                   data-slot="area-nav-pill"
                   layoutId="area-nav-pill"
                   transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
+                  className="pointer-events-none absolute inset-0 z-0 rounded-da-ribbon bg-da-accent-soft"
                 />
               ) : null}
               <Icon
                 size={16}
-                className={cn('relative z-1 shrink-0', isCurrent ? 'text-da-amber' : 'text-da-ink-2')}
+                className={cn('relative z-1 shrink-0', isCurrent ? 'text-da-accent-fg' : 'text-da-ink-2')}
                 aria-hidden="true"
               />
               <span className="relative z-1 truncate">{label}</span>
@@ -132,7 +132,7 @@ export function AreaNav({
                   aria-hidden="true"
                   className={cn(
                     'da-tabular relative z-1 ml-auto shrink-0 text-[12px] font-medium',
-                    isCurrent ? 'text-da-ink' : 'text-da-ink-2',
+                    isCurrent ? 'text-da-accent-fg' : 'text-da-ink-2',
                   )}
                 >
                   {visibleCaptureCount > 99 ? '99+' : visibleCaptureCount}

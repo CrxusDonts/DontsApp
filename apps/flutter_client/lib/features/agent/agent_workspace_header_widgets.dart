@@ -47,14 +47,14 @@ class AgentWorkspaceHeaderSegmentedTabs extends StatelessWidget {
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         color: da.well,
-        borderRadius: da.borderRadiusFull,
+        borderRadius: da.borderRadiusTile,
       ),
       child: DaSlidingTrack(
         selectedIndex: selectedIndex,
         thumb: DecoratedBox(
           decoration: BoxDecoration(
             color: da.segmentThumb,
-            borderRadius: da.borderRadiusFull,
+            borderRadius: da.borderRadiusSegment,
             boxShadow: da.shadowSegment,
           ),
         ),
@@ -125,7 +125,7 @@ class _HeaderSegmentedTabItemState extends State<_HeaderSegmentedTabItem> {
               color: !widget.selected && _hovered
                   ? da.hover
                   : Colors.transparent,
-              borderRadius: da.borderRadiusFull,
+              borderRadius: da.borderRadiusSegment,
             ),
             child: TweenAnimationBuilder<Color?>(
               tween: ColorTween(end: fg),
@@ -213,7 +213,8 @@ class AgentWorkspaceSubagentBatchStrip extends StatelessWidget {
           ),
           if (onLocateTask != null) ...[
             const SizedBox(width: 8),
-            ShadButton.ghost(
+            daButton(
+              variant: ShadButtonVariant.ghost,
               key: const ValueKey('agent-subagent-locate-button'),
               size: ShadButtonSize.sm,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -286,7 +287,7 @@ class _SubagentBatchChipState extends State<_SubagentBatchChip> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: bg,
-              borderRadius: da.borderRadiusFull,
+              borderRadius: da.borderRadiusRibbon,
               border: Border.all(color: borderColor, width: 0.5),
               boxShadow: widget.selected && !failed ? da.shadowSegment : null,
             ),

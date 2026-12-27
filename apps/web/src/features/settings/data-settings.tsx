@@ -10,8 +10,7 @@ import { SettingsGroup, SettingsRow } from './settings-layout';
 
 export function DataSettings() {
   const documentApi = useDocumentApi();
-  const [importOpen, setImportOpen] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
+  const [dialog, setDialog] = useState<{ kind: 'import' | 'export'; trigger: HTMLButtonElement } | null>(null);
   return (
     <>
       <div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
@@ -31,7 +30,12 @@ export function DataSettings() {
             label="导入 Markdown"
             description="导入 Markdown 文件、目录或 DontsApp 导出包，提交前先预览。"
             control={
-              <Button size="sm" variant="primary" onClick={() => setImportOpen(true)}>
+              <Button
+                size="sm"
+                variant="primary"
+                aria-haspopup="dialog"
+                onClick={event => setDialog({ kind: 'import', trigger: event.currentTarget })}
+              >
                 <Upload size={15} aria-hidden="true" />
                 导入…
               </Button>
@@ -58,7 +62,11 @@ export function DataSettings() {
             label="导出 Markdown 与附件"
             description="选择页面并下载可迁移的 ZIP，附件与页面结构一并保留。导出不包含服务器完整备份。"
             control={
-              <Button size="sm" onClick={() => setExportOpen(true)}>
+              <Button
+                size="sm"
+                aria-haspopup="dialog"
+                onClick={event => setDialog({ kind: 'export', trigger: event.currentTarget })}
+              >
                 <Download size={15} aria-hidden="true" />
                 导出…
               </Button>
@@ -71,21 +79,23 @@ export function DataSettings() {
           </SettingsRow>
         </SettingsGroup>
       </div>
-      {importOpen && (
+      {dialog?.kind === 'import' && (
         <ImportDialog
           open
-          onClose={() => setImportOpen(false)}
+          returnFocusTo={dialog.trigger}
+          onClose={() => setDialog(null)}
           onImported={() => {
-            setImportOpen(false);
+            setDialog(null);
           }}
         />
       )}
-      {exportOpen && (
+      {dialog?.kind === 'export' && (
         <ExportDialog
           treeApi={documentApi}
-          onClose={() => setExportOpen(false)}
+          returnFocusTo={dialog.trigger}
+          onClose={() => setDialog(null)}
           onExported={count => {
-            setExportOpen(false);
+            setDialog(null);
             notify({ topic: 'data-export', tone: 'success', message: `已导出 ${count} 个页面` });
           }}
         />

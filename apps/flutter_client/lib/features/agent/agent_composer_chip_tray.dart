@@ -8,6 +8,7 @@ import 'agent_excerpt.dart';
 import 'agent_input_uploads.dart';
 import 'agent_replace_task_support.dart';
 import 'agent_workflow.dart';
+import 'agent_workspace_data.dart';
 
 class AgentComposerReplaceBanner extends StatelessWidget {
   const AgentComposerReplaceBanner({
@@ -107,7 +108,7 @@ class AgentComposerChipTray extends StatelessWidget {
     required this.attachedExcerpt,
     required this.workflow,
     required this.targetRefLabel,
-    required this.articleSourceLabel,
+    required this.articleSource,
     required this.articleTargetLabel,
     required this.busy,
     required this.preparingSend,
@@ -134,7 +135,7 @@ class AgentComposerChipTray extends StatelessWidget {
   final AgentExcerpt? attachedExcerpt;
   final AgentWorkflow? workflow;
   final String? targetRefLabel;
-  final String? articleSourceLabel;
+  final AgentWorkspaceArticleSource? articleSource;
   final String? articleTargetLabel;
   final bool busy;
   final bool preparingSend;
@@ -164,6 +165,7 @@ class AgentComposerChipTray extends StatelessWidget {
       child: Wrap(
         spacing: 6,
         runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
           if (documentId != null && workflow == null)
             const AgentComposerChip(icon: LucideIcons.fileText, label: '当前文章'),
@@ -177,11 +179,12 @@ class AgentComposerChipTray extends StatelessWidget {
               deleteTooltip: '移除修改目标',
               onDeleted: disableDelete ? null : onRemoveTargetRef,
             ),
-          if (articleSourceLabel case final sourceLabel?)
+          if (articleSource case final source?)
             AgentComposerChip(
               icon: LucideIcons.fileOutput,
-              label: sourceLabel,
-              tooltip: sourceLabel,
+              label: '来源 · ${source.fileName}',
+              fileSuffix: ' · v${source.version}',
+              tooltip: '来源 · ${source.fileName} · v${source.version}',
               deleteTooltip: '移除产物来源',
               onDeleted: canRemoveContext ? onRemoveArticleSource : null,
             ),
@@ -257,12 +260,12 @@ class AgentComposerChipTray extends StatelessWidget {
                           ? da.danger
                           : da.fgMuted,
                     ),
-              label:
-                  '${attachment.filename}${attachment.status == AgentUploadStatus.uploading
-                      ? ' · 上传中'
-                      : attachment.status == AgentUploadStatus.failed
-                      ? ' · 上传失败'
-                      : ''}',
+              label: attachment.filename,
+              fileSuffix: switch (attachment.status) {
+                AgentUploadStatus.uploading => ' · 上传中',
+                AgentUploadStatus.failed => ' · 上传失败',
+                _ => '',
+              },
               danger: attachment.status == AgentUploadStatus.failed,
               tooltip: attachment.status == AgentUploadStatus.failed
                   ? '上传失败：${attachment.error ?? ''}，点击重试'
@@ -290,6 +293,7 @@ class AgentComposerChip extends StatelessWidget {
     this.icon,
     this.leading,
     this.purpose,
+    this.fileSuffix,
     required this.label,
     this.accent = false,
     this.danger = false,
@@ -303,6 +307,9 @@ class AgentComposerChip extends StatelessWidget {
   final Widget? leading;
   final String label;
   final String? purpose;
+
+  /// Non-null for attachments and versioned outputs, even after upload.
+  final String? fileSuffix;
   final bool accent;
   final bool danger;
   final String? tooltip;
@@ -324,9 +331,13 @@ class AgentComposerChip extends StatelessWidget {
         ? da.accentFg
         : da.fg;
 
-    final chipRadius = purpose != null
-        ? da.borderRadiusRibbon
-        : da.borderRadiusFull;
+    final chipRadius = da.borderRadiusRibbon;
+    final style = da.uiTextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
+      height: 1.2,
+      color: fg,
+    );
     Widget chip = Container(
       constraints: const BoxConstraints(maxWidth: 220, minHeight: 26),
       padding: EdgeInsets.fromLTRB(8, 2, onDeleted != null ? 4 : 10, 2),
@@ -357,36 +368,27 @@ class AgentComposerChip extends StatelessWidget {
                     purpose!,
                     style: da.uiTextStyle(fontSize: 10.5, color: da.ink2),
                   ),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: da.uiTextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    height: 1.2,
-                    color: fg,
+                if (fileSuffix case final suffix?)
+                  DaFileName(label, style: style, suffix: suffix)
+                else
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: style,
                   ),
-                ),
               ],
             ),
           ),
           if (onDeleted != null) ...<Widget>[
             const SizedBox(width: 3),
-            Tooltip(
-              message: deleteTooltip ?? '移除',
-              child: InkWell(
-                borderRadius: da.borderRadiusFull,
-                onTap: onDeleted,
-                child: Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: Icon(
-                    LucideIcons.x,
-                    size: 12,
-                    color: danger ? da.danger : da.ink2,
-                  ),
-                ),
-              ),
+            DaIconButton(
+              icon: LucideIcons.x,
+              tooltip: deleteTooltip ?? '移除',
+              size: 21,
+              iconSize: 12,
+              color: danger ? da.danger : da.ink2,
+              onPressed: onDeleted,
             ),
           ],
         ],
@@ -400,7 +402,11 @@ class AgentComposerChip extends StatelessWidget {
       );
     }
     if (tooltip != null) {
-      chip = Tooltip(message: tooltip!, child: chip);
+      chip = Tooltip(
+        message: tooltip!,
+        excludeFromSemantics: fileSuffix != null && !danger,
+        child: chip,
+      );
     }
     return chip;
   }

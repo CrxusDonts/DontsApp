@@ -36,7 +36,7 @@ export function BreathingAmberDot({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={cn('inline-flex size-1.5 shrink-0 rounded-full bg-da-amber motion-safe:animate-pulse', className)}
+      className={cn('inline-flex size-1.5 shrink-0 rounded-full bg-da-accent-fg motion-safe:animate-pulse', className)}
     />
   );
 }
@@ -105,7 +105,7 @@ function OverviewSubagentRow({
         className={cn(
           'da-tabular shrink-0 text-[11px]',
           running
-            ? 'font-medium text-da-amber'
+            ? 'font-medium text-da-accent-fg'
             : failed
               ? 'font-medium text-da-danger'
               : cancelled
@@ -199,7 +199,7 @@ export function OverviewHubContent({
             <button
               type="button"
               onClick={() => closeAndRun(onCloseWorkspace)}
-              className="cursor-pointer rounded-full border-0 bg-transparent px-2 py-0.5 text-[12px] font-medium text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring"
+              className="cursor-pointer rounded-da-ribbon border-0 bg-transparent px-2 py-0.5 text-[12px] font-medium text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring"
             >
               收起工作区
             </button>
@@ -226,14 +226,14 @@ export function OverviewHubContent({
         >
           <FilePenLine
             aria-hidden
-            className={cn(iconSizeClass, 'shrink-0', summary.review.isCurrent ? 'text-da-amber' : 'text-da-ink-2')}
+            className={cn(iconSizeClass, 'shrink-0', summary.review.isCurrent ? 'text-da-accent-fg' : 'text-da-ink-2')}
           />
           <span className="min-w-0 flex-1 truncate font-medium">审阅与变更</span>
           <span className="da-tabular flex shrink-0 items-center gap-1 text-[12px]">
             <span
               className={cn(
                 summary.review.isCurrent
-                  ? 'font-semibold text-da-amber'
+                  ? 'font-semibold text-da-accent-fg'
                   : summary.review.target
                     ? 'text-da-ink-2'
                     : 'text-da-ink-3',
@@ -283,7 +283,7 @@ export function OverviewHubContent({
             className={cn(
               'da-tabular inline-flex shrink-0 items-center gap-1.5 text-[12px]',
               summary.terminal.runningCommandCount > 0
-                ? 'font-medium text-da-amber'
+                ? 'font-medium text-da-accent-fg'
                 : summary.terminal.targetTaskId
                   ? 'text-da-ink-2'
                   : 'text-da-ink-3',
@@ -310,7 +310,7 @@ export function OverviewHubContent({
             className={cn(
               'da-tabular inline-flex shrink-0 items-center gap-1.5 text-[12px]',
               summary.trace.hasRunningTask
-                ? 'font-medium text-da-amber'
+                ? 'font-medium text-da-accent-fg'
                 : summary.trace.targetTaskId
                   ? 'text-da-ink-2'
                   : 'text-da-ink-3',

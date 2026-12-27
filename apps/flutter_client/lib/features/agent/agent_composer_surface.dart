@@ -45,18 +45,13 @@ class AgentComposerSurface extends StatelessWidget {
         duration: DaMotion.fadeFastOf(context),
         curve: DaMotion.tactileCurve,
         key: const ValueKey('agent-composer-surface'),
-        decoration: BoxDecoration(
-          color: da.readingSurface,
-          borderRadius: da.borderRadiusHeroPanel,
-          border: Border.all(
-            color: activeDrag || focusNode.hasFocus ? da.amber : da.rimFlat,
-            width: .5,
-          ),
-          boxShadow: da.shadowGlass,
+        decoration: da.composerDecoration(
+          focused: focusNode.hasFocus,
+          dragging: activeDrag,
         ),
         child: child,
       ),
-      child: ClipRRect(borderRadius: da.borderRadiusHeroPanel, child: child),
+      child: ClipRRect(borderRadius: da.borderRadiusPanel, child: child),
     );
   }
 }

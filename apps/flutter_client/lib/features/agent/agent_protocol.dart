@@ -374,3 +374,10 @@ class AgentSnapshot {
     );
   }
 }
+
+/// The service prepends an action to generated user-input summaries.
+/// Confirmation headers and the execution timeline already supply that action.
+String agentQuestionSummary(Object? raw) {
+  if (raw is! String) return '';
+  return raw.trim().replaceFirst(RegExp(r'^向用户确认[：:]\s*'), '');
+}

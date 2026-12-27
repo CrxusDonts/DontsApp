@@ -354,7 +354,8 @@ class _AgentProposalReviewState extends State<AgentProposalReview> {
               message: message,
               tone: DaStatusTone.danger,
               margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-              trailing: ShadButton.outline(
+              trailing: daButton(
+                variant: ShadButtonVariant.outline,
                 size: ShadButtonSize.sm,
                 onPressed: _reading || _busy ? null : _read,
                 child: const Text('重新读取'),

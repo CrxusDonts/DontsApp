@@ -2,6 +2,7 @@ import { AssetImage, Attachment } from '@dontsapp/editor';
 import { closeHistory } from '@tiptap/pm/history';
 import type { Editor } from '@tiptap/core';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
+import { createElement, RotateCcw } from 'lucide';
 import { clampHeight, clampWidth, createImageResize } from './image-resize';
 import { createNativeSelect } from './native-select';
 
@@ -14,6 +15,20 @@ function button(text: string, label: string): HTMLButtonElement {
   result.setAttribute('aria-label', label);
   return result;
 }
+// The editor can shrink to one column while the inspector is open. Keep
+// each field with its caption and unit when the toolbar wraps.
+function imageField(caption: string, control: HTMLElement, unit?: string) {
+  const field = document.createElement('label');
+  field.className = 'native-asset-field';
+  field.append(caption, control);
+  if (unit) {
+    const suffix = document.createElement('span');
+    suffix.textContent = unit;
+    field.append(suffix);
+  }
+  return field;
+}
+
 function size(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -86,14 +101,28 @@ export function createNativeAssets(
         alt.type = 'text';
         alt.placeholder = '描述图片内容';
         alt.setAttribute('aria-label', '图片替代文字');
-        const reset = button('自动高度', '恢复自动高度');
+        const reset = button('', '恢复自动高度');
+        reset.className = 'native-asset-reset';
+        reset.title = '恢复自动高度';
+        reset.append(createElement(RotateCcw, { 'aria-hidden': 'true', width: 14, height: 14, 'stroke-width': 1.8 }));
         const zoom = button('放大', '放大查看图片');
         const replace = button('替换图片', '替换图片');
         replace.addEventListener('click', () => {
           const position = getPos();
           if (typeof position === 'number') replacements.startImageReplacement(editor, position);
         });
-        toolbar.append('宽度', width, '%', '对齐', alignSelect.trigger, '高度', height, reset, alt, replace);
+        const heightGroup = document.createElement('span');
+        heightGroup.className = 'native-asset-height';
+        heightGroup.append(imageField('高度', height, 'px'), reset);
+        const description = document.createElement('div');
+        description.className = 'native-asset-description';
+        description.append(imageField('替代文字', alt), replace);
+        toolbar.append(
+          imageField('宽度', width, '%'),
+          imageField('对齐', alignSelect.trigger),
+          heightGroup,
+          description,
+        );
         frame.append(viewport, zoom);
         dom.append(frame, metadata, toolbar);
         const commit = (attrs: Record<string, unknown>) => {
@@ -163,6 +192,7 @@ export function createNativeAssets(
           frame.style.marginRight = attrs.alignment === 'center' ? 'auto' : '';
           width.value = String(attrs.widthPercent ?? 100);
           height.value = attrs.blockHeight == null ? '' : String(attrs.blockHeight);
+          reset.disabled = attrs.blockHeight == null;
           alignSelect.setValue(attrs.alignment ?? 'left');
           if (document.activeElement !== alt) alt.value = attrs.alt ?? '';
           toolbar.hidden = !editor.isEditable;

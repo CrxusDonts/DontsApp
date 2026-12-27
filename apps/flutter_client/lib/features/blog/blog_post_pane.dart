@@ -3,10 +3,10 @@ import 'package:flutter/material.dart' show Colors;
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../app/responsive_layout.dart';
 import '../../ui/core/ui_core.dart';
 
 import 'blog_api.dart';
+import 'blog_pane.dart';
 import 'blog_post_catalog.dart';
 
 class BlogPostPane extends StatelessWidget {
@@ -35,70 +35,25 @@ class BlogPostPane extends StatelessWidget {
     builder: (context, _) => _build(context),
   );
 
-  Widget _postFilters(BuildContext context) {
-    final da = context.da;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final searchField = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            ShadInput(
-              key: const ValueKey('blog-post-search'),
-              controller: catalog.query,
-              leading: Icon(LucideIcons.search, size: 14, color: da.fgFaint),
-              placeholder: const Text('搜索文章标题'),
-              onSubmitted: (_) => catalog.search(),
-            ),
-            if (catalog.queryTooLong)
-              Padding(
-                padding: const EdgeInsets.only(top: 4, left: 2),
-                child: Text(
-                  '搜索内容最多 100 个字符。',
-                  style: da.uiTextStyle(fontSize: 11.5, color: da.danger),
-                ),
-              ),
-          ],
-        );
-        final statusField = Semantics(
-          label: '文章状态',
-          child: ShadSelect<BlogPostStatus>(
-            key: const ValueKey('blog-post-status'),
-            controller: catalog.statusController,
-            initialValue: catalog.status,
-            minWidth: 132,
-            onChanged: catalog.selectStatus,
-            selectedOptionBuilder: (context, value) =>
-                Text(BlogPostCatalog.statusLabels[value]!),
-            options: <Widget>[
-              for (final entry in BlogPostCatalog.statusLabels.entries)
-                ShadOption<BlogPostStatus>(
-                  value: entry.key,
-                  child: Text(entry.value),
-                ),
-            ],
-          ),
-        );
-        if (constraints.maxWidth < 460) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              searchField,
-              const SizedBox(height: 8),
-              statusField,
-            ],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Expanded(child: searchField),
-            const SizedBox(width: 12),
-            statusField,
-          ],
-        );
-      },
-    );
-  }
+  Widget _postFilters() => BlogListFilters<BlogPostStatus>(
+    search: DaSearchField(
+      key: const ValueKey('blog-post-search'),
+      controller: catalog.query,
+      hint: '搜索文章标题',
+      clearLabel: '清空文章搜索',
+      onClear: catalog.query.clear,
+      onSubmitted: (_) => catalog.search(),
+      errorText: (_) => catalog.queryTooLong ? '搜索内容最多 100 个字符。' : null,
+    ),
+    selectKey: const ValueKey('blog-post-status'),
+    label: '文章状态',
+    value: catalog.status,
+    onChanged: catalog.selectStatus,
+    options: [
+      for (final entry in BlogPostCatalog.statusLabels.entries)
+        DaSelectOption(value: entry.key, label: entry.value),
+    ],
+  );
 
   Widget _postRow(BuildContext context, Map item) {
     final da = context.da;
@@ -228,179 +183,135 @@ class BlogPostPane extends StatelessWidget {
 
   Widget _build(BuildContext context) {
     final da = context.da;
-    final compact = isCompactViewport(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Expanded(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              compact ? 16 : 36,
-              compact ? 18 : 28,
-              compact ? 16 : 36,
-              compact ? 108 : 28,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: BlogPane(
+            title: '文章管理',
+            description: '筛选文章状态与标题，管理每篇文章的公开信息与附件下载权限。',
+
+            children: <Widget>[
+              _postFilters(),
+              const SizedBox(height: 14),
+              if (catalog.error case final issue?)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: da.dangerTint,
+                    borderRadius: da.borderRadiusTile,
+                    border: Border.all(
+                      color: da.danger.withValues(alpha: 0.28),
+                      width: 0.5,
+                    ),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(LucideIcons.circleAlert, size: 15, color: da.danger),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          issue,
+                          style: da.uiTextStyle(
+                            fontSize: 12.5,
+                            color: da.danger,
+                          ),
+                        ),
+                      ),
+                      ShadButton.outline(
+                        size: ShadButtonSize.sm,
+                        onPressed: catalog.reload,
+                        child: const Text('重试读取文章'),
+                      ),
+                    ],
+                  ),
+                )
+              else if (catalog.loading && catalog.posts.isEmpty)
+                DaSkeleton(
+                  enabled: true,
+                  child: SettingsGroup(
+                    title: '文章列表',
+                    children: <Widget>[
+                      for (var i = 0; i < 3; i++)
+                        const SettingsRow(
+                          title: '正在加载已发布文章标题',
+                          description: '发布于 2026年11月24日 12:00',
+                          trailing: SizedBox(width: 56, height: 22),
+                        ),
+                    ],
+                  ),
+                )
+              else if (!catalog.loading && catalog.posts.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: DaGlassPanel(
+                    radius: da.radiusPanel,
+                    child: const DaEmptyState(
+                      icon: LucideIcons.fileText,
+                      title: '没有符合当前条件的文章。',
+                      description: '调整筛选条件，或从知识库页面中进入博客发布。',
+                    ),
+                  ),
+                )
+              else
+                SettingsGroup(
+                  title: '文章列表',
+                  trailing: catalog.loading
+                      ? DaLoadingStatus(
+                          '正在更新…',
+                          style: da.uiTextStyle(
+                            fontSize: 12,
+                            color: da.fgMuted,
+                          ),
+                        )
+                      : null,
                   children: <Widget>[
-                    Text(
-                      '文章管理',
-                      style: da.uiTextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        height: 1.25,
-                        letterSpacing: -0.35,
-                        color: da.fg,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '筛选文章状态与标题，管理每篇文章的公开信息与附件下载权限。',
-                      style: da.uiTextStyle(
-                        fontSize: 13,
-                        height: 1.5,
-                        color: da.fgMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    _postFilters(context),
-                    const SizedBox(height: 14),
-                    if (catalog.error case final issue?)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 14),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: da.dangerTint,
-                          borderRadius: da.borderRadiusTile,
-                          border: Border.all(
-                            color: da.danger.withValues(alpha: 0.28),
-                            width: 0.5,
-                          ),
-                        ),
-                        child: Row(
-                          children: <Widget>[
-                            Icon(
-                              LucideIcons.circleAlert,
-                              size: 15,
-                              color: da.danger,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                issue,
-                                style: da.uiTextStyle(
-                                  fontSize: 12.5,
-                                  color: da.danger,
-                                ),
-                              ),
-                            ),
-                            ShadButton.outline(
-                              size: ShadButtonSize.sm,
-                              onPressed: catalog.reload,
-                              child: const Text('重试读取文章'),
-                            ),
-                          ],
-                        ),
-                      )
-                    else if (catalog.loading && catalog.posts.isEmpty)
-                      DaSkeleton(
-                        enabled: true,
-                        child: SettingsGroup(
-                          title: '文章列表',
-                          children: <Widget>[
-                            for (var i = 0; i < 3; i++)
-                              const SettingsRow(
-                                title: '正在加载已发布文章标题',
-                                description: '发布于 2026年11月24日 12:00',
-                                trailing: SizedBox(width: 56, height: 22),
-                              ),
-                          ],
-                        ),
-                      )
-                    else if (!catalog.loading && catalog.posts.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: DaGlassPanel(
-                          radius: da.radiusPanel,
-                          enableBlur: false,
-                          child: const DaEmptyState(
-                            icon: LucideIcons.fileText,
-                            title: '没有符合当前条件的文章。',
-                            description: '调整筛选条件，或从知识库页面中进入博客发布。',
-                          ),
-                        ),
-                      )
-                    else
-                      SettingsGroup(
-                        title: '文章列表',
-                        trailing: catalog.loading
-                            ? DaLoadingStatus(
-                                '正在更新…',
-                                style: da.uiTextStyle(
-                                  fontSize: 12,
-                                  color: da.fgMuted,
-                                ),
-                              )
-                            : null,
-                        children: <Widget>[
-                          for (final item in catalog.posts)
-                            _postRow(context, item),
-                        ],
-                      ),
-                    Row(
-                      children: <Widget>[
-                        Text(
-                          catalog.loading ? '正在读取文章…' : '共 ${catalog.total} 篇',
-                          style: da
-                              .uiTextStyle(fontSize: 12, color: da.fgMuted)
-                              .copyWith(
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                        ),
-                        const Spacer(),
-                        ShadButton.outline(
-                          size: ShadButtonSize.sm,
-                          enabled: catalog.hasPreviousPage,
-                          onPressed: catalog.hasPreviousPage
-                              ? catalog.previousPage
-                              : null,
-                          child: const Text('上一页'),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          child: Text(
-                            '${catalog.page}',
-                            style: da
-                                .uiTextStyle(fontSize: 12, color: da.fgMuted)
-                                .copyWith(
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                          ),
-                        ),
-                        ShadButton.outline(
-                          size: ShadButtonSize.sm,
-                          enabled: catalog.hasNextPage,
-                          onPressed: catalog.hasNextPage
-                              ? catalog.nextPage
-                              : null,
-                          child: const Text('下一页'),
-                        ),
-                      ],
-                    ),
+                    for (final item in catalog.posts) _postRow(context, item),
                   ],
                 ),
+              Row(
+                children: <Widget>[
+                  Text(
+                    catalog.loading ? '正在读取文章…' : '共 ${catalog.total} 篇',
+                    style: da
+                        .uiTextStyle(fontSize: 12, color: da.fgMuted)
+                        .copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                  ),
+                  const Spacer(),
+                  ShadButton.outline(
+                    size: ShadButtonSize.sm,
+                    enabled: catalog.hasPreviousPage,
+                    onPressed: catalog.hasPreviousPage
+                        ? catalog.previousPage
+                        : null,
+                    child: const Text('上一页'),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(
+                      '${catalog.page}',
+                      style: da
+                          .uiTextStyle(fontSize: 12, color: da.fgMuted)
+                          .copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                    ),
+                  ),
+                  ShadButton.outline(
+                    size: ShadButtonSize.sm,
+                    enabled: catalog.hasNextPage,
+                    onPressed: catalog.hasNextPage ? catalog.nextPage : null,
+                    child: const Text('下一页'),
+                  ),
+                ],
               ),
-            ),
+            ],
           ),
         ),
       ],

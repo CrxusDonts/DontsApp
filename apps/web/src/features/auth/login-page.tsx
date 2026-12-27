@@ -93,11 +93,14 @@ export function LoginPage({
         initial={reduced ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={reduced ? { duration: 0 } : DA_SPRINGS.fluid}
-        className="da-glass-panel w-full min-w-0 max-w-[360px] rounded-da-hero-panel p-8 max-sm:p-6"
+        className="da-soft-panel w-full min-w-0 max-w-[384px] rounded-da-hero-panel p-8 max-sm:p-6"
         aria-labelledby="login-title"
       >
         <div className="mb-7 flex items-center gap-2.5">
-          <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center text-da-amber">
+          <span
+            aria-hidden="true"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-da-tile bg-da-accent-soft text-da-accent-fg"
+          >
             <BookOpenTextIcon size={22} aria-hidden="true" />
           </span>
           <div className="min-w-0 break-words">
@@ -108,17 +111,17 @@ export function LoginPage({
           </div>
         </div>
         {getPlatform().kind !== 'web' ? (
-          <p className="login-server mb-4 break-all font-da-mono text-xs text-da-ink-2">
+          <p className="login-server mb-5 break-all rounded-da-ribbon bg-da-well px-3 py-2 font-da-mono text-xs text-da-ink-2">
             连接 {getPlatform().apiOrigin}
           </p>
         ) : null}
         <h1
           id="login-title"
-          className="m-0 text-[28px] leading-tight font-bold tracking-[-0.015em] text-da-ink sm:text-[32px]"
+          className="m-0 text-[25px] leading-tight font-semibold tracking-[-0.02em] text-da-ink sm:text-[28px]"
         >
           欢迎回来
         </h1>
-        <p className="login-intro mt-2 mb-7 text-[15px] leading-6 text-da-ink-2">继续阅读、写作，整理你的想法。</p>
+        <p className="login-intro mt-1.5 mb-6 text-[14px] leading-6 text-da-ink-2">继续阅读、写作，整理你的想法。</p>
         <form
           className="grid gap-5"
           onCompositionStart={() => {
@@ -133,7 +136,7 @@ export function LoginPage({
           onSubmit={event => void handleSubmit(event)}
         >
           <div className="login-field grid gap-2">
-            <label className="text-[14px] font-semibold text-da-ink-2" htmlFor="login-email">
+            <label className="text-[13px] font-medium text-da-ink" htmlFor="login-email">
               邮箱
             </label>
             <Input
@@ -148,7 +151,7 @@ export function LoginPage({
             />
           </div>
           <div className="login-field grid gap-2">
-            <label className="text-[14px] font-semibold text-da-ink-2" htmlFor="login-password">
+            <label className="text-[13px] font-medium text-da-ink" htmlFor="login-password">
               密码
             </label>
             <div className="relative">
@@ -167,7 +170,7 @@ export function LoginPage({
               <Button
                 type="button"
                 variant="ghost"
-                className="absolute inset-y-0 right-0 h-full w-11 rounded-full px-0 text-da-ink-2 hover:text-da-ink"
+                className="absolute inset-y-0 right-0 h-full w-11 rounded-da-control px-0 text-da-ink-2 hover:text-da-ink"
                 aria-label={passwordVisible ? '隐藏密码' : '显示密码'}
                 aria-pressed={passwordVisible}
                 disabled={isSubmitting}

@@ -6,18 +6,19 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'da_motion.dart';
 import 'da_overlay.dart';
+import 'da_responsive.dart';
 import 'da_shad_theme.dart';
 import 'da_tokens.dart';
 
 /// Visual trigger surface for [DaSelect].
 enum DaSelectVariant {
-  /// Standard Native form field capsule (`glassSolid` + `0.5px hairline`).
+  /// Outlined form field.
   field,
 
-  /// Floating frosted filter pill (`glass` + `0.5px rimFlat` + `shadowGlass`).
+  /// Raised filter.
   glass,
 
-  /// Compact recessed inline filter pill (`well` fill, borderless at rest).
+  /// Compact filter with a recessed fill.
   well,
 }
 
@@ -31,13 +32,8 @@ class DaSelectOption<T> {
   final IconData? icon;
 }
 
-/// Unified Stringers Native dropdown/select replacing raw Material
-/// `DropdownButton` and `DropdownButtonFormField`.
-///
-/// Renders a Native capsule trigger (`9999px`) and a WebView-safe `26px`
-/// `readingSurfaceSolid` floating menu panel with `0.5px` top-lit rim,
-/// `8px` `well` hover pills, and an `amber` active checkmark (zero
-/// `BackdropFilter` so it remains crisp over embedded `EditorView`s).
+/// Controlled Shadcn selector for forms and filters. Search and keyboard
+/// navigation share the selected value with the trigger.
 class DaSelect<T> extends StatefulWidget {
   const DaSelect({
     super.key,
@@ -193,32 +189,27 @@ class _DaSelectState<T> extends State<DaSelect<T>> {
     final da = context.da;
     final interactive =
         widget.enabled && widget.onChanged != null && widget.options.isNotEmpty;
+    final touch = isTouchMobileDevice(context);
     final compact = widget.variant != DaSelectVariant.field;
     final triggerFill = switch (widget.variant) {
-      DaSelectVariant.field => da.glassSolid,
-      DaSelectVariant.glass => da.glass,
+      DaSelectVariant.field || DaSelectVariant.glass => da.surface,
       DaSelectVariant.well => da.well,
     };
     final triggerBorder = switch (widget.variant) {
-      DaSelectVariant.field => ShadBorder.all(
-        width: 0.5,
-        color: da.hairline,
-        radius: da.borderRadiusFull,
-      ),
-      DaSelectVariant.glass => ShadBorder.all(
-        width: 0.5,
-        color: da.rimFlat,
-        radius: da.borderRadiusFull,
+      DaSelectVariant.field || DaSelectVariant.glass => ShadBorder.all(
+        width: 1,
+        color: da.lineStrong,
+        radius: da.borderRadiusControl,
       ),
       DaSelectVariant.well => ShadBorder.all(
         width: 0.5,
         color: Colors.transparent,
-        radius: da.borderRadiusFull,
+        radius: da.borderRadiusControl,
       ),
     };
     final triggerShadows = widget.variant == DaSelectVariant.well
         ? const <BoxShadow>[]
-        : da.shadowGlass;
+        : da.shadowSegment;
 
     final triggerTextStyle = da.uiTextStyle(
       fontSize: compact ? 12.5 : 13.5,
@@ -239,13 +230,13 @@ class _DaSelectState<T> extends State<DaSelect<T>> {
       border: triggerBorder,
       focusedBorder: ShadBorder.all(
         width: 1,
-        color: da.amber,
-        radius: da.borderRadiusFull,
+        color: da.accent,
+        radius: da.borderRadiusControl,
       ),
       secondaryFocusedBorder: ShadBorder.all(
         width: 2,
         color: da.ring,
-        radius: da.borderRadiusFull,
+        radius: da.borderRadiusControl,
         offset: 1,
       ),
     );
@@ -298,11 +289,20 @@ class _DaSelectState<T> extends State<DaSelect<T>> {
             popoverReverseDuration: DaMotion.fadeFastOf(context),
             minWidth: effectiveMinWidth,
             maxWidth: effectiveMaxWidth,
-            maxHeight: widget.maxHeight ?? 340,
+            // Allow the eight settings rows to fit at touch density. The
+            // popover still constrains the menu to the available viewport.
+            maxHeight: widget.maxHeight ?? (touch ? 416 : 340),
+            showScrollToTopChevron: touch ? false : null,
+            showScrollToBottomChevron: touch ? false : null,
             decoration: decoration,
-            padding: compact
-                ? const EdgeInsets.symmetric(horizontal: 12, vertical: 6)
-                : const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 12 : 14,
+              vertical: touch
+                  ? 13
+                  : compact
+                  ? 6
+                  : 9,
+            ),
             optionsPadding: const EdgeInsets.all(8),
             placeholderStyle: placeholderStyle,
             placeholder: Row(
@@ -364,7 +364,9 @@ class _DaSelectState<T> extends State<DaSelect<T>> {
               for (final (index, option) in matches.indexed)
                 ShadOption<T>(
                   key: searchable && index == _index ? _activeRow : null,
-
+                  padding: touch
+                      ? const EdgeInsets.symmetric(horizontal: 10, vertical: 13)
+                      : null,
                   value: option.value,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -377,9 +379,9 @@ class _DaSelectState<T> extends State<DaSelect<T>> {
                         child: Text(
                           option.label,
                           style: searchable && index == _index
-                              ? da.uiTextStyle(color: da.amber)
+                              ? da.uiTextStyle(color: da.accentFg)
                               : null,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -426,10 +428,8 @@ class _DaSelectState<T> extends State<DaSelect<T>> {
   }
 }
 
-/// Builds a Native-styled [PopupMenuItem] preserving exact `PopupMenuItem<T>`
-/// runtime type while rendering an `8px` `well` / `dangerTint` hover pill,
-/// bare `16px` leading glyph in `ink2` / `danger`, and optional `amber`
-/// trailing checkmark.
+/// Keeps the exact PopupMenuItem type expected by Flutter and shares
+/// selection, destructive feedback and touch sizes between menus.
 PopupMenuItem<T> daPopupMenuItem<T>(
   BuildContext context, {
   Key? key,
@@ -443,11 +443,12 @@ PopupMenuItem<T> daPopupMenuItem<T>(
   double height = 36,
   int maxLines = 1,
 }) {
+  final extent = daControlExtent(context, height);
   return PopupMenuItem<T>(
     key: key,
     value: value,
     enabled: enabled,
-    height: height,
+    height: extent,
     padding: EdgeInsets.zero,
     child: _DaMenuRowContent(
       label: label,
@@ -456,7 +457,7 @@ PopupMenuItem<T> daPopupMenuItem<T>(
       enabled: enabled,
       selected: selected,
       destructive: destructive,
-      minHeight: height,
+      minHeight: extent,
       maxLines: maxLines,
     ),
   );
@@ -539,7 +540,7 @@ class _DaMenuRowContentState extends State<_DaMenuRowContent> {
         : widget.destructive
         ? da.danger
         : widget.selected
-        ? da.amber
+        ? da.accentFg
         : da.ink2;
     final bg = !widget.enabled
         ? Colors.transparent
@@ -588,7 +589,7 @@ class _DaMenuRowContentState extends State<_DaMenuRowContent> {
             ],
             if (widget.selected) ...<Widget>[
               const SizedBox(width: 10),
-              Icon(LucideIcons.check, size: 15, color: da.amber),
+              Icon(LucideIcons.check, size: 15, color: da.accentFg),
             ],
           ],
         ),

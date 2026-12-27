@@ -228,7 +228,7 @@ class _AgentEffortChoiceChipState extends State<AgentEffortChoiceChip> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: bg,
-              borderRadius: da.borderRadiusFull,
+              borderRadius: da.borderRadiusRibbon,
               boxShadow: shadows,
             ),
             child: Row(

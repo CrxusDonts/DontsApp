@@ -62,7 +62,8 @@ it('uses the shared workspace navigation and opens system settings directly', as
 });
 it('shows a true first-use state without irrelevant search and implementation-limit copy', async () => {
   render(<AgentCenter />);
-  const greeting = await screen.findByRole('heading', { name: '有什么可以帮你？' });
+  // The first render also loads the lazy conversation chunk.
+  const greeting = await screen.findByRole('heading', { name: '有什么可以帮你？' }, { timeout: 5000 });
   expect(greeting).toBeVisible();
   expect(greeting).toHaveClass('font-da-ui');
   expect(greeting).not.toHaveClass('font-da-serif');

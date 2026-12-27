@@ -411,9 +411,10 @@ class _MobileSheetActionRow extends StatelessWidget {
         : danger
         ? da.danger
         : active
-        ? da.amber
+        ? da.accentFg
         : da.ink2;
     return DaPressFeedback(
+      focusRadius: context.da.borderRadiusRibbon,
       variant: DaPressVariant.row,
       enabled: enabled,
       onTap: enabled ? onTap : null,

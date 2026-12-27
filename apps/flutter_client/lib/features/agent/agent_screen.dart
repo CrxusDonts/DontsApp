@@ -326,6 +326,7 @@ class _AgentScreenState extends State<_AgentSession> {
       onErrorNotice: (message) =>
           showDaToast(context, message, tone: DaStatusTone.danger),
       onReadyForInput: () => _composer.focus.requestFocus(),
+      onMessageQueued: _streamController.scrollToBottom,
     )..addListener(_refresh);
     _answers = AgentAnswerActions(config.api, _submission)
       ..addListener(_refresh);

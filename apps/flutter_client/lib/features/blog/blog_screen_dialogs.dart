@@ -51,7 +51,7 @@ Future<bool> showBlogLeaveDialog(
         context: context,
         builder: (dialogContext) => ensureDaShadTheme(
           dialogContext,
-          child: ShadDialog.alert(
+          child: DaDialog.alert(
             title: Text(isPostEditor ? '离开文章发布？' : '离开博客管理？'),
             description: Text(
               hasUncertain ? '上次操作结果未知；离开后将失去本窗口的重试标识，请先重试核对。' : '当前表单尚未保存。',
@@ -83,7 +83,7 @@ Future<bool> showBlogConfirmDialog(
         context: context,
         builder: (dialogContext) => ensureDaShadTheme(
           dialogContext,
-          child: ShadDialog.alert(
+          child: DaDialog.alert(
             title: const Text('确认操作'),
             description: Text(prompt),
             actions: <Widget>[
@@ -125,7 +125,7 @@ Future<BlogPublicationPreview?> showBlogPublicationPreviewDialog(
         loadingLabel: '正在准备发布预览…',
         errorLabel: '无法准备发布预览',
         load: () => load(dialogContext),
-        pendingFrame: (context, body) => ShadDialog(
+        pendingFrame: (context, body) => DaDialog(
           title: Text(isSite ? '站点发布预览' : '文章发布预览'),
           actions: [
             ShadButton.outline(
@@ -159,7 +159,7 @@ Future<void> showBlogPublicationResultDialog(
     context: context,
     builder: (dialogContext) => ensureDaShadTheme(
       dialogContext,
-      child: ShadDialog(
+      child: DaDialog(
         constraints: const BoxConstraints(maxWidth: 460),
         title: Row(
           children: <Widget>[

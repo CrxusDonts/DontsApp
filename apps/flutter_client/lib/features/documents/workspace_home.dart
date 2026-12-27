@@ -87,6 +87,8 @@ class WorkspaceHome extends StatefulWidget {
 
 class _WorkspaceHomeState extends State<WorkspaceHome> {
   late final Object? _owner = widget.authenticatedScope?.call();
+  // The same list moves between the two-column row and the narrow layout.
+  final _recentKey = GlobalKey();
   final _activityKey = GlobalKey<WorkspaceActivityState>();
   WorkspaceHomePages? _pages;
   bool _loadingNavigation = false;
@@ -275,6 +277,7 @@ class _WorkspaceHomeState extends State<WorkspaceHome> {
               final compact = constraints.maxWidth < 690;
               final previews = [
                 WorkspaceHomeRecentSection(
+                  key: _recentKey,
                   now: now,
                   compact: compact,
                   pages: _pages,

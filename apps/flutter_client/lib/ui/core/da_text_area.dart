@@ -9,19 +9,19 @@ extension DaTextArea on DaTokens {
   InputDecoration get textAreaDecoration {
     final outline = OutlineInputBorder(
       borderRadius: borderRadiusTile,
-      borderSide: BorderSide(color: hairline, width: 0.5),
+      borderSide: BorderSide(color: lineStrong),
     );
     final error = outline.copyWith(borderSide: BorderSide(color: danger));
     return InputDecoration(
       alignLabelWithHint: true,
       filled: true,
-      fillColor: glassSolid,
+      fillColor: surface,
       contentPadding: const EdgeInsets.all(14),
       border: outline,
       enabledBorder: outline,
       disabledBorder: outline,
       focusedBorder: outline.copyWith(
-        borderSide: BorderSide(color: amber, width: 1.5),
+        borderSide: BorderSide(color: accent, width: 1.5),
       ),
       errorBorder: error,
       focusedErrorBorder: error.copyWith(

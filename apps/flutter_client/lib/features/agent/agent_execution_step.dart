@@ -120,7 +120,9 @@ class _AgentExecutionStepState extends State<AgentExecutionStep> {
     final humanLabel = compaction
         ? (running ? '正在自动压缩上下文…' : '已自动压缩较早上下文')
         : agentExecutionItemLabel(item);
-    final resultLine = status == 'completed'
+    // Delegation results include instructions for the calling model. Keep them
+    // in the expanded result alongside the full payload, outside the summary.
+    final resultLine = status == 'completed' && item['name'] != 'delegate_tasks'
         ? cleanAgentExecutionPreview(result)
         : '';
     final subtitle = resultLine.isNotEmpty ? resultLine : cleanPreview;

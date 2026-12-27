@@ -21,7 +21,7 @@ void start().catch(() => {
   message.textContent = '页面加载失败，请检查网络连接后重试。';
   const retry = document.createElement('button');
   retry.className =
-    'primary-button box-border min-h-11 cursor-pointer rounded-full border-[0.5px] border-da-rim-flat bg-da-glow px-5 py-2.5 text-sm font-semibold text-da-on-glow shadow-[inset_0_0.5px_0_0_var(--da-rim-top),var(--da-shadow-glass-layer)] hover:bg-da-glow-hover';
+    'primary-button box-border min-h-11 cursor-pointer rounded-da-control border-0 bg-da-action px-5 py-2.5 text-sm font-semibold text-da-on-action shadow-da-segment hover:bg-da-action-hover';
   retry.type = 'button';
   retry.textContent = '重新打开';
   retry.onclick = () => window.location.reload();

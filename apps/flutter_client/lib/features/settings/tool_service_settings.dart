@@ -131,7 +131,12 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
       messageIsSuccess = true;
     } catch (e) {
       if (mounted) {
-        message = '$e';
+        message = switch (e) {
+          ServiceRevisionConflict() || UnconfirmedServiceSave() => e.toString(),
+          ApiException(:final message) => message,
+          StateError() when session.validate() != null => e.message,
+          _ => '未能确认保存结果，请重新读取服务设置。',
+        };
         messageIsSuccess = false;
       }
     } finally {
@@ -220,7 +225,7 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
             ],
           ),
           const SizedBox(height: 14),
-          SettingsFieldLabel(
+          DaFieldLabel(
             'API Key / 访问密钥',
             helper: data['credentialConfigured'] == true
                 ? '已配置；留空保留现有密钥。'
@@ -276,7 +281,7 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
           ],
           if (widget.provider == 'e2b') ...<Widget>[
             const SizedBox(height: 12),
-            const SettingsFieldLabel('E2B 模板 ID'),
+            const DaFieldLabel('E2B 模板 ID'),
             ShadInput(
               controller: template,
               enabled: !disabled,
@@ -322,7 +327,7 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
           ],
           if (widget.provider == 'outbound_proxy') ...<Widget>[
             const SizedBox(height: 12),
-            const SettingsFieldLabel('HTTPS 代理地址'),
+            const DaFieldLabel('HTTPS 代理地址'),
             ShadInput(
               controller: endpoint,
               enabled: !disabled,
@@ -332,7 +337,7 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
           ],
           if (data['credentialStorageReady'] != true) ...<Widget>[
             const SizedBox(height: 12),
-            const SettingsNoticeBanner(
+            const DaBanner.notice(
               message: '服务器凭据存储不可用，当前无法保存。',
               tone: DaStatusTone.warning,
               margin: EdgeInsets.zero,
@@ -361,7 +366,7 @@ class _ServiceFormRowState extends State<_ServiceFormRow> {
           ),
         ],
         if (message != null)
-          SettingsNoticeBanner(
+          DaBanner.notice(
             message: message!,
             tone: messageIsSuccess
                 ? DaStatusTone.success

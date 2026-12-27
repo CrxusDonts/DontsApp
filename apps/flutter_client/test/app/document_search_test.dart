@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:dontsapp_client/app/document_search.dart';
+import 'package:dontsapp_client/app/document_search_rows.dart';
 import 'package:dontsapp_client/app/donts_app.dart';
 import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/data/api_client.dart';
@@ -9,12 +10,107 @@ import 'package:dontsapp_client/features/documents/documents_screen.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   tearDown(() {
     DaMotion.disableContinuousAnimations = false;
+  });
+
+  testWidgets('命令面板只高亮回车目标，鼠标静止时不覆盖键盘选择', (tester) async {
+    DaMotion.disableContinuousAnimations = true;
+    final dio = Dio();
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) => handler.resolve(
+          Response(
+            requestOptions: options,
+            statusCode: 200,
+            data: {
+              'code': 'success',
+              'data': {'recent': [], 'favorites': []},
+            },
+          ),
+        ),
+      ),
+    );
+    final api = ApiClient(origin: Uri.parse('https://kb.invalid'), dio: dio);
+    Future<void> open() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: workspaceTheme(Brightness.light),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ensureDaShadTheme(
+                context,
+                child: DocumentSearchDialog(
+                  key: UniqueKey(),
+                  api: api,
+                  commands: const [
+                    (
+                      id: 'a',
+                      label: '新建',
+                      icon: Icons.add,
+                      keywords: <String>[],
+                    ),
+                    (
+                      id: 'b',
+                      label: '查找',
+                      icon: Icons.search,
+                      keywords: <String>[],
+                    ),
+                    (
+                      id: 'c',
+                      label: '首页',
+                      icon: Icons.home,
+                      keywords: <String>[],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Finder row(String id) => find.byKey(ValueKey('search-item-command-$id-'));
+    void check(String id) {
+      for (final key in ['a', 'b', 'c']) {
+        final entry = row(key);
+        expect(tester.widget<CommandPaletteRow>(entry).selected, key == id);
+        final box = tester.widget<DaAnimatedSurface>(
+          find
+              .descendant(of: entry, matching: find.byType(DaAnimatedSurface))
+              .first,
+        );
+        expect(
+          box.decoration!.color,
+          key == id ? tester.element(entry).da.accentSoft : Colors.transparent,
+        );
+      }
+    }
+
+    await open();
+    final pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await pointer.addPointer(location: Offset.zero);
+    addTearDown(pointer.removePointer);
+    final third = tester.getCenter(row('c'));
+    await pointer.moveTo(third);
+    await tester.pumpAndSettle();
+    check('c');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    check('b');
+    await open();
+    check('a');
+    await pointer.moveTo(third + const Offset(1, 0));
+    await tester.pumpAndSettle();
+    check('c');
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('search previews a matched block before opening the article', (
@@ -169,6 +265,14 @@ void main() {
     await tester.tap(find.byTooltip('就地预览'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('在当前页打开'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<DocumentsScreen>(page).documentId, id);
+    expect(tester.widget<DocumentsScreen>(page).initialBlockId, blockId);
+
+    // Opening preferences from the sidebar must keep the search hit's block.
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('返回工作区'));
     await tester.pumpAndSettle();
     expect(tester.widget<DocumentsScreen>(page).documentId, id);
     expect(tester.widget<DocumentsScreen>(page).initialBlockId, blockId);

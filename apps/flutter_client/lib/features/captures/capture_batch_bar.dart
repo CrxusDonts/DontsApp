@@ -5,7 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:dontsapp_client/app/responsive_layout.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 
-/// Floating frosted-glass capsule batch action bar, positioned
+/// Floating batch action bar, positioned
 /// above the bottom edge with slide-up + fade transition. Supports 1–5
 /// selected cards -> Agent organize, plus batch archive/trash/restore.
 class CaptureBatchBar extends StatelessWidget {
@@ -182,18 +182,19 @@ class _BatchPillActionState extends State<_BatchPillAction> {
     final da = context.da;
     final bg = widget.primary
         ? (!widget.enabled
-              ? da.glow.withValues(alpha: 0.45)
+              ? da.action.withValues(alpha: 0.45)
               : _hovered
-              ? da.glowHover
-              : da.glow)
+              ? da.actionHover
+              : da.action)
         : (_hovered && widget.enabled
               ? Color.alphaBlend(da.hover, da.well)
               : da.well);
     final fg = widget.primary
-        ? (widget.enabled ? da.onGlow : da.onGlow.withValues(alpha: 0.5))
+        ? (widget.enabled ? da.onAction : da.onAction.withValues(alpha: 0.5))
         : (widget.enabled ? da.ink : da.ink3);
 
     return DaPressFeedback(
+      focusRadius: context.da.borderRadiusControl,
       enabled: widget.enabled,
       onHoverChanged: (v) => setState(() => _hovered = v),
       onTap: widget.enabled ? widget.onTap : null,
@@ -204,7 +205,10 @@ class _BatchPillActionState extends State<_BatchPillAction> {
           horizontal: MediaQuery.sizeOf(context).width < 360 ? 5 : 11,
           vertical: 6,
         ),
-        decoration: BoxDecoration(color: bg, borderRadius: da.borderRadiusFull),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: da.borderRadiusControl,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

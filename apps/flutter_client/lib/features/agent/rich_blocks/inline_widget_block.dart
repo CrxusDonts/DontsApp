@@ -203,7 +203,7 @@ class _AgentInlineWidgetBlockState extends State<AgentInlineWidgetBlock> {
                   ),
                   child: Row(
                     children: <Widget>[
-                      Icon(LucideIcons.blocks, size: 15, color: da.amber),
+                      Icon(LucideIcons.blocks, size: 15, color: da.accentFg),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -353,7 +353,7 @@ class _AgentInlineWidgetBlockState extends State<AgentInlineWidgetBlock> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    DaSpinner(color: da.amber),
+                    DaSpinner(color: da.accentFg),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
@@ -416,7 +416,7 @@ class _WidgetHeaderButtonState extends State<_WidgetHeaderButton> {
     final fg = widget.success
         ? da.success
         : widget.active
-        ? da.amber
+        ? da.accentFg
         : (_hovered ? da.fg : da.fgMuted);
 
     return MouseRegion(

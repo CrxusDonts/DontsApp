@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:dontsapp_client/app/donts_app.dart';
 import 'package:dontsapp_client/data/session.dart';
-import 'package:dontsapp_client/features/agent/agent_conversation_list.dart';
 import 'package:dontsapp_client/features/agent/agent_delegated_tasks.dart';
 import 'package:dontsapp_client/features/agent/agent_protocol.dart';
 // ignore: deprecated_member_use
@@ -13,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 import 'support/memory_session_store.dart';
+
+import 'support/agent_history.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -25,7 +26,7 @@ void main() {
     (tester) async {
       late final SessionController session;
       late final Uri modelOrigin;
-      late final String goal;
+      late final String goal, instruction;
       late final List<Map<String, dynamic>> expected;
 
       await tester.runAsync(() async {
@@ -40,6 +41,7 @@ void main() {
         expect(modelOrigin.host, '127.0.0.1');
         final delegation = agentMap(fixture['delegation']);
         goal = delegation['goal'] as String;
+        instruction = delegation['instruction'] as String;
         expected = agentList(delegation['tasks']);
         expect(expected, hasLength(2));
         session = SessionController(
@@ -64,7 +66,10 @@ void main() {
 
       Future<void> tap(Finder finder) async {
         await wait(finder);
-        await tester.ensureVisible(finder);
+        await tester.pump(const Duration(milliseconds: 300));
+        await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+        await tester.pump();
+        await wait(finder.hitTestable());
         await tester.tap(finder);
         await tester.pump();
       }
@@ -86,15 +91,21 @@ void main() {
       );
       await wait(composer);
       await tester.enterText(composer, goal);
-      await tap(find.byTooltip('发送'));
+      await tap(enabledAgentSend);
       for (final child in expected) {
-        await wait(inCard(child['goal'] as String));
+        await wait(inCard(child['role'] as String));
         expect(inCard(child['summary'] as String), findsNothing);
       }
-      await wait(inCard('运行中'), count: 2);
+      await wait(
+        find.descendant(
+          of: card,
+          matching: find.bySemanticsLabel(RegExp('运行中')),
+        ),
+        count: 2,
+      );
 
-      late final String conversationId, conversationTitle;
-      late final List<Object?> initialIds;
+      late final String conversationId;
+      late final List<String> initialIds;
       Future<Map<String, dynamic>> parent() async {
         final snapshot = agentMap(
           await session.api.get(
@@ -109,9 +120,8 @@ void main() {
           await session.api.get('$agent/conversations'),
         ).single;
         conversationId = conversation['id'] as String;
-        conversationTitle = conversation['title'] as String;
         final children = agentList((await parent())['delegatedTasks']);
-        initialIds = children.map((child) => child['id']).toList();
+        initialIds = children.map((child) => child['id'] as String).toList();
         expect(initialIds.toSet(), hasLength(2));
         expect(
           children.map((child) => child['goal']),
@@ -121,7 +131,19 @@ void main() {
           'running',
           'running',
         ]);
+      });
 
+      // The parent can return before the delegated readers finish.
+      await tap(
+        find.byKey(ValueKey('agent-delegated-steer-${initialIds.first}')),
+      );
+      final input = find.byKey(const ValueKey('agent-child-instruction'));
+      await wait(input);
+      await tester.enterText(input, instruction);
+      await tester.pump();
+      await tap(find.text('发送指令'));
+      await wait(input, count: 0);
+      await tester.runAsync(() async {
         final client = HttpClient();
         try {
           final request = await client.getUrl(
@@ -136,9 +158,22 @@ void main() {
       });
 
       Future<void> expectCompletedRows() async {
-        await wait(inCard('已完成'), count: 2);
+        await wait(
+          find.descendant(
+            of: card,
+            matching: find.textContaining('2 个子智能体已完成', findRichText: true),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+        if (inCard(expected.first['role'] as String).evaluate().isEmpty) {
+          await tap(find.byKey(const ValueKey('agent-delegated-toggle')));
+        }
         for (final (index, child) in expected.indexed) {
-          final row = find.byKey(ValueKey(initialIds[index] as String));
+          final row = find.byKey(ValueKey(initialIds[index]));
+          await wait(inCard(child['role'] as String));
+          await tap(
+            find.byKey(ValueKey('agent-lane-summary-${initialIds[index]}')),
+          );
           final goal = find.descendant(
             of: row,
             matching: find.text(child['goal'] as String),
@@ -149,8 +184,13 @@ void main() {
           );
           await wait(goal);
           await wait(summary);
-          await tester.ensureVisible(summary);
-          expect(summary.hitTestable(), findsOneWidget);
+          await tester.pumpAndSettle();
+          await Scrollable.ensureVisible(
+            tester.element(summary),
+            alignment: 0.5,
+          );
+          await tester.pumpAndSettle();
+          await wait(summary.hitTestable());
         }
       }
 
@@ -158,24 +198,22 @@ void main() {
 
       // Tap first delegated task card -> opens workspace subagents tab on demand,
       // switches to the second sibling chip, then closes the pane.
-      final firstChildId = initialIds.first as String;
-      final secondChildId = initialIds.last as String;
-      await tap(find.byKey(ValueKey(firstChildId)));
+      final secondChildId = initialIds.last;
+      await tap(inCard(expected.first['role'] as String));
       final workspacePane = find.byKey(const ValueKey('agent-workspace-pane'));
       await wait(workspacePane);
-      await wait(
-        find.descendant(
-          of: workspacePane,
-          matching: find.textContaining(expected.first['goal'] as String),
-        ),
+      final goalBlock = find.descendant(
+        of: workspacePane,
+        matching: find.byKey(const ValueKey('agent-subagent-goal-block')),
       );
+      Finder selectedGoal(Map<String, dynamic> child) => find.descendant(
+        of: goalBlock,
+        matching: find.text(child['goal'] as String),
+      );
+      await wait(selectedGoal(expected.first));
       await tap(find.byKey(ValueKey('agent-subagent-chip-$secondChildId')));
-      await wait(
-        find.descendant(
-          of: workspacePane,
-          matching: find.textContaining(expected.last['goal'] as String),
-        ),
-      );
+      await wait(selectedGoal(expected.last));
+      expect(selectedGoal(expected.first), findsNothing);
       await tap(find.byTooltip('关闭预览'));
       await wait(workspacePane, count: 0);
 
@@ -196,22 +234,10 @@ void main() {
         );
       });
 
-      final newChat = find.byTooltip('新对话');
-      if (newChat.evaluate().isNotEmpty) {
-        await tap(newChat.first);
-      } else {
-        await tap(find.text('新对话').first);
-      }
+      await tap(newAgentConversation);
       await wait(card, count: 0);
 
-      Finder originalConversation() => find.descendant(
-        of: find.byType(AgentConversationList),
-        matching: find.text(conversationTitle),
-      );
-      if (originalConversation().evaluate().isEmpty) {
-        await tap(find.byTooltip('会话历史'));
-      }
-      await tap(originalConversation());
+      await tap(agentHistoryEntry(conversationId));
       await expectCompletedRows();
     },
   );

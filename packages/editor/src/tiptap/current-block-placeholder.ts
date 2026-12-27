@@ -16,6 +16,9 @@ export const CurrentBlockPlaceholder = Placeholder.extend({
             const { $anchor, empty } = selection;
             const node = $anchor.parent;
             if (!empty || !node.isTextblock || node.content.size !== 0) return DecorationSet.empty;
+            // A narrow cell cannot fit a paragraph's slash-command hint.
+            const role = $anchor.node(-1)?.type.spec.tableRole;
+            if (role === 'cell' || role === 'header_cell') return DecorationSet.empty;
             if (!options.includeChildren && $anchor.depth !== 1) return DecorationSet.empty;
             const pos = $anchor.before();
             const context = { editor, node, pos, hasAnchor: true };

@@ -69,7 +69,7 @@ export function SourceStack({
                 key={kind ?? 'all'}
                 aria-pressed={filter === kind}
                 onClick={() => setChoice(kind)}
-                className="cursor-pointer rounded-full bg-da-surface px-2.5 py-1 text-xs text-da-ink-2 ring-1 ring-da-hairline transition-colors hover:ring-da-ink-3 focus-visible:ring-2 focus-visible:ring-da-ring aria-pressed:bg-da-accent-soft aria-pressed:text-da-accent-fg aria-pressed:ring-da-accent-fg/60"
+                className="cursor-pointer rounded-da-ribbon bg-da-surface px-2.5 py-1 text-xs text-da-ink-2 ring-1 ring-da-hairline transition-colors hover:ring-da-ink-3 focus-visible:ring-2 focus-visible:ring-da-ring aria-pressed:bg-da-accent-soft aria-pressed:text-da-accent-fg aria-pressed:ring-da-accent-fg/60"
               >
                 {kind ? kinds[kind].label : '全部'}
               </button>

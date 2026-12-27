@@ -129,7 +129,7 @@ export function CaptureSplitPaneHeader({
               label={detail.pinned ? '已星标' : '星标'}
               disabled={actionBusy}
               onClick={onTogglePin}
-              className={detail.pinned ? 'bg-da-accent-soft text-da-amber hover:bg-da-accent-soft/80' : ''}
+              className={detail.pinned ? 'bg-da-accent-soft text-da-accent-fg hover:bg-da-accent-soft/80' : ''}
               icon={<Star size={14} className={detail.pinned ? 'fill-current' : ''} aria-hidden />}
             />
           </Tooltip>
@@ -139,7 +139,7 @@ export function CaptureSplitPaneHeader({
           <Tooltip content="弹窗展开阅读">
             <IconButton
               size="sm"
-              variant="glass"
+              variant="ghost"
               label="弹窗展开阅读"
               onClick={onExpandDialog}
               icon={<Maximize2 size={14} aria-hidden />}
@@ -154,7 +154,7 @@ export function CaptureSplitPaneHeader({
                 <DropdownMenuTrigger asChild>
                   <IconButton
                     size="sm"
-                    variant="glass"
+                    variant="ghost"
                     label="更多操作"
                     icon={<MoreHorizontal size={15} aria-hidden />}
                   />
@@ -207,7 +207,7 @@ export function CaptureSplitPaneHeader({
         )}
 
         <Tooltip content="关闭 (Esc)">
-          <IconButton size="sm" variant="glass" label="关闭" onClick={onClose} icon={<X size={15} aria-hidden />} />
+          <IconButton size="sm" variant="ghost" label="关闭" onClick={onClose} icon={<X size={15} aria-hidden />} />
         </Tooltip>
       </div>
     </header>
@@ -257,7 +257,10 @@ export function CaptureSplitPaneFooter({
               >
                 <Sparkles size={13} aria-hidden />
                 <span aria-hidden="true">整理</span>
-                <Kbd aria-hidden="true" className="border-da-on-glow/20 bg-da-on-glow/12 text-[10px] text-da-on-glow">
+                <Kbd
+                  aria-hidden="true"
+                  className="border-da-on-action/20 bg-da-on-action/12 text-[10px] text-da-on-action"
+                >
                   ⌘J
                 </Kbd>
               </Button>
@@ -267,7 +270,7 @@ export function CaptureSplitPaneFooter({
           <Tooltip content={copiedMarkdown ? '已复制 Markdown' : '复制 Markdown'}>
             <IconButton
               size="sm"
-              variant="glass"
+              variant="ghost"
               label={copiedMarkdown ? '已复制 Markdown' : '复制 Markdown'}
               onClick={onCopyMarkdown}
               icon={copiedMarkdown ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
@@ -277,7 +280,7 @@ export function CaptureSplitPaneFooter({
           <Tooltip content="转为正式页面">
             <IconButton
               size="sm"
-              variant="glass"
+              variant="ghost"
               label="转为正式页面"
               disabled={actionBusy}
               onClick={onPromoteToDocument}
@@ -289,7 +292,7 @@ export function CaptureSplitPaneFooter({
             <Tooltip content={detail.archived ? '取消归档' : '归档'}>
               <IconButton
                 size="sm"
-                variant="glass"
+                variant="ghost"
                 label={detail.archived ? '取消归档' : '归档'}
                 disabled={actionBusy}
                 onClick={onToggleArchive}
@@ -299,7 +302,7 @@ export function CaptureSplitPaneFooter({
             <Tooltip content="移入回收站">
               <IconButton
                 size="sm"
-                variant="glass"
+                variant="ghost"
                 label="移入回收站"
                 disabled={actionBusy}
                 onClick={onTrash}

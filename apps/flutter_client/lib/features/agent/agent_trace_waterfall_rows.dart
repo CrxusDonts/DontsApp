@@ -138,7 +138,7 @@ class AgentTraceGridLinesPainter extends CustomPainter {
 }
 
 Color agentTraceColor(DaTokens da, AgentTraceSpanKind kind) => switch (kind) {
-  AgentTraceSpanKind.llm => da.amber,
+  AgentTraceSpanKind.llm => da.accentFg,
   AgentTraceSpanKind.tool => da.success,
   AgentTraceSpanKind.agent => da.ink2,
 };

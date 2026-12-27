@@ -338,10 +338,7 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
                       DaPopupMenuButton<String>(
                         key: const ValueKey('agent-desktop-header-more'),
                         tooltip: '对话操作',
-                        constraints: BoxConstraints(
-                          minWidth: actionSize,
-                          minHeight: actionSize,
-                        ),
+                        triggerSize: actionSize,
                         padding: EdgeInsets.zero,
                         icon: Icon(
                           LucideIcons.ellipsis,
@@ -377,10 +374,7 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
                 DaPopupMenuButton<String>(
                   key: const ValueKey('agent-mobile-header-overflow'),
                   tooltip: '更多操作',
-                  constraints: const BoxConstraints(
-                    minWidth: 44,
-                    minHeight: 44,
-                  ),
+                  triggerSize: 44,
                   padding: EdgeInsets.zero,
                   icon: Icon(LucideIcons.ellipsis, size: 18, color: da.fgMuted),
                   onSelected: (action) {

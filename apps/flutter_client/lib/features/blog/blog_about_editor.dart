@@ -72,7 +72,7 @@ class _BlogAboutEditorState extends State<BlogAboutEditor> {
           context: context,
           builder: (dialogContext) => ensureDaShadTheme(
             dialogContext,
-            child: ShadDialog.alert(
+            child: DaDialog.alert(
               title: const Text('放弃 About 修改？'),
               description: const Text('放弃后，本次对 About 正文的编辑不会写入站点草稿。'),
               actions: <Widget>[
@@ -110,7 +110,7 @@ class _BlogAboutEditorState extends State<BlogAboutEditor> {
       context,
       child: PopScope(
         canPop: false,
-        child: ShadDialog(
+        child: DaDialog(
           constraints: const BoxConstraints(maxWidth: 820),
           closeIcon: const SizedBox.shrink(),
           title: const Text('编辑 About'),

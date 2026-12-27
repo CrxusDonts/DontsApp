@@ -77,6 +77,7 @@ test('open from a card, flip in place and return to the current card', async ({ 
 test('an interrupted card returns from the current position and reduced motion releases focus', async ({ page }) => {
   await page.setViewportSize({ width: 880, height: 850 });
   await page.goto(fixture);
+  await expect(page.getByRole('textbox', { name: '快速收集', exact: true })).toBeEnabled();
   const trigger = page.locator(card(2));
   await trigger.click();
 

@@ -83,7 +83,7 @@ const TooltipSurface = React.forwardRef<
         : { exit: { opacity: 0, scale: 0.96, transition: { duration: DA_DURATIONS.fast, ease: 'easeIn' } } })}
       transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
       className={cn(
-        'z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-transparent bg-da-float-bg px-3 py-1 font-da-ui text-[12px] font-medium text-da-float-fg shadow-da-overlay dark:border-da-rim-flat forced-colors:border-current',
+        'z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-da-ribbon border border-transparent bg-da-float-bg px-3 py-1 font-da-ui text-[12px] font-medium text-da-float-fg shadow-da-overlay dark:border-da-rim-flat forced-colors:border-current',
         !isVisible && 'pointer-events-none',
         className,
       )}

@@ -16,6 +16,7 @@ class DevicesSettingsSection extends StatefulWidget {
 }
 
 class _DevicesSettingsSectionState extends State<DevicesSettingsSection> {
+  static const _pageSize = 20;
   List<Map<String, dynamic>> devices = [];
   int page = 1, total = 0;
   int _requestedDevicesPage = 1;
@@ -40,7 +41,7 @@ class _DevicesSettingsSectionState extends State<DevicesSettingsSection> {
     try {
       final raw = await widget.api.get(
         '/api/v1/auth/devices',
-        query: {'page': requestedPage, 'pageSize': 20},
+        query: {'page': requestedPage, 'pageSize': _pageSize},
       );
       final data = Map<String, dynamic>.from(raw as Map);
       final items = (data['items'] as List)
@@ -64,7 +65,7 @@ class _DevicesSettingsSectionState extends State<DevicesSettingsSection> {
       context: context,
       builder: (dialogContext) => ensureDaShadTheme(
         dialogContext,
-        child: ShadDialog.alert(
+        child: DaDialog.alert(
           title: const Text('撤销设备授权？'),
           description: Text('撤销后，${device['clientName']} 需要重新登录。'),
           actions: <Widget>[
@@ -124,10 +125,10 @@ class _DevicesSettingsSectionState extends State<DevicesSettingsSection> {
           description: '查看并管理当前账号的桌面客户端、CLI 与浏览器扩展会话。',
         ),
         if (deviceError case final message?)
-          SettingsNoticeBanner(
+          DaBanner.notice(
             message: message,
             tone: DaStatusTone.danger,
-            action: ShadButton.outline(
+            trailing: ShadButton.outline(
               size: ShadButtonSize.sm,
               onPressed: () => _loadDevices(_requestedDevicesPage),
               child: const Text('重试'),
@@ -153,7 +154,6 @@ class _DevicesSettingsSectionState extends State<DevicesSettingsSection> {
             padding: const EdgeInsets.only(bottom: 14),
             child: DaGlassPanel(
               radius: da.radiusPanel,
-              enableBlur: false,
               child: const DaEmptyState(
                 icon: LucideIcons.monitorSmartphone,
                 title: '暂无设备',
@@ -192,42 +192,43 @@ class _DevicesSettingsSectionState extends State<DevicesSettingsSection> {
                 ),
             ],
           ),
-        Row(
-          children: <Widget>[
-            if (loadingDevices)
-              DaLoadingStatus(
-                '正在加载第 $_requestedDevicesPage 页设备…',
-                style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
-              )
-            else
-              Text(
-                '第 $page 页 · 共 $total 台',
-                style: da
-                    .uiTextStyle(fontSize: 12, color: da.fgMuted)
-                    .copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+        if (page > 1 || total > _pageSize)
+          Row(
+            children: <Widget>[
+              if (loadingDevices)
+                DaLoadingStatus(
+                  '正在加载第 $_requestedDevicesPage 页设备…',
+                  style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
+                )
+              else
+                Text(
+                  '第 $page 页 · 共 $total 台',
+                  style: da
+                      .uiTextStyle(fontSize: 12, color: da.fgMuted)
+                      .copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                ),
+              const Spacer(),
+              ShadButton.outline(
+                size: ShadButtonSize.sm,
+                enabled: page > 1 && !loadingDevices,
+                onPressed: page > 1 && !loadingDevices
+                    ? () => _loadDevices(page - 1)
+                    : null,
+                child: const Text('上一页'),
               ),
-            const Spacer(),
-            ShadButton.outline(
-              size: ShadButtonSize.sm,
-              enabled: page > 1 && !loadingDevices,
-              onPressed: page > 1 && !loadingDevices
-                  ? () => _loadDevices(page - 1)
-                  : null,
-              child: const Text('上一页'),
-            ),
-            const SizedBox(width: 8),
-            ShadButton.outline(
-              size: ShadButtonSize.sm,
-              enabled: page * 20 < total && !loadingDevices,
-              onPressed: page * 20 < total && !loadingDevices
-                  ? () => _loadDevices(page + 1)
-                  : null,
-              child: const Text('下一页'),
-            ),
-          ],
-        ),
+              const SizedBox(width: 8),
+              ShadButton.outline(
+                size: ShadButtonSize.sm,
+                enabled: page * _pageSize < total && !loadingDevices,
+                onPressed: page * _pageSize < total && !loadingDevices
+                    ? () => _loadDevices(page + 1)
+                    : null,
+                child: const Text('下一页'),
+              ),
+            ],
+          ),
       ],
     );
   }

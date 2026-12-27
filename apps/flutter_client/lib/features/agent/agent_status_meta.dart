@@ -71,6 +71,16 @@ agentTaskStatusMeta(Object? status) {
   };
 }
 
+bool agentDeliveryNeedsAttention(Map<String, dynamic> item) =>
+    item['required'] == true &&
+    const {
+      'pending',
+      'draft',
+      'incomplete',
+      'failed',
+      'unknown',
+    }.contains(item['status']);
+
 /// Maps backend Agent delivery status codes to Native copy and tones.
 ({String label, DaStatusTone tone}) agentDeliveryStatusMeta(Object? status) {
   return switch (status) {

@@ -7,7 +7,7 @@ const changeLabels = { added: '新增', removed: '移除', modified: '修改', m
 const changeBadgeClasses = {
   added: 'bg-da-success-tint text-da-success',
   removed: 'bg-da-danger-tint text-da-danger',
-  modified: 'bg-da-warning-tint text-da-accent-fg',
+  modified: 'bg-da-warning-tint text-da-warning',
   moved: 'bg-da-well text-da-ink-2',
 } as const;
 function blockText(node: EditorBlock): string {
@@ -45,7 +45,7 @@ function BlockStructureComparison({
       open={expanded}
       onToggle={event => onToggle(event.currentTarget.open)}
     >
-      <summary className="min-h-8 cursor-pointer text-xs font-medium text-da-accent-fg focus-visible:outline-2 focus-visible:outline-da-amber">
+      <summary className="min-h-8 cursor-pointer text-xs font-medium text-da-accent-fg focus-visible:outline-2 focus-visible:outline-da-accent">
         查看格式与结构变化
       </summary>
       {expanded ? (
@@ -111,12 +111,12 @@ export function VersionComparison({
             {comparison.blocks.filter(block => block.kind === 'modified').length} 个修改 ·{' '}
             {comparison.blocks.filter(block => block.moved).length} 个移动
           </p>
-          <ol className="version-comparison-blocks my-3 grid list-none gap-3 p-0 [&>li]:min-w-0 [&>li]:border-l-[3px] [&>li]:border-da-amber [&>li]:pl-3 [&>li]:py-2 [&>li[data-change=added]]:border-da-success [&>li[data-change=removed]]:border-da-danger [&>li[data-change=moved]]:border-da-ink-3 [&>li]:@min-[460px]:grid [&>li]:@min-[460px]:grid-cols-2 [&>li]:gap-x-3 [&>li>strong]:col-span-full [&>li>details]:col-span-full [&_strong]:font-medium">
+          <ol className="version-comparison-blocks my-3 grid list-none gap-3 p-0 [&>li]:min-w-0 [&>li]:border-l-[3px] [&>li]:border-da-accent-fg [&>li]:pl-3 [&>li]:py-2 [&>li[data-change=added]]:border-da-success [&>li[data-change=removed]]:border-da-danger [&>li[data-change=moved]]:border-da-ink-3 [&>li]:@min-[460px]:grid [&>li]:@min-[460px]:grid-cols-2 [&>li]:gap-x-3 [&>li>strong]:col-span-full [&>li>details]:col-span-full [&_strong]:font-medium">
             {comparison.blocks.map((block, index) => (
               <li key={index} data-change={block.kind}>
                 <strong className="flex flex-wrap items-center gap-1.5">
                   <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold leading-none ${changeBadgeClasses[block.kind]}`}
+                    className={`inline-flex items-center rounded-da-ribbon px-2 py-0.5 text-[11px] font-semibold leading-none ${changeBadgeClasses[block.kind]}`}
                   >
                     {changeLabels[block.kind]}
                     {block.moved && block.kind !== 'moved' ? '并移动' : ''}

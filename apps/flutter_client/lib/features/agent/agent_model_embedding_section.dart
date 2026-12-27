@@ -7,7 +7,6 @@ import 'package:uuid/uuid.dart';
 import '../../data/api_client.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_status_tag.dart';
-import '../settings/settings_ui_helpers.dart';
 import 'agent_embedding_api.dart';
 import 'agent_model_profiles.dart';
 import 'agent_ui_kit.dart';
@@ -75,7 +74,7 @@ class _AgentModelEmbeddingSectionState
     final view = _settings;
     if (view == null) return false;
     return _enabled != view.enabled ||
-        _selectedProviderId != view.providerId ||
+        _selectedProviderId != _availableProviderId(view) ||
         daNonEmptyString(_modelController.text) != view.modelName ||
         daNonEmptyString(_dimensionsController.text) !=
             view.dimensions?.toString();
@@ -138,11 +137,14 @@ class _AgentModelEmbeddingSectionState
     }
   }
 
+  String? _availableProviderId(AgentEmbeddingSettingsView view) =>
+      _activeProviders.any((p) => p['id'] == view.providerId)
+      ? view.providerId
+      : null;
+
   void _applyView(AgentEmbeddingSettingsView view) {
     _enabled = view.enabled;
-    final id = view.providerId;
-    _selectedProviderId =
-        id != null && _activeProviders.any((p) => p['id'] == id) ? id : null;
+    _selectedProviderId = _availableProviderId(view);
     _modelController.text = view.modelName ?? '';
     _dimensionsController.text = view.dimensions?.toString() ?? '';
     _conflict = false;
@@ -325,7 +327,7 @@ class _AgentModelEmbeddingSectionState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SettingsFieldLabel(label, helper: helper),
+        DaFieldLabel(label, helper: helper),
         ShadInput(
           key: key,
           controller: controller,
@@ -396,7 +398,8 @@ class _AgentModelEmbeddingSectionState
         '语义检索配置已在其他窗口更新，当前输入已保留。',
         DaStatusTone.warning,
         key: const ValueKey('agent-embedding-conflict-banner'),
-        trailing: ShadButton.outline(
+        trailing: daButton(
+          variant: ShadButtonVariant.outline,
           size: ShadButtonSize.sm,
           onPressed: _busy ? null : _load,
           child: const Text('重新加载'),
@@ -407,13 +410,6 @@ class _AgentModelEmbeddingSectionState
         message,
         _pendingMutation != null ? DaStatusTone.warning : DaStatusTone.danger,
         key: const ValueKey('agent-embedding-error-banner'),
-        trailing: _pendingMutation != null
-            ? ShadButton.outline(
-                size: ShadButtonSize.sm,
-                onPressed: _busy ? null : _save,
-                child: const Text('重试原保存'),
-              )
-            : null,
       ),
     if (_savedNotice)
       _banner(
@@ -511,7 +507,8 @@ class _AgentModelEmbeddingSectionState
           runSpacing: 8,
           alignment: WrapAlignment.end,
           children: [
-            ShadButton.outline(
+            daButton(
+              variant: ShadButtonVariant.outline,
               key: const ValueKey('agent-embedding-test-button'),
               size: ShadButtonSize.sm,
               onPressed: canTest ? _runTest : null,
@@ -521,13 +518,14 @@ class _AgentModelEmbeddingSectionState
                 busyLabel: '测试中',
               ),
             ),
-            ShadButton(
+            daButton(
               key: const ValueKey('agent-embedding-save-button'),
               size: ShadButtonSize.sm,
               onPressed:
                   !_busy &&
                       !_conflict &&
-                      (activeProviders.isNotEmpty || !_enabled)
+                      (_pendingMutation != null ||
+                          (_dirty && (activeProviders.isNotEmpty || !_enabled)))
                   ? _save
                   : null,
               child: DaBusyLabel(

@@ -14,14 +14,14 @@
   --accent: var(--da-accent-soft);
   --accent-foreground: var(--da-accent-fg);
   --border: var(--da-hairline);
-  --ring: var(--da-amber);
-  --signal: var(--da-amber);
+  --ring: var(--da-accent);
+  --signal: var(--da-action);
   --signal-foreground: var(--da-on-glow);
   --destructive: var(--da-danger);
   --success: var(--da-success);
   --warning: var(--da-warning);
   --font-mono: "Agent JetBrains Mono", var(--da-font-mono);
-  --dm-shadow: inset 0 0 0 0.5px var(--da-rim-flat), var(--da-shadow-segment);
+  --dm-shadow: inset 0 0 0 1px var(--da-hairline), var(--da-shadow-glass);
   font-family: var(--da-font-ui);
 }
 
@@ -47,7 +47,7 @@
   box-shadow: var(--da-elevation, var(--dm-shadow));
 }
 @utility dm-chip {
-  border-radius: 9999px;
+  border-radius: var(--da-radius-ribbon);
   background: var(--da-well);
   color: var(--da-ink-2);
 }

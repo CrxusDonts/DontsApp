@@ -16,7 +16,7 @@ const double kFoldablePortraitBreakpoint = 600.0;
 /// (`width >= 720`, e.g. Xiaomi 18 Fold unfolded ~840x590dp).
 const double kFoldableWideBreakpoint = 720.0;
 
-/// Height of the Native floating mobile glass capsule tab bar (`DESIGN.md` §4).
+/// Height of the mobile bottom navigation surface.
 const double kWorkspaceMobileBottomNavHeight = 62.0;
 
 /// Recommended bottom scroll padding when content flows under the floating bar.
@@ -61,6 +61,10 @@ class WorkspaceDeviceScope extends InheritedWidget {
   bool updateShouldNotify(covariant WorkspaceDeviceScope oldWidget) =>
       isMobile != oldWidget.isMobile;
 }
+
+/// Compact controls retain their desktop size, with room for a finger on touch.
+double daControlExtent(BuildContext context, double size) =>
+    size < 44 && isTouchMobileDevice(context) ? 44 : size;
 
 /// Returns whether the client is running on a touch mobile device (Android/iOS)
 /// or an explicit [isMobileOverride] / [WorkspaceDeviceScope] test override.

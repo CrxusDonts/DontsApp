@@ -501,7 +501,7 @@ it('syncs scope from __new__ to createdId without remounting, preserving focus a
 
   const fileInput = container.querySelector<HTMLInputElement>('input[type="file"]')!;
   fireEvent.change(fileInput, { target: { files: [new File(['abc'], 'draft.txt', { type: 'text/plain' })] } });
-  expect(await screen.findByText('draft.txt')).toBeVisible();
+  expect(await screen.findByTitle('draft.txt')).toBeVisible();
 
   // Transition __new__ -> createdId without changing React key: DOM node, focus, and upload survive.
   rerender(
@@ -511,7 +511,7 @@ it('syncs scope from __new__ to createdId without remounting, preserving focus a
   expect(textboxAfter).toBe(textbox);
   expect(textboxAfter).toHaveFocus();
   expect(textboxAfter).toHaveValue('续写内容');
-  expect(screen.getByText('draft.txt')).toBeVisible();
+  expect(screen.getByTitle('draft.txt')).toBeVisible();
 
   // In-flight upload completes and persists into the newly created scope.
   resolveUpload({ id: 'asset-new', filename: 'draft.txt', mimeType: 'text/plain', size: 3, sha256: 'b'.repeat(64) });

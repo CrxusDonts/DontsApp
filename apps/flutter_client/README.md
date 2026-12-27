@@ -71,7 +71,7 @@ python3 -B ../../backend/scripts/test_macos_local_agent.py --app "$PWD/$app"
 
 1. [构建脚本](../../backend/scripts/build-local-agent.sh)用 `jdeps` 分析交付的 JAR。`jpackage` 调用 `jlink` 裁剪、压缩 Java 25 运行时。脚本用生成的启动器完成离线重启检查后，才替换 `backend/agent-local/target/donts-agent.app`。
 2. Xcode 将助手装入 `Contents/Helpers`。[签名脚本](scripts/macos_agent.sh)从运行库向外逐层签名。助手继承应用沙箱，只有 JVM 启动器需要 JIT 权限。项目命令通过[签名 Shell 客户端与 XPC 服务](scripts/macos_shell.sh)执行。要编译项目中的 Java 源码，还需本机安装受支持的 JDK，并按次批准工具链。
-3. 最后一条命令在临时账号和项目中检查包内助手、签名和目录授权。默认不调用模型。[macOS 工作流](../../.github/workflows/build-flutter-macos.yml)还检查主应用的 Intel、arm64 架构，以及 arm64 助手的最低系统版本和权限。签名发布时会从制成的 DMG 再取应用验收。
+3. 最后一条命令使用临时账号，在系统临时目录创建独立项目，检查包内助手、签名和目录授权。默认不调用模型。即使仓库在 `.codex/worktrees` 下也能验收，助手仍会拒绝把 `.codex` 内的路径当作用户项目。[macOS 工作流](../../.github/workflows/build-flutter-macos.yml)还检查主应用的 Intel、arm64 架构，以及 arm64 助手的最低系统版本和权限。签名发布时会从制成的 DMG 再取应用验收。
 
 普通 Flutter 本地构建缺少 `donts-agent.app` 时仍可使用云端。若本机入口提示找不到助手，先检查构建产物和嵌入步骤。发布版本只启动包内程序。Intel Mac、Android 和 Web 使用云端。
 
@@ -136,7 +136,7 @@ DONTSAPP_UPDATE_TEST_APP="$PWD/apps/flutter_client/build/macos/Build/Products/Re
 - 桌面端以侧栏和多列视图为主。Android 默认打开 Agent，手机用顶部切换栏，宽屏改为左侧导航轨。断点和系统入口见 [Android 客户端](../../docs/android.md)。
 - 内嵌块编辑器与首页活动：正文复用随应用打包的 `apps/editor-host`（macOS 跑在 `WKWebView`，Android 跑在 Hybrid Composition `WebView`），支持 HTML 块进入视口自动预览、Draw.io、Mermaid 和明暗自适应代码块；首页同步提供 Workspace Activity 活动热图与按日明细。
 - 收集箱与系统分享：完整支持收集卡片的阅读、书签与快照视图，支持追记和一键转正；Android 端额外接入系统分享收件箱与签名覆盖升级。
-- 个人 Agent 的原生交互参考 [DesignMe Soft](https://designme.dev/library)。[卡片与输入区](lib/features/agent/agent_soft_theme.dart)沿用工作区的明暗配色、系统字体、玻璃表面和琥珀色强调。代码和耗时等使用随应用打包的 JetBrains Mono。应用通过 [LicenseRegistry](lib/main.dart) 登记 [DesignMe](licenses/DesignMe-MIT.txt)、[JetBrains Mono](licenses/JetBrainsMono-OFL.txt) 和[其他第三方声明](licenses/third-party-notices.txt)。
+- 全端采用 [Soft 设计系统](../../docs/design/design-system.md)。[主题色板](lib/ui/core/da_soft_palette.dart)与 Web 公共组件对齐。[卡片与输入区](lib/features/agent/agent_soft_theme.dart)沿用工作区的明暗配色、系统字体、实色面板和蓝色强调。代码和耗时等使用随应用打包的 JetBrains Mono。应用通过 [LicenseRegistry](lib/main.dart) 登记 [DesignMe](licenses/DesignMe-MIT.txt)、[JetBrains Mono](licenses/JetBrainsMono-OFL.txt) 和[其他第三方声明](licenses/third-party-notices.txt)。
 - 离线博客预览：复用 `@dontsapp/blog` 构建出的静态资源，在内存中为每个嵌入式 HTML 作品分配独立沙箱地址，与文章主页面、登录会话和原生剪贴板桥完全隔离。
 
 ### Agent 操作

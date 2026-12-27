@@ -95,7 +95,7 @@ class CaptureDetailRawBody extends StatelessWidget {
       decoration: BoxDecoration(
         color: da.well.withValues(alpha: 0.65),
         borderRadius: da.borderRadiusRibbon,
-        border: Border(left: BorderSide(color: da.amber, width: 2.5)),
+        border: Border(left: BorderSide(color: da.accentFg, width: 2.5)),
       ),
       child: content,
     );

@@ -31,12 +31,14 @@ extension _SubscriptionViews on SubscriptionsScreenState {
               ],
             ),
             Expanded(
-              child: SingleChildScrollView(
-                child: SubscriptionSources(
-                  overview: _reader.overview,
-                  selected: _reader.scope,
-                  onSelect: (scope) =>
-                      unawaited(_reader.setRange(source: scope)),
+              child: DaScrollFade(
+                child: SingleChildScrollView(
+                  child: SubscriptionSources(
+                    overview: _reader.overview,
+                    selected: _reader.scope,
+                    onSelect: (scope) =>
+                        unawaited(_reader.setRange(source: scope)),
+                  ),
                 ),
               ),
             ),
@@ -173,20 +175,12 @@ extension _SubscriptionViews on SubscriptionsScreenState {
             if (_reader.overview.sources.isNotEmpty)
               Padding(
                 padding: EdgeInsets.fromLTRB(4, 0, 4, compact ? 10 : 8),
-                child: ShadInput(
+                child: DaSearchField(
                   key: const ValueKey('subscription-search'),
                   controller: _searchQueryController,
-                  placeholder: const Text('搜索标题、作者或来源…'),
-                  leading: Icon(LucideIcons.search, size: 14, color: da.ink2),
-                  trailing: _searchQueryController.text.isEmpty
-                      ? null
-                      : WorkspaceIconButton(
-                          tooltip: '清除搜索',
-                          icon: LucideIcons.x,
-                          size: 24,
-                          iconSize: 13,
-                          onPressed: _clearSearch,
-                        ),
+                  hint: '搜索标题、作者或来源…',
+                  clearLabel: '清除搜索',
+                  onClear: _clearSearch,
                   onChanged: _onSearchChanged,
                 ),
               ),
@@ -198,7 +192,7 @@ extension _SubscriptionViews on SubscriptionsScreenState {
                   leading: Icon(
                     LucideIcons.rotateCw,
                     size: 14,
-                    color: da.amber,
+                    color: da.accentFg,
                   ),
                   onPressed: () =>
                       unawaited(_reader.loadList(preserveDepth: true)),
@@ -278,7 +272,8 @@ extension _SubscriptionViews on SubscriptionsScreenState {
               rounded: true,
               bordered: true,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              trailing: ShadButton.outline(
+              trailing: daButton(
+                variant: ShadButtonVariant.outline,
                 size: ShadButtonSize.sm,
                 onPressed: _reader.refreshing || queued ? null : _refresh,
                 child: const Text('刷新'),
@@ -356,11 +351,11 @@ extension _SubscriptionViews on SubscriptionsScreenState {
                   onPressed: () =>
                       unawaited(_add(initialUrl: _feedAddress.text)),
                   style: FilledButton.styleFrom(
-                    backgroundColor: da.glow,
-                    foregroundColor: da.onGlow,
+                    backgroundColor: da.action,
+                    foregroundColor: da.onAction,
                     minimumSize: const Size(0, 44),
                     shape: RoundedRectangleBorder(
-                      borderRadius: da.borderRadiusFull,
+                      borderRadius: da.borderRadiusRibbon,
                     ),
                   ),
                   child: const Text('添加订阅'),
@@ -423,7 +418,6 @@ class _SourceSelectorButton extends StatefulWidget {
 class _SourceSelectorButtonState extends State<_SourceSelectorButton> {
   bool _hovered = false;
   bool _pressed = false;
-  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
@@ -433,51 +427,38 @@ class _SourceSelectorButtonState extends State<_SourceSelectorButton> {
       child: Semantics(
         button: true,
         label: widget.title,
-        child: Focus(
-          onFocusChange: (focused) => setState(() => _focused = focused),
-          onKeyEvent: (_, event) {
-            if (event is KeyDownEvent &&
-                (event.logicalKey == LogicalKeyboardKey.enter ||
-                    event.logicalKey == LogicalKeyboardKey.space)) {
-              widget.onTap();
-              return KeyEventResult.handled;
-            }
-            return KeyEventResult.ignored;
-          },
-          child: DaPressFeedback(
-            variant: DaPressVariant.row,
-            onTap: widget.onTap,
-            onHoverChanged: (v) => setState(() => _hovered = v),
-            onPressedChanged: (v) => setState(() => _pressed = v),
-            child: DaAnimatedSurface(
-              duration: DaMotion.fadeOverlayOf(context),
-              curve: DaMotion.snappyCurve,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: _pressed || _hovered ? da.hover : Colors.transparent,
-                borderRadius: da.borderRadiusRibbon,
-                border: _focused
-                    ? Border.all(color: da.amber, width: 1.5)
-                    : null,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      widget.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: da.uiTextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                      ),
+        child: DaPressFeedback(
+          focusRadius: da.borderRadiusRibbon,
+
+          variant: DaPressVariant.row,
+          onTap: widget.onTap,
+          onHoverChanged: (v) => setState(() => _hovered = v),
+          onPressedChanged: (v) => setState(() => _pressed = v),
+          child: DaAnimatedSurface(
+            duration: DaMotion.fadeOverlayOf(context),
+            curve: DaMotion.snappyCurve,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: _pressed || _hovered ? da.hover : Colors.transparent,
+              borderRadius: da.borderRadiusRibbon,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    widget.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: da.uiTextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  Icon(LucideIcons.chevronDown, size: 15, color: da.ink2),
-                ],
-              ),
+                ),
+                const SizedBox(width: 4),
+                Icon(LucideIcons.chevronDown, size: 15, color: da.ink2),
+              ],
             ),
           ),
         ),

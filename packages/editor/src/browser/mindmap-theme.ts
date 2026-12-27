@@ -4,30 +4,30 @@ import type { MindMapThemeTokens } from './mindmap-svg-export';
 export type { MindMapThemeTokens };
 
 const WORKSPACE_FALLBACK_LIGHT: MindMapThemeTokens = {
-  bg: '#fbfbfa',
-  surface: '#fbfbfa',
-  rootBg: '#fbfbfa',
-  rootBorder: '#c8c8c3',
-  border: '#dcdcd8',
-  line: '#b4b4b9',
-  ink: '#111113',
-  inkMuted: '#6e6e73',
-  accent: '#b4791f',
-  accentSoft: 'rgb(242 201 122 / 0.22)',
+  bg: '#ffffff',
+  surface: '#ffffff',
+  rootBg: '#ffffff',
+  rootBorder: '#dcdcdc',
+  border: '#e8e8e8',
+  line: '#6a6a6a',
+  ink: '#121212',
+  inkMuted: '#525252',
+  accent: '#155fc4',
+  accentSoft: '#eaf2ff',
   fontFamily: '-apple-system, "SF Pro Text", "PingFang SC", system-ui, sans-serif',
 };
 
 const WORKSPACE_FALLBACK_DARK: MindMapThemeTokens = {
-  bg: '#20252d',
-  surface: '#2a323e',
-  rootBg: '#2a323e',
-  rootBorder: '#566476',
-  border: '#424c58',
-  line: '#a4b3c3',
-  ink: '#eef1f4',
-  inkMuted: '#bdc6d1',
-  accent: '#e9b45c',
-  accentSoft: 'rgb(233 180 92 / 0.18)',
+  bg: '#181818',
+  surface: '#181818',
+  rootBg: '#181818',
+  rootBorder: '#404040',
+  border: '#303030',
+  line: '#909090',
+  ink: '#ededed',
+  inkMuted: '#a3a3a3',
+  accent: '#80b4ff',
+  accentSoft: '#172942',
   fontFamily: '-apple-system, "SF Pro Text", "PingFang SC", system-ui, sans-serif',
 };
 
@@ -47,7 +47,7 @@ export function detectDarkAppearance(element?: Element | null): boolean {
   return false;
 }
 
-/** Resolves concrete workspace Native theme tokens from the computed style of [element]. */
+/** Resolves concrete workspace Soft theme tokens from the computed style of [element]. */
 export function resolveWorkspaceMindMapTheme(element?: Element | null): {
   tokens: MindMapThemeTokens;
   isDark: boolean;
@@ -62,14 +62,14 @@ export function resolveWorkspaceMindMapTheme(element?: Element | null): {
     isDark,
     tokens: {
       bg: readCssVar(style, '--da-reading-surface-solid', fallback.bg),
-      surface: readCssVar(style, '--da-glass-solid', fallback.surface),
+      surface: readCssVar(style, '--da-surface', fallback.surface),
       rootBg: readCssVar(style, '--da-reading-surface-solid', fallback.rootBg),
       rootBorder: readCssVar(style, '--da-line-strong', fallback.rootBorder),
       border: readCssVar(style, '--da-hairline', fallback.border),
       line: readCssVar(style, '--da-ink-3', fallback.line),
       ink: readCssVar(style, '--da-ink', fallback.ink),
       inkMuted: readCssVar(style, '--da-ink-2', fallback.inkMuted),
-      accent: readCssVar(style, '--da-amber', fallback.accent),
+      accent: readCssVar(style, '--da-accent-fg', fallback.accent),
       accentSoft: readCssVar(style, '--da-accent-soft', fallback.accentSoft),
       fontFamily: readCssVar(style, '--da-font-ui', fallback.fontFamily),
     },

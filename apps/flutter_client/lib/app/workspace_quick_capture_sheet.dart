@@ -16,6 +16,7 @@ import '../features/captures/capture_tags.dart';
 import '../features/captures/capture_widgets.dart';
 import '../platform/pasteboard.dart';
 import '../ui/core/ui_core.dart';
+import 'responsive_layout.dart';
 import 'workspace_quick_capture_controls.dart';
 import 'workspace_theme.dart';
 
@@ -23,8 +24,7 @@ import 'workspace_theme.dart';
 /// capture card.
 typedef WorkspaceQuickCaptureResult = ({String captureId, bool openInAgent});
 
-/// Opens the shared shell Quick Capture Bottom Sheet from any primary route
-/// (Agent, Captures, Documents, FoldableWide Rail, or quick capture shortcut).
+/// Opens one quick-capture form as a desktop dialog or a mobile sheet.
 Future<WorkspaceQuickCaptureResult?> showWorkspaceQuickCaptureSheet({
   required BuildContext context,
   required ApiClient api,
@@ -35,25 +35,35 @@ Future<WorkspaceQuickCaptureResult?> showWorkspaceQuickCaptureSheet({
   Future<Uint8List?> Function()? clipboardImage,
   String initialText = '',
 }) {
+  Widget buildForm(BuildContext context) => ensureDaShadTheme(
+    context,
+    child: WorkspaceQuickCaptureSheet(
+      api: api,
+      assets: assets,
+      authenticatedScope: authenticatedScope,
+      repository: repository,
+      pickFiles: pickFiles,
+      clipboardImage: clipboardImage,
+      initialText: initialText,
+    ),
+  );
+  if (workspaceViewportModeOf(context) == WorkspaceViewportMode.desktop) {
+    return showDaDialog<WorkspaceQuickCaptureResult>(
+      context: context,
+      builder: (context) => Dialog(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: buildForm(context),
+      ),
+    );
+  }
   return showDaBottomSheet<WorkspaceQuickCaptureResult>(
     context: context,
     enableDrag: false,
-    builder: (sheetContext) => ensureDaShadTheme(
-      sheetContext,
-      child: WorkspaceQuickCaptureSheet(
-        api: api,
-        assets: assets,
-        authenticatedScope: authenticatedScope,
-        repository: repository,
-        pickFiles: pickFiles,
-        clipboardImage: clipboardImage,
-        initialText: initialText,
-      ),
-    ),
+    builder: buildForm,
   );
 }
 
-/// Shared shell Quick Capture Bottom Sheet reusing [CaptureRepository],
+/// Shared quick-capture form reusing [CaptureRepository],
 /// [AssetService], and `file_selector` (no native camera plugin):
 /// - Auto-focuses the note/link input
 /// - Supports pasting clipboard text or images, picking files/images, and tags
@@ -107,6 +117,7 @@ class _WorkspaceQuickCaptureSheetState
   );
   final TextEditingController _tagInput = TextEditingController();
   final FocusNode _textFocus = FocusNode();
+  final FocusNode _tagFocus = FocusNode();
   final List<String> _manualTags = <String>[];
   final Set<String> _dismissedTags = <String>{};
   final List<CaptureDraftFile> _files = <CaptureDraftFile>[];
@@ -122,6 +133,7 @@ class _WorkspaceQuickCaptureSheetState
     _text.dispose();
     _tagInput.dispose();
     _textFocus.dispose();
+    _tagFocus.dispose();
     super.dispose();
   }
 
@@ -136,9 +148,23 @@ class _WorkspaceQuickCaptureSheetState
       !_reading &&
       (_text.text.trim().isNotEmpty || _files.isNotEmpty);
 
-  void _addTag([String? explicitTag]) {
-    if (explicitTag == null && captureIsComposing(_tagInput)) return;
-    final name = normalizeCaptureTag(explicitTag ?? _tagInput.text);
+  void _toggleTagField() {
+    setState(() => _showTagField = !_showTagField);
+    (_showTagField ? _tagFocus : _textFocus).requestFocus();
+  }
+
+  void _submitTag() {
+    if (captureIsComposing(_tagInput)) return;
+    _addTag();
+    if (_error == null) {
+      _toggleTagField();
+    } else {
+      _tagFocus.requestFocus();
+    }
+  }
+
+  void _addTag() {
+    final name = normalizeCaptureTag(_tagInput.text);
     if (name == null) {
       setState(() => _error = '标签不能包含空格且最多 50 个字符。');
       return;
@@ -154,7 +180,7 @@ class _WorkspaceQuickCaptureSheetState
           !_manualTags.any((t) => t.toLowerCase() == lower)) {
         _manualTags.add(name);
       }
-      if (explicitTag == null) _tagInput.clear();
+      _tagInput.clear();
       _error = null;
     });
   }
@@ -344,198 +370,187 @@ class _WorkspaceQuickCaptureSheetState
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final viewInsets = MediaQuery.viewInsetsOf(context);
-    final viewport = MediaQuery.sizeOf(context);
+    final short = CaptureSheetLayout.availableHeight(context) < 366;
+    final desktop =
+        workspaceViewportModeOf(context) == WorkspaceViewportMode.desktop;
     final tags = _tags;
 
     return CaptureDraftGuard(
       busy: _saving || _reading,
+      isComposing: () =>
+          captureIsComposing(_text) || captureIsComposing(_tagInput),
       changed: () =>
           _text.text.trim().isNotEmpty ||
           _tagInput.text.trim().isNotEmpty ||
           _manualTags.isNotEmpty ||
           _files.isNotEmpty,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.only(bottom: viewInsets.bottom),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: (viewport.height - viewInsets.bottom) * 0.88,
-            ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: CaptureSheetLayout(
+        header: Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 12, short ? 4 : 10),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  '随手记卡片',
+                  style: da.uiTextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w700,
+                    color: da.ink,
+                  ),
+                ),
+              ),
+              DaIconButton(
+                key: const ValueKey('quick-capture-close'),
+                tooltip: '关闭',
+                icon: LucideIcons.x,
+                size: 34,
+                iconSize: 16,
+                onPressed: _saving
+                    ? null
+                    : () => Navigator.of(context).maybePop(),
+              ),
+            ],
+          ),
+        ),
+        body: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const ValueKey('quick-capture-input'),
+                controller: _text,
+                focusNode: _textFocus,
+                autofocus: true,
+                readOnly: _saving,
+                minLines: short ? 2 : 3,
+                maxLines: 6,
+                onChanged: (_) => setState(() {}),
+                style: da.uiTextStyle(
+                  fontSize: 15.5,
+                  height: 1.45,
+                  color: da.ink,
+                ),
+                decoration: da.textAreaDecoration.copyWith(
+                  hintText: '写想法或粘贴链接，支持 #标签',
+                  hintStyle: da.uiTextStyle(fontSize: 15, color: da.ink2),
+                ),
+              ),
+              SizedBox(height: short ? 6 : 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
                 children: <Widget>[
-                  CaptureSheetGrabber(
-                    header: Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            '随手记卡片',
-                            style: da.uiTextStyle(
-                              fontSize: 16.5,
-                              fontWeight: FontWeight.w700,
-                              color: da.ink,
-                            ),
-                          ),
-                        ),
-                        DaGlassCircleButton(
-                          key: const ValueKey('quick-capture-close'),
-                          tooltip: '关闭',
-                          icon: LucideIcons.x,
-                          size: 34,
-                          iconSize: 16,
-                          enableBlur: false,
-                          showShadow: false,
-                          onPressed: _saving
-                              ? null
-                              : () => Navigator.of(context).maybePop(),
-                        ),
-                      ],
-                    ),
+                  QuickCaptureToolChip(
+                    key: const ValueKey('quick-capture-paste'),
+                    icon: LucideIcons.clipboardPaste,
+                    label: '粘贴剪贴板',
+                    onTap: _saving || _reading ? null : _pasteClipboard,
                   ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    key: const ValueKey('quick-capture-input'),
-                    controller: _text,
-                    focusNode: _textFocus,
-                    autofocus: true,
-                    readOnly: _saving,
-                    minLines: 3,
-                    maxLines: 6,
-                    onChanged: (_) => setState(() {}),
-                    style: da.uiTextStyle(
-                      fontSize: 15.5,
-                      height: 1.45,
-                      color: da.ink,
-                    ),
-                    decoration: da.textAreaDecoration.copyWith(
-                      hintText: '写想法或粘贴链接，支持 #标签',
-                      hintStyle: da.uiTextStyle(fontSize: 15, color: da.ink2),
-                    ),
+                  QuickCaptureToolChip(
+                    key: const ValueKey('quick-capture-pick-files'),
+                    icon: LucideIcons.paperclip,
+                    label: '图片/文件',
+                    onTap: _saving || _reading ? null : _pickFiles,
                   ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: <Widget>[
-                      QuickCaptureToolChip(
-                        key: const ValueKey('quick-capture-paste'),
-                        icon: LucideIcons.clipboardPaste,
-                        label: '粘贴剪贴板',
-                        onTap: _saving || _reading ? null : _pasteClipboard,
-                      ),
-                      QuickCaptureToolChip(
-                        key: const ValueKey('quick-capture-pick-files'),
-                        icon: LucideIcons.paperclip,
-                        label: '图片/文件',
-                        onTap: _saving || _reading ? null : _pickFiles,
-                      ),
-                      QuickCaptureToolChip(
-                        key: const ValueKey('quick-capture-tag-toggle'),
-                        icon: LucideIcons.hash,
-                        label: '标签',
-                        active: _showTagField || tags.isNotEmpty,
-                        onTap: _saving
-                            ? null
-                            : () => setState(
-                                () => _showTagField = !_showTagField,
-                              ),
-                      ),
-                    ],
-                  ),
-                  DaAnimatedSize(
-                    duration: DaMotion.snappyDuration,
-                    curve: DaMotion.snappyCurve,
-                    alignment: Alignment.topCenter,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (_showTagField) ...<Widget>[
-                          const SizedBox(height: 8),
-                          QuickCaptureTagInputRow(
-                            controller: _tagInput,
-                            enabled: !_saving,
-                            onSubmit: _addTag,
-                          ),
-                        ],
-                        if (tags.isNotEmpty || _files.isNotEmpty) ...<Widget>[
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: <Widget>[
-                              for (final tag in tags)
-                                CaptureTagChip(
-                                  label: tag,
-                                  active: true,
-                                  deleteTooltip: '移除标签：$tag',
-                                  onDelete: _saving
-                                      ? null
-                                      : () => _removeTag(tag),
-                                ),
-                              for (final file in _files)
-                                CaptureTagChip(
-                                  label: file.file.name,
-                                  prefix: '',
-                                  deleteTooltip: '移除附件 ${file.file.name}',
-                                  onDelete: _saving
-                                      ? null
-                                      : () =>
-                                            setState(() => _files.remove(file)),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  if (_error != null) ...<Widget>[
-                    const SizedBox(height: 10),
-                    DaBanner(
-                      message: _error!,
-                      tone: DaStatusTone.danger,
-                      rounded: true,
-                      bordered: true,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: QuickCaptureActionButton(
-                          key: const ValueKey('quick-capture-save-and-agent'),
-                          label: _saving && _savingForAgent
-                              ? '保存中…'
-                              : '保存并打开 Agent',
-                          icon: LucideIcons.sparkles,
-                          primary: false,
-                          enabled: _canSubmit,
-                          onTap: () => unawaited(_submit(openInAgent: true)),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      QuickCaptureActionButton(
-                        key: const ValueKey('quick-capture-save'),
-                        label: _saving && !_savingForAgent ? '保存中…' : '保存',
-                        primary: true,
-                        enabled: _canSubmit,
-                        minWidth: 96,
-                        onTap: () => unawaited(_submit(openInAgent: false)),
-                      ),
-                    ],
+                  QuickCaptureToolChip(
+                    key: const ValueKey('quick-capture-tag-toggle'),
+                    icon: LucideIcons.hash,
+                    label: '标签',
+                    active: _showTagField || tags.isNotEmpty,
+                    onTap: _saving ? null : _toggleTagField,
                   ),
                 ],
               ),
-            ),
+              DaAnimatedSize(
+                duration: DaMotion.snappyDuration,
+                curve: DaMotion.snappyCurve,
+                alignment: Alignment.topCenter,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_showTagField) ...<Widget>[
+                      SizedBox(height: short ? 4 : 8),
+                      QuickCaptureTagInputRow(
+                        controller: _tagInput,
+                        focusNode: _tagFocus,
+                        enabled: !_saving,
+                        onSubmit: _submitTag,
+                      ),
+                    ],
+                    if (tags.isNotEmpty || _files.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: <Widget>[
+                          for (final tag in tags)
+                            CaptureTagChip(
+                              label: tag,
+                              active: true,
+                              deleteTooltip: '移除标签：$tag',
+                              onDelete: _saving ? null : () => _removeTag(tag),
+                            ),
+                          for (final file in _files)
+                            CaptureTagChip(
+                              label: file.file.name,
+                              isFile: true,
+                              prefix: '',
+                              deleteTooltip: '移除附件 ${file.file.name}',
+                              onDelete: _saving
+                                  ? null
+                                  : () => setState(() => _files.remove(file)),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (_error != null) ...<Widget>[
+                const SizedBox(height: 10),
+                DaBanner(
+                  message: _error!,
+                  tone: DaStatusTone.danger,
+                  rounded: true,
+                  bordered: true,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        footer: Padding(
+          padding: EdgeInsets.fromLTRB(16, short ? 8 : 14, 16, short ? 8 : 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: <Widget>[
+              Flexible(
+                fit: desktop ? FlexFit.loose : FlexFit.tight,
+                child: QuickCaptureActionButton(
+                  key: const ValueKey('quick-capture-save-and-agent'),
+                  label: _saving && _savingForAgent ? '保存中…' : '保存并打开 Agent',
+                  icon: LucideIcons.sparkles,
+                  primary: false,
+                  enabled: _canSubmit,
+                  onTap: () => unawaited(_submit(openInAgent: true)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              QuickCaptureActionButton(
+                key: const ValueKey('quick-capture-save'),
+                label: _saving && !_savingForAgent ? '保存中…' : '保存',
+                primary: true,
+                enabled: _canSubmit,
+                minWidth: 96,
+                onTap: () => unawaited(_submit(openInAgent: false)),
+              ),
+            ],
           ),
         ),
       ),

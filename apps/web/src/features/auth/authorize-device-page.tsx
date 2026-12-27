@@ -184,7 +184,10 @@ function DevicePanel({ stage, title, children }: { stage: string; title: string;
         aria-labelledby="device-title"
       >
         <div className="mb-7 flex items-center gap-2.5">
-          <span aria-hidden="true" className="inline-flex size-7 shrink-0 items-center justify-center text-da-amber">
+          <span
+            aria-hidden="true"
+            className="inline-flex size-7 shrink-0 items-center justify-center text-da-accent-fg"
+          >
             <BookOpenTextIcon size={20} aria-hidden="true" />
           </span>
           <p className="login-wordmark m-0 font-da-ui text-[17px] font-semibold tracking-[-0.015em] text-da-ink">

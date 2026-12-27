@@ -37,8 +37,11 @@ test('hovered and touch media controls leave the header readable', async ({ page
     await frame.hover();
     const tools = frame.locator('.image-presentation-tools');
     await expect(tools).toBeVisible();
+    await expect(tools).toHaveCSS('opacity', '1');
     const a = (await tools.boundingBox())!;
     const b = (await frame.locator('.diagram-block-toolbar').boundingBox())!;
+    const presentation = (await frame.locator('..').boundingBox())!;
+    expect(a.y).toBeGreaterThanOrEqual(presentation.y - 1);
     expect(a.y + a.height <= b.y || a.y >= b.y + b.height || a.x + a.width <= b.x || a.x >= b.x + b.width).toBe(true);
   };
   await check(page);

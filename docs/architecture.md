@@ -60,10 +60,10 @@ Apple 芯片 Mac 客户端附带由 JDK 25 裁剪的运行时。项目和外部�
 | --- | --- |
 | `apps/web` | React 19 / Tiptap 3 完整工作区，支持 Cloudflare Workers 边缘托管与 Caddy 自托管 |
 | `apps/flutter_client` | 统一的 macOS 桌面与 Android（含折叠屏）原生客户端，承接系统安全存储、分享队列、应用内更新和全部业务工作区 |
-| `apps/editor-host` | 供 Flutter macOS（WKWebView）与 Android（WebView）嵌入的 Tiptap 块级编辑器宿主，通过 Pigeon 桥接并对齐 Native 外观 |
+| `apps/editor-host` | 供 Flutter macOS（WKWebView）与 Android（WebView）嵌入的 Tiptap 块级编辑器宿主，通过 Pigeon 桥接并对齐 Soft 外观 |
 | `apps/browser-extension` | Chromium MV3 扩展，用设备授权连接后端，提供当前页 DOM 快照直传收集与离线重试队列 |
 | `apps/cli` | 面向外部 Agent 与脚本的 `dontsapp` 命令行工具，内置 5 项 Skills、局部变更与自更新 |
-| `packages/ui` | `@dontsapp/ui/kit/*` 公共原语与 Native 令牌定义（`theme.css`），供 Web 和扩展复用，不直接调业务 API |
+| `packages/ui` | `@dontsapp/ui/kit/*` 公共原语与 Soft 令牌定义（`theme.css`），供 Web 和扩展复用，不直接调业务 API |
 | `packages/editor` | 编辑器本地模型（版本 10）、结构校验、Markdown/HTML 转换和富块渲染器，显式适配 Java `schemaVersion=4` 传输契约 |
 | `packages/api-client` | 存放 Java OpenAPI 镜像（`backend-openapi.yaml`）与生成的 TypeScript 类型，统一业务包络并保留二进制下载例外 |
 | `packages/sdk` | 通过 `@dontsapp/sdk` 导出 `createClient`，为 CLI、浏览器扩展等端提供认证会话与可恢复写入能力 |

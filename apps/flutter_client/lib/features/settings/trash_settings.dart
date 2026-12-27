@@ -15,12 +15,23 @@ class TrashSettings extends StatefulWidget {
   State<TrashSettings> createState() => _TrashSettingsState();
 }
 
+enum _TrashFailure {
+  load('回收站加载失败，请重试。'),
+  more('无法加载更多项目，请重试。'),
+  restore('未能确认恢复结果，请刷新列表核对。', refresh: true),
+  delete('未能确认删除结果，请刷新列表核对。', refresh: true);
+
+  const _TrashFailure(this.message, {this.refresh = false});
+  final String message;
+  final bool refresh;
+}
+
 class _TrashTabState {
   List<Map<String, dynamic>> items = [];
   int page = 0;
   int total = 0;
   String? cursor;
-  String? error;
+  _TrashFailure? error;
   bool loaded = false;
   bool loading = false;
   int generation = 0;
@@ -65,19 +76,22 @@ class _TrashSettingsState extends State<TrashSettings> {
       final list = (result['items'] as List)
           .map((item) => Map<String, dynamic>.from(item as Map))
           .toList();
+      // Validate pagination before replacing the visible list or its retry cursor.
+      final cursor = selected ? result['nextCursor'] as String? : null;
+      final page = selected ? 0 : result['page'] as int;
+      final total = selected ? 0 : result['total'] as int;
       setState(() {
         state.items = append ? [...state.items, ...list] : list;
         state.loaded = true;
-        if (selected) {
-          state.cursor = result['nextCursor'] as String?;
-        } else {
-          state.page = result['page'] as int;
-          state.total = result['total'] as int;
-        }
+        state.cursor = cursor;
+        state.page = page;
+        state.total = total;
       });
-    } catch (e) {
+    } catch (_) {
       if (mounted && version == state.generation) {
-        setState(() => state.error = '加载失败，请重试：$e');
+        setState(() {
+          state.error = append ? _TrashFailure.more : _TrashFailure.load;
+        });
       }
     } finally {
       if (mounted && version == state.generation) {
@@ -117,11 +131,11 @@ class _TrashSettingsState extends State<TrashSettings> {
       setState(() => acting = false);
       widget.onRestored?.call(isCaptures);
       await load(forCaptures: isCaptures);
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           acting = false;
-          state.error = '恢复失败，请刷新后核对：$e';
+          state.error = _TrashFailure.restore;
         });
       }
     }
@@ -177,11 +191,11 @@ class _TrashSettingsState extends State<TrashSettings> {
         state.items = state.items.where((row) => row['id'] != rawId).toList();
       });
       await load(forCaptures: isCaptures);
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           acting = false;
-          state.error = '删除失败，请刷新后核对：$e';
+          state.error = _TrashFailure.delete;
         });
       }
     }
@@ -227,17 +241,20 @@ class _TrashSettingsState extends State<TrashSettings> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          if (state.error case final message?)
-            SettingsNoticeBanner(
-              message: message,
+          if (state.error case final failure?)
+            DaBanner.notice(
+              message: failure.message,
               tone: DaStatusTone.danger,
-              action: ShadButton.outline(
+              trailing: ShadButton.outline(
                 size: ShadButtonSize.sm,
                 enabled: !state.loading,
                 onPressed: state.loading
                     ? null
-                    : () => load(forCaptures: isCaptures),
-                child: const Text('重试'),
+                    : () => load(
+                        append: failure == _TrashFailure.more,
+                        forCaptures: isCaptures,
+                      ),
+                child: Text(failure.refresh ? '刷新列表' : '重试'),
               ),
             ),
           if (state.loading && state.items.isEmpty)
@@ -245,7 +262,6 @@ class _TrashSettingsState extends State<TrashSettings> {
           else if (state.items.isEmpty && state.error == null)
             DaGlassPanel(
               radius: da.radiusPanel,
-              enableBlur: false,
               child: DaEmptyState(
                 icon: LucideIcons.trash2,
                 title: '回收站为空',
@@ -288,7 +304,10 @@ class _TrashSettingsState extends State<TrashSettings> {
                           leading: const Icon(LucideIcons.rotateCcw, size: 13),
                           child: const Text('恢复'),
                         ),
-                        ShadButton.destructive(
+                        ShadButton.ghost(
+                          foregroundColor: da.danger,
+                          hoverForegroundColor: da.danger,
+                          hoverBackgroundColor: da.dangerTint,
                           key: ValueKey('trash-delete-${item['id']}'),
                           size: ShadButtonSize.sm,
                           enabled: !acting && !state.loading,
@@ -306,7 +325,7 @@ class _TrashSettingsState extends State<TrashSettings> {
                   ),
               ],
             ),
-          if (hasMore)
+          if (hasMore && state.error == null)
             Align(
               alignment: Alignment.centerLeft,
               child: ShadButton.outline(

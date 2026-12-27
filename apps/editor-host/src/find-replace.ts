@@ -1,5 +1,10 @@
+import { isFindShortcut } from '@dontsapp/editor/browser/find-shortcut';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
-import { placeCaretAfterFindResult, revealFindResult } from '@dontsapp/editor/browser/reveal-find-result';
+import {
+  keepFindPanelFocus,
+  placeCaretAfterFindResult,
+  revealFindResult,
+} from '@dontsapp/editor/browser/reveal-find-result';
 import type { Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import { currentSelectionRange } from './current-selection';
@@ -44,6 +49,7 @@ export function bindFindReplace(editor: () => Editor | undefined, editorComposin
       : query.value
         ? '无匹配结果'
         : '输入查找内容';
+    results.hidden = !count && !!notice.textContent;
     for (const button of actions) button.disabled = count === 0;
     updateActions();
   }
@@ -98,6 +104,7 @@ export function bindFindReplace(editor: () => Editor | undefined, editorComposin
     if (direction === 1) current.commands.goToNextResult();
     else current.commands.goToPreviousResult();
     revealCurrent(current, true);
+    keepFindPanelFocus(current, panel);
   }
 
   function replace(all: boolean) {
@@ -115,11 +122,12 @@ export function bindFindReplace(editor: () => Editor | undefined, editorComposin
     current.view.dispatch(closeHistory(current.state.tr).setMeta('addToHistory', false));
     notice.textContent = `已${replacement.value === '' ? '删除' : '替换'} ${all ? count : 1} 处，可撤销`;
     revealCurrent(current, true);
+    keepFindPanelFocus(current, panel);
   }
 
   document.addEventListener('keydown', event => {
     if (isImeComposing(event)) return;
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f' && open()) event.preventDefault();
+    if (isFindShortcut(event) && open()) event.preventDefault();
   });
   panel.addEventListener('compositionstart', () => (composing = true));
   panel.addEventListener('compositionend', event => {
@@ -142,8 +150,10 @@ export function bindFindReplace(editor: () => Editor | undefined, editorComposin
   caseSensitive.addEventListener('change', () => {
     const current = activeEditor();
     if (!current) return;
+    notice.textContent = '';
     current.commands.setCaseSensitive(caseSensitive.checked);
     revealCurrent(current);
+    keepFindPanelFocus(current, panel);
   });
   control('#find-edit').addEventListener('click', editHere);
   control('#find-previous').addEventListener('click', () => navigate(-1));

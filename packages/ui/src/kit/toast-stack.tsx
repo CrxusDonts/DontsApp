@@ -29,7 +29,7 @@ export function ToastStack({
                 : { opacity: 0, scale: 0.96, y: -6, transition: { duration: DA_DURATIONS.fast, ease: 'easeIn' } }
             }
             transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-            className="da-glass-chrome da-tabular [--da-elevation:var(--da-shadow-overlay)] pointer-events-auto flex max-w-full shrink-0 items-center gap-2.5 rounded-full px-4 py-2 text-[13px] text-da-ink data-[tone=error]:border-da-danger/40 data-[tone=error]:text-da-danger"
+            className="da-soft-toast da-tabular pointer-events-auto flex shrink-0 items-center gap-2.5 px-4 py-2 text-[13px] text-da-ink data-[tone=error]:border-da-danger/40 data-[tone=error]:text-da-danger"
             data-tone={item.tone}
             role={item.tone === 'error' ? 'alert' : 'status'}
           >

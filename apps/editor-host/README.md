@@ -38,13 +38,15 @@ corepack pnpm --filter @dontsapp/editor-host test --browser=webkit
 ## 核心约定与边界
 
 - 宿主通信方式：编辑页面经 `src/editor-messages.ts` 与 Flutter Pigeon 通道双向收发事件，完成文档载入、草稿状态同步、图片粘贴缩放、Agent 回答插入与焦点流转。宿主自身不持有登录凭据，也不直接请求后端接口，私有附件由 Flutter 壳受控代取。
-- 视觉无缝衔接：`public/editor.css` 和 `public/code-block.css` 镜像 Native 液态玻璃设计系统的亮暗变量。底色固定使用 `--da-reading-surface-solid` 以与 Flutter 外框贴合，代码块随明暗主题切换表面与语法高亮色板。
+- [编辑器入口](public/index.html) 按顺序加载 [Soft 主题](public/editor.css)、[正文](public/document-body.css)、[媒体](public/document-media.css)、[编辑工具](public/editing-tools.css)、[菜单](public/editor-menus.css)和[无障碍适配](public/accessibility.css)。底色固定使用 `--da-reading-surface-solid` 以与 Flutter 外框贴合，代码块随明暗主题切换表面与语法高亮色板。
 - 按需加载与沙箱回收：语法高亮、Mermaid、Draw.io 与 HTML 预览都只在文档实际用到时加载。正文中的 HTML 作品块滑到视口附近时自动渲染，滚离后释放沙箱；会话失效时会立即关闭预览，重新登录后自动恢复。
+- macOS 命令面板通过 [选区恢复](src/palette-focus.ts) 的 `dontsapp-palette-focus` 事件暂存或放弃焦点。按 Esc 取消时，仅在原编辑器和内容仍有效时恢复。选区和输入值留在 WebView 内。表格工具条与 Web 共用[操作与撤销边界](../../packages/editor/src/browser/table-actions.ts)。
+- 定位到折叠块内的匹配项或链接时，[共享展开逻辑](../../packages/editor/src/browser/reveal-details.ts)只展开视图。用户按「下一处」后可以马上在「替换为」里打字。点「替换当前」前，正文与撤销历史都保持原样。
 - 测试边界：Playwright 测试用单 worker 校验查找替换、表格、代码块、选区和 Agent 插入；原生 WebView 桥接和物理中文输入法仍需通过 Flutter 集成测试和真机核验。
 
 ## 相关文档
 
 - [Flutter 客户端](../flutter_client/README.md)
 - [@dontsapp/editor](../../packages/editor/README.md)
-- [Native 设计系统](../../docs/design/design-system.md)
+- [Soft 设计系统](../../docs/design/design-system.md)
 - [正文内容契约](../../docs/content-contracts.md)

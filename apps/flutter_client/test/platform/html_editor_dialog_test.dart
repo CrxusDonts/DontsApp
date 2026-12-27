@@ -9,6 +9,8 @@ import 'package:dontsapp_client/data/api_client.dart';
 import 'package:dontsapp_client/data/asset_service.dart';
 import 'package:dontsapp_client/platform/html_editor_dialog.dart';
 
+import '../support/labeled_field.dart';
+
 class FakeHtmlAssets extends AssetService {
   FakeHtmlAssets() : super(ApiClient(origin: Uri.parse('https://example.com')));
   final operations = <String?>[];
@@ -102,6 +104,67 @@ void main() {
     );
     expect(session.source, 'old');
   });
+  testWidgets('resizing a Mac editor keeps source and save reachable', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final assets = FakeHtmlAssets();
+    await tester.binding.setSurfaceSize(const Size(1240, 820));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: HtmlEditorDialog(
+            assets: assets,
+            initialSource: Uint8List.fromList(utf8.encode('<p>原稿</p>')),
+            initialFilename: '资料页的独立交互原型及更新说明和复核备注-修改后.html',
+            onSubmit: (_) async {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final source = find.byType(TextField).last;
+    await tester.enterText(source, '<p>已修改的版本</p>');
+    for (final size in [
+      const Size(820, 540),
+      const Size(920, 600),
+      const Size(1240, 820),
+    ]) {
+      await tester.binding.setSurfaceSize(size);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(source);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(source).height, greaterThanOrEqualTo(80));
+      expect(
+        tester.widget<TextField>(source).controller!.text,
+        '<p>已修改的版本</p>',
+      );
+      expect(source.hitTestable(), findsOneWidget);
+      expect(find.text('保存').hitTestable(), findsOneWidget);
+      if (size.width == 820) {
+        final height = labeledTextField('高度（280–960）');
+        await tester.enterText(height, '197');
+        await tester.tap(find.text('保存'));
+        await tester.pumpAndSettle();
+        expect(assets.operations, isEmpty);
+        expect(tester.widget<TextField>(height).focusNode!.hasFocus, isTrue);
+        final warning = find.text('请输入 280–960');
+        expect(warning, findsOneWidget);
+        expect(tester.getSize(warning).height, lessThan(24));
+        expect(find.textContaining('Exception'), findsNothing);
+        await tester.enterText(height, '400.5');
+        await tester.tap(find.text('保存'));
+        await tester.pumpAndSettle();
+        expect(find.text('请输入整数'), findsOneWidget);
+        expect(assets.operations, isEmpty);
+        await tester.enterText(height, '420');
+        await tester.pumpAndSettle();
+        expect(find.textContaining('请输入'), findsNothing);
+      }
+    }
+  });
+
   testWidgets('failed submission locks draft and retries identical asset', (
     tester,
   ) async {

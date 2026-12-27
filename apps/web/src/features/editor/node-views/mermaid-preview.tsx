@@ -1,23 +1,24 @@
 import type { MermaidTheme, MermaidThemeVariables } from '@dontsapp/editor/browser/mermaid-renderer';
 import * as mermaidRenderer from '@dontsapp/editor/browser/mermaid-renderer';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
+import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ZoomableImage } from '../../media/image-viewer';
 
 const NATIVE_MERMAID_THEME_VARIABLES: Readonly<Record<MermaidTheme, MermaidThemeVariables>> = {
   light: {
-    primaryColor: '#ecece9',
-    primaryTextColor: '#111113',
-    primaryBorderColor: '#b4791f',
-    lineColor: '#6e6e73',
+    primaryColor: '#f4f4f4',
+    primaryTextColor: '#121212',
+    primaryBorderColor: '#155fc4',
+    lineColor: '#525252',
     secondaryColor: '#f7ead7',
-    tertiaryColor: '#fbfbfa',
+    tertiaryColor: '#ffffff',
   },
   dark: {
-    primaryColor: '#394453',
-    primaryTextColor: '#eef1f4',
-    primaryBorderColor: '#e9b45c',
-    lineColor: '#bdc6d1',
+    primaryColor: '#262626',
+    primaryTextColor: '#ededed',
+    primaryBorderColor: '#80b4ff',
+    lineColor: '#a3a3a3',
     secondaryColor: '#493c39',
     tertiaryColor: '#20252d',
   },
@@ -133,16 +134,19 @@ export function MermaidPreview({
   if (!preview || preview.source !== source)
     return (
       <div
-        className="mermaid-message block-feedback flex min-h-36 flex-col items-center justify-center gap-3 m-0 rounded-da-tile border-0 bg-da-reading-surface-solid p-5 text-[13px] text-da-ink-2"
+        className="mermaid-message block-feedback flex min-h-16 sm:min-h-36 flex-col items-center justify-center gap-3 m-0 rounded-da-tile border-0 bg-da-reading-surface-solid p-2 sm:p-5 text-[13px] text-da-ink-2"
         role="status"
         aria-busy="true"
       >
-        <div className="flex items-center gap-3" aria-hidden="true">
+        <div className="hidden max-w-full sm:flex items-center gap-3" aria-hidden="true">
           <Skeleton className="h-9 w-24 rounded-da-ribbon" />
           <Skeleton className="h-0.5 w-6 rounded-full bg-da-control" />
           <Skeleton className="h-9 w-28 rounded-da-ribbon bg-da-well" />
         </div>
-        <span className="text-xs text-da-ink-3">正在绘制图表…</span>
+        <span className="inline-flex items-center gap-2 text-xs text-da-ink-3">
+          <Spinner className="sm:hidden" />
+          正在绘制图表…
+        </span>
       </div>
     );
   return (

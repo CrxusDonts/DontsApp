@@ -7,11 +7,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@dontsapp/ui/kit/dropdown-menu';
-import { Input } from '@dontsapp/ui/kit/input';
 import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
+import { SearchInput } from '@dontsapp/ui/kit/search-input';
 import { Skeleton } from '@dontsapp/ui/kit/skeleton';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
-import { CalendarClock, ChevronRight, Plus, Search, X } from 'lucide-react';
+import { CalendarClock, ChevronRight, Plus } from 'lucide-react';
 import { LayoutGroup, motion } from 'motion/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { getPlatform } from '../../../platform/runtime';
@@ -106,10 +106,10 @@ export function AgentHistory({
         <Button
           variant="ghost"
           disabled={busy}
-          className="h-9 w-full justify-start gap-2 rounded-full bg-da-surface px-3 text-[13px] font-medium text-da-ink ring-1 ring-inset ring-da-hairline hover:bg-da-well"
+          className="h-9 w-full justify-start gap-2 rounded-da-control bg-da-surface px-3 text-[13px] font-medium text-da-ink ring-1 ring-inset ring-da-hairline hover:bg-da-well"
           onClick={onCreate}
         >
-          <Plus aria-hidden className="size-4 shrink-0 text-da-amber" />
+          <Plus aria-hidden className="size-4 shrink-0 text-da-accent-fg" />
           新对话
         </Button>
         {onSchedules && (
@@ -117,7 +117,7 @@ export function AgentHistory({
             variant="ghost"
             aria-current={schedulesActive ? 'page' : undefined}
             className={cn(
-              'relative h-8 justify-start gap-2 rounded-full px-3 text-[13px]',
+              'relative h-8 justify-start gap-2 rounded-da-ribbon px-3 text-[13px]',
               schedulesActive
                 ? 'bg-transparent font-semibold text-da-ink hover:bg-transparent'
                 : 'text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink',
@@ -130,47 +130,28 @@ export function AgentHistory({
                 data-slot="agent-history-pill"
                 layoutId="agent-history-pill"
                 transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-                className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
+                className="pointer-events-none absolute inset-0 z-0 rounded-da-ribbon bg-da-accent-soft"
               />
             ) : null}
             <CalendarClock
               aria-hidden
-              className={cn('relative z-1 size-4', schedulesActive ? 'text-da-amber' : 'text-da-ink-2')}
+              className={cn('relative z-1 size-4', schedulesActive ? 'text-da-accent-fg' : 'text-da-ink-2')}
             />
             <span className="relative z-1">定时任务</span>
           </Button>
         )}
         {conversations.length > 0 && (
-          <div className="relative my-1.5">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-da-ink-3"
-            />
-            <Input
-              type="search"
-              aria-label="搜索会话"
-              placeholder="搜索会话"
-              value={query}
-              onChange={e => {
-                setQuery(e.target.value);
-                setSearchGroups({});
-              }}
-              className="h-8 rounded-full border-0 bg-da-well/80 pl-8.5 pr-7 text-xs shadow-none placeholder:text-da-ink-3 focus-visible:bg-da-surface"
-            />
-            {query && (
-              <button
-                type="button"
-                aria-label="清空搜索词"
-                onClick={() => {
-                  setQuery('');
-                  setSearchGroups({});
-                }}
-                className="absolute right-1.5 top-1/2 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-da-ink-3 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
-              >
-                <X aria-hidden className="size-3" />
-              </button>
-            )}
-          </div>
+          <SearchInput
+            aria-label="搜索会话"
+            placeholder="搜索会话"
+            className="my-1.5"
+            value={query}
+            clearLabel="清空搜索词"
+            onValueChange={next => {
+              setQuery(next);
+              setSearchGroups({});
+            }}
+          />
         )}
         {groups.map((label, i) => {
           const entries = visible.filter(c => groupIndex(c) === i);
@@ -183,7 +164,7 @@ export function AgentHistory({
                     variant="ghost"
                     size="sm"
                     aria-label={label}
-                    className="mb-0.5 mt-2 h-6 w-full justify-start gap-1 rounded-full px-2 text-[12px] font-semibold text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink"
+                    className="mb-0.5 mt-2 h-6 w-full justify-start gap-1 rounded-da-ribbon px-2 text-[12px] font-semibold text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink"
                   >
                     <ChevronRight
                       aria-hidden
@@ -206,7 +187,7 @@ export function AgentHistory({
                         <div
                           key={c.id}
                           className={cn(
-                            'group relative flex min-w-0 items-center gap-1 rounded-full pr-1 transition-colors duration-(--da-dur-fast)',
+                            'group relative flex min-w-0 items-center gap-1 rounded-da-ribbon pr-1 transition-colors duration-(--da-dur-fast)',
                             !isSelected && 'hover:bg-da-well/55',
                           )}
                         >
@@ -216,13 +197,13 @@ export function AgentHistory({
                               data-slot="agent-history-pill"
                               layoutId="agent-history-pill"
                               transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-                              className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
+                              className="pointer-events-none absolute inset-0 z-0 rounded-da-ribbon bg-da-accent-soft"
                             />
                           ) : null}
                           <Button
                             variant="ghost"
                             className={cn(
-                              'relative z-1 h-8 min-w-0 flex-1 justify-start rounded-full px-3 text-[13px] hover:bg-transparent',
+                              'relative z-1 h-8 min-w-0 flex-1 justify-start rounded-da-ribbon px-3 text-[13px] hover:bg-transparent',
                               fullHistory && 'min-h-11',
                               isSelected ? 'font-semibold text-da-ink' : 'font-normal text-da-ink/90',
                             )}
@@ -359,7 +340,7 @@ function AttentionHint({
           ? '处理中'
           : `${targets.length} 处理中`;
   const style = cn(
-    'h-5 shrink-0 justify-center gap-1 rounded-full px-1.5 text-[10.5px] font-medium pointer-coarse:min-h-8',
+    'h-5 shrink-0 justify-center gap-1 rounded-da-ribbon px-1.5 text-[10.5px] font-medium pointer-coarse:min-h-8',
     kind === 'approval'
       ? 'bg-da-warning-tint text-da-warning hover:bg-da-warning-tint/80'
       : queued

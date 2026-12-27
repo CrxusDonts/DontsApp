@@ -1,3 +1,4 @@
+import { systemHistory } from './system-history';
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 
@@ -179,7 +180,7 @@ test('dontsapp-chart renders interactive SVG/table preview without mermaid or ex
   await expect(block).toHaveAttribute('data-blockid', blockId);
   await expect(block).toHaveAttribute('data-rich', 'true');
   await expect(block.locator('.rich-chart-svg')).toBeVisible();
-  await expect(block.locator('.rich-chart-bar').first()).toHaveCSS('fill', 'rgb(180, 121, 31)');
+  await expect(block.locator('.rich-chart-bar').first()).toHaveCSS('fill', 'rgb(21, 95, 196)');
   await expect(block.getByRole('heading', { name: '月度留存对比' })).toBeVisible();
   await expect(page.locator('script[src$="mermaid.js"]')).toHaveCount(0);
   expect(remote).toEqual([]);
@@ -285,28 +286,28 @@ test('code blocks adapt surface, chrome, and syntax highlight colors between lig
   const languageTrigger = block.getByRole('combobox', { name: '代码语言' });
   await expect(block.locator('.hljs-keyword').first()).toHaveText('const');
 
-  // Light theme: airy warm-light surface (#f3f3f0 / #ecece8) with WCAG AA light syntax tokens
+  // Light theme: neutral surface with WCAG AA light syntax tokens
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'light';
   });
-  await expect(block).toHaveCSS('background-color', 'rgb(243, 243, 240)');
-  await expect(block).toHaveCSS('color', 'rgb(24, 24, 27)');
-  await expect(toolbar).toHaveCSS('background-color', 'rgb(236, 236, 232)');
-  await expect(languageTrigger).toHaveCSS('background-color', 'rgb(243, 243, 240)');
-  await expect(languageTrigger).toHaveCSS('color', 'rgb(24, 24, 27)');
+  await expect(block).toHaveCSS('background-color', 'rgb(247, 247, 247)');
+  await expect(block).toHaveCSS('color', 'rgb(24, 24, 24)');
+  await expect(toolbar).toHaveCSS('background-color', 'rgb(240, 240, 240)');
+  await expect(languageTrigger).toHaveCSS('background-color', 'rgb(247, 247, 247)');
+  await expect(languageTrigger).toHaveCSS('color', 'rgb(24, 24, 24)');
   await expect(block.locator('.hljs-keyword').first()).toHaveCSS('color', 'rgb(121, 63, 160)');
   await expect(block.locator('.hljs-string').first()).toHaveCSS('color', 'rgb(43, 107, 70)');
   await expect(block.locator('.hljs-number').first()).toHaveCSS('color', 'rgb(154, 93, 16)');
 
-  // Dark theme: graphite surface (#171e27 / #2a333f) with pastel syntax tokens
+  // Dark theme: charcoal surface with pastel syntax tokens
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'dark';
   });
-  await expect(block).toHaveCSS('background-color', 'rgb(23, 30, 39)');
-  await expect(block).toHaveCSS('color', 'rgb(226, 234, 244)');
-  await expect(toolbar).toHaveCSS('background-color', 'rgb(42, 51, 63)');
-  await expect(languageTrigger).toHaveCSS('background-color', 'rgb(23, 30, 39)');
-  await expect(languageTrigger).toHaveCSS('color', 'rgb(226, 234, 244)');
+  await expect(block).toHaveCSS('background-color', 'rgb(16, 16, 16)');
+  await expect(block).toHaveCSS('color', 'rgb(237, 237, 237)');
+  await expect(toolbar).toHaveCSS('background-color', 'rgb(33, 33, 33)');
+  await expect(languageTrigger).toHaveCSS('background-color', 'rgb(16, 16, 16)');
+  await expect(languageTrigger).toHaveCSS('color', 'rgb(237, 237, 237)');
   await expect(block.locator('.hljs-keyword').first()).toHaveCSS('color', 'rgb(200, 164, 237)');
   await expect(block.locator('.hljs-string').first()).toHaveCSS('color', 'rgb(124, 196, 160)');
   await expect(block.locator('.hljs-number').first()).toHaveCSS('color', 'rgb(243, 203, 132)');
@@ -344,14 +345,101 @@ test('dontsapp-mindmap loads mindmap.js on demand, edits node note, switches lay
 
   // Switch layout to both, confirm frontmatter serialization, and undo cleanly
   await expect(block.getByRole('button', { name: '展开为正文大纲' })).toHaveCount(0);
+  const branchOnLeft = () =>
+    block.locator('.da-mm-host').evaluate(host => {
+      const root = host.querySelector('.me-root .me-tpc')!.getBoundingClientRect();
+      return Array.from(host.querySelectorAll('.me-tpc')).some(node => node.getBoundingClientRect().right < root.left);
+    });
+  await expect.poll(branchOnLeft).toBe(false);
   await block.getByRole('button', { name: '切换思维导图布局' }).click();
+  await expect(block.locator('pre')).toBeHidden();
+  await expect.poll(branchOnLeft).toBe(true);
   await page.evaluate(() => window.dontsappReceive({ type: 'snapshot', session: 'test', requestId: 42 }));
   const afterLayout = await page.evaluate(() => JSON.parse(document.documentElement.dataset.lastMessage!));
   expect(afterLayout.content.content[0].content[0].text).toContain('layout: both');
 
+  // Undo immediately, while the layout button still owns focus.
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(branchOnLeft).toBe(false);
+  await expect(block.locator('pre')).toBeHidden();
+  await page.keyboard.press('ControlOrMeta+Shift+z');
+  await expect.poll(branchOnLeft).toBe(true);
   await block.locator('.da-mm-host').click({ position: { x: 12, y: 12 } });
   await page.keyboard.press('ControlOrMeta+z');
   await page.evaluate(() => window.dontsappReceive({ type: 'snapshot', session: 'test', requestId: 44 }));
   const afterUndo = await page.evaluate(() => JSON.parse(document.documentElement.dataset.lastMessage!));
   expect(afterUndo.content.content[0].content[0].text).not.toContain('layout: both');
+  expect(afterUndo.content.content[0].content[0].text).toContain('补充最新监控截图');
+  await expect.poll(branchOnLeft).toBe(false);
+});
+
+test('mind map fits after a desktop resize and preserves manual zoom', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 830 });
+  await open(
+    page,
+    'dontsapp-mindmap',
+    '# 漫步路线\n## 水岸\n- 槐树下的长椅\n- 旧水塔\n## 街角\n- 报刊亭\n- 旧书店\n## 下一站\n- 小剧场',
+  );
+  const block = page.getByRole('group', { name: '代码块' });
+  const canvas = block.locator('.da-mm-host');
+  const zoom = block.getByRole('button', { name: '重置缩放为 100%' });
+  await expect(canvas.locator('.me-tpc')).toHaveCount(9);
+  await block.getByRole('button', { name: '切换思维导图布局' }).click();
+  const inside = () =>
+    canvas.evaluate(host => {
+      const area = host.getBoundingClientRect();
+      return Array.from(host.querySelectorAll('.me-tpc')).every(node => {
+        const box = node.getBoundingClientRect();
+        return box.left >= area.left - 1 && box.right <= area.right + 1;
+      });
+    });
+  await expect.poll(inside).toBe(true);
+  await page.setViewportSize({ width: 480, height: 610 });
+  await expect.poll(inside).toBe(true);
+  const fitted = await zoom.innerText();
+  await block.getByRole('button', { name: '放大画布' }).click();
+  await expect(zoom).not.toHaveText(fitted);
+  const manual = await zoom.innerText();
+  await page.setViewportSize({ width: 920, height: 660 });
+  await expect.poll(() => canvas.evaluate(node => node.clientWidth)).toBeGreaterThan(440);
+  await page.evaluate(
+    () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))),
+  );
+  await expect(zoom).toHaveText(manual);
+  await block.getByRole('button', { name: '适应画布居中' }).click();
+  await expect.poll(inside).toBe(true);
+});
+
+test('mind map fits a fullscreen dialog, routes menu history and restores focus', async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 650 });
+  await open(page, 'dontsapp-mindmap', '# 漫步路线\\n## 水岸\\n- 槐树下的长椅\\n## 街角\\n- 旧书店');
+  const fullscreen = page.getByRole('button', { name: '全屏编辑或查看' });
+  await fullscreen.click();
+  const dialog = page.getByRole('dialog', { name: '全屏思维导图' });
+  await expect(dialog.getByRole('button', { name: '关闭全屏思维导图' })).toBeFocused();
+  await expect(dialog).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(page.locator('#format')).toBeHidden();
+  const trigger = dialog.getByRole('button', { name: '切为双向发散' });
+  await trigger.click();
+  const toggle = dialog.getByRole('button', { name: '切为向右大纲' });
+  await expect(toggle).toBeVisible();
+  // A pointer click on the native Mac button can leave focus on the dialog.
+  await dialog.focus();
+  await expect(dialog).toBeFocused();
+  expect(await systemHistory(page, 'undo')).toBe(true);
+  await expect(trigger).toBeVisible();
+  expect(await systemHistory(page, 'redo')).toBe(true);
+  await expect(toggle).toBeVisible();
+  await dialog.locator('.me-tpc', { hasText: '旧书店' }).first().click();
+  const input = dialog.getByRole('textbox', { name: '节点备注' });
+  await input.focus();
+  expect(await systemHistory(page, 'undo')).toBe(false);
+  await expect(toggle).toBeVisible();
+  await input.dispatchEvent('keydown', { key: 'Escape', isComposing: true, keyCode: 229 });
+  await expect(dialog).toBeVisible();
+  await toggle.focus();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(fullscreen).toBeFocused();
+  await expect(page.getByRole('button', { name: '切换思维导图布局' })).toHaveText('双向发散');
 });

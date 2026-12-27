@@ -88,6 +88,12 @@ function renderRow(options: {
   return { ...view, api };
 }
 
+async function chooseProvider(label: string) {
+  fireEvent.click(await screen.findByRole('combobox', { name: '服务商' }));
+  fireEvent.click(await screen.findByRole('option', { name: label }));
+  expect(await screen.findByRole('combobox', { name: '服务商' })).toHaveTextContent(label);
+}
+
 describe('ModelEmbeddingRow', () => {
   it('lists only non-archived providers, adapts model placeholder, tests without API key, and saves cleanly', async () => {
     const savedReady: AgentEmbeddingSettings = {
@@ -123,21 +129,26 @@ describe('ModelEmbeddingRow', () => {
       onActiveProviderChange,
     });
 
-    const providerSelect = (await screen.findByLabelText('服务商')) as HTMLSelectElement;
-    const optionLabels = Array.from(providerSelect.options).map(option => option.text);
-    expect(optionLabels).toContain('OpenRouter · Responses');
-    expect(optionLabels).toContain('Gemini · Gemini');
-    expect(optionLabels.join(' ')).not.toContain('已归档服务商');
+    const providerSelect = await screen.findByRole('combobox', { name: '服务商' });
+    expect(screen.getAllByText(/未启用/)).toHaveLength(1);
+    expect(screen.getByRole('button', { name: '保存' })).toBeDisabled();
+    fireEvent.keyDown(providerSelect, { key: 'Enter', isComposing: true });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    fireEvent.click(providerSelect);
+    const options = await screen.findByRole('listbox');
+    expect(within(options).getByRole('option', { name: 'Gemini · Gemini' })).toBeVisible();
+    expect(within(options).queryByText(/已归档服务商/)).not.toBeInTheDocument();
+    fireEvent.click(within(options).getByRole('option', { name: 'OpenRouter · Responses' }));
+    expect(await screen.findByRole('combobox', { name: '服务商' })).toHaveTextContent('OpenRouter · Responses');
 
     // No redundant credential/endpoint/proxy inputs.
     expect(screen.queryByLabelText(/API Key/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/基础地址/)).not.toBeInTheDocument();
 
     const modelInput = screen.getByLabelText('向量模型');
-    fireEvent.change(providerSelect, { target: { value: openRouterProvider.id } });
     expect(modelInput).toHaveAttribute('placeholder', 'openai/text-embedding-3-small');
 
-    fireEvent.change(providerSelect, { target: { value: geminiProvider.id } });
+    await chooseProvider('Gemini · Gemini');
     expect(modelInput).toHaveAttribute('placeholder', 'gemini-embedding-001');
 
     fireEvent.change(modelInput, { target: { value: 'gemini-embedding-001' } });
@@ -186,7 +197,7 @@ describe('ModelEmbeddingRow', () => {
       },
     });
 
-    fireEvent.change(await screen.findByLabelText('服务商'), { target: { value: openRouterProvider.id } });
+    await chooseProvider('OpenRouter · Responses');
     fireEvent.change(screen.getByLabelText('向量模型'), { target: { value: 'openai/text-embedding-3-small' } });
     fireEvent.click(screen.getByRole('button', { name: '测试连接' }));
 
@@ -222,20 +233,20 @@ describe('ModelEmbeddingRow', () => {
       api: { embeddingSettings, updateEmbeddingSettings },
     });
 
-    fireEvent.change(await screen.findByLabelText('服务商'), { target: { value: geminiProvider.id } });
+    await chooseProvider('Gemini · Gemini');
     fireEvent.change(screen.getByLabelText('向量模型'), { target: { value: 'gemini-embedding-001' } });
     fireEvent.click(screen.getByRole('switch', { name: '启用语义检索' }));
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/草稿已保留/);
     // Draft values remain intact in inputs.
-    expect(screen.getByLabelText('服务商')).toHaveValue(geminiProvider.id);
+    expect(screen.getByRole('combobox', { name: '服务商' })).toHaveTextContent('Gemini · Gemini');
     expect(screen.getByLabelText('向量模型')).toHaveValue('gemini-embedding-001');
     expect(screen.getByRole('switch', { name: '启用语义检索' })).toBeChecked();
 
     fireEvent.click(screen.getByRole('button', { name: '重新加载配置' }));
     await waitFor(() => expect(screen.getByLabelText('向量模型')).toHaveValue('openai/text-embedding-3-large'));
-    expect(screen.getByLabelText('服务商')).toHaveValue(openRouterProvider.id);
+    expect(screen.getByRole('combobox', { name: '服务商' })).toHaveTextContent('OpenRouter · Responses');
     expect(screen.getByLabelText('输出维度（可选）')).toHaveValue(1024);
   });
 
@@ -250,7 +261,7 @@ describe('ModelEmbeddingRow', () => {
 
   it('validates dimensions range 64..4000 and blocks invalid submission', async () => {
     renderRow({});
-    fireEvent.change(await screen.findByLabelText('服务商'), { target: { value: openRouterProvider.id } });
+    await chooseProvider('OpenRouter · Responses');
     fireEvent.change(screen.getByLabelText('向量模型'), { target: { value: 'openai/text-embedding-3-small' } });
     fireEvent.change(screen.getByLabelText('输出维度（可选）'), { target: { value: '32' } });
 
@@ -323,7 +334,7 @@ describe('ModelEmbeddingRow', () => {
     expect(within(geminiGroup).queryByText('向量检索使用中')).not.toBeInTheDocument();
     expect(within(geminiGroup).getByRole('button', { name: '移除服务商 Gemini' })).toBeEnabled();
 
-    fireEvent.change(await screen.findByLabelText('服务商'), { target: { value: geminiProvider.id } });
+    await chooseProvider('Gemini · Gemini');
     fireEvent.change(screen.getByLabelText('向量模型'), { target: { value: 'gemini-embedding-001' } });
     fireEvent.click(screen.getByRole('switch', { name: '启用语义检索' }));
     fireEvent.click(screen.getByRole('button', { name: '保存' }));

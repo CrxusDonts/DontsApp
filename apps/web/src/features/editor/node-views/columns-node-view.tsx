@@ -61,7 +61,7 @@ export function ColumnsNodeView({ node, editor, getPos }: NodeViewProps) {
                 key={value.join(':')}
                 type="button"
                 aria-label={`分栏 ${value.join(' : ')}`}
-                className="rounded-full border border-transparent aria-pressed:bg-da-well aria-pressed:font-semibold aria-pressed:text-da-amber"
+                className="rounded-full border border-transparent aria-pressed:bg-da-well aria-pressed:font-semibold aria-pressed:text-da-accent-fg"
                 aria-pressed={value.join(':') === ratios.join(':')}
                 onClick={() => commit([...value])}
               >
@@ -136,7 +136,7 @@ export function ColumnsNodeView({ node, editor, getPos }: NodeViewProps) {
           displayed.slice(0, -1).map((_, index) => (
             <div
               key={index}
-              className="column-divider group/divider absolute inset-y-1 flex w-4 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center rounded-full text-da-amber transition-colors duration-(--da-dur-fast) hover:bg-da-amber/12 focus-visible:bg-da-amber/15 focus-visible:outline-1 focus-visible:outline-da-amber max-[700px]:hidden after:block after:h-7 after:w-[3px] after:rounded-full after:bg-da-control/80 after:opacity-0 after:transition-[opacity,height,background-color] after:duration-(--da-dur-fast) group-hover:after:opacity-100 group-focus-within:after:opacity-100 hover:after:h-11 hover:after:bg-da-amber focus-visible:after:h-11 focus-visible:after:bg-da-amber focus-visible:after:opacity-100"
+              className="column-divider group/divider absolute inset-y-1 flex w-4 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center rounded-full text-da-accent-fg transition-colors duration-(--da-dur-fast) hover:bg-da-accent-fg/12 focus-visible:bg-da-accent-fg/15 focus-visible:outline-1 focus-visible:outline-da-accent max-[700px]:hidden after:block after:h-7 after:w-[3px] after:rounded-full after:bg-da-control/80 after:opacity-0 after:transition-[opacity,height,background-color] after:duration-(--da-dur-fast) group-hover:after:opacity-100 group-focus-within:after:opacity-100 hover:after:h-11 hover:after:bg-da-accent-fg focus-visible:after:h-11 focus-visible:after:bg-da-accent-fg focus-visible:after:opacity-100"
               contentEditable={false}
               role="separator"
               tabIndex={0}

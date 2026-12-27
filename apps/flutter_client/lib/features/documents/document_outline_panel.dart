@@ -163,7 +163,7 @@ class _DocumentOutlinePanelState extends State<DocumentOutlinePanel> {
                     ),
                     decoration: BoxDecoration(
                       color: da.well,
-                      borderRadius: da.borderRadiusFull,
+                      borderRadius: da.borderRadiusRibbon,
                     ),
                     child: Text(
                       '${entries.length}',
@@ -263,6 +263,7 @@ class _OutlineEntryRowState extends State<_OutlineEntryRow> {
       selected: active,
       label: widget.entry.title,
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusRibbon,
         variant: DaPressVariant.row,
         onTap: widget.onTap,
         onHoverChanged: (v) => setState(() => _hovered = v),
@@ -295,7 +296,7 @@ class _OutlineEntryRowState extends State<_OutlineEntryRow> {
                     height: 6,
                     margin: const EdgeInsets.only(right: 7),
                     decoration: BoxDecoration(
-                      color: da.amber,
+                      color: da.accentFg,
                       shape: BoxShape.circle,
                     ),
                   ),

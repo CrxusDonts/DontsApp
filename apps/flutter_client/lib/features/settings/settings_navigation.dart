@@ -44,6 +44,10 @@ const Map<String, List<SettingsCategory>> settingsCategoryGroups =
       ],
     };
 
+final _settingsNavigationOrder = [
+  for (final group in settingsCategoryGroups.values) ...group,
+];
+
 const Map<SettingsCategory, String> _categoryKeywords =
     <SettingsCategory, String>{
       SettingsCategory.profile:
@@ -68,7 +72,7 @@ final Map<SettingsCategory, String> _categorySearchText = {
 
 List<SettingsCategory> matchingSettingsCategories(String query) {
   final words = query.split(RegExp(r'\s+'));
-  return SettingsCategory.values.where((category) {
+  return _settingsNavigationOrder.where((category) {
     return words.every(_categorySearchText[category]!.contains);
   }).toList();
 }
@@ -94,10 +98,9 @@ class SettingsHeader extends StatelessWidget {
           child: Row(
             children: <Widget>[
               if (backAction != null) ...<Widget>[
-                DaGlassCircleButton(
+                DaIconButton(
                   key: const ValueKey('settings-mobile-back-button'),
                   tooltip: '返回',
-                  semanticLabel: '返回',
                   icon: LucideIcons.arrowLeft,
                   size: 40,
                   iconSize: 18,
@@ -170,21 +173,18 @@ class SettingsNarrowCategoryPicker extends StatelessWidget {
   const SettingsNarrowCategoryPicker({
     super.key,
     required this.selectedCategory,
-    required this.controller,
     required this.onSelected,
   });
 
   final SettingsCategory selectedCategory;
-  final ShadSelectController<SettingsCategory> controller;
   final ValueChanged<SettingsCategory> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    final da = context.da;
     final hideShortcuts =
         isCompactViewport(context) || isTouchMobileDevice(context);
     final visibleCategories = <SettingsCategory>[
-      for (final entry in SettingsCategory.values)
+      for (final entry in _settingsNavigationOrder)
         if (!hideShortcuts ||
             entry != SettingsCategory.shortcuts ||
             selectedCategory == SettingsCategory.shortcuts)
@@ -192,46 +192,17 @@ class SettingsNarrowCategoryPicker extends StatelessWidget {
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: LayoutBuilder(
-        builder: (context, bounds) => ShadSelect<SettingsCategory>(
-          key: const ValueKey('settings-category-select'),
-          controller: controller,
-          initialValue: selectedCategory,
-          minWidth: bounds.maxWidth,
-          maxWidth: bounds.maxWidth,
-          onChanged: (value) {
-            if (value != null) onSelected(value);
-          },
-          selectedOptionBuilder: (context, value) => Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(value.icon, size: 15, color: da.amber),
-              const SizedBox(width: 8),
-              Text(
-                value.label,
-                style: da.uiTextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: da.fg,
-                ),
-              ),
-            ],
-          ),
-          options: <Widget>[
-            for (final entry in visibleCategories)
-              ShadOption<SettingsCategory>(
-                value: entry,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Icon(entry.icon, size: 14, color: da.fgMuted),
-                    const SizedBox(width: 8),
-                    Text(entry.label),
-                  ],
-                ),
-              ),
-          ],
-        ),
+      child: DaSelect<SettingsCategory>(
+        key: const ValueKey('settings-category-select'),
+        value: selectedCategory,
+        semanticLabel: '设置分类',
+        onChanged: (value) {
+          if (value != null) onSelected(value);
+        },
+        options: [
+          for (final entry in visibleCategories)
+            DaSelectOption(value: entry, label: entry.label, icon: entry.icon),
+        ],
       ),
     );
   }
@@ -240,7 +211,7 @@ class SettingsNarrowCategoryPicker extends StatelessWidget {
 class SettingsLeftNavigation extends StatelessWidget {
   const SettingsLeftNavigation({
     super.key,
-    required this.width,
+    this.width,
     required this.selectedCategory,
     required this.filterController,
     required this.onSelectCategory,
@@ -248,7 +219,9 @@ class SettingsLeftNavigation extends StatelessWidget {
     required this.onClearFilter,
   });
 
-  final double width;
+  /// A standalone settings screen owns its own panel. The workspace already
+  /// provides the background, width and scroll area in its shared sidebar.
+  final double? width;
   final SettingsCategory selectedCategory;
   final TextEditingController filterController;
   final ValueChanged<SettingsCategory> onSelectCategory;
@@ -260,30 +233,47 @@ class SettingsLeftNavigation extends StatelessWidget {
     icon: entry.icon,
     label: entry.label,
     selected: entry == selectedCategory,
-    managedSelectionBackground: true,
     onTap: () => onSelectCategory(entry),
   );
 
-  Widget _navigationItems(BuildContext context) {
+  Widget _navigationItems(BuildContext context, {required bool grouped}) {
     final da = context.da;
     final query = nfkc(filterController.text).trim().toLowerCase();
+    Widget track(String key, int index, List<Widget> children) =>
+        DaSlidingTrack(
+          key: ValueKey(key),
+          axis: Axis.vertical,
+          spacing: 3,
+          selectedIndex: index,
+          thumb: DecoratedBox(
+            key: const ValueKey('settings-nav-pill'),
+            decoration: BoxDecoration(
+              color: da.accentSoft,
+              borderRadius: da.borderRadiusRibbon,
+            ),
+          ),
+          children: children,
+        );
+
     if (query.isEmpty) {
       final children = <Widget>[];
       var selectedIndex = -1;
       for (final group in settingsCategoryGroups.entries) {
-        children.add(
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 10, 8, 2),
-            child: Text(
-              group.key,
-              style: da.uiTextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: da.fgFaint,
+        if (grouped) {
+          children.add(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 8, 2),
+              child: Text(
+                group.key,
+                style: da.uiTextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: da.fgFaint,
+                ),
               ),
             ),
-          ),
-        );
+          );
+        }
         for (final entry in group.value) {
           if (entry == selectedCategory) {
             selectedIndex = children.length;
@@ -291,36 +281,14 @@ class SettingsLeftNavigation extends StatelessWidget {
           children.add(_categoryItem(entry));
         }
       }
-      return DaSlidingTrack(
-        key: const ValueKey('settings-nav-track'),
-        axis: Axis.vertical,
-        spacing: 3,
-        selectedIndex: selectedIndex,
-        thumb: DecoratedBox(
-          key: const ValueKey('settings-nav-pill'),
-          decoration: BoxDecoration(
-            color: da.well,
-            borderRadius: da.borderRadiusFull,
-          ),
-        ),
-        children: children,
-      );
+      return track('settings-nav-track', selectedIndex, children);
     }
     final matches = matchingSettingsCategories(query);
     if (matches.isNotEmpty) {
-      return DaSlidingTrack(
-        key: const ValueKey('settings-nav-filtered-track'),
-        axis: Axis.vertical,
-        spacing: 3,
-        selectedIndex: matches.indexOf(selectedCategory),
-        thumb: DecoratedBox(
-          key: const ValueKey('settings-nav-pill'),
-          decoration: BoxDecoration(
-            color: da.well,
-            borderRadius: da.borderRadiusFull,
-          ),
-        ),
-        children: matches.map(_categoryItem).toList(),
+      return track(
+        'settings-nav-filtered-track',
+        matches.indexOf(selectedCategory),
+        matches.map(_categoryItem).toList(),
       );
     }
     return Padding(
@@ -343,163 +311,121 @@ class SettingsLeftNavigation extends StatelessWidget {
     );
   }
 
+  Widget _items(BuildContext context, {required bool grouped}) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 14),
+      children: <Widget>[
+        Focus(
+          canRequestFocus: false,
+          onKeyEvent: (_, event) {
+            final composing = filterController.value.composing;
+            if (composing.isValid &&
+                !composing.isCollapsed &&
+                (event.logicalKey == LogicalKeyboardKey.escape ||
+                    event.logicalKey == LogicalKeyboardKey.enter ||
+                    event.logicalKey == LogicalKeyboardKey.numpadEnter)) {
+              return KeyEventResult.handled;
+            }
+            return KeyEventResult.ignored;
+          },
+          child: DaSearchField(
+            key: const ValueKey('settings-filter-input'),
+            controller: filterController,
+            hint: '筛选设置',
+            onChanged: (_) => onFilterChanged(),
+            clearLabel: '清空设置筛选',
+            onClear: onClearFilter,
+          ),
+        ),
+        const SizedBox(height: 6),
+        _navigationItems(context, grouped: grouped),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final da = context.da;
+    if (width == null) {
+      return LayoutBuilder(
+        builder: (context, bounds) {
+          if (bounds.maxHeight < 220) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.only(top: 12),
+              child: SettingsNarrowCategoryPicker(
+                selectedCategory: selectedCategory,
+                onSelected: onSelectCategory,
+              ),
+            );
+          }
+          return DaScrollFade(
+            child: _items(context, grouped: bounds.maxHeight >= 470),
+          );
+        },
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 0, 16),
       child: SizedBox(
         width: width,
         child: DaGlassPanel(
-          radius: da.radiusPanel,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(10, 12, 10, 14),
-            children: <Widget>[
-              Focus(
-                onKeyEvent: (_, event) {
-                  final composing = filterController.value.composing;
-                  if (composing.isValid &&
-                      !composing.isCollapsed &&
-                      (event.logicalKey == LogicalKeyboardKey.escape ||
-                          event.logicalKey == LogicalKeyboardKey.enter ||
-                          event.logicalKey == LogicalKeyboardKey.numpadEnter)) {
-                    return KeyEventResult.handled;
-                  }
-                  return KeyEventResult.ignored;
-                },
-                child: ShadInput(
-                  key: const ValueKey('settings-filter-input'),
-                  controller: filterController,
-                  onChanged: (_) => onFilterChanged(),
-                  autocorrect: false,
-                  placeholder: const Text('筛选设置'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  leading: Icon(
-                    LucideIcons.search,
-                    size: 14,
-                    color: da.fgFaint,
-                  ),
-                  trailing: filterController.text.isEmpty
-                      ? null
-                      : Tooltip(
-                          message: '清空设置筛选',
-                          child: ShadButton.ghost(
-                            height: 22,
-                            width: 22,
-                            padding: EdgeInsets.zero,
-                            onPressed: onClearFilter,
-                            child: Icon(
-                              LucideIcons.x,
-                              size: 13,
-                              color: da.fgMuted,
-                            ),
-                          ),
-                        ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              _navigationItems(context),
-            ],
-          ),
+          radius: context.da.radiusPanel,
+          child: _items(context, grouped: true),
         ),
       ),
     );
   }
 }
 
-class _SettingsNavItem extends StatefulWidget {
+class _SettingsNavItem extends StatelessWidget {
   const _SettingsNavItem({
     super.key,
     required this.icon,
     required this.label,
     required this.selected,
     required this.onTap,
-    this.managedSelectionBackground = false,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final bool managedSelectionBackground;
-
-  @override
-  State<_SettingsNavItem> createState() => _SettingsNavItemState();
-}
-
-class _SettingsNavItemState extends State<_SettingsNavItem> {
-  bool _hovered = false;
-  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final bg = widget.selected
-        ? (widget.managedSelectionBackground ? Colors.transparent : da.well)
-        : _hovered || _pressed
-        ? da.hover
-        : Colors.transparent;
-    final fg = widget.selected ? da.fg : da.fgMuted;
-    final iconColor = widget.selected ? da.amber : da.fgMuted;
-    final overlayDuration = DaMotion.fadeOverlayOf(context);
-
-    final row = Semantics(
-      selected: widget.selected,
-      button: true,
-      child: DaPressFeedback(
-        variant: DaPressVariant.row,
-        onTap: widget.onTap,
-        onHoverChanged: (v) => setState(() => _hovered = v),
-        onPressedChanged: (v) => setState(() => _pressed = v),
-        child: DaAnimatedSurface(
-          duration: overlayDuration,
-          curve: DaMotion.snappyCurve,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7.5),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: da.borderRadiusFull,
-          ),
-          child: Row(
-            children: <Widget>[
-              TweenAnimationBuilder<Color?>(
-                tween: ColorTween(end: iconColor),
-                duration: overlayDuration,
-                curve: DaMotion.snappyCurve,
-                builder: (context, color, _) =>
-                    Icon(widget.icon, size: 15, color: color ?? iconColor),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: TweenAnimationBuilder<Color?>(
-                  tween: ColorTween(end: fg),
-                  duration: overlayDuration,
-                  curve: DaMotion.snappyCurve,
-                  builder: (context, color, _) => Text(
-                    widget.label,
-                    overflow: TextOverflow.ellipsis,
-                    style: da.uiTextStyle(
-                      fontSize: 13,
-                      fontWeight: widget.selected
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      height: 1.25,
-                      color: color ?? fg,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+    return Semantics(
+      selected: selected,
+      child: TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          alignment: AlignmentDirectional.centerStart,
+          foregroundColor: selected ? da.ink : da.ink2,
+          visualDensity: VisualDensity.standard,
+          minimumSize: Size(0, daControlExtent(context, 32)),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: RoundedRectangleBorder(borderRadius: da.borderRadiusRibbon),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          textStyle: da.uiTextStyle(
+            fontSize: 13.5,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            height: 1.25,
           ),
         ),
+        child: Row(
+          children: [
+            Icon(icon, size: 15, color: selected ? da.accentFg : da.ink2),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.start,
+              ),
+            ),
+          ],
+        ),
       ),
-    );
-    if (widget.managedSelectionBackground) return row;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1.5),
-      child: row,
     );
   }
 }

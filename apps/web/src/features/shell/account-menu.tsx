@@ -42,7 +42,7 @@ export function AccountMenu({
           ref={trigger}
           variant="ghost"
           aria-label="账户与设置"
-          className="h-9 w-full justify-start gap-2 rounded-full px-2 font-normal text-da-ink hover:bg-da-hover pointer-coarse:min-h-11"
+          className="h-9 w-full justify-start gap-2 rounded-da-ribbon px-2 font-normal text-da-ink hover:bg-da-hover pointer-coarse:min-h-11"
         >
           <AccountAvatar avatarAssetId={avatarAssetId} name={displayName} size="sm" />
           <span className="truncate text-[13px] font-medium text-da-ink">{displayName}</span>

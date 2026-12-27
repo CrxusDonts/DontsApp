@@ -21,13 +21,7 @@ class AgentStatusTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final (bg, fg) = switch (tone) {
-      DaStatusTone.primary => (da.accentSoft, da.accentFg),
-      DaStatusTone.neutral => (da.well, da.ink2),
-      DaStatusTone.warning => (da.warningTint, da.accentFg),
-      DaStatusTone.danger => (da.dangerTint, da.danger),
-      DaStatusTone.success => (da.successTint, da.success),
-    };
+    final (:bg, :fg) = tone.colors(da);
     return Container(
       constraints: const BoxConstraints(minHeight: 20),
       padding: padding,

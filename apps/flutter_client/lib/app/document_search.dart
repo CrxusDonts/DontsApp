@@ -299,7 +299,7 @@ class _DocumentSearchDialogState extends State<DocumentSearchDialog> {
           maxWidth: 780,
           maxHeight: compact ? math.min(viewport.height - 32, 620.0) : 520,
         ),
-        // WebView-safe modal panel: 28px readingSurface (~0.92), no BackdropFilter.
+        // Keep the search panel opaque over the native editor.
         child: DaGlassPanel.reading(
           radius: da.radiusHeroPanel,
           shadows: da.shadowOverlay,
@@ -353,27 +353,31 @@ class _DocumentSearchDialogState extends State<DocumentSearchDialog> {
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final wide = constraints.maxWidth >= 660;
-                    final list = DocumentSearchResultsList(
-                      scrollController: _scroll,
-                      trailing: shortWindow ? actions : const [],
-                      loading: _search.loading,
-                      error: _search.error,
-                      query: _search.query,
-                      entries: entries,
-                      selectedIndex: _selected,
-                      wide: wide,
-                      onRetry: _search.loadMore,
-                      onSearchAll: hasActiveFilters || _search.scope != 'all'
-                          ? () =>
-                                _resetSearch(scope: 'all', updatedWithinDays: 0)
-                          : null,
-                      onHoverIndex: (entryIndex) {
-                        if (_selected != entryIndex) {
-                          setState(() => _selected = entryIndex);
-                        }
-                      },
-                      onChoose: _choose,
-                      onPreview: (item) => _choose(item, preview: true),
+                    final list = DaScrollFade(
+                      child: DocumentSearchResultsList(
+                        scrollController: _scroll,
+                        trailing: shortWindow ? actions : const [],
+                        loading: _search.loading,
+                        error: _search.error,
+                        query: _search.query,
+                        entries: entries,
+                        selectedIndex: _selected,
+                        wide: wide,
+                        onRetry: _search.loadMore,
+                        onSearchAll: hasActiveFilters || _search.scope != 'all'
+                            ? () => _resetSearch(
+                                scope: 'all',
+                                updatedWithinDays: 0,
+                              )
+                            : null,
+                        onHoverIndex: (entryIndex) {
+                          if (_selected != entryIndex) {
+                            setState(() => _selected = entryIndex);
+                          }
+                        },
+                        onChoose: _choose,
+                        onPreview: (item) => _choose(item, preview: true),
+                      ),
                     );
                     if (!wide) return list;
                     final item = entries.isEmpty

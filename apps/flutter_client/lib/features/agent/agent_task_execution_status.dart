@@ -135,7 +135,11 @@ String buildAgentTaskExecutionHeaderLabel(
       .where((p) => p['status'] == 'pending')
       .firstOrNull;
   if (pending != null) {
-    return '${pending['kind'] == 'user_input' ? '等待回答' : '等待确认'} · ${pending['summary'] ?? '待处理提案'}';
+    if (pending['kind'] == 'user_input') {
+      final question = agentQuestionSummary(pending['summary']);
+      return question.isEmpty ? '等待回答' : '等待回答 · $question';
+    }
+    return '等待确认 · ${pending['summary'] ?? '待处理提案'}';
   }
   final failed = ordered.where(agentTaskExecutionItemNeedsAttention).lastOrNull;
   if (task['status'] != 'completed') {
@@ -144,11 +148,7 @@ String buildAgentTaskExecutionHeaderLabel(
         : '${agentExecutionStatusLabel(failed['status'])} · ${agentExecutionItemLabel(failed)}';
   }
   final deliveries = agentList(task['deliveries']);
-  final gap = deliveries
-      .where(
-        (item) => item['required'] == true && item['status'] != 'delivered',
-      )
-      .firstOrNull;
+  final gap = deliveries.where(agentDeliveryNeedsAttention).firstOrNull;
   final delivered = deliveries
       .where(
         (item) =>

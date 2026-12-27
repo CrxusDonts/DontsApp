@@ -1,7 +1,6 @@
 // Shares Flutter Material Colors/Semantics with workspace pages.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'da_figure.dart';
@@ -9,9 +8,7 @@ import 'da_glass.dart';
 import 'da_motion.dart';
 import 'da_tokens.dart';
 
-/// Native 24px single-row shortcut / next-up glass panel (72pt tall, 22pt amber
-/// glyph in a 30pt column, 17pt/w600 title, 15pt `ink2` subtitle, trailing
-/// chevron).
+/// Single-row shortcut with a leading icon and disclosure.
 class DaSingleRowPanel extends StatefulWidget {
   const DaSingleRowPanel({
     super.key,
@@ -21,7 +18,6 @@ class DaSingleRowPanel extends StatefulWidget {
     this.trailing,
     this.showChevron = true,
     this.onTap,
-    this.enableBlur = true,
   });
 
   final String title;
@@ -30,7 +26,6 @@ class DaSingleRowPanel extends StatefulWidget {
   final Widget? trailing;
   final bool showChevron;
   final VoidCallback? onTap;
-  final bool enableBlur;
 
   @override
   State<DaSingleRowPanel> createState() => _DaSingleRowPanelState();
@@ -39,7 +34,6 @@ class DaSingleRowPanel extends StatefulWidget {
 class _DaSingleRowPanelState extends State<DaSingleRowPanel> {
   bool _hovered = false;
   bool _pressed = false;
-  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +41,6 @@ class _DaSingleRowPanelState extends State<DaSingleRowPanel> {
     final interactive = widget.onTap != null;
     final panel = DaGlassPanel(
       radius: da.radiusTile,
-      enableBlur: widget.enableBlur,
       constraints: const BoxConstraints(minHeight: 72),
       child: DaAnimatedSurface(
         duration: DaMotion.fadeOverlayOf(context),
@@ -57,7 +50,6 @@ class _DaSingleRowPanelState extends State<DaSingleRowPanel> {
               ? da.hover
               : Colors.transparent,
           borderRadius: da.borderRadiusTile,
-          border: _focused ? Border.all(color: da.amber, width: 1.5) : null,
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
@@ -67,7 +59,7 @@ class _DaSingleRowPanelState extends State<DaSingleRowPanel> {
                 SizedBox(
                   width: 30,
                   child: Center(
-                    child: Icon(widget.icon, size: 22, color: da.amber),
+                    child: Icon(widget.icon, size: 22, color: da.accentFg),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -125,31 +117,20 @@ class _DaSingleRowPanelState extends State<DaSingleRowPanel> {
 
     return Semantics(
       button: true,
-      child: Focus(
-        onFocusChange: (focused) => setState(() => _focused = focused),
-        onKeyEvent: (_, event) {
-          if (event is KeyDownEvent &&
-              (event.logicalKey == LogicalKeyboardKey.enter ||
-                  event.logicalKey == LogicalKeyboardKey.space)) {
-            widget.onTap?.call();
-            return KeyEventResult.handled;
-          }
-          return KeyEventResult.ignored;
-        },
-        child: DaPressFeedback(
-          variant: DaPressVariant.row,
-          onTap: widget.onTap,
-          onHoverChanged: (hovered) => setState(() => _hovered = hovered),
-          onPressedChanged: (pressed) => setState(() => _pressed = pressed),
-          child: panel,
-        ),
+      child: DaPressFeedback(
+        focusRadius: da.borderRadiusTile,
+
+        variant: DaPressVariant.row,
+        onTap: widget.onTap,
+        onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+        onPressedChanged: (pressed) => setState(() => _pressed = pressed),
+        child: panel,
       ),
     );
   }
 }
 
-/// Native 24px glass stat tile (`18×16` padding, 15pt/w600 `ink2` label, 36pt
-/// [DaFigure], optional 15pt `ink2` note).
+/// Summary tile with a label, a [DaFigure] and an optional note.
 class DaStatTile extends StatelessWidget {
   const DaStatTile({
     super.key,
@@ -160,7 +141,6 @@ class DaStatTile extends StatelessWidget {
     this.parts,
     this.note,
     this.material = DaGlassMaterial.glass,
-    this.enableBlur = true,
   });
 
   final String label;
@@ -170,7 +150,6 @@ class DaStatTile extends StatelessWidget {
   final List<DaFigurePart>? parts;
   final String? note;
   final DaGlassMaterial material;
-  final bool enableBlur;
 
   @override
   Widget build(BuildContext context) {
@@ -178,7 +157,6 @@ class DaStatTile extends StatelessWidget {
     return DaGlassPanel(
       material: material,
       radius: da.radiusTile,
-      enableBlur: enableBlur,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

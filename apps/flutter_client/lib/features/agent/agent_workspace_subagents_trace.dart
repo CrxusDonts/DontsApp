@@ -33,7 +33,7 @@ class AgentWorkspaceSubagentsTraceSection extends StatelessWidget {
         ? Container(
             decoration: BoxDecoration(
               color: da.well.withValues(alpha: 0.45),
-              borderRadius: da.borderRadiusFull,
+              borderRadius: da.borderRadiusRibbon,
               border: Border.all(color: da.hairline, width: 0.5),
             ),
             child: Semantics(
@@ -41,7 +41,7 @@ class AgentWorkspaceSubagentsTraceSection extends StatelessWidget {
               expanded: expanded,
               child: InkWell(
                 key: const ValueKey('agent-subagent-trace-toggle'),
-                borderRadius: da.borderRadiusFull,
+                borderRadius: da.borderRadiusRibbon,
                 onTap: onToggleExpanded,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

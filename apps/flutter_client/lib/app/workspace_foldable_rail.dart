@@ -5,18 +5,13 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../data/api_client.dart';
 import '../ui/core/ui_core.dart';
 import 'workspace_account_avatar.dart';
+import 'workspace_mobile_shell_scope.dart' show workspaceMobilePrimaryTabs;
 
-/// Width of the floating frosted-glass Navigation Rail on unfolded wide
-/// foldables (`foldableWide`, `>= 720dp` touch).
+/// Width of the navigation rail on wide touch devices.
 const double kWorkspaceFoldableRailWidth = 64.0;
 
-/// 64dp floating frosted-glass Navigation Rail for `foldableWide` devices
-/// (e.g. Xiaomi 18 Fold unfolded ~840x590dp):
-/// - 12dp outer margin, 26dp continuous panel radius (`da.radiusPanel`)
-/// - Top vertical destinations: `Agent`, `收集`, `文档` with `well` active pill,
-///   amber icon/label (`DESIGN.md` Hard Rules), and attention/capture dots
-/// - Bottom controls: 44dp warm-glow `+` button, 40dp search circle, and 40dp
-///   account avatar circle. Zero bottom bar!
+/// Keeps phone destinations in the same order when unfolding.
+/// Scrolls when the keyboard leaves too little room for the bottom actions.
 class WorkspaceFoldableRail extends StatelessWidget {
   const WorkspaceFoldableRail({
     super.key,
@@ -31,7 +26,6 @@ class WorkspaceFoldableRail extends StatelessWidget {
     this.api,
     this.avatarAssetId,
     this.primaryActionTooltip = '随手记',
-    this.enableBlur = true,
   });
 
   final String currentPath;
@@ -45,14 +39,6 @@ class WorkspaceFoldableRail extends StatelessWidget {
   final ApiClient? api;
   final String? avatarAssetId;
   final String primaryActionTooltip;
-  final bool enableBlur;
-
-  static const _destinations = <(String, String, IconData, String)>[
-    ('/agent', 'Agent', LucideIcons.sparkles, 'foldable-rail-agent'),
-    ('/captures', '收集', LucideIcons.inbox, 'foldable-rail-captures'),
-    ('/documents', '文档', LucideIcons.fileText, 'foldable-rail-documents'),
-    ('/subscriptions', '订阅', LucideIcons.rss, 'foldable-rail-subscriptions'),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -66,112 +52,126 @@ class WorkspaceFoldableRail extends StatelessWidget {
         material: DaGlassMaterial.glass,
         width: kWorkspaceFoldableRailWidth,
         radius: da.radiusPanel,
-        enableBlur: enableBlur,
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final compactHeight = constraints.maxHeight < 390;
-            final selectedIndex = _destinations.indexWhere(
+            final selectedIndex = workspaceMobilePrimaryTabs.indexWhere(
               (d) => d.$1 == currentPath,
             );
-            return Column(
-              children: <Widget>[
-                DaSlidingTrack(
-                  axis: Axis.vertical,
-                  selectedIndex: selectedIndex,
-                  spacing: compactHeight ? 4 : 6,
-                  spring: DaMotion.springSnappy,
-                  thumb: DecoratedBox(
-                    key: const ValueKey('foldable-rail-active-pill'),
-                    decoration: BoxDecoration(
-                      color: da.well,
-                      borderRadius: da.borderRadiusTile,
-                    ),
-                  ),
+            return SingleChildScrollView(
+              primary: false,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: <Widget>[
-                    for (final (route, label, icon, keyName) in _destinations)
-                      _RailDestinationItem(
-                        key: ValueKey(keyName),
-                        label: label,
-                        icon: icon,
-                        selected: currentPath == route,
-                        compact: compactHeight,
-                        showDot:
-                            (route == '/captures' && captureCount > 0) ||
-                            (route == '/agent' && agentHasAttention),
-                        dotKey: route == '/captures'
-                            ? const ValueKey('foldable-rail-captures-dot')
-                            : route == '/agent'
-                            ? const ValueKey('foldable-rail-agent-dot')
-                            : null,
-                        onTap: () => onNavigate(route),
+                    DaSlidingTrack(
+                      axis: Axis.vertical,
+                      selectedIndex: selectedIndex,
+                      spacing: compactHeight ? 4 : 6,
+                      spring: DaMotion.springSnappy,
+                      thumb: DecoratedBox(
+                        key: const ValueKey('foldable-rail-active-pill'),
+                        decoration: BoxDecoration(
+                          color: da.accentSoft,
+                          borderRadius: da.borderRadiusTile,
+                        ),
                       ),
+                      children: <Widget>[
+                        for (final (route, label, icon, keyName)
+                            in workspaceMobilePrimaryTabs)
+                          _RailDestinationItem(
+                            key: ValueKey('foldable-rail-$keyName'),
+                            label: label,
+                            icon: icon,
+                            selected: currentPath == route,
+                            compact: compactHeight,
+                            showDot:
+                                (route == '/captures' && captureCount > 0) ||
+                                (route == '/agent' && agentHasAttention),
+                            dotKey: route == '/captures'
+                                ? const ValueKey('foldable-rail-captures-dot')
+                                : route == '/agent'
+                                ? const ValueKey('foldable-rail-agent-dot')
+                                : null,
+                            onTap: () => onNavigate(route),
+                          ),
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: _actions(da, avatarGlyph, compactHeight),
+                    ),
                   ],
                 ),
-                const Spacer(),
-                DaGlassCircleButton(
-                  key: const ValueKey('foldable-rail-primary-action'),
-                  tooltip: primaryActionTooltip,
-                  semanticLabel: primaryActionTooltip,
-                  icon: LucideIcons.plus,
-                  size: 44,
-                  iconSize: 20,
-                  glow: true,
-                  enableBlur: false,
-                  onPressed: onPrimaryAction,
-                ),
-                SizedBox(height: compactHeight ? 6 : 8),
-                DaGlassCircleButton(
-                  key: const ValueKey('foldable-rail-search'),
-                  tooltip: '搜索',
-                  semanticLabel: '搜索',
-                  icon: LucideIcons.search,
-                  size: 40,
-                  iconSize: 18,
-                  enableBlur: false,
-                  showShadow: false,
-                  onPressed: onSearch,
-                ),
-                SizedBox(height: compactHeight ? 6 : 8),
-                DaGlassCircleButton(
-                  key: const ValueKey('foldable-rail-avatar'),
-                  tooltip: '账号与工具',
-                  semanticLabel: '账号与工具',
-                  size: 40,
-                  iconSize: 18,
-                  enableBlur: false,
-                  showShadow: false,
-                  onPressed: onOpenAccountSheet,
-                  child:
-                      api != null &&
-                          avatarAssetId != null &&
-                          avatarAssetId!.isNotEmpty
-                      ? WorkspaceAccountAvatar(
-                          api: api,
-                          displayName: username,
-                          avatarAssetId: avatarAssetId,
-                          size: 32,
-                          fontSize: 13,
-                        )
-                      : avatarGlyph != null
-                      ? Text(
-                          avatarGlyph,
-                          style: da.uiTextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            height: 1.0,
-                            color: da.ink,
-                          ),
-                        )
-                      : Icon(LucideIcons.user, size: 17, color: da.ink),
-                ),
-              ],
+              ),
             );
           },
         ),
       ),
     );
   }
+
+  Widget _actions(
+    DaTokens da,
+    String? avatarGlyph,
+    bool compactHeight,
+  ) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      DaGlassCircleButton(
+        key: const ValueKey('foldable-rail-primary-action'),
+        tooltip: primaryActionTooltip,
+        semanticLabel: primaryActionTooltip,
+        icon: LucideIcons.plus,
+        size: 44,
+        iconSize: 20,
+        glow: true,
+        onPressed: onPrimaryAction,
+      ),
+      SizedBox(height: compactHeight ? 6 : 8),
+      DaGlassCircleButton(
+        key: const ValueKey('foldable-rail-search'),
+        tooltip: '搜索',
+        semanticLabel: '搜索',
+        icon: LucideIcons.search,
+        size: 44,
+        iconSize: 18,
+        showShadow: false,
+        onPressed: onSearch,
+      ),
+      SizedBox(height: compactHeight ? 6 : 8),
+      DaGlassCircleButton(
+        key: const ValueKey('foldable-rail-avatar'),
+        tooltip: '账号与工具',
+        semanticLabel: '账号与工具',
+        size: 44,
+        iconSize: 18,
+        showShadow: false,
+        onPressed: onOpenAccountSheet,
+        child: api != null && avatarAssetId != null && avatarAssetId!.isNotEmpty
+            ? WorkspaceAccountAvatar(
+                api: api,
+                displayName: username,
+                avatarAssetId: avatarAssetId,
+                size: 32,
+                fontSize: 13,
+              )
+            : avatarGlyph != null
+            ? Text(
+                avatarGlyph,
+                style: da.uiTextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  height: 1.0,
+                  color: da.ink,
+                ),
+              )
+            : Icon(LucideIcons.user, size: 17, color: da.ink),
+      ),
+    ],
+  );
 }
 
 class _RailDestinationItem extends StatefulWidget {
@@ -206,7 +206,7 @@ class _RailDestinationItemState extends State<_RailDestinationItem> {
   Widget build(BuildContext context) {
     final da = context.da;
     final bg = _hovered || _pressed ? da.hover : Colors.transparent;
-    final fg = widget.selected ? da.amber : da.ink2;
+    final fg = widget.selected ? da.accentFg : da.ink2;
 
     final tile = DaAnimatedSurface(
       duration: DaMotion.fadeFastOf(context),
@@ -236,7 +236,7 @@ class _RailDestinationItemState extends State<_RailDestinationItem> {
                         dimension: 6,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: da.amber,
+                            color: da.accentFg,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -271,6 +271,7 @@ class _RailDestinationItemState extends State<_RailDestinationItem> {
         selected: widget.selected,
         label: widget.label,
         child: DaPressFeedback(
+          focusRadius: context.da.borderRadiusRibbon,
           variant: DaPressVariant.capsule,
           onTap: widget.onTap,
           onHoverChanged: (hovered) => setState(() => _hovered = hovered),

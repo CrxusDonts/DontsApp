@@ -45,6 +45,31 @@ class SubscriptionArticle extends StatefulWidget {
 
 class _SubscriptionArticleState extends State<SubscriptionArticle> {
   double _scrollProgress = 0;
+  late final _selectionFocus = FocusNode(debugLabel: '订阅正文')
+    ..addListener(_syncFocusRing);
+  final _keyboardFocus = ValueNotifier(false);
+  bool _usingPointer = false;
+
+  void _syncFocusRing() {
+    _keyboardFocus.value = _selectionFocus.hasPrimaryFocus && !_usingPointer;
+    if (!_selectionFocus.hasFocus) _usingPointer = false;
+  }
+
+  void _startSelection(PointerDownEvent event) {
+    _usingPointer = true;
+    _keyboardFocus.value = false;
+    // Pointer-down may focus a link or scroll the article without selecting.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_selectionFocus.hasFocus) _usingPointer = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    _selectionFocus.dispose();
+    _keyboardFocus.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(covariant SubscriptionArticle oldWidget) {
@@ -106,7 +131,7 @@ class _SubscriptionArticleState extends State<SubscriptionArticle> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: da.well,
-        borderRadius: da.borderRadiusFull,
+        borderRadius: da.borderRadiusRibbon,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -154,7 +179,8 @@ class _SubscriptionArticleState extends State<SubscriptionArticle> {
     final minutes = body.trim().isEmpty
         ? null
         : estimateSubscriptionReadingMinutes(body);
-    return SelectionArea(
+    final article = SelectionArea(
+      focusNode: _selectionFocus,
       child: GptMarkdownTheme(
         gptThemeData: _markdownTheme(da),
         child: Column(
@@ -165,7 +191,7 @@ class _SubscriptionArticleState extends State<SubscriptionArticle> {
                 child: LinearProgressIndicator(
                   value: _scrollProgress,
                   backgroundColor: da.hairline.withValues(alpha: 0.4),
-                  color: da.amber,
+                  color: da.accentFg,
                 ),
               ),
             Expanded(
@@ -267,7 +293,8 @@ class _SubscriptionArticleState extends State<SubscriptionArticle> {
                                       ),
                                     ),
                                     if (entry.url != null)
-                                      ShadButton.outline(
+                                      daButton(
+                                        variant: ShadButtonVariant.outline,
                                         size: ShadButtonSize.sm,
                                         onPressed: widget.extracting
                                             ? null
@@ -342,7 +369,7 @@ class _SubscriptionArticleState extends State<SubscriptionArticle> {
                                     decoration: BoxDecoration(
                                       border: Border(
                                         left: BorderSide(
-                                          color: da.amber,
+                                          color: da.accentFg,
                                           width: 3,
                                         ),
                                       ),
@@ -391,7 +418,6 @@ class _SubscriptionArticleState extends State<SubscriptionArticle> {
                                     const SizedBox(height: 12),
                                   ],
                                   DaSingleRowPanel(
-                                    enableBlur: false,
                                     icon: widget.loadingNext
                                         ? null
                                         : LucideIcons.arrowRight,
@@ -410,7 +436,10 @@ class _SubscriptionArticleState extends State<SubscriptionArticle> {
                                         ? '下一篇 · ${widget.next!.sourceTitle}'
                                         : null,
                                     trailing: widget.loadingNext
-                                        ? DaSpinner(size: 16, color: da.amber)
+                                        ? DaSpinner(
+                                            size: 16,
+                                            color: da.accentFg,
+                                          )
                                         : null,
                                     showChevron: !widget.loadingNext,
                                     onTap: widget.onNext,
@@ -426,6 +455,15 @@ class _SubscriptionArticleState extends State<SubscriptionArticle> {
           ],
         ),
       ),
+    );
+    return ValueListenableBuilder(
+      valueListenable: _keyboardFocus,
+      builder: (context, focused, child) => DaFocusRing(
+        radius: da.borderRadiusPanel,
+        focused: focused,
+        child: child!,
+      ),
+      child: Listener(onPointerDown: _startSelection, child: article),
     );
   }
 }

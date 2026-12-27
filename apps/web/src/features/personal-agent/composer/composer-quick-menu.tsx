@@ -135,7 +135,7 @@ export function ComposerQuickMenu({
           active ? 'bg-da-well text-da-ink' : 'bg-transparent text-da-ink hover:bg-da-well/60',
         )}
       >
-        <Icon aria-hidden className={cn('size-3.5 shrink-0', active ? 'text-da-amber' : 'text-da-ink-2')} />
+        <Icon aria-hidden className={cn('size-3.5 shrink-0', active ? 'text-da-accent-fg' : 'text-da-ink-2')} />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium leading-snug">{item.title}</span>
           {item.snippet ? (
@@ -143,7 +143,7 @@ export function ComposerQuickMenu({
           ) : null}
         </span>
         {item.attached ? (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-da-accent-soft px-2 py-0.5 text-[10.5px] font-medium text-da-accent-fg">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-da-ribbon bg-da-accent-soft px-2 py-0.5 text-[10.5px] font-medium text-da-accent-fg">
             <Check aria-hidden className="size-3" />
             已挂载
           </span>
@@ -180,14 +180,14 @@ export function ComposerQuickMenu({
       >
         <CommandIcon
           aria-hidden
-          className={cn('size-3.5 shrink-0', active && !item.disabled ? 'text-da-amber' : 'text-da-ink-2')}
+          className={cn('size-3.5 shrink-0', active && !item.disabled ? 'text-da-accent-fg' : 'text-da-ink-2')}
         />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             {item.id === 'widget' && <span className="font-medium leading-snug">交互演示</span>}
             <span className="font-mono font-medium leading-snug">{item.name}</span>
             {!item.disabled ? (
-              <span className="shrink-0 rounded-full bg-da-well px-1.5 py-0.5 text-[10px] font-medium text-da-ink-2">
+              <span className="shrink-0 rounded-da-ribbon bg-da-well px-1.5 py-0.5 text-[10px] font-medium text-da-ink-2">
                 {item.argumentHint}
               </span>
             ) : null}
@@ -222,7 +222,7 @@ export function ComposerQuickMenu({
           active ? 'bg-da-well text-da-ink' : 'bg-transparent text-da-ink hover:bg-da-well/60',
         )}
       >
-        <Sparkles aria-hidden className={cn('size-3.5 shrink-0', active ? 'text-da-amber' : 'text-da-ink-2')} />
+        <Sparkles aria-hidden className={cn('size-3.5 shrink-0', active ? 'text-da-accent-fg' : 'text-da-ink-2')} />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium leading-snug">{item.name}</span>
           {item.description ? (
@@ -230,7 +230,7 @@ export function ComposerQuickMenu({
           ) : null}
         </span>
         {item.attached ? (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-da-accent-soft px-2 py-0.5 text-[10.5px] font-medium text-da-accent-fg">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-da-ribbon bg-da-accent-soft px-2 py-0.5 text-[10.5px] font-medium text-da-accent-fg">
             <Check aria-hidden className="size-3" />
             已挂载
           </span>

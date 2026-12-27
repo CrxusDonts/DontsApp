@@ -14,7 +14,7 @@ export function installPreloadRecovery(deps: { requestReload: () => Promise<void
     const button = document.createElement('button');
     button.type = 'button';
     button.className =
-      'min-h-8 shrink-0 cursor-pointer rounded-full border-[0.5px] border-da-rim-flat bg-da-glow px-3.5 py-1 text-[12.5px] font-semibold text-da-on-glow transition-[background-color,transform,opacity] duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) hover:bg-da-glow-hover active:scale-[0.97] active:opacity-70 disabled:opacity-50 pointer-coarse:min-h-11';
+      'min-h-8 shrink-0 cursor-pointer rounded-full border-[0.5px] border-da-rim-flat bg-da-action px-3.5 py-1 text-[12.5px] font-semibold text-da-on-action transition-[background-color,transform,opacity] duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) hover:bg-da-action-hover active:scale-[0.97] active:opacity-70 disabled:opacity-50 pointer-coarse:min-h-11';
     button.textContent = '保存并重新加载';
     button.onclick = () => {
       if (button.disabled) return;

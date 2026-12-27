@@ -2,7 +2,6 @@ import 'dart:io';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../platform/window_chrome.dart';
@@ -47,7 +46,11 @@ class WorkspaceSidebarHeader extends StatelessWidget {
                       height: kMacTitlebarHeight,
                       child: Row(
                         children: <Widget>[
-                          Icon(LucideIcons.bookOpen, size: 18, color: da.amber),
+                          Icon(
+                            LucideIcons.bookOpen,
+                            size: 18,
+                            color: da.accentFg,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -115,8 +118,8 @@ class WorkspaceSidebarHeader extends StatelessWidget {
                 thumb: DecoratedBox(
                   key: const ValueKey('sidebar-primary-nav-pill'),
                   decoration: BoxDecoration(
-                    color: da.well,
-                    borderRadius: da.borderRadiusFull,
+                    color: da.accentSoft,
+                    borderRadius: da.borderRadiusRibbon,
                   ),
                 ),
                 children: <Widget>[
@@ -194,7 +197,6 @@ class _SidebarSearchButton extends StatefulWidget {
 
 class _SidebarSearchButtonState extends State<_SidebarSearchButton> {
   bool _hovered = false;
-  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
@@ -202,55 +204,41 @@ class _SidebarSearchButtonState extends State<_SidebarSearchButton> {
     return Semantics(
       button: true,
       label: '搜索或执行命令',
-      child: Focus(
-        onFocusChange: (focused) => setState(() => _focused = focused),
-        onKeyEvent: (node, event) {
-          if (event is KeyDownEvent &&
-              (event.logicalKey == LogicalKeyboardKey.enter ||
-                  event.logicalKey == LogicalKeyboardKey.space)) {
-            widget.onTap();
-            return KeyEventResult.handled;
-          }
-          return KeyEventResult.ignored;
-        },
-        child: DaPressFeedback(
-          key: const ValueKey('sidebar-search-button'),
-          variant: DaPressVariant.row,
-          onTap: widget.onTap,
-          onHoverChanged: (hovered) => setState(() => _hovered = hovered),
-          child: DaAnimatedSurface(
-            duration: DaMotion.fadeOverlayOf(context),
-            curve: DaMotion.snappyCurve,
-            height: 34,
-            padding: const EdgeInsets.symmetric(horizontal: 11),
-            decoration: BoxDecoration(
-              color: _hovered ? Color.alphaBlend(da.hover, da.well) : da.well,
-              borderRadius: da.borderRadiusFull,
-              border: _focused ? Border.all(color: da.amber, width: 1.5) : null,
-            ),
-            child: Row(
-              children: <Widget>[
-                Icon(LucideIcons.search, size: 14, color: da.ink2),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '搜索或执行命令',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: da.uiTextStyle(
-                      fontSize: 12.5,
-                      color: da.ink2,
-                      height: 1.2,
-                    ),
+      child: DaPressFeedback(
+        focusRadius: da.borderRadiusControl,
+
+        key: const ValueKey('sidebar-search-button'),
+        variant: DaPressVariant.row,
+        onTap: widget.onTap,
+        onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeOverlayOf(context),
+          curve: DaMotion.snappyCurve,
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          decoration: da.searchDecoration(focused: false, hovered: _hovered),
+          child: Row(
+            children: <Widget>[
+              Icon(LucideIcons.search, size: 14, color: da.ink2),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '搜索或执行命令',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: da.uiTextStyle(
+                    fontSize: 12.5,
+                    color: da.ink2,
+                    height: 1.2,
                   ),
                 ),
-                if (!isCompactViewport(context) &&
-                    !Platform.isAndroid) ...<Widget>[
-                  const SizedBox(width: 6),
-                  const DaKbd('⌘K', fontSize: 10.5),
-                ],
+              ),
+              if (!isCompactViewport(context) &&
+                  !Platform.isAndroid) ...<Widget>[
+                const SizedBox(width: 6),
+                const DaKbd('⌘K', fontSize: 10.5),
               ],
-            ),
+            ],
           ),
         ),
       ),

@@ -46,7 +46,7 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
                 if (config.bypassApproval)
                   InkWell(
                     key: const ValueKey('agent-mobile-status-bypass'),
-                    borderRadius: da.borderRadiusFull,
+                    borderRadius: da.borderRadiusRibbon,
                     onTap: config.onOpenApprovalSheet,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -55,7 +55,7 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: da.warningTint,
-                        borderRadius: da.borderRadiusFull,
+                        borderRadius: da.borderRadiusRibbon,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -78,7 +78,7 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
                     (config.hasContextSnapshot && config.contextPct >= 0.60))
                   InkWell(
                     key: const ValueKey('agent-mobile-status-context'),
-                    borderRadius: da.borderRadiusFull,
+                    borderRadius: da.borderRadiusRibbon,
                     onTap: config.onOpenContextSheet,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -87,7 +87,7 @@ class AgentMobileComposerStatusStrip extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: da.well,
-                        borderRadius: da.borderRadiusFull,
+                        borderRadius: da.borderRadiusRibbon,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,

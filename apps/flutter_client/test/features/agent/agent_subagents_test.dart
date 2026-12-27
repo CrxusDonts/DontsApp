@@ -1490,7 +1490,12 @@ void main() {
       final laneButton = find.byKey(const ValueKey('agent-lane-summary-c-2'));
       await tester.tap(laneButton);
       await tester.pumpAndSettle();
-      expect(find.text('复审结论 重点'), findsOneWidget);
+      final expandedSummary = find.text('复审结论 重点');
+      expect(expandedSummary, findsOneWidget);
+      expect(
+        tester.getTopLeft(expandedSummary).dx,
+        closeTo(tester.getTopLeft(find.text('连载读者复审（第01篇与衔接）')).dx, 1),
+      );
       expect(inspected, isEmpty);
       await tester.tap(laneButton);
       await tester.pumpAndSettle();

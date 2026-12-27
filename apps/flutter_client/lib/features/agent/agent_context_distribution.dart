@@ -45,7 +45,7 @@ class _AgentContextDistributionState extends State<AgentContextDistribution> {
       }
     }
 
-    add('systemAndTools', '系统与工具', da.amber, always: true);
+    add('systemAndTools', '系统与工具', da.accentFg, always: true);
     add('compactionSummary', '压缩摘要', da.codeKeyword);
     add(
       'history',

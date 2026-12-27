@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { selectParagraph } from './support/editor-selection';
+import { expect, type Page, test } from '@playwright/test';
 import { prepareNativeClipboard } from './support/clipboard';
 
 test.skip(process.env.E2E_LAYOUT_FIXTURE !== 'true', 'Uses isolated editor fixtures.');
@@ -9,19 +10,6 @@ test.beforeEach(({ page }) => {
   page.on('pageerror', error => list.push(error.message));
 });
 test.afterEach(({ page }) => expect(errors.get(page)).toEqual([]));
-async function selectParagraph(page: Page, element: Locator) {
-  await element.click();
-  await expect(page.getByRole('textbox', { name: '正文编辑器', exact: true })).toBeFocused();
-  await element.evaluate(el => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const selection = window.getSelection()!;
-    selection.removeAllRanges();
-    selection.addRange(range);
-    document.dispatchEvent(new Event('selectionchange'));
-  });
-  await expect(page.getByRole('toolbar', { name: '文字格式' })).toBeVisible();
-}
 async function slash(page: Page, label: string) {
   await page.keyboard.type('/');
   await page.getByRole('option', { name: label, exact: false }).click();

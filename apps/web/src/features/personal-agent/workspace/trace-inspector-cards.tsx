@@ -74,12 +74,12 @@ export function TraceExecutionItemCard({
             {stepLabel}
           </span>
           {stepLabel !== item.name && (
-            <code className="max-w-full truncate rounded-full bg-da-well px-2 py-0.5 font-mono text-[10.5px] text-da-ink-2">
+            <code className="max-w-full truncate rounded-da-ribbon bg-da-well px-2 py-0.5 font-mono text-[10.5px] text-da-ink-2">
               {item.name}
             </code>
           )}
           {executionStatusLabels[item.status] && (
-            <span className="shrink-0 rounded-full bg-da-well px-2 py-0.5 text-[11px] text-da-ink-2">
+            <span className="shrink-0 rounded-da-ribbon bg-da-well px-2 py-0.5 text-[11px] text-da-ink-2">
               {executionStatusLabels[item.status]}
             </span>
           )}
@@ -93,7 +93,7 @@ export function TraceExecutionItemCard({
           type="button"
           aria-label="关闭步骤详情"
           onClick={onClose}
-          className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-da-ink-2 hover:bg-da-well hover:text-da-ink"
+          className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-da-ribbon border-0 bg-transparent text-da-ink-2 hover:bg-da-well hover:text-da-ink"
         >
           <X aria-hidden className="size-3.5" />
         </button>
@@ -120,7 +120,7 @@ export function TraceExecutionItemCard({
           <Button
             size="sm"
             variant="ghost"
-            className="h-7 gap-1 rounded-full bg-da-surface px-2.5 text-xs ring-1 ring-inset ring-da-hairline hover:bg-da-well"
+            className="h-7 gap-1 rounded-da-ribbon bg-da-surface px-2.5 text-xs ring-1 ring-inset ring-da-hairline hover:bg-da-well"
             onClick={() => onOpenWorkspaceFile(taskId, filePath)}
           >
             <FileCode2 aria-hidden className="size-3.5" />

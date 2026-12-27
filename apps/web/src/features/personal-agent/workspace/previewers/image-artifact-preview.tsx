@@ -146,7 +146,7 @@ export function ImageArtifactPreview({
                 <div
                   role="group"
                   aria-label="画布缩放"
-                  className="dm-chip inline-flex h-7 items-center gap-0.5 rounded-full px-1.5"
+                  className="dm-chip inline-flex h-7 items-center gap-0.5 rounded-da-ribbon px-1.5"
                 >
                   <TooltipProvider delayDuration={150} skipDelayDuration={300}>
                     <Tooltip content="缩小">

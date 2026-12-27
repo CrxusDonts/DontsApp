@@ -264,7 +264,7 @@ export function SubagentMaterialsSection({
             onClick={() => onOpenMaterial?.(material)}
             disabled={!onOpenMaterial}
             className={cn(
-              'dm-chip inline-flex min-h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-left text-xs text-da-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-amber pointer-coarse:min-h-11',
+              'dm-chip inline-flex min-h-8 min-w-0 max-w-full items-center gap-1.5 rounded-da-control px-3 py-1.5 text-left text-xs text-da-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-accent-fg pointer-coarse:min-h-11',
               onOpenMaterial ? 'cursor-pointer hover:bg-da-well/70' : 'cursor-default',
             )}
           >

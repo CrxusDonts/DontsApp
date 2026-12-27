@@ -7,11 +7,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@dontsapp/ui/kit/dropdown-menu';
-import { Input } from '@dontsapp/ui/kit/input';
 import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
+import { SearchInput } from '@dontsapp/ui/kit/search-input';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
-import { Hash, Merge, MoreHorizontal, Pencil, RefreshCw, Search, Tag, Trash2 } from 'lucide-react';
+import { Hash, Merge, MoreHorizontal, Pencil, RefreshCw, Tag, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
@@ -111,6 +111,7 @@ export function BlogTagManager({
   const active = useRef(false);
   const nameInput = useRef<HTMLInputElement>(null);
   const actionTrigger = useRef<HTMLElement | null>(null);
+  const menuTriggers = useRef(new Map<string, HTMLButtonElement>());
   useEffect(() => {
     if (action?.kind === 'rename' && !busy) nameInput.current?.focus();
   }, [action, busy]);
@@ -199,9 +200,11 @@ export function BlogTagManager({
             (replacement.name && (selected.names.length > 1 || replacement.name !== selected.tag.name))))),
   );
 
-  const start = (kind: BlogTagAction['kind'], slug: string) => {
+  const start = (kind: BlogTagAction['kind'], slug: string, trigger?: HTMLElement) => {
     if (active.current || blocked) return;
-    actionTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // Safari does not focus buttons on pointer activation. The menu item
+    // itself unmounts, so restore focus to its persistent row trigger.
+    actionTrigger.current = trigger ?? menuTriggers.current.get(slug) ?? null;
     setNotice(needsRefresh ? { tone: 'error', text: '请先重新读取标签，核对上次修改结果后再继续。' } : null);
     setName(tags.find(value => value.tag.slug === slug)?.tag.name ?? '');
     setTarget('');
@@ -312,27 +315,20 @@ export function BlogTagManager({
           >
             <Field label="搜索标签" className="[&>label]:text-[12.5px] [&>label]:font-medium [&>label]:text-da-ink">
               {props => (
-                <div className="relative flex items-center">
-                  <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 text-da-ink-3" />
-                  <Input
-                    {...props}
-                    type="search"
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    className="pl-8"
-                    value={query}
-                    disabled={busy}
-                    placeholder="名称或标签网址"
-                    onChange={event => {
-                      setQuery(event.target.value);
-                      setCursors([undefined]);
-                    }}
-                  />
-                </div>
+                <SearchInput
+                  {...props}
+                  clearLabel="清空标签搜索"
+                  value={query}
+                  disabled={busy}
+                  placeholder="名称或标签网址"
+                  onValueChange={next => {
+                    setQuery(next);
+                    setCursors([undefined]);
+                  }}
+                />
               )}
             </Field>
-            <span className="da-tabular inline-flex h-[36px] items-center gap-1.5 rounded-full border-0 bg-da-well px-3 text-[12px] text-da-ink-2">
+            <span className="da-tabular inline-flex h-[36px] items-center gap-1.5 rounded-da-ribbon border-0 bg-da-well px-3 text-[12px] text-da-ink-2">
               {catalogLoaded && !catalogError ? `${catalog.total} 个标签` : catalogPending ? '正在读取' : '读取失败'}
               {catalogLoaded && catalogPending && <Spinner label="正在读取标签" />}
             </span>
@@ -364,7 +360,7 @@ export function BlogTagManager({
                         <div className="flex flex-wrap items-center gap-2">
                           <Hash size={15} aria-hidden="true" className="shrink-0 text-da-ink-2" />
                           <h4 className="m-0 break-words text-[14px] font-semibold text-da-ink">{value.tag.name}</h4>
-                          <code className="rounded-full border-0 bg-da-well px-2.5 py-0.5 font-da-mono text-[11px] text-da-ink-2">
+                          <code className="rounded-da-ribbon border-0 bg-da-well px-2.5 py-0.5 font-da-mono text-[11px] text-da-ink-2">
                             {value.tag.slug}
                           </code>
                           {value.names.length > 1 && <Badge tone="warning">存在不同名称，可重命名统一</Badge>}
@@ -374,9 +370,10 @@ export function BlogTagManager({
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="da-tabular rounded-full border-0 bg-da-well/80 px-2.5 text-[12px] hover:bg-da-well"
+                          className="da-tabular rounded-da-ribbon border-0 bg-da-well/80 px-2.5 text-[12px] hover:bg-da-well"
                           aria-label={`关联文章 ${value.tag.name}`}
-                          onClick={() => start('inspect', value.tag.slug)}
+                          aria-haspopup="dialog"
+                          onClick={event => start('inspect', value.tag.slug, event.currentTarget)}
                         >
                           {value.count} 篇文章
                         </Button>
@@ -388,7 +385,8 @@ export function BlogTagManager({
                               label={`重命名 ${value.tag.name}`}
                               icon={<Pencil size={14} aria-hidden="true" />}
                               disabled={blocked || (busy && !action)}
-                              onClick={() => start('rename', value.tag.slug)}
+                              aria-haspopup="dialog"
+                              onClick={event => start('rename', value.tag.slug, event.currentTarget)}
                             />
                           </Tooltip>
                           <Tooltip content="合并标签">
@@ -398,7 +396,8 @@ export function BlogTagManager({
                               label={`合并 ${value.tag.name}`}
                               icon={<Merge size={14} aria-hidden="true" />}
                               disabled={blocked || (busy && !action)}
-                              onClick={() => start('merge', value.tag.slug)}
+                              aria-haspopup="dialog"
+                              onClick={event => start('merge', value.tag.slug, event.currentTarget)}
                             />
                           </Tooltip>
                           <Tooltip content="移除标签">
@@ -409,7 +408,8 @@ export function BlogTagManager({
                               label={`移除 ${value.tag.name}`}
                               icon={<Trash2 size={14} aria-hidden="true" />}
                               disabled={blocked || (busy && !action)}
-                              onClick={() => start('remove', value.tag.slug)}
+                              aria-haspopup="dialog"
+                              onClick={event => start('remove', value.tag.slug, event.currentTarget)}
                             />
                           </Tooltip>
                         </div>
@@ -419,6 +419,10 @@ export function BlogTagManager({
                               <IconButton
                                 variant="ghost"
                                 size="sm"
+                                ref={element => {
+                                  if (element) menuTriggers.current.set(value.tag.slug, element);
+                                  else menuTriggers.current.delete(value.tag.slug);
+                                }}
                                 label={`更多操作 ${value.tag.name}`}
                                 icon={<MoreHorizontal size={15} aria-hidden="true" />}
                                 disabled={blocked || (busy && !action)}

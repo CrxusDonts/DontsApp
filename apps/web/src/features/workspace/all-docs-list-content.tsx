@@ -145,7 +145,7 @@ export function AllDocsListContent({
                       onPointerDown={() => onPrefetchDocument?.(doc.id)}
                       onFocus={() => onPrefetchDocument?.(doc.id)}
                       onClick={() => void onOpenDocument(doc.id)}
-                      className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-da-ribbon border-0 bg-transparent px-1.5 py-1 text-left text-da-ink focus-visible:outline-da-amber"
+                      className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-da-ribbon border-0 bg-transparent px-1.5 py-1 text-left text-da-ink focus-visible:outline-da-accent"
                     >
                       <span
                         aria-hidden="true"
@@ -211,7 +211,7 @@ export function AllDocsListContent({
                     onPointerDown={() => onPrefetchDocument?.(doc.id)}
                     onFocus={() => onPrefetchDocument?.(doc.id)}
                     onClick={() => void onOpenDocument(doc.id)}
-                    className="flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-2 border-0 bg-transparent p-0 text-left text-da-ink focus-visible:outline-da-amber"
+                    className="flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-2 border-0 bg-transparent p-0 text-left text-da-ink focus-visible:outline-da-accent"
                   >
                     <div className="flex w-full items-center gap-2.5">
                       <FileText size={18} aria-hidden="true" className="shrink-0 text-da-ink-2" />

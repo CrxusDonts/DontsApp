@@ -329,10 +329,7 @@ class AgentFoldableConversationHeader extends StatelessWidget {
                   DaPopupMenuButton<String>(
                     key: const ValueKey('agent-foldable-header-more'),
                     tooltip: '对话操作',
-                    constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
-                    ),
+                    triggerSize: 32,
                     padding: EdgeInsets.zero,
                     icon: Icon(LucideIcons.ellipsis, size: 16, color: da.ink2),
                     onSelected: (action) {

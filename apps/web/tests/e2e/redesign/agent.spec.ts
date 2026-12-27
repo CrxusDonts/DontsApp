@@ -329,13 +329,13 @@ test('dontsapp-widget 支持隔离交互和深浅主题切换', async ({ page })
   await expect(result).toHaveText('断线继续');
   await widget.getByRole('slider').press('ArrowRight');
   await expect(result).toHaveText('重启续跑');
-  await expect(result).toHaveCSS('color', 'rgb(180, 121, 31)');
+  await expect(result).toHaveCSS('color', 'rgb(21, 95, 196)');
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'dark';
   });
-  await expect(result).toHaveCSS('color', 'rgb(233, 180, 92)');
+  await expect(result).toHaveCSS('color', 'rgb(128, 180, 255)');
   // A transparent guest can inherit a white browser canvas when the OS stays light.
-  await expect(widget.locator('html')).toHaveCSS('background-color', 'rgb(42, 50, 62)');
+  await expect(widget.locator('html')).toHaveCSS('background-color', 'rgb(24, 24, 24)');
 });
 
 test('交互演示在本地改变路径，展开后保留选择并把情景加到草稿', async ({ page }) => {
@@ -387,6 +387,7 @@ test('交互演示在本地改变路径，展开后保留选择并把情景加�
   await full.getByRole('button', { name: '关闭' }).click();
   await expect(demo.getByRole('radio', { name: '浏览器断线' })).toHaveAttribute('aria-checked', 'true');
   await demo.getByRole('button', { name: '全屏查看交互演示' }).click();
+  await expect(full.getByRole('button', { name: '按这个情况追问' })).toBeVisible();
   await full.getByRole('button', { name: '按这个情况追问' }).click();
   await expect(full).toHaveCount(0);
   await expect(draft).toHaveValue(
@@ -508,7 +509,10 @@ test('URL selection, unified events, usage, history, and kind-free submission', 
   await expect.poll(() => submissions.length).toBe(1);
   expect(submissions[0]).toMatchObject({ content: '浏览器中的未发送草稿', action: 'auto' });
   expect(submissions[0]).not.toHaveProperty('kind');
-  await page.getByRole('navigation', { name: 'Agent 会话' }).getByRole('button', { name: '05-02 最近对话' }).click();
+  await page
+    .getByRole('navigation', { name: 'Agent 会话' })
+    .getByRole('button', { name: '05-02 最近对话', exact: true })
+    .click();
   await expect(page).toHaveURL(new RegExp('c=' + secondId));
   await page.goBack();
   await expect(page.getByRole('heading', { name: '05-02 整理阅读笔记', exact: true })).toBeVisible();
@@ -576,7 +580,7 @@ test('phone Agent history can browse old conversations and keeps new chat local 
   await input.fill('窄屏草稿');
   await open.click();
   await drawer.getByRole('searchbox', { name: '搜索会话' }).fill('阅读笔记');
-  await drawer.getByRole('button', { name: '05-02 整理阅读笔记' }).click();
+  await drawer.getByRole('button', { name: '05-02 整理阅读笔记', exact: true }).click();
   await expect(page.getByRole('heading', { name: '05-02 整理阅读笔记' })).toBeVisible();
   await open.click();
   await drawer.getByRole('button', { name: '新对话' }).click();
@@ -603,7 +607,7 @@ test('renames a selected conversation, retains failed input and persists the tit
   await agentPage(page, secondId);
   const history = page.getByRole('navigation', { name: 'Agent 会话' });
   await history.getByRole('searchbox', { name: '搜索会话' }).fill('阅读笔记');
-  await history.getByRole('button', { name: '05-02 整理阅读笔记' }).click();
+  await history.getByRole('button', { name: '05-02 整理阅读笔记', exact: true }).click();
   const rename = page.getByRole('button', { name: '重命名对话' });
   const dialog = page.getByRole('dialog', { name: '重命名对话' });
   const input = dialog.getByRole('textbox', { name: '对话标题' });
@@ -753,7 +757,7 @@ test('keeps an in-flight rename scoped to its original conversation after histor
   try {
     await agentPage(page, secondId);
     const history = page.getByRole('navigation', { name: 'Agent 会话' });
-    await history.getByRole('button', { name: '05-02 整理阅读笔记' }).click();
+    await history.getByRole('button', { name: '05-02 整理阅读笔记', exact: true }).click();
     await page.getByRole('button', { name: '重命名对话' }).click();
     const dialog = page.getByRole('dialog', { name: '重命名对话' });
     await dialog.getByRole('textbox', { name: '对话标题' }).fill('改名后的阅读笔记');
@@ -763,7 +767,7 @@ test('keeps an in-flight rename scoped to its original conversation after histor
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('heading', { name: '05-02 最近对话' })).toBeVisible();
     allowResponse();
-    await expect(history.getByRole('button', { name: '改名后的阅读笔记' })).toBeVisible();
+    await expect(history.getByRole('button', { name: '改名后的阅读笔记', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: '05-02 最近对话' })).toBeVisible();
   } finally {
     allowResponse();
@@ -802,7 +806,7 @@ test('a conversation-list request started before a rename cannot restore the old
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('heading', { name: '重命名期间刷新' })).toBeVisible();
     await expect(
-      page.getByRole('navigation', { name: 'Agent 会话' }).getByRole('button', { name: '重命名期间刷新' }),
+      page.getByRole('navigation', { name: 'Agent 会话' }).getByRole('button', { name: '重命名期间刷新', exact: true }),
     ).toBeVisible();
   } finally {
     allowStaleList();
@@ -1095,19 +1099,26 @@ test('selected editor text becomes durable chips and quoted goal; composing Esca
   });
   const toolbar = page.getByRole('toolbar', { name: '文字格式' });
   await expect(toolbar).toBeVisible();
-  const toolbarBox = await toolbar.boundingBox();
-  await toolbar.getByRole('button', { name: '问 Agent', exact: true }).click();
+  const trigger = toolbar.getByRole('button', { name: '问 Agent', exact: true });
+  const selectedBottom = await page.evaluate(() => window.getSelection()!.getRangeAt(0).getBoundingClientRect().bottom);
+  await trigger.click();
   const aiPopover = page.getByRole('dialog', { name: '就地 AI 快捷动作' });
   await expect(aiPopover).toBeVisible();
   await expect(toolbar).toBeVisible();
   await expect
     .poll(async () => {
-      const box = await aiPopover.boundingBox();
-      if (!box || !toolbarBox) return false;
-      // Popover must stay anchored to the visible toolbar, never detached at top-left (0..8, 0..8).
-      return box.x > 100 && box.y >= toolbarBox.y - box.height - 24 && box.y <= toolbarBox.y + toolbarBox.height + 24;
+      const [box, button, bar] = await Promise.all([
+        aiPopover.boundingBox(),
+        trigger.boundingBox(),
+        toolbar.boundingBox(),
+      ]);
+      if (!box || !button || !bar) return false;
+      // Align with the live trigger while leaving the selected line readable.
+      const gap = box.y - Math.max(selectedBottom, bar.y + bar.height);
+      return button.x > 100 && Math.abs(button.x - box.x) < 2 && gap >= 4 && gap <= 12;
     })
     .toBe(true);
+  await page.screenshot({ animations: 'disabled', path: `${shots}/agent-selection-toolbar-1280-light.png` });
   await page.getByRole('menuitem', { name: '在右侧对话自由提问' }).click();
   const panel = page.getByRole('region', { name: 'Agent 面板' });
   await expect(panel.getByRole('button', { name: '移除选区' })).toBeVisible();
@@ -1128,7 +1139,11 @@ test('selected editor text becomes durable chips and quoted goal; composing Esca
   await expect(panel).toBeVisible();
   await input.fill('解释选区');
   await expect(input).toHaveValue('解释选区');
-  await expect(panel.getByRole('button', { name: '发送', exact: true })).toBeEnabled();
+  const send = panel.getByRole('button', { name: '发送', exact: true });
+  await expect(send).toBeEnabled();
+  // The right sheet may still be entering when the controlled input becomes ready.
+  await expect(panel).toBeInViewport({ ratio: 1 });
+  await expect(send).toBeInViewport({ ratio: 1 });
   await page.screenshot({ animations: 'disabled', path: `${shots}/agent-selection-375-light.png` });
   await input.press('Enter');
   await expect.poll(() => submissions.length).toBe(1);
@@ -1258,6 +1273,50 @@ test('running composer queues, sends a one-off supplement, and stops', async ({ 
   await expect.poll(stops).toBe(1);
 });
 
+test.describe('触屏对话工具栏', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test('窄屏与横屏下整组换行，操作区不会互相遮挡', async ({ page }) => {
+    await fixture(page, true);
+    await agentPage(page);
+    const input = page.getByRole('textbox', { name: '给 Agent 发送消息' });
+    const form = input.locator('xpath=ancestor::form');
+    await expect(form.getByRole('button', { name: /上下文占用/ })).toBeVisible();
+    for (const text of ['', '请优先检查来源']) {
+      await input.fill(text);
+      if (text) await expect(form.getByRole('button', { name: '补充到当前任务' })).toBeVisible();
+      for (const width of [320, 360, 375, 476, 680]) {
+        await page.setViewportSize({ width, height: width === 680 ? 390 : 812 });
+        const rows = await form.evaluate(node => {
+          const bounds = node.getBoundingClientRect();
+          const buttons = Array.from(node.querySelectorAll('button'), button => button.getBoundingClientRect()).filter(
+            box => box.width > 0,
+          );
+          const aligned = buttons.every(
+            (box, index) =>
+              box.width >= 44 &&
+              box.height >= 44 &&
+              box.left >= bounds.left &&
+              box.right <= bounds.right &&
+              buttons
+                .slice(index + 1)
+                .every(
+                  other =>
+                    box.right <= other.left ||
+                    other.right <= box.left ||
+                    box.bottom <= other.top ||
+                    other.bottom <= box.top,
+                ),
+          );
+          return aligned ? new Set(buttons.map(box => box.y + box.height / 2)).size : 0;
+        });
+        expect(rows).toBeGreaterThan(0);
+        expect(rows).toBeLessThanOrEqual(2);
+        if ((!text && width >= 360) || width === 680) expect(rows).toBe(1);
+      }
+    }
+  });
+});
+
 test('opening answer sources holds the reading position until the user scrolls again', async ({ page }) => {
   await fixture(page);
   await page.route('**/api/v1/agent/conversations/*/snapshot', route =>
@@ -1318,6 +1377,35 @@ test('opening answer sources holds the reading position until the user scrolls a
   const latest = page.getByRole('button', { name: '回到最新' });
   await expect(latest).toBeVisible();
   await latest.click();
+  await expect.poll(() => log.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThanOrEqual(2);
+});
+
+test('sending a message from an older reading position follows the latest turn', async ({ page }) => {
+  const { task, submissions, conversations } = await fixture(page);
+  const history = { ...task(firstId), answer: '沿着运河继续向北走。\n\n'.repeat(48) };
+  await page.route('**/api/v1/agent/conversations/*/snapshot', route =>
+    route.fulfill({
+      json: {
+        code: 'success',
+        desc: '',
+        data: { conversation: conversations[0], messages: [], references: [], sequence: 0, tasks: [history] },
+      },
+    }),
+  );
+  await page.goto('/agent?c=' + firstId);
+  const log = page.getByRole('log', { name: 'Agent 对话' });
+  const latest = page.getByRole('button', { name: '回到最新' });
+  await expect.poll(() => log.evaluate(el => el.scrollTop)).toBeGreaterThan(300);
+  await log.evaluate(el => {
+    el.scrollTop = 0;
+  });
+  await expect(latest).toBeVisible();
+  const input = page.getByRole('textbox', { name: '给 Agent 发送消息' });
+  await input.fill('下一站是哪里？');
+  await expect(latest).toBeVisible();
+  await input.press('Enter');
+  await expect.poll(() => submissions[0]?.content).toBe('下一站是哪里？');
+  await expect(latest).toHaveCount(0, { timeout: 3500 });
   await expect.poll(() => log.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThanOrEqual(2);
 });
 
@@ -2472,6 +2560,16 @@ test('streaming keeps the composer fixed and preserves a detached reading positi
   const jump = page.getByRole('button', { name: '回到最新' });
   await expect(jump).toBeVisible();
 
+  // A fast stream can deliver the delta within a single paint. Observe at
+  // least three actual detached frames before changing the measurement mode.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as MeasuringWindow).agentScrollMeasurement!.frames.filter(frame => frame.phase === 'detached').length,
+      ),
+    )
+    .toBeGreaterThan(2);
   await setPhase('returning');
   await jump.click();
   await expect.poll(bottomGap).toBeLessThan(2);
@@ -3222,8 +3320,9 @@ test('Agent V2 continuous work: standalone status reply without task card, parti
   await expect(log.getByRole('button', { name: /任务文件/ })).toHaveCount(0);
   await artifactCard.click();
   const pane = page.getByRole('region', { name: '产物预览' });
-  await expect(pane.locator('header').first()).toContainText('interview.md');
-  await expect(pane.locator('header').first()).toContainText('v2');
+  const resultBar = pane.locator('[data-slot=artifact-toolbar]');
+  await expect(resultBar).toContainText('interview.md');
+  await expect(resultBar).toContainText('v2');
   await pane.getByRole('button', { name: '关闭产物预览', exact: true }).click();
 
   // A second composer can coexist on the page. Closing the narrow workspace must focus this conversation.
@@ -3451,7 +3550,10 @@ test('conversation schedule receipts follow the creating task and support versio
   await expect(receipt).toContainText('已取消');
   await expect(edit).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.getByRole('navigation', { name: 'Agent 会话' }).getByRole('button', { name: '05-02 最近对话' }).click();
+  await page
+    .getByRole('navigation', { name: 'Agent 会话' })
+    .getByRole('button', { name: '05-02 最近对话', exact: true })
+    .click();
   await expect(page.getByRole('heading', { name: '05-02 最近对话' })).toBeVisible();
   await expect(page.getByRole('region', { name: '定时任务' })).toHaveCount(0);
 });
@@ -3749,7 +3851,7 @@ for (const width of [1280, 390]) {
       expect(requests[1]).toEqual(requests[0]);
       if (touch) await page.getByRole('button', { name: '打开侧栏' }).tap();
       await expect(
-        page.getByRole('navigation', { name: 'Agent 会话' }).getByRole('button', { name: child.title }),
+        page.getByRole('navigation', { name: 'Agent 会话' }).getByRole('button', { name: child.title, exact: true }),
       ).toBeVisible();
       if (touch) await page.keyboard.press('Escape');
       await page.goBack();

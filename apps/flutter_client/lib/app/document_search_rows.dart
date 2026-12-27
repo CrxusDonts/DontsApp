@@ -150,7 +150,7 @@ class DocumentSearchResultsList extends StatelessWidget {
           query: query,
           selected: selected,
           showInlinePreview: !wide && item.choice.kind == 'document',
-          onHover: wide ? () => onHoverIndex(entryIndex) : null,
+          onHover: () => onHoverIndex(entryIndex),
           onTap: () => onChoose(item),
           onPreview: () => onPreview(item),
         );
@@ -159,7 +159,7 @@ class DocumentSearchResultsList extends StatelessWidget {
   }
 }
 
-class CommandPaletteRow extends StatefulWidget {
+class CommandPaletteRow extends StatelessWidget {
   const CommandPaletteRow({
     super.key,
     required this.item,
@@ -168,7 +168,7 @@ class CommandPaletteRow extends StatefulWidget {
     required this.showInlinePreview,
     required this.onTap,
     required this.onPreview,
-    this.onHover,
+    required this.onHover,
   });
 
   final WorkspaceSearchEntry item;
@@ -177,51 +177,33 @@ class CommandPaletteRow extends StatefulWidget {
   final bool showInlinePreview;
   final VoidCallback onTap;
   final VoidCallback onPreview;
-  final VoidCallback? onHover;
-
-  @override
-  State<CommandPaletteRow> createState() => _CommandPaletteRowState();
-}
-
-class _CommandPaletteRowState extends State<CommandPaletteRow> {
-  bool _hovered = false;
+  final VoidCallback onHover;
 
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final active = widget.selected;
-    final bg = active
-        ? da.well
-        : _hovered
-        ? da.hover
-        : Colors.transparent;
+    final active = selected;
 
+    // Only real pointer movement changes the Enter target. A stationary
+    // pointer can enter another row as the panel opens or the list scrolls.
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      onEnter: (_) {
-        setState(() => _hovered = true);
-        widget.onHover?.call();
-      },
-      onExit: (_) => setState(() => _hovered = false),
+      onHover: (_) => onHover(),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
+        onTap: onTap,
         child: DaAnimatedSurface(
           duration: DaMotion.fadeFastOf(context),
           curve: DaMotion.snappyCurve,
           height: kDocumentSearchRowHeight,
           decoration: BoxDecoration(
-            color: bg,
+            color: active ? da.accentSoft : Colors.transparent,
             borderRadius: da.borderRadiusRibbon,
           ),
           child: Row(
             children: <Widget>[
               const SizedBox(width: 12),
-              Icon(
-                widget.item.icon,
-                size: 16,
-                color: active ? da.amber : da.ink2,
-              ),
+              Icon(item.icon, size: 16, color: active ? da.accentFg : da.ink2),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -229,7 +211,7 @@ class _CommandPaletteRowState extends State<CommandPaletteRow> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      widget.item.label,
+                      item.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: da.uiTextStyle(
@@ -239,11 +221,11 @@ class _CommandPaletteRowState extends State<CommandPaletteRow> {
                         color: da.ink,
                       ),
                     ),
-                    if (widget.item.snippet case final snippet?)
+                    if (item.snippet case final snippet?)
                       Padding(
                         padding: const EdgeInsets.only(top: 1),
                         child: Text.rich(
-                          searchSnippetSpan(snippet, widget.query, da.amber),
+                          searchSnippetSpan(snippet, query, da.accentFg),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: da.uiTextStyle(
@@ -256,14 +238,14 @@ class _CommandPaletteRowState extends State<CommandPaletteRow> {
                   ],
                 ),
               ),
-              if (widget.showInlinePreview) ...<Widget>[
+              if (showInlinePreview) ...<Widget>[
                 const SizedBox(width: 4),
                 WorkspaceIconButton(
                   tooltip: '就地预览',
                   icon: LucideIcons.eye,
                   size: 30,
                   iconSize: 15,
-                  onPressed: widget.onPreview,
+                  onPressed: onPreview,
                 ),
               ] else if (active) ...<Widget>[
                 const SizedBox(width: 6),
@@ -308,12 +290,12 @@ class _QuickCreateRowState extends State<QuickCreateRow> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
             color: _hovered ? da.well : Colors.transparent,
-            borderRadius: da.borderRadiusFull,
+            borderRadius: da.borderRadiusRibbon,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(LucideIcons.plus, size: 15, color: da.amber),
+              Icon(LucideIcons.plus, size: 15, color: da.accentFg),
               const SizedBox(width: 7),
               Flexible(
                 child: Text(

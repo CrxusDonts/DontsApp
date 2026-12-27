@@ -352,7 +352,7 @@ class _AgentTraceWaterfallState extends State<AgentTraceWaterfall> {
                           child: IgnorePointer(
                             child: Container(
                               width: 1,
-                              color: da.amber.withValues(alpha: .75),
+                              color: da.accentFg.withValues(alpha: .75),
                             ),
                           ),
                         ),

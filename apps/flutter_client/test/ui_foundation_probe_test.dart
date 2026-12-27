@@ -119,15 +119,15 @@ void main() {
         final da = ctx.da;
         final shad = ShadTheme.of(ctx);
         final mat = Theme.of(ctx);
-        expect(da.canvas, const Color(0xFFF6F6F4));
-        expect(da.paper, const Color(0xFFF6F6F4));
-        expect(da.primary, const Color(0xFF111113));
-        expect(da.amber, const Color(0xFFB4791F));
-        expect(da.accent, const Color(0xFFB4791F));
-        expect(da.glow, const Color(0xFFF2C97A));
-        expect(da.onGlow, const Color(0xFF111113));
+        expect(da.canvas, const Color(0xFFFAFAFA));
+        expect(da.paper, const Color(0xFFFFFFFF));
+        expect(da.primary, const Color(0xFF121212));
+        expect(da.amber, const Color(0xFF155FC4));
+        expect(da.accent, const Color(0xFF116FF8));
+        expect(da.glow, const Color(0xFF0967E8));
+        expect(da.onGlow, const Color(0xFFFFFFFF));
         expect(shad.colorScheme.background, da.canvas);
-        expect(shad.colorScheme.primary, da.primary);
+        expect(shad.colorScheme.primary, da.action);
         expect(shad.primaryButtonTheme.backgroundColor, da.glow);
         expect(shad.primaryButtonTheme.foregroundColor, da.onGlow);
         expect(mat.splashFactory, NoSplash.splashFactory);
@@ -183,7 +183,7 @@ void main() {
       },
     );
 
-    testWidgets('applies dark Native tokens across ShadTheme and Theme', (
+    testWidgets('applies dark Soft tokens across ShadTheme and Theme', (
       tester,
     ) async {
       final router = GoRouter(
@@ -214,23 +214,23 @@ void main() {
       await tester.pumpAndSettle();
 
       final ctx = tester.element(find.byKey(const Key('dark_probe_title')));
-      expect(ctx.da.canvas, const Color(0xFF141A22));
-      expect(ctx.da.paper, const Color(0xFF141A22));
-      expect(ctx.da.primary, const Color(0xFFEEF1F4));
-      expect(ctx.da.amber, const Color(0xFFE9B45C));
-      expect(ctx.da.accent, const Color(0xFFE9B45C));
-      expect(ctx.da.glow, const Color(0xFFF3CB84));
-      expect(ctx.da.onGlow, const Color(0xFF111113));
+      expect(ctx.da.canvas, const Color(0xFF0C0C0C));
+      expect(ctx.da.paper, const Color(0xFF131313));
+      expect(ctx.da.primary, const Color(0xFFEDEDED));
+      expect(ctx.da.amber, const Color(0xFF80B4FF));
+      expect(ctx.da.accent, const Color(0xFF2F80FF));
+      expect(ctx.da.glow, const Color(0xFF0967E8));
+      expect(ctx.da.onGlow, const Color(0xFFFFFFFF));
       expect(ShadTheme.of(ctx).brightness, Brightness.dark);
-      expect(ShadTheme.of(ctx).colorScheme.background, const Color(0xFF141A22));
-      expect(ShadTheme.of(ctx).colorScheme.primary, const Color(0xFFEEF1F4));
+      expect(ShadTheme.of(ctx).colorScheme.background, const Color(0xFF0C0C0C));
+      expect(ShadTheme.of(ctx).colorScheme.primary, ctx.da.action);
       expect(
         ShadTheme.of(ctx).primaryButtonTheme.backgroundColor,
-        const Color(0xFFF3CB84),
+        const Color(0xFF0967E8),
       );
       expect(
         ShadTheme.of(ctx).primaryButtonTheme.foregroundColor,
-        const Color(0xFF111113),
+        const Color(0xFFFFFFFF),
       );
     });
   });
@@ -432,79 +432,55 @@ Future<void> syncDraft(String id) async {
   });
 
   group('DaTokens, DaMotion & lib/ui/core widgets', () {
-    test('DaTokens provides exact Native light/dark tokens and lerp', () {
-      expect(DaTokens.light.canvas, const Color(0xFFF6F6F4));
-      expect(DaTokens.light.paper, const Color(0xFFF6F6F4));
-      expect(DaTokens.light.well, const Color(0xFFECECE9));
-      expect(DaTokens.light.hairline, const Color(0xFFDCDCD8));
-      expect(DaTokens.light.ink, const Color(0xFF111113));
-      expect(DaTokens.light.ink2, const Color(0xFF6E6E73));
-      expect(DaTokens.light.ink3, const Color(0xFFB4B4B9));
-      expect(DaTokens.light.sidebar, const Color.fromRGBO(255, 255, 255, 0.72));
-      expect(DaTokens.light.panel, const Color.fromRGBO(255, 255, 255, 0.72));
-      expect(DaTokens.light.readingSurfaceSolid, const Color(0xFFFBFBFA));
-      expect(DaTokens.light.primary, const Color(0xFF111113));
-      expect(DaTokens.light.amber, const Color(0xFFB4791F));
-      expect(DaTokens.light.accent, const Color(0xFFB4791F));
-      expect(DaTokens.light.glow, const Color(0xFFF2C97A));
-      expect(DaTokens.light.onGlow, const Color(0xFF111113));
-      expect(DaTokens.light.mist, const Color(0xFFDCE5EB));
-      expect(DaTokens.light.accentFg, const Color(0xFF8C5C14));
-      expect(DaTokens.light.codeBg, const Color(0xFFF3F3F0));
-      expect(DaTokens.light.codeFg, const Color(0xFF18181B));
-      expect(DaTokens.light.codeHead, const Color(0xFFECECE8));
-      expect(DaTokens.light.codeMuted, const Color(0xFF6E6E73));
-      expect(DaTokens.light.codeKeyword, const Color(0xFF793FA0));
-      expect(DaTokens.light.codeString, const Color(0xFF2B6B46));
-      expect(DaTokens.light.codeNumber, const Color(0xFF9A5D10));
-      expect(DaTokens.light.codeFunction, const Color(0xFF215896));
-      expect(DaTokens.light.codeType, const Color(0xFF6B3FA0));
-      expect(DaTokens.light.codeProperty, const Color(0xFFA13426));
-      expect(DaTokens.light.success, const Color(0xFF3F7D58));
-      expect(DaTokens.light.warning, const Color(0xFFB4791F));
-      expect(DaTokens.light.danger, const Color(0xFFC2452D));
-      expect(DaTokens.light.dangerSolid, const Color(0xFFC2452D));
-      expect(DaTokens.light.onDanger, const Color(0xFFFFFFFF));
-      expect(DaTokens.light.radiusTrack, 4);
-      expect(DaTokens.light.radiusRibbon, 8);
-      expect(DaTokens.light.radiusTile, 24);
-      expect(DaTokens.light.radiusPanel, 26);
-      expect(DaTokens.light.radiusHeroPanel, 28);
-      expect(DaTokens.light.radiusFull, 9999);
-      expect(DaTokens.light.shadowGlass, isNotEmpty);
-      expect(DaTokens.light.shadowSegment, isNotEmpty);
-
-      expect(DaTokens.dark.canvas, const Color(0xFF141A22));
-      expect(DaTokens.dark.paper, const Color(0xFF141A22));
-      expect(DaTokens.dark.well, const Color(0xFF394453));
-      expect(DaTokens.dark.hairline, const Color(0xFF424C58));
-      expect(DaTokens.dark.ink, const Color(0xFFEEF1F4));
-      expect(DaTokens.dark.ink2, const Color(0xFFBDC6D1));
-      expect(DaTokens.dark.ink3, const Color(0xFFA4B3C3));
-      expect(DaTokens.dark.sidebar, const Color.fromRGBO(49, 55, 65, 0.68));
-      expect(DaTokens.dark.panel, const Color.fromRGBO(49, 55, 65, 0.68));
-      expect(DaTokens.dark.readingSurfaceSolid, const Color(0xFF20252D));
-      expect(DaTokens.dark.primary, const Color(0xFFEEF1F4));
-      expect(DaTokens.dark.amber, const Color(0xFFE9B45C));
-      expect(DaTokens.dark.accent, const Color(0xFFE9B45C));
-      expect(DaTokens.dark.glow, const Color(0xFFF3CB84));
-      expect(DaTokens.dark.onGlow, const Color(0xFF111113));
-      expect(DaTokens.dark.mist, const Color(0xFF34465C));
-      expect(DaTokens.dark.accentFg, const Color(0xFFF3CB84));
-      expect(DaTokens.dark.codeBg, const Color(0xFF171E27));
-      expect(DaTokens.dark.codeFg, const Color(0xFFE2EAF4));
-      expect(DaTokens.dark.codeHead, const Color(0xFF2A333F));
-      expect(DaTokens.dark.codeMuted, const Color(0xFFBDC6D1));
-      expect(DaTokens.dark.codeKeyword, const Color(0xFFC8A4ED));
-      expect(DaTokens.dark.codeString, const Color(0xFF7CC4A0));
-      expect(DaTokens.dark.codeNumber, const Color(0xFFF3CB84));
-      expect(DaTokens.dark.codeFunction, const Color(0xFF91BCF5));
-      expect(DaTokens.dark.codeType, const Color(0xFFD6C5F5));
-      expect(DaTokens.dark.codeProperty, const Color(0xFFF28B82));
-      expect(DaTokens.dark.dangerSolid, const Color(0xFFB83B24));
-      expect(DaTokens.dark.onDanger, const Color(0xFFFFFFFF));
-      expect(DaTokens.dark.shadowGlass, isNotEmpty);
-      expect(DaTokens.dark.shadowSegment, isNotEmpty);
+    test('Soft theme keeps reading surfaces opaque and actions legible in both modes', () {
+      expect(DaTokens.light.canvas, const Color(0xFFFAFAFA));
+      expect(DaTokens.dark.canvas, const Color(0xFF0C0C0C));
+      expect(DaTokens.light.surface, const Color(0xFFFFFFFF));
+      expect(DaTokens.dark.surface, const Color(0xFF181818));
+      expect(DaTokens.light.accent, const Color(0xFF116FF8));
+      expect(DaTokens.dark.accent, const Color(0xFF2F80FF));
+      for (final tokens in [DaTokens.light, DaTokens.dark]) {
+        final fields = workspaceTheme(tokens.brightness).inputDecorationTheme;
+        expect(fields.errorStyle?.color, tokens.danger);
+        expect(fields.errorBorder?.borderSide.color, tokens.danger);
+        expect(fields.focusedErrorBorder?.borderSide.color, tokens.danger);
+        expect(tokens.sidebar, tokens.surface);
+        expect(tokens.panel, tokens.surface);
+        expect(tokens.paper, tokens.readingSurface);
+        expect(tokens.readingSurface.a, 1);
+        expect(tokens.primary, tokens.ink);
+        expect(tokens.warning, isNot(tokens.accent));
+        expect(tokens.radiusTrack, 4);
+        expect(tokens.radiusRibbon, 8);
+        expect(tokens.radiusControl, 10);
+        expect(tokens.radiusTile, 12);
+        expect(tokens.radiusPanel, 16);
+        expect(tokens.radiusHeroPanel, 20);
+        expect(tokens.radiusFull, 9999);
+        expect(tokens.shadowGlass, isNotEmpty);
+        expect(tokens.shadowSegment, isNotEmpty);
+        expect(tokens.shadowOverlay, isNotEmpty);
+        for (final (fg, bg) in [
+          (tokens.ink, tokens.canvas),
+          (tokens.ink2, tokens.surface),
+          (tokens.ink3, tokens.surface),
+          (tokens.onAction, tokens.action),
+          (tokens.onAction, tokens.actionHover),
+          (tokens.onDanger, tokens.dangerSolid),
+          (tokens.accentFg, tokens.accentSoft),
+          (tokens.warning, tokens.warningTint),
+          (tokens.danger, tokens.dangerTint),
+          (tokens.danger, tokens.surface),
+          (tokens.success, tokens.successTint),
+        ]) {
+          final values = [fg.computeLuminance(), bg.computeLuminance()]..sort();
+          expect(
+            (values.last + .05) / (values.first + .05),
+            greaterThanOrEqualTo(4.5),
+            reason: '$fg on $bg',
+          );
+        }
+      }
 
       final mid = DaTokens.light.lerp(DaTokens.dark, 0.5);
       expect(
@@ -512,8 +488,8 @@ Future<void> syncDraft(String id) async {
         Color.lerp(DaTokens.light.canvas, DaTokens.dark.canvas, 0.5),
       );
       expect(
-        mid.amber,
-        Color.lerp(DaTokens.light.amber, DaTokens.dark.amber, 0.5),
+        mid.accent,
+        Color.lerp(DaTokens.light.accent, DaTokens.dark.accent, 0.5),
       );
       expect(
         mid.glow,

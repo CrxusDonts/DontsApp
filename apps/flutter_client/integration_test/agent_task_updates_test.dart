@@ -19,6 +19,8 @@ import 'package:uuid/uuid.dart';
 
 import 'support/memory_session_store.dart';
 
+import 'support/agent_history.dart';
+
 const _agent = '/api/v1/agent';
 const _uuid = Uuid();
 const _firstGoal = '原生验收：任务引导';
@@ -35,12 +37,25 @@ void main() {
     late final SessionController session;
     late final Uri modelOrigin;
     late final String conversationId, firstId, secondId, removedId, remainingId;
-    late final String conversationTitle;
     Future<List<Map<String, dynamic>>> readTasks() async => agentList(
       agentMap(
         await session.api.get('$_agent/conversations/$conversationId/snapshot'),
       )['tasks'],
     );
+    Future<void> modelSignal(String event) async {
+      final client = HttpClient();
+      try {
+        final request = await client.getUrl(
+          modelOrigin.replace(path: '/__test/task-update-$event'),
+        );
+        final response = await request.close();
+        await response.drain<void>();
+        expect(response.statusCode, HttpStatus.noContent);
+      } finally {
+        client.close();
+      }
+    }
+
     await tester.runAsync(() async {
       final config = agentMap(
         jsonDecode(await File(configPath).readAsString()),
@@ -49,6 +64,8 @@ void main() {
       expect(origin.scheme, 'http');
       expect(origin.host, '127.0.0.1');
       modelOrigin = Uri.parse(config['modelOrigin'] as String);
+      expect(modelOrigin.scheme, 'http');
+      expect(modelOrigin.host, '127.0.0.1');
       session = SessionController(origin: origin, store: MemorySessionStore());
       await session.signIn(
         config['email'] as String,
@@ -135,7 +152,7 @@ void main() {
       secondId = second['id'] as String;
       removedId = (await enqueue('等待移除的任务'))['id'] as String;
       final list = agentList(await session.api.get('$_agent/conversations'));
-      conversationTitle = list.single['title'] as String;
+      expect(list.single['id'], conversationId);
     });
 
     await tester.pumpWidget(DontsApp(session: session));
@@ -155,7 +172,7 @@ void main() {
         ValueKey(Platform.isAndroid ? 'mobile-nav-agent' : 'nav-agent'),
       ),
     );
-    await _tap(tester, find.widgetWithText(ListTile, conversationTitle));
+    await _tap(tester, agentHistoryEntry(conversationId));
     await _wait(
       tester,
       () =>
@@ -190,7 +207,7 @@ void main() {
         ValueKey(Platform.isAndroid ? 'mobile-nav-agent' : 'nav-agent'),
       ),
     );
-    await _tap(tester, find.widgetWithText(ListTile, conversationTitle));
+    await _tap(tester, agentHistoryEntry(conversationId));
     final reopened = find.byKey(ValueKey('agent-queue-$remainingId'));
     await _wait(tester, () => reopened.evaluate().isNotEmpty, '重开仍是独立排队任务');
     expect(
@@ -207,7 +224,7 @@ void main() {
     });
 
     final queue = find.byKey(ValueKey('agent-queue-$secondId'));
-    final edit = find.descendant(of: queue, matching: find.byTooltip('编辑目标'));
+    final edit = _enabledAction(queue, '编辑目标');
     await _tap(tester, edit);
     final queuedGoal = find.byKey(const ValueKey('agent-queued-goal'));
     await _wait(tester, () => queuedGoal.evaluate().isNotEmpty, '原目标已预填');
@@ -230,22 +247,28 @@ void main() {
     await _wait(tester, () => queuedGoal.evaluate().isEmpty, '返回任务会话');
 
     final removed = find.byKey(ValueKey('agent-queue-$removedId'));
-    await _tap(
-      tester,
-      find.descendant(of: removed, matching: find.byTooltip('移出队列')),
-    );
+    await _tap(tester, _enabledAction(removed, '移出队列'));
     await _wait(tester, () => removed.evaluate().isEmpty, '任务已移出队列');
     expect(find.text('等待移除的任务'), findsNothing);
 
-    await _tap(
-      tester,
-      find.descendant(of: queue, matching: find.byTooltip('补充到当前任务')),
-    );
+    await _tap(tester, _enabledAction(queue, '补充到当前任务'));
     await _wait(tester, () => queue.evaluate().isEmpty, '排队任务已补充到当前任务');
     expect(find.text(_editedGoal), findsNothing);
 
+    // Removing the source row does not mean a worker has picked up the updated goal.
+    await tester.runAsync(() async {
+      await modelSignal('started');
+      final current = (await readTasks()).singleWhere(
+        (task) => task['id'] == firstId,
+      );
+      expect(current['status'], 'running');
+      expect(current['goalRevision'], 2);
+      expect(current['goal'], contains(_editedGoal));
+    });
     await tester.enterText(composer, _instruction);
-    await _tap(tester, find.text('补充到当前任务'));
+    final supplement = find.text('补充到当前任务').hitTestable();
+    await _wait(tester, () => supplement.evaluate().length == 1, '新目标已开始执行');
+    await _tap(tester, supplement);
     await _wait(
       tester,
       () => tester.widget<TextField>(composer).controller!.text.isEmpty,
@@ -263,17 +286,7 @@ void main() {
       } while (DateTime.now().isBefore(receiptDeadline));
       expect(first['goalRevision'], 3);
 
-      final client = HttpClient();
-      try {
-        final request = await client.getUrl(
-          modelOrigin.replace(path: '/__test/task-update-release'),
-        );
-        final response = await request.close();
-        await response.drain<void>();
-        expect(response.statusCode, HttpStatus.noContent);
-      } finally {
-        client.close();
-      }
+      await modelSignal('release');
     });
 
     await _measureStreaming(tester, composer);
@@ -405,6 +418,18 @@ Future<void> _measureStreaming(WidgetTester tester, Finder composer) async {
     '阅读 offset=$readingPositions',
   );
 }
+
+// A row can disappear before its snapshot refresh enables the other actions.
+Finder _enabledAction(Finder row, String label) => find.descendant(
+  of: row,
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is DaIconButton &&
+        widget.tooltip == label &&
+        widget.onPressed != null,
+    description: '可用的队列操作「$label」',
+  ),
+);
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   final label = finder.describeMatch(Plurality.one);

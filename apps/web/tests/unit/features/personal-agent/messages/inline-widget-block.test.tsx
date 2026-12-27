@@ -30,16 +30,16 @@ describe('buildThemedWidgetHtml', () => {
     expect(light).toContain('<meta charset="utf-8">');
     expect(light).toContain('<meta name="viewport" content="width=device-width,initial-scale=1">');
     expect(light).toContain('<style data-dontsapp-theme>');
-    expect(light).toContain('--da-bg:#f6f6f4;');
-    expect(light).toContain('--da-surface:#fbfbfa;');
-    expect(light).toContain('--da-border:#dcdcd8;');
-    expect(light).toContain('--da-fg:#111113;');
-    expect(light).toContain('--da-muted:#6e6e73;');
-    expect(light).toContain('--da-accent:#b4791f;');
+    expect(light).toContain('--da-bg:#fafafa;');
+    expect(light).toContain('--da-surface:#ffffff;');
+    expect(light).toContain('--da-border:#e8e8e8;');
+    expect(light).toContain('--da-fg:#121212;');
+    expect(light).toContain('--da-muted:#525252;');
+    expect(light).toContain('--da-accent:#155fc4;');
     expect(light).toContain('--da-accent-fg:#ffffff;');
-    expect(light).toContain('--da-success:#3f7d58;');
-    expect(light).toContain('--da-warning:#b4791f;');
-    expect(light).toContain('--da-danger:#c2452d;');
+    expect(light).toContain('--da-success:#08794c;');
+    expect(light).toContain('--da-warning:#965200;');
+    expect(light).toContain('--da-danger:#c42d47;');
     expect(light).toContain('--da-font-sans:');
     expect(light).toContain('--da-font-mono:');
     expect(light).toContain('<button id="run">演示</button>');
@@ -47,10 +47,10 @@ describe('buildThemedWidgetHtml', () => {
     const dark = buildThemedWidgetHtml('<div>dark</div>', true);
     expect(dark).toContain('<html data-theme="dark">');
     expect(dark).toContain('color-scheme:dark;');
-    expect(dark).toContain('--da-bg:#141a22;');
-    expect(dark).toContain('--da-surface:#2a323e;');
-    expect(dark).toContain('--da-fg:#eef1f4;');
-    expect(dark).toContain('--da-accent:#e9b45c;');
+    expect(dark).toContain('--da-bg:#0c0c0c;');
+    expect(dark).toContain('--da-surface:#181818;');
+    expect(dark).toContain('--da-fg:#ededed;');
+    expect(dark).toContain('--da-accent:#80b4ff;');
   });
 
   it('injects theme style into full HTML documents without double wrapping', () => {
@@ -127,7 +127,7 @@ describe('InlineWidgetBlock', () => {
 
     const lightFrame = screen.getByTitle('自定义演示') as HTMLIFrameElement;
     const lightPayload = getInitPayload(lightFrame);
-    expect(lightPayload?.srcdoc).toContain('--da-bg:#f6f6f4;');
+    expect(lightPayload?.srcdoc).toContain('--da-bg:#fafafa;');
 
     act(() => {
       document.documentElement.dataset.theme = 'dark';
@@ -140,7 +140,7 @@ describe('InlineWidgetBlock', () => {
 
     const darkFrame = screen.getByTitle('自定义演示') as HTMLIFrameElement;
     const darkPayload = getInitPayload(darkFrame);
-    expect(darkPayload?.srcdoc).toContain('--da-bg:#141a22;');
+    expect(darkPayload?.srcdoc).toContain('--da-bg:#0c0c0c;');
   });
 
   it.each(['dontskb-widget', 'dontsapp-widget.txt', 'html'])('keeps %s as plain code', language => {

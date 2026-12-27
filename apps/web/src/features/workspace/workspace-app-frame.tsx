@@ -27,11 +27,13 @@ export function WorkspaceAppFrame({
   active,
   children,
   onNavigate,
+  sidebarContext = null,
   settingsHref = '/settings',
   navigationDisabled = false,
 }: {
   active: WorkspaceArea;
   children: ReactNode;
+  sidebarContext?: ReactNode;
   onNavigate?: ((href: string) => void) | undefined;
   settingsHref?: string | undefined;
   navigationDisabled?: boolean;
@@ -50,7 +52,7 @@ export function WorkspaceAppFrame({
   return (
     <WorkspaceContent
       contentLayout={areaToContentLayout(active)}
-      sidebarContext={null}
+      sidebarContext={sidebarContext}
       pageTopBar={pageTopBar}
       settingsHref={settingsHref}
       navigationDisabled={navigationDisabled}

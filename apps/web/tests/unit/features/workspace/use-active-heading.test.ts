@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { useActiveHeading } from '../../../../src/features/workspace/panels/use-active-heading';
+import { announceHeadingJump, useActiveHeading } from '../../../../src/features/workspace/panels/use-active-heading';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -77,6 +77,11 @@ it('tracks the shell main scroll container and selects the last heading at its e
   vi.spyOn(headings[0]!, 'getBoundingClientRect').mockReturnValue({ top: 100 } as DOMRect);
   vi.spyOn(headings[1]!, 'getBoundingClientRect').mockReturnValue({ top: 700 } as DOMRect);
   const { result } = renderHook(() => useActiveHeading({ current: root }, 'doc'));
+  await waitFor(() => expect(result.current).toBe('first'));
+  act(() => announceHeadingJump('doc', 'last'));
+  expect(result.current).toBe('last');
+  // The jump was interrupted before reaching the target.
+  act(() => main.dispatchEvent(new Event('scrollend')));
   await waitFor(() => expect(result.current).toBe('first'));
   act(() => {
     main.scrollTop = 862;

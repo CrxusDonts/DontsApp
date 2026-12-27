@@ -172,7 +172,7 @@ extension _DontsAppWorkspace on _DontsAppState {
 
   Widget _workspace(Uri uri, Widget content) {
     final path = uri.path;
-    _recordPrimaryPath(path);
+    _recordWorkspaceLocation(uri);
     final documentId = uri.queryParameters['id'];
     final showAllDocuments = uri.queryParameters['view'] == 'all';
     final homeActive =
@@ -205,8 +205,7 @@ extension _DontsAppWorkspace on _DontsAppState {
               unawaited(_handleBackNavigation(uri));
             }
           },
-          // Paint Native atmosphere behind SafeArea so mist & warm glow flow
-          // edge-to-edge under the Android status bar.
+          // Extend the workspace canvas under the Android status bar.
           child: DaAtmosphereBackdrop(
             variant: atmosphereVariant,
             child: Scaffold(
@@ -258,11 +257,8 @@ extension _DontsAppWorkspace on _DontsAppState {
                                       destination: path,
                                       child: ListenableBuilder(
                                         listenable: _sidebarSlot,
-                                        builder: (context, _) =>
-                                            _sidebarSlot.buildFor(
-                                              context,
-                                              path,
-                                            ),
+                                        builder: (context, _) => _sidebarSlot
+                                            .buildFor(context, path),
                                       ),
                                     ),
                                   ),
@@ -337,7 +333,6 @@ extension _DontsAppWorkspace on _DontsAppState {
                                         : path == '/subscriptions'
                                         ? '添加订阅'
                                         : '随手记',
-                                    enableBlur: !editingDocument,
                                     onNavigate: (target) =>
                                         unawaited(_navigate(target)),
                                     onPrimaryAction: () => unawaited(
@@ -431,36 +426,78 @@ extension _DontsAppWorkspace on _DontsAppState {
       },
     );
 
-    if (!Platform.isMacOS) return scaffold;
-
-    return _buildMacMenuBar(path: path, child: scaffold);
+    final workspace = _isMobile
+        ? scaffold
+        : FocusScope(
+            onKeyEvent: path == '/settings' ? _settingsKey : null,
+            child: scaffold,
+          );
+    if (!Platform.isMacOS) return workspace;
+    return Builder(
+      builder: (context) => _buildMacMenuBar(context, path, workspace),
+    );
   }
 
-  Widget _buildMacMenuBar({required String path, required Widget child}) {
+  Widget _buildMacMenuBar(BuildContext context, String path, Widget child) {
+    // AppKit dispatches menu shortcuts outside the focus tree. A sheet must
+    // own the window even if a command was queued before its route opened.
+    final route = ModalRoute.of(context);
+    VoidCallback? workspaceAction(VoidCallback callback) {
+      if (route == null || !route.isCurrent) return null;
+      return () {
+        if (mounted && route.isCurrent) callback();
+      };
+    }
+
+    final editing =
+        path == '/documents' &&
+        _router.routeInformationProvider.value.uri.queryParameters.containsKey(
+          'id',
+        );
     return PlatformMenuBar(
       menus: [
         PlatformMenu(
           label: 'DontsApp',
           menus: [
-            PlatformMenuItem(label: '快速收集', onSelected: _quickCapture),
             PlatformMenuItem(
-              label: '设置',
-              onSelected: () => _navigate('/settings'),
+              label: '快速收集',
+              onSelected: workspaceAction(_quickCapture),
             ),
-            PlatformMenuItem(label: '退出登录', onSelected: _signOut),
+            PlatformMenuItem(
+              label: '设置…',
+              shortcut: const SingleActivator(
+                LogicalKeyboardKey.comma,
+                meta: true,
+              ),
+              onSelected: workspaceAction(() => _navigate('/settings')),
+            ),
+            PlatformMenuItem(
+              label: '退出登录',
+              onSelected: workspaceAction(_signOut),
+            ),
             PlatformMenuItem(
               label: '检查更新…',
-              onSelected: () => _DontsAppState._lifecycle.invokeMethod<void>(
-                'checkForUpdates',
+              onSelected: workspaceAction(
+                () => _DontsAppState._lifecycle.invokeMethod<void>(
+                  'checkForUpdates',
+                ),
               ),
             ),
-            if (PlatformProvidedMenuItem.hasMenu(
-              PlatformProvidedMenuItemType.quit,
-            ))
-              const PlatformProvidedMenuItem(
-                type: PlatformProvidedMenuItemType.quit,
-              ),
+            ...macSystemItems(const [
+              PlatformProvidedMenuItemType.servicesSubmenu,
+              PlatformProvidedMenuItemType.hide,
+              PlatformProvidedMenuItemType.hideOtherApplications,
+              PlatformProvidedMenuItemType.showAllApplications,
+            ], grouped: true),
+            ...macSystemItems(const [PlatformProvidedMenuItemType.quit]),
           ],
+        ),
+        macEditMenu(
+          onFind: editing
+              ? workspaceAction(
+                  () => _documents.currentState?.openFindReplace(),
+                )
+              : null,
         ),
         PlatformMenu(
           label: '导航',
@@ -471,7 +508,7 @@ extension _DontsAppWorkspace on _DontsAppState {
                 LogicalKeyboardKey.keyK,
                 meta: true,
               ),
-              onSelected: _search,
+              onSelected: workspaceAction(_search),
             ),
             PlatformMenuItem(
               label: '切换侧栏',
@@ -479,7 +516,7 @@ extension _DontsAppWorkspace on _DontsAppState {
                 LogicalKeyboardKey.backslash,
                 meta: true,
               ),
-              onSelected: _toggleSidebar,
+              onSelected: workspaceAction(_toggleSidebar),
             ),
             PlatformMenuItem(
               label: '新建页面…',
@@ -488,8 +525,9 @@ extension _DontsAppWorkspace on _DontsAppState {
                 meta: true,
                 alt: true,
               ),
-              onSelected: () =>
-                  _runDocumentCommand(DocumentWorkspaceCommand.create),
+              onSelected: workspaceAction(
+                () => _runDocumentCommand(DocumentWorkspaceCommand.create),
+              ),
             ),
             PlatformMenuItem(
               label: '键盘快捷键',
@@ -497,33 +535,28 @@ extension _DontsAppWorkspace on _DontsAppState {
                 LogicalKeyboardKey.slash,
                 meta: true,
               ),
-              onSelected: _showShortcuts,
+              onSelected: workspaceAction(_showShortcuts),
             ),
             for (final (route, label, _, _) in workspacePrimarySections)
               PlatformMenuItem(
                 label: label,
-                onSelected: () => _navigate(route),
+                onSelected: workspaceAction(() => _navigate(route)),
               ),
             PlatformMenuItem(
               label: '博客管理',
-              onSelected: () => _navigate('/blog'),
+              onSelected: workspaceAction(() => _navigate('/blog')),
             ),
           ],
         ),
-        if (path == '/documents' &&
-            _router.routeInformationProvider.value.uri.queryParameters
-                .containsKey('id'))
-          PlatformMenu(
-            label: '编辑',
-            menus: [
-              PlatformMenuItem(
-                label: '查找与替换…',
-                shortcut: const SingleActivator(
-                  LogicalKeyboardKey.keyF,
-                  meta: true,
-                ),
-                onSelected: () => _documents.currentState?.openFindReplace(),
-              ),
+        PlatformMenu(
+          label: '窗口',
+          menus: [
+            ...macSystemItems(const [
+              PlatformProvidedMenuItemType.minimizeWindow,
+              PlatformProvidedMenuItemType.zoomWindow,
+              PlatformProvidedMenuItemType.toggleFullScreen,
+            ]),
+            if (editing)
               PlatformMenuItem(
                 label: '切换专注模式',
                 shortcut: const SingleActivator(
@@ -531,10 +564,15 @@ extension _DontsAppWorkspace on _DontsAppState {
                   meta: true,
                   shift: true,
                 ),
-                onSelected: () => _documents.currentState?.toggleFocusMode(),
+                onSelected: workspaceAction(
+                  () => _documents.currentState?.toggleFocusMode(),
+                ),
               ),
-            ],
-          ),
+            ...macSystemItems(const [
+              PlatformProvidedMenuItemType.arrangeWindowsInFront,
+            ]),
+          ],
+        ),
       ],
       child: child,
     );

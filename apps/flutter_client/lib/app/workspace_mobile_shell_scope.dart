@@ -10,19 +10,19 @@ import 'workspace_account_avatar.dart';
 /// Height of the slim zero-bottom-bar mobile top bar (`48dp`).
 const double kWorkspaceMobileTopBarHeight = 48.0;
 
-/// Height of the centered frosted-glass 4-segment capsule inside [WorkspaceMobileTopBar].
+/// Height of the primary navigation track in [WorkspaceMobileTopBar].
 const double kWorkspaceMobileTopCapsuleHeight = 36.0;
 
-/// Diameter of the warm-glow mobile floating action button (`52dp`).
+/// Diameter of the mobile floating action button (`52dp`).
 const double kWorkspaceMobileFabSize = 52.0;
 
 /// Ordered primary mobile destinations (`Agent · 收集 · 文档 · 订阅`).
 const List<(String, String, IconData, String)> workspaceMobilePrimaryTabs =
     <(String, String, IconData, String)>[
-      ('/agent', 'Agent', LucideIcons.sparkles, 'mobile-top-nav-agent'),
-      ('/captures', '收集', LucideIcons.inbox, 'mobile-top-nav-captures'),
-      ('/documents', '文档', LucideIcons.fileText, 'mobile-top-nav-documents'),
-      ('/subscriptions', '订阅', LucideIcons.rss, 'mobile-top-nav-subscriptions'),
+      ('/agent', 'Agent', LucideIcons.sparkles, 'agent'),
+      ('/captures', '收集', LucideIcons.inbox, 'captures'),
+      ('/documents', '文档', LucideIcons.fileText, 'documents'),
+      ('/subscriptions', '订阅', LucideIcons.rss, 'subscriptions'),
     ];
 
 /// Exposes mobile & wide-foldable shell state and shell-level actions to child
@@ -81,12 +81,8 @@ class WorkspaceMobileShellScope extends InheritedWidget {
       avatarAssetId != oldWidget.avatarAssetId;
 }
 
-/// 48dp zero-bottom-bar mobile primary top bar:
-/// - Optional 40x40 [leading] control (e.g. session drawer `[≡]` or search `[🔍]`)
-/// - Centered 36dp frosted-glass 4-segment capsule (`Agent | 收集 | 文档 | 订阅`) using
-///   [DaSlidingTrack] + `well` active pill + amber icon/label (`DESIGN.md` Hard
-///   Rules) + attention/capture dots + horizontal swipe gesture
-/// - Trailing 40x40 circular avatar button opening the mobile account sheet.
+/// Primary destinations, swipe navigation and attention indicators share
+/// one track. The outer actions open the current tool and account menu.
 class WorkspaceMobileTopBar extends StatefulWidget {
   const WorkspaceMobileTopBar({
     super.key,
@@ -99,7 +95,6 @@ class WorkspaceMobileTopBar extends StatefulWidget {
     this.avatarAssetId,
     this.onNavigate,
     this.onOpenAccountSheet,
-    this.enableBlur = true,
     this.padding = const EdgeInsets.symmetric(horizontal: 12),
   });
 
@@ -112,7 +107,6 @@ class WorkspaceMobileTopBar extends StatefulWidget {
   final String? avatarAssetId;
   final ValueChanged<String>? onNavigate;
   final VoidCallback? onOpenAccountSheet;
-  final bool enableBlur;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -222,7 +216,6 @@ class _WorkspaceMobileTopBarState extends State<WorkspaceMobileTopBar> {
                           material: DaGlassMaterial.chrome,
                           height: kWorkspaceMobileTopCapsuleHeight,
                           padding: const EdgeInsets.all(3),
-                          enableBlur: widget.enableBlur,
                           child: DaSlidingTrack(
                             selectedIndex: selectedIndex,
                             expand: true,
@@ -230,15 +223,15 @@ class _WorkspaceMobileTopBarState extends State<WorkspaceMobileTopBar> {
                             thumb: DecoratedBox(
                               key: const ValueKey('mobile-top-nav-active-pill'),
                               decoration: BoxDecoration(
-                                color: da.well,
-                                borderRadius: da.borderRadiusFull,
+                                color: da.accentSoft,
+                                borderRadius: da.borderRadiusTile,
                               ),
                             ),
                             children: <Widget>[
                               for (final (route, label, icon, keyName)
                                   in workspaceMobilePrimaryTabs)
                                 _TopNavSegment(
-                                  key: ValueKey(keyName),
+                                  key: ValueKey('mobile-top-nav-$keyName'),
                                   label: label,
                                   icon: icon,
                                   selected: currentPath == route,
@@ -274,7 +267,6 @@ class _WorkspaceMobileTopBarState extends State<WorkspaceMobileTopBar> {
               semanticLabel: '账号与工具',
               size: 40,
               iconSize: 18,
-              enableBlur: widget.enableBlur,
               onPressed: onOpenAccountSheet,
               child:
                   api != null &&
@@ -306,7 +298,7 @@ class _WorkspaceMobileTopBarState extends State<WorkspaceMobileTopBar> {
   }
 }
 
-/// 52dp warm-glow circular `+` floating action button tucked neatly
+/// 52dp circular `+` floating action button tucked neatly
 /// bottom-right above `SafeArea.bottom`.
 class WorkspaceMobileFab extends StatelessWidget {
   const WorkspaceMobileFab({
@@ -346,7 +338,6 @@ class WorkspaceMobileFab extends StatelessWidget {
           size: kWorkspaceMobileFabSize,
           iconSize: 22,
           glow: true,
-          enableBlur: false,
           onPressed: effectiveOnPressed,
         ),
       ),
@@ -379,7 +370,7 @@ class _TopNavSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final fg = selected ? da.amber : da.ink2;
+    final fg = selected ? da.accentFg : da.ink2;
 
     final content = TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: fg),
@@ -413,7 +404,7 @@ class _TopNavSegment extends StatelessWidget {
                     dimension: 5.5,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: da.amber,
+                        color: da.accentFg,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -432,6 +423,7 @@ class _TopNavSegment extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusRibbon,
         variant: DaPressVariant.capsule,
         onTap: onTap,
         child: content,

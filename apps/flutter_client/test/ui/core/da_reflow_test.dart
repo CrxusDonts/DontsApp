@@ -16,6 +16,52 @@ void main() {
     );
   }
 
+  testWidgets('grid follows the new column widths on the first resize frame', (
+    tester,
+  ) async {
+    Widget buildGrid(double width, int columns) => wrap(
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: width,
+          child: DaReflowGrid(
+            crossAxisCount: columns,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            masonry: true,
+            children: [
+              for (final id in ['a', 'b', 'c'])
+                SizedBox(key: ValueKey(id), height: 36, child: Text(id)),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (final (width, columns) in [
+      (240.0, 3),
+      (182.0, 1),
+      (205.0, 2),
+      (240.0, 2),
+      (240.0, 3),
+    ]) {
+      await tester.pumpWidget(buildGrid(width, columns));
+      final grid = tester.getRect(find.byType(DaReflowGrid));
+      final cells = [
+        for (final key in ['a', 'b', 'c'])
+          tester.getRect(find.byKey(ValueKey(key))),
+      ];
+      for (final (index, cell) in cells.indexed) {
+        expect(cell.left, greaterThanOrEqualTo(grid.left));
+        expect(cell.right, lessThanOrEqualTo(grid.right + 0.01));
+        expect(cell.bottom, lessThanOrEqualTo(grid.bottom));
+        for (final previous in cells.take(index)) {
+          expect(cell.overlaps(previous), isFalse);
+        }
+      }
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    }
+  });
+
   testWidgets(
     'DaReflowColumn FLIP-animates reordered keyed children and converges cleanly',
     (tester) async {
@@ -31,7 +77,11 @@ void main() {
                 spacing: 8,
                 children: <Widget>[
                   for (final id in order)
-                    SizedBox(key: ValueKey<String>(id), height: 32, child: Text(id)),
+                    SizedBox(
+                      key: ValueKey<String>(id),
+                      height: 32,
+                      child: Text(id),
+                    ),
                 ],
               );
             },
@@ -87,7 +137,11 @@ void main() {
               masonry: true,
               children: <Widget>[
                 for (final (id, h) in items)
-                  SizedBox(key: ValueKey<String>(id), height: h, child: Text(id)),
+                  SizedBox(
+                    key: ValueKey<String>(id),
+                    height: h,
+                    child: Text(id),
+                  ),
               ],
             );
           },
@@ -99,7 +153,9 @@ void main() {
 
       final startK4 = tester.getTopLeft(find.text('k4'));
       // Remove k2 so k4 shifts into the freed spot.
-      setHostState(() => items = <(String, double)>[('k1', 40), ('k3', 50), ('k4', 60)]);
+      setHostState(
+        () => items = <(String, double)>[('k1', 40), ('k3', 50), ('k4', 60)],
+      );
       await tester.pump();
       expect(tester.getTopLeft(find.text('k4')), startK4);
 

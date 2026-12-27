@@ -10,7 +10,7 @@ import 'capture_detail_layout.dart';
 import 'capture_images.dart';
 import 'capture_models.dart';
 
-/// Native frosted-glass capture card (or grouped list row on compact mobile)
+/// Capture card (or grouped list row on compact mobile)
 /// with kind-specific layouts, bare monochrome glyphs, hover-revealed triage
 /// bar, and multi-select toggle.
 class CaptureCardTile extends StatefulWidget {
@@ -158,6 +158,7 @@ class _CaptureCardTileState extends State<CaptureCardTile> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusPanel,
         variant: DaPressVariant.row,
         onHoverChanged: (v) => setState(() => _hovered = v),
         onTap: () {
@@ -173,7 +174,7 @@ class _CaptureCardTileState extends State<CaptureCardTile> {
             boxShadow: widget.opened || widget.multiSelected
                 ? <BoxShadow>[
                     BoxShadow(
-                      color: (widget.opened ? da.amber : da.ink).withValues(
+                      color: (widget.opened ? da.accentFg : da.ink).withValues(
                         alpha: widget.opened ? 0.38 : 0.22,
                       ),
                       blurRadius: 0,

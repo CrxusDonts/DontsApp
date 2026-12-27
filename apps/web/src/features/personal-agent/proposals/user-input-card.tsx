@@ -75,7 +75,9 @@ export function UserInputCard({
   const safeStep = questions.length > 0 ? Math.min(activeStep, questions.length - 1) : 0;
   const isMultiQuestion = questions.length > 1;
   const isStepMode = isMultiQuestion && !showAll;
-  const headerTitle = userInput?.title ?? proposal.summary.replace(/^向用户确认：/, '');
+  const summary = proposal.summary.trim().replace(/^向用户确认[：:]\s*/, '');
+  const headerTitle = userInput?.title?.trim() || summary || '需要你确认';
+  const showSummary = summary && summary !== headerTitle && summary !== userInput?.context?.trim();
   const interactive = status === 'pending' && !response && Boolean(userInput);
 
   function isQuestionAnswered(question: Question): boolean {
@@ -219,14 +221,17 @@ export function UserInputCard({
         <div className="flex flex-wrap items-center justify-end gap-2">
           {' '}
           {status === 'pending' ? (
-            <span role="status" className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-da-amber">
-              <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-da-amber" />
+            <span
+              role="status"
+              className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-da-accent-fg"
+            >
+              <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-da-accent-fg" />
               需要你的确认
             </span>
           ) : (
             <span
               role="status"
-              className={`rounded-full px-2 py-0.5 text-[11px] font-medium no-underline ${USER_INPUT_STATUS_TONES[status]}`}
+              className={`rounded-da-ribbon px-2 py-0.5 text-[11px] font-medium no-underline ${USER_INPUT_STATUS_TONES[status]}`}
             >
               {USER_INPUT_STATUS_LABELS[status]}
             </span>
@@ -236,7 +241,7 @@ export function UserInputCard({
               {isStepMode && (
                 <span
                   data-slot="ask-step-indicator"
-                  className="da-tabular rounded-full bg-da-well px-2.5 py-0.5 text-[11px] font-medium text-da-ink-2"
+                  className="da-tabular rounded-da-ribbon bg-da-well px-2.5 py-0.5 text-[11px] font-medium text-da-ink-2"
                 >
                   第 {safeStep + 1} / {questions.length} 题
                 </span>
@@ -248,7 +253,7 @@ export function UserInputCard({
                   setValidationError(null);
                   setShowAll(value => !value);
                 }}
-                className="cursor-pointer rounded-full border-0 bg-transparent px-2.5 py-0.5 text-[11px] font-medium text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-9"
+                className="cursor-pointer rounded-da-control border-0 bg-transparent px-2.5 py-0.5 text-[11px] font-medium text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-9"
               >
                 {showAll ? '逐题作答' : '展开全部'}
               </button>
@@ -267,6 +272,7 @@ export function UserInputCard({
           </div>
         )}
 
+        {showSummary && <p className="m-0 whitespace-pre-wrap text-xs leading-5 text-da-fg-muted">{summary}</p>}
         {userInput?.context && (
           <p className="m-0 whitespace-pre-wrap text-xs leading-5 text-da-fg-muted">{userInput.context}</p>
         )}
@@ -289,9 +295,9 @@ export function UserInputCard({
                         setActiveStep(index);
                       }}
                       className={cn(
-                        'grid size-7 cursor-pointer place-items-center rounded-full border-0 p-0 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:size-9',
+                        'grid size-7 cursor-pointer place-items-center rounded-da-ribbon border-0 p-0 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:size-9',
                         current
-                          ? 'bg-da-glow text-da-on-glow'
+                          ? 'bg-da-action text-da-on-action'
                           : answered
                             ? 'bg-da-success-tint text-da-success'
                             : 'bg-da-well text-da-ink-2 hover:bg-da-hover',

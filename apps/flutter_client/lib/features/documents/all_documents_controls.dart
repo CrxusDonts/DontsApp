@@ -47,13 +47,13 @@ class AllDocumentsToolbar extends StatelessWidget {
         color: da.glass,
         shadows: da.shadowGlass,
         border: ShadBorder.all(
-          radius: da.borderRadiusFull,
+          radius: da.borderRadiusControl,
           color: da.rimFlat,
           width: 0.5,
         ),
         focusedBorder: ShadBorder.all(
-          radius: da.borderRadiusFull,
-          color: da.amber,
+          radius: da.borderRadiusControl,
+          color: da.accentFg,
           width: 1,
         ),
       ),
@@ -85,7 +85,7 @@ class AllDocumentsToolbar extends StatelessWidget {
               padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
                 color: da.well,
-                borderRadius: da.borderRadiusFull,
+                borderRadius: da.borderRadiusTile,
               ),
               child: DaSlidingTrack(
                 key: const ValueKey('all-docs-view-mode-track'),
@@ -95,7 +95,7 @@ class AllDocumentsToolbar extends StatelessWidget {
                   key: const ValueKey('all-docs-view-mode-pill'),
                   decoration: BoxDecoration(
                     color: da.segmentThumb,
-                    borderRadius: da.borderRadiusFull,
+                    borderRadius: da.borderRadiusSegment,
                     boxShadow: da.shadowSegment,
                   ),
                 ),
@@ -190,7 +190,8 @@ class AllDocumentsSelectionBar extends StatelessWidget {
               child: const Text('清除'),
             ),
             if (onOpenSelected != null)
-              ShadButton.outline(
+              daButton(
+                variant: ShadButtonVariant.outline,
                 size: ShadButtonSize.sm,
                 onPressed: onOpenSelected,
                 child: const Text('打开所选'),
@@ -225,7 +226,7 @@ class _ViewModeSegmentButtonState extends State<_ViewModeSegmentButton> {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final fg = widget.active ? da.amber : (_hovered ? da.ink : da.ink2);
+    final fg = widget.active ? da.accentFg : (_hovered ? da.ink : da.ink2);
     return Tooltip(
       message: widget.tooltip,
       child: Semantics(
@@ -233,6 +234,7 @@ class _ViewModeSegmentButtonState extends State<_ViewModeSegmentButton> {
         selected: widget.active,
         label: widget.tooltip,
         child: DaPressFeedback(
+          focusRadius: context.da.borderRadiusRibbon,
           variant: DaPressVariant.capsule,
           onTap: widget.onPressed,
           onHoverChanged: (v) => setState(() => _hovered = v),
@@ -280,6 +282,7 @@ class _TagPillState extends State<_TagPill> {
         ? da.segmentThumb
         : (_hovered ? Color.alphaBlend(da.hover, da.well) : da.well);
     return DaPressFeedback(
+      focusRadius: context.da.borderRadiusRibbon,
       variant: DaPressVariant.capsule,
       onTap: widget.onTap,
       onHoverChanged: (hovered) => setState(() => _hovered = hovered),
@@ -289,10 +292,8 @@ class _TagPillState extends State<_TagPill> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: da.borderRadiusFull,
-          border: widget.active
-              ? Border.all(color: da.rimFlat, width: 0.5)
-              : null,
+          borderRadius: da.borderRadiusRibbon,
+          border: widget.active ? Border.all(color: da.lineStrong) : null,
           boxShadow: widget.active ? da.shadowSegment : const <BoxShadow>[],
         ),
         child: Text(

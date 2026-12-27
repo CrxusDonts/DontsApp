@@ -1,3 +1,4 @@
+import { isFindShortcut } from '@dontsapp/editor/browser/find-shortcut';
 import { BlockTarget } from '@dontsapp/editor';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { revealDetails } from '@dontsapp/editor/browser/reveal-details';
@@ -162,12 +163,7 @@ export function useEditorFindShortcut(editor: Editor, isComposing: () => boolean
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       if (!editor?.isEditable || editor.isDestroyed || isImeComposing(event) || isComposing()) return;
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        !event.altKey &&
-        event.key.toLowerCase() === 'f' &&
-        editor.view.hasFocus()
-      ) {
+      if (isFindShortcut(event) && editor.view.hasFocus()) {
         event.preventDefault();
         openFind();
       }

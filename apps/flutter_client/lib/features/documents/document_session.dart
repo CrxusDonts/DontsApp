@@ -193,6 +193,7 @@ class DocumentSession extends ChangeNotifier {
   Future<void> _clearDraftMatching(
     int? expectedDraftRevision, {
     bool force = false,
+    DocumentSnapshot? confirmedCopy,
   }) {
     final store = _draftStore;
     final key = draftKey;
@@ -207,6 +208,7 @@ class DocumentSession extends ChangeNotifier {
       }
       final expected = _storedDraft;
       if (expected == null ||
+          (confirmedCopy != null && !confirmedCopy.same(expected.snapshot)) ||
           (expectedDraftRevision != null &&
               expectedDraftRevision != expected.draftRevision)) {
         return;
@@ -524,6 +526,15 @@ class DocumentSession extends ChangeNotifier {
         throw const FormatException('副本创建结果不完整。');
       }
       _conflictCopy = null;
+      // A confirmed copy resolves the local draft without saving the source.
+      // Wait for queued writes and only clear the exact snapshot we copied.
+      if (request.snapshot.same(current)) {
+        await _clearDraftMatching(
+          _draftRevision,
+          force: true,
+          confirmedCopy: request.snapshot,
+        );
+      }
       return (
         id: response['id'] as String,
         includesCurrent: request.snapshot.same(current),

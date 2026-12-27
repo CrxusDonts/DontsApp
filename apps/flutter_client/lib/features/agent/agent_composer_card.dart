@@ -20,6 +20,7 @@ import 'agent_quick_popover.dart';
 import 'agent_replace_task_support.dart';
 import 'agent_slash_commands.dart';
 import 'agent_workflow.dart';
+import 'agent_workspace_data.dart';
 
 class AgentComposerCard extends StatefulWidget {
   const AgentComposerCard({
@@ -73,7 +74,7 @@ class AgentComposerCard extends StatefulWidget {
     this.contextMeterControl,
     this.targetRefLabel,
     this.onRemoveTargetRef,
-    this.articleSourceLabel,
+    this.articleSource,
     this.onRemoveArticleSource,
     this.articleTargetLabel,
     this.onRemoveArticleTarget,
@@ -137,7 +138,7 @@ class AgentComposerCard extends StatefulWidget {
   final Widget? contextMeterControl;
   final String? targetRefLabel;
   final VoidCallback? onRemoveTargetRef;
-  final String? articleSourceLabel;
+  final AgentWorkspaceArticleSource? articleSource;
   final VoidCallback? onRemoveArticleSource;
   final String? articleTargetLabel;
   final VoidCallback? onRemoveArticleTarget;
@@ -164,7 +165,7 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
       widget.attachedExcerpt != null ||
       widget.workflow != null ||
       widget.targetRefLabel != null ||
-      widget.articleSourceLabel != null ||
+      widget.articleSource != null ||
       widget.uploads.entries.isNotEmpty;
 
   @override
@@ -302,7 +303,7 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
                     attachedExcerpt: widget.attachedExcerpt,
                     workflow: widget.workflow,
                     targetRefLabel: widget.targetRefLabel,
-                    articleSourceLabel: widget.articleSourceLabel,
+                    articleSource: widget.articleSource,
                     articleTargetLabel: widget.articleTargetLabel,
                     busy: widget.busy,
                     preparingSend: widget.preparingSend,
@@ -493,8 +494,8 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
                 child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: da.readingSurfaceSolid.withValues(alpha: 0.94),
-                      borderRadius: da.borderRadiusHeroPanel,
+                      color: da.surface,
+                      borderRadius: da.borderRadiusPanel,
                     ),
                     child: Center(
                       child: Semantics(

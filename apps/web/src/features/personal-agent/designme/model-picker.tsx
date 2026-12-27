@@ -1,9 +1,9 @@
 import { cn } from '@dontsapp/ui/kit/cn';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@dontsapp/ui/kit/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import * as React from 'react';
-import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
 
 type ModelGroup = { id: string; name: string; models: { id: string; name: string; detail?: string | undefined }[] };
 
@@ -86,7 +86,7 @@ function ModelPicker({
           disabled={disabled}
           aria-busy={pending || undefined}
           className={cn(
-            'relative flex h-7 min-w-0 items-center gap-1 rounded-full bg-da-well px-2.5 text-xs text-foreground outline-none transition-colors hover:bg-da-hover focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:bg-da-hover data-[state=open]:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+            'relative flex h-7 min-w-0 items-center gap-1 rounded-da-control bg-da-well px-2.5 text-xs text-foreground outline-none transition-colors hover:bg-da-hover focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:bg-da-hover data-[state=open]:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11',
             className,
           )}
         >
@@ -140,7 +140,7 @@ function ModelPicker({
                         <span className="font-medium">{m.name}</span>
                         {m.detail && <span className="text-xs text-muted-foreground">{m.detail}</span>}
                       </span>
-                      {m.id === value && <CheckIcon aria-hidden className="size-4 !text-da-amber" />}
+                      {m.id === value && <CheckIcon aria-hidden className="size-4 !text-da-accent-fg" />}
                     </CommandItem>
                   ))}
                 </CommandGroup>

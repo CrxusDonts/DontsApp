@@ -142,7 +142,8 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
         if (state.choices.isEmpty &&
             manage != null &&
             binding.catalog != null) {
-          return ShadButton.ghost(
+          return daButton(
+            variant: ShadButtonVariant.ghost,
             key: const ValueKey('agent-model-service'),
             size: ShadButtonSize.sm,
             onPressed: binding.locked || binding.loading ? null : manage,
@@ -381,7 +382,8 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                 '切换失败',
                 style: da.uiTextStyle(fontSize: 11.5, color: da.danger),
               ),
-              ShadButton.ghost(
+              daButton(
+                variant: ShadButtonVariant.ghost,
                 size: ShadButtonSize.sm,
                 onPressed: binding.loading ? null : retry,
                 child: const Text('重试切换'),

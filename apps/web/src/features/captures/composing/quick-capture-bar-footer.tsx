@@ -75,8 +75,8 @@ export function QuickCaptureBarExpandedTray({
   return (
     <>
       {urlPreview && (
-        <div className="mt-2.5 flex items-center gap-2 rounded-full bg-da-well px-3 py-1.5 text-[12px] text-da-ink-2 [overflow-wrap:anywhere]">
-          <Link2 size={14} className="shrink-0 text-da-amber" aria-hidden />
+        <div className="mt-2.5 flex items-center gap-2 rounded-da-ribbon bg-da-well px-3 py-1.5 text-[12px] text-da-ink-2 [overflow-wrap:anywhere]">
+          <Link2 size={14} className="shrink-0 text-da-accent-fg" aria-hidden />
           <span className="truncate">{urlPreview} · 将保存原始网址与材料，并自动提取网页正文快照</span>
         </div>
       )}
@@ -119,7 +119,7 @@ export function QuickCaptureBarExpandedTray({
                     aria-label="重试上传"
                     disabled={locked}
                     onClick={() => onRetryUpload(item.id)}
-                    className="grid size-6 cursor-pointer appearance-none place-items-center rounded-full border-0 bg-da-danger-solid p-0 text-da-on-danger hover:bg-da-danger-solid/90"
+                    className="grid size-6 cursor-pointer appearance-none place-items-center rounded-da-ribbon border-0 bg-da-danger-solid p-0 text-da-on-danger hover:bg-da-danger-solid/90"
                   >
                     <RotateCw className="size-3.5" aria-hidden />
                   </button>
@@ -145,7 +145,7 @@ export function QuickCaptureBarExpandedTray({
           {effectiveTags.map(tag => (
             <span
               key={tag}
-              className="inline-flex h-7 items-center gap-1 rounded-full border-0 bg-da-well px-2.5 text-[12px] text-da-ink-2"
+              className="inline-flex h-7 items-center gap-1 rounded-da-ribbon border-0 bg-da-well px-2.5 text-[12px] text-da-ink-2"
             >
               <span>#{tag}</span>
               {!locked && (
@@ -226,7 +226,7 @@ export function QuickCaptureBarExpandedTray({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="h-7 rounded-full border-0 bg-da-well px-2.5 text-[12px] font-normal text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
+                      className="h-7 rounded-da-ribbon border-0 bg-da-well px-2.5 text-[12px] font-normal text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
                       onClick={() => onAddManualTag(tag)}
                     >
                       #{tag}

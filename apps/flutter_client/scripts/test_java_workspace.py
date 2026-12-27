@@ -29,7 +29,11 @@ spec = importlib.util.spec_from_file_location('dontsapp_client_runtime', REPO / 
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 from test_agent import AgentRuntime, SyntheticMcp, SyntheticModel
-from scripts.acceptance.agent.delegation import GOALS as DELEGATED_GOALS, PARENT as DELEGATION_GOAL, seed_fixture
+from scripts.acceptance.agent.delivery import tool_json
+from scripts.acceptance.agent.delegation import (
+    APPEND as DELEGATED_APPEND, GOALS as DELEGATED_GOALS, PARENT as DELEGATION_GOAL,
+    ROLES as DELEGATED_ROLES, seed_fixture,
+)
 
 
 WORKSPACE_FIXTURE_GOAL = '原生产物验收：生成研究产物'
@@ -47,32 +51,42 @@ MCP_FIXTURE_GOAL = '原生验收：请用已配置的隔离服务查询资料'
 
 
 def seed_workspace_output(runtime, postgres):
-    # Seed a publication row in this run's disposable database. Java serves the
-    # original private asset and its metadata through the normal HTTP routes.
+    # Preview reads the head. Attaching the same file to a new message resolves
+    # its immutable version through the normal owner-scoped Java routes.
     runtime.capture([
         'docker', 'exec', postgres, 'psql', '-v', 'ON_ERROR_STOP=1',
         '-U', 'client_test', '-d', 'client_test', '-c', f"""
-        INSERT INTO agent_workspace_outputs (
-          id, owner_id, conversation_id, task_id, goal_revision, sandbox_run_id,
-          relative_path, workspace_path, role, file_name, content_type,
-          size, sha256, asset_id, source_kind
-        )
-        SELECT gen_random_uuid()::text, t.owner_id, t.conversation_id, t.id,
-          t.goal_revision, t.id,
-          CASE WHEN a.file_name = '{WORKSPACE_FIXTURE_SOURCE}' THEN 'workspace/' ELSE 'outputs/' END || a.file_name,
-          CASE WHEN a.file_name = '{WORKSPACE_FIXTURE_SOURCE}' THEN 'workspace/' ELSE 'outputs/' END || a.file_name,
-          CASE WHEN a.file_name = '{WORKSPACE_FIXTURE_SOURCE}' THEN 'source' ELSE 'output' END,
-          a.file_name, a.content_type, a.size_bytes, a.sha256, a.id,
-          CASE WHEN a.file_name = '{WORKSPACE_FIXTURE_SOURCE}' THEN 'auto_scan' ELSE 'explicit' END
-        FROM agent_tasks t
-        JOIN assets a ON a.owner_id = t.owner_id
-        WHERE t.goal = '{WORKSPACE_FIXTURE_GOAL}'
-          AND a.file_name IN (
-            '{WORKSPACE_FIXTURE_FILE}', '{WORKSPACE_FIXTURE_SVG}',
-            '{WORKSPACE_FIXTURE_HTML}', '{WORKSPACE_FIXTURE_TABLE}',
-            '{WORKSPACE_FIXTURE_CODE}', '{WORKSPACE_FIXTURE_SOURCE}'
+        WITH published AS (
+          INSERT INTO agent_workspace_outputs (
+            id, owner_id, conversation_id, task_id, goal_revision, sandbox_run_id,
+            relative_path, workspace_path, role, file_name, content_type,
+            size, sha256, asset_id, source_kind
           )
-        ON CONFLICT (task_id, goal_revision, relative_path) DO NOTHING;
+          SELECT gen_random_uuid()::text, t.owner_id, t.conversation_id, t.id,
+            t.goal_revision, t.id,
+            CASE WHEN a.file_name = '{WORKSPACE_FIXTURE_SOURCE}' THEN 'workspace/' ELSE 'outputs/' END || a.file_name,
+            CASE WHEN a.file_name = '{WORKSPACE_FIXTURE_SOURCE}' THEN 'workspace/' ELSE 'outputs/' END || a.file_name,
+            CASE WHEN a.file_name = '{WORKSPACE_FIXTURE_SOURCE}' THEN 'source' ELSE 'output' END,
+            a.file_name, a.content_type, a.size_bytes, a.sha256, a.id,
+            CASE WHEN a.file_name = '{WORKSPACE_FIXTURE_SOURCE}' THEN 'auto_scan' ELSE 'explicit' END
+          FROM agent_tasks t
+          JOIN assets a ON a.owner_id = t.owner_id
+          WHERE t.goal = '{WORKSPACE_FIXTURE_GOAL}'
+            AND a.file_name IN (
+              '{WORKSPACE_FIXTURE_FILE}', '{WORKSPACE_FIXTURE_SVG}',
+              '{WORKSPACE_FIXTURE_HTML}', '{WORKSPACE_FIXTURE_TABLE}',
+              '{WORKSPACE_FIXTURE_CODE}', '{WORKSPACE_FIXTURE_SOURCE}'
+            )
+          ON CONFLICT (task_id, goal_revision, relative_path) DO NOTHING
+          RETURNING *
+        )
+        INSERT INTO agent_workspace_output_versions (
+          output_id, owner_id, version, sandbox_run_id, relative_path, workspace_path, role,
+          file_name, content_type, size, sha256, asset_id, source_kind, parent_output_id, created_at, updated_at
+        )
+        SELECT id, owner_id, version, sandbox_run_id, relative_path, workspace_path, role,
+          file_name, content_type, size, sha256, asset_id, source_kind, parent_output_id, created_at, updated_at
+        FROM published;
 
         WITH fixture_run AS (
           SELECT r.id AS run_id, r.fencing, t.id AS task_id, t.owner_id, t.goal_revision
@@ -111,6 +125,10 @@ def seed_workspace_output(runtime, postgres):
 
 class WorkspaceModel(SyntheticModel):
     def do_GET(self):
+        if self.path == '/__test/task-update-started':
+            self.send_response(204 if self.server.task_update_started.wait(15) else 408)
+            self.end_headers()
+            return
         releases = {'/__test/task-update-release': self.server.task_update_release}
         delegation = getattr(self.server, 'delegation_fixture', None)
         if delegation is not None:
@@ -148,10 +166,25 @@ class WorkspaceModel(SyntheticModel):
                 assert any('flowchart LR' in message['content'] for message in messages)
                 draft = {'source': 'flowchart TD\n A --> B'}
             return self.emit(tool=('workflow-draft', tool, draft))
-        if any(item.get('name') == 'ask_user' for item in payload.get('tools', [])):
+        if payload.get('tools'):
             messages = self.task_payload(payload)['messages']
-            goal = next((item['content'] for item in reversed(messages)
-                         if item['role'] == 'user'), '')
+            goal = next((item['content'] for item in reversed(messages) if item['role'] == 'user'), '')
+            target = re.fullmatch(r'将审批原文改为审批新文，其他文字保留。EDIT_DOCUMENT:([0-9a-f-]{36})', goal)
+            if target:
+                return self.approval_edit(target.group(1), messages)
+            preference = re.fullmatch(r'以后我的(周报|月报)(先写进展|要列出风险)。', goal)
+            if preference:
+                self.sequence = 0
+                topic = preference.group(1)
+                call = 'native-weekly' if topic == '周报' else 'native-monthly'
+                if any(item.get('tool_call_id') == call for item in messages):
+                    return self.emit(text='已处理这项写作偏好。')
+                if not any(item.get('name') == 'memory' for item in payload['tools']):
+                    return self.emit(tool=('load-' + call, 'tool_search', {'query': 'memory'}))
+                return self.emit(tool=(call, 'memory', {
+                    'action': 'save', 'topic': topic, 'scope': topic, 'assertion': goal,
+                }))
+        if any(item.get('name') == 'ask_user' for item in payload.get('tools', [])):
             if goal == MCP_FIXTURE_GOAL:
                 return self.mcp_read(messages)
             if goal == WORKSPACE_FIXTURE_GOAL and hasattr(self.server, 'seed_workspace_output'):
@@ -190,7 +223,11 @@ class WorkspaceModel(SyntheticModel):
                 return
             if goal.startswith(TASK_UPDATE_FIXTURE_GOAL + '\n\n用户引导：'):
                 self.sequence = 0
-                # Let the native client finish both supplements before the synthetic reply completes the task.
+                # Only the final goal should stream a response. The preceding run will be superseded.
+                if goal.count('\n\n用户引导：') == 1:
+                    self.server.task_update_started.set()
+                    self.server.task_update_release.wait(60)
+                    return
                 self.server.task_update_release.wait(60)
                 self.send_response(200)
                 self.send_header('Content-Type', 'text/event-stream')
@@ -213,17 +250,41 @@ class WorkspaceModel(SyntheticModel):
         finally:
             self.rfile = original
 
+    def approval_edit(self, document_id, messages):
+        self.sequence = 0
+        results = {item['tool_call_id']: item['content'] for item in messages if item['role'] == 'tool'}
+        if 'approval-read' not in results:
+            return self.emit(tool=('approval-read', 'read_doc', {'documentId': document_id}))
+        article = tool_json(results['approval-read'])
+        assert '审批原文与其他文字' in article['content']
+        if 'approval-edit' not in results:
+            return self.emit(tool=('approval-edit', 'edit_doc', {
+                'documentId': document_id, 'baseRevision': article['revision'], 'title': 'Agent确认的新标题',
+                'operations': [{'type': 'replace_text', 'oldText': '审批原文', 'newText': '审批新文'}],
+            }))
+        assert 'applied' in str(results['approval-edit'])
+        return self.emit(text='已根据正式回执保存修改。')
+
     def mcp_read(self, messages):
         self.sequence = 0
         results = {m['tool_call_id']: m['content'] for m in messages if m['role'] == 'tool'}
-        directory = self.mcp_directory(results, 'native-mcp', 'list_connection_tools', 'lookup', 'contract')
-        if directory is None:
-            return
-        tool, = directory
-        assert tool['toolName'] == 'lookup'
+        if 'native-mcp-grant' not in results:
+            return self.emit(tool=('native-mcp-grant', 'mcp_call', {
+                'mode': 'request_access', 'service': 'contract', 'reason': '查询原生验收的隔离资料',
+            }))
+        assert json.loads(results['native-mcp-grant'])['status'] == 'applied'
+        if 'native-mcp-directory' not in results:
+            return self.emit(tool=('native-mcp-directory', 'tool_search', {
+                'query': 'lookup', 'kind': 'read',
+            }))
+        tools = json.loads(results['native-mcp-directory'])['tools']
+        tool, = [item for item in tools if item['toolName'] == 'lookup']
         if 'native-mcp-lookup' not in results:
-            return self.emit(tool=('native-mcp-lookup', 'query_connection', {
-                'connectionId': tool['connectionId'], 'tool': 'lookup', 'args': {'q': '原生验收'},
+            with self.server.mcp.operation_lock:
+                assert self.server.mcp.query_count == 0, 'No remote query before an authorized tool call'
+            return self.emit(tool=('native-mcp-lookup', 'mcp_call', {
+                'mode': 'query', 'connectionId': tool['connectionId'],
+                'toolName': 'lookup', 'arguments': {'q': '原生验收'},
             }))
         evidence = json.loads(results['native-mcp-lookup'])
         assert '远程合成MCP实际协议响应：原生验收' in evidence['text']
@@ -236,14 +297,8 @@ class WorkspaceModel(SyntheticModel):
             for message in messages if message['role'] == 'tool'
         }
         if 'workspace-article-apply' in results:
-            action = 'document_create' if goal == WORKSPACE_CREATE_GOAL else 'document_edit'
-            self.approval_receipt(results['workspace-article-apply'], action)
+            assert 'applied' in str(results['workspace-article-apply'])
             return self.emit(text='已根据正式回执写入文章。')
-        if 'workspace-article-prepare' in results:
-            candidate = json.loads(results['workspace-article-prepare'])
-            assert candidate['status'] == 'ready', candidate
-            return self.emit(tool=('workspace-article-apply', 'apply_document_candidate',
-                                   self.candidate_input(candidate, approval=True)))
 
         context = [message['content'] for message in messages if message['role'] == 'user']
         marker = '用户选择的产物（资料）\n'
@@ -252,33 +307,23 @@ class WorkspaceModel(SyntheticModel):
         assert source['name'] == WORKSPACE_FIXTURE_FILE
         first_line = source['content'].splitlines()[0].removeprefix('# ')
         assert first_line == '研究产物正文', source
-        paragraph = {
-            'type': 'paragraph',
-            'content': [{'type': 'text', 'text': first_line}],
-        }
         if goal == WORKSPACE_CREATE_GOAL:
-            return self.emit(tool=('workspace-article-prepare', 'prepare_document_create', {
-                'title': WORKSPACE_DRAFT_TITLE,
-                'format': 'native',
-                'body': {'type': 'doc', 'content': [paragraph]},
+            return self.emit(tool=('workspace-article-apply', 'write_doc', {
+                'title': WORKSPACE_DRAFT_TITLE, 'markdown': first_line,
             }))
-        target = re.search(r'本轮需要增补已选文章 ([0-9a-f-]{36}) 的 r(\d+)', '\n'.join(context))
+        target = re.search(r'本轮需要增补已选文章 ([0-9a-f-]{36})（基准修订 r(\d+)）', '\n'.join(context))
         assert target is not None
         document_id, revision = target.group(1), int(target.group(2))
         if 'workspace-article-read' not in results:
-            return self.emit(tool=('workspace-article-read', 'read_document_blocks', {
-                'documentId': document_id,
-                'view': 'native',
-            }))
-        document = json.loads(results['workspace-article-read'])
+            return self.emit(tool=('workspace-article-read', 'read_doc', {'documentId': document_id}))
+        document = tool_json(results['workspace-article-read'])
         assert document['revision'] == revision
-        assert '已有的正文' in json.dumps(document['node'], ensure_ascii=False)
-        return self.emit(tool=('workspace-article-prepare', 'prepare_document_edit', {
+        assert '已有的正文' in document['content']
+        return self.emit(tool=('workspace-article-apply', 'edit_doc', {
             'documentId': document_id,
             'baseRevision': revision,
-            'operations': [{'type': 'insert_blocks', 'nodes': [paragraph]}],
+            'operations': [{'type': 'insert_after', 'appendToEnd': True, 'markdown': first_line}],
         }))
-
 
     def ask_user(self, goal, messages):
         self.sequence = 0
@@ -313,7 +358,7 @@ class WorkspaceModel(SyntheticModel):
 def set_test_agent_model(runtime, model, origin, password):
     runtime.origin, runtime.password = origin, password
     token = runtime.login('client-test@example.test')
-    provider = runtime.create_responses_provider(
+    provider = runtime.create_test_provider(
         token, '隔离原生验收端点', f'http://127.0.0.1:{model.server_port}/v1', 'synthetic-contract-only')
     profile = runtime.call('POST', '/api/v1/agent/model-profiles', token, {
         'operationId': str(uuid.uuid4()), 'baseRevision': 0, 'name': '隔离原生验收',
@@ -387,8 +432,13 @@ def seed_workspace_activity(runtime, postgres, token):
 def seed_native_delegation(runtime, model, token):
     fixture = seed_fixture(runtime, token)
     model.delegation_fixture = fixture
-    return {'goal': DELEGATION_GOAL,
-            'tasks': [{'goal': goal, 'summary': fixture.values[goal]} for goal in DELEGATED_GOALS]}
+    return {
+        'goal': DELEGATION_GOAL,
+        'instruction': DELEGATED_APPEND,
+        'tasks': [{'goal': goal, 'role': DELEGATED_ROLES[goal],
+                   'summary': fixture.values[goal] + (' 已复核' if index == 0 else '')}
+                  for index, goal in enumerate(DELEGATED_GOALS)],
+    }
 
 
 def verify_document_export(path):
@@ -500,10 +550,13 @@ def main():
         model = ThreadingHTTPServer(('127.0.0.1', 0), WorkspaceModel)
         model.blog_metadata = args.blog
         model.history_release = threading.Event()
+        model.task_update_started = threading.Event()
         model.task_update_release = threading.Event()
         threading.Thread(target=model.serve_forever, daemon=True).start()
         mcp = ThreadingHTTPServer(('127.0.0.1', 0), SyntheticMcp)
         mcp.query_count = 0
+        mcp.operation_lock = threading.Lock()
+        model.mcp = mcp
         threading.Thread(target=mcp.serve_forever, daemon=True).start()
         try:
             frozen = directory / 'backend.jar'

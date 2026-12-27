@@ -239,14 +239,20 @@ class _AgentUserInputCardState extends State<AgentUserInputCard> {
       _ => ('等待回复', DaStatusTone.warning),
     };
 
-    final titleText = '${input['title'] ?? proposal['summary'] ?? '需要你确认'}';
-    final summaryText = proposal['summary'] is String
-        ? (proposal['summary'] as String).trim()
-        : '';
-    final showSubtitle = summaryText.isNotEmpty && summaryText != titleText;
+    final summaryText = agentQuestionSummary(proposal['summary']);
+    final title = (input['title'] as String?)?.trim() ?? '';
+    final titleText = title.isNotEmpty
+        ? title
+        : summaryText.isNotEmpty
+        ? summaryText
+        : '需要你确认';
     final contextText = input['context'] is String
         ? (input['context'] as String).trim()
         : '';
+    final showSubtitle =
+        summaryText.isNotEmpty &&
+        summaryText != titleText &&
+        summaryText != contextText;
     final isApplied = status == 'applied';
 
     return Focus(
@@ -333,7 +339,8 @@ class _AgentUserInputCardState extends State<AgentUserInputCard> {
                                 ? 8
                                 : 0,
                           ),
-                          trailing: ShadButton.outline(
+                          trailing: daButton(
+                            variant: ShadButtonVariant.outline,
                             size: ShadButtonSize.sm,
                             onPressed: _decision.busy ? null : _decision.load,
                             child: const Text('重新读取'),
@@ -441,7 +448,8 @@ class _AgentUserInputCardState extends State<AgentUserInputCard> {
                             spacing: 8,
                             runSpacing: 6,
                             children: <Widget>[
-                              ShadButton.outline(
+                              daButton(
+                                variant: ShadButtonVariant.outline,
                                 size: ShadButtonSize.sm,
                                 onPressed: _decision.busy || _decision.loading
                                     ? null
@@ -449,7 +457,8 @@ class _AgentUserInputCardState extends State<AgentUserInputCard> {
                                 child: const Text('核实结果'),
                               ),
                               if (_decision.pending && status == 'pending')
-                                ShadButton.outline(
+                                daButton(
+                                  variant: ShadButtonVariant.outline,
                                   size: ShadButtonSize.sm,
                                   onPressed: _decision.busy || _decision.loading
                                       ? null

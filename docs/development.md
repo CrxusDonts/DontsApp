@@ -74,11 +74,11 @@ macOS 联调、打包与 Sparkle 更新看[Flutter 原生客户端](../apps/flut
 
 ## 设计系统与样式边界
 
-全工作区采用 [Native 设计系统](design/design-system.md)（液态玻璃视觉体系，视觉母本见 [DESIGN.md](../DESIGN.md)）：
+工作区采用 [Soft 设计系统](design/design-system.md)。[DESIGN.md](../DESIGN.md) 说明颜色、形状与信息层次，[组件对照](design/component-reuse.md) 记录上游来源和键盘、触屏行为。
 
-- **Web 与浏览器扩展**：基础组件统一从 `@dontsapp/ui/kit/*` 导入，图标统一用 `lucide-react`；颜色、圆角、磨砂玻璃与明暗自适应代码块变量集中在 `packages/ui/src/kit/theme.css`（Tailwind v4 `da-*` 类）。样式层刻意不启用 Tailwind Preflight 重置，避免冲掉 Tiptap 编辑器与正文默认排版。业务状态和 API 请求留在各自 feature 内，扩展直接复用 `@dontsapp/ui`，不跨包引用 Web 源码。本地开发可访问免登录组件画廊 `/dev/design-system?theme=light`（或 `dark`）。
-- **Flutter 与内嵌编辑器**：Flutter 在 `apps/flutter_client/lib/ui/core/da_tokens.dart` 和 `ui_core.dart` 中保持 1:1 Token 映射；`apps/editor-host/public/editor.css` 同步镜像 `--da-*` 变量，让 WebView 编辑区与宿主实感纸面底色一致。
-- **独立公开博客**：公开博客（`backend/blog/frontend`）保留自己的阅读样式，不套用工作区 Native 外观。会被公开博客共享导入的 `packages/editor/src/browser/rich-blocks.css` 与 `rich-block-renderer.ts` 保持中立，避免工作区换肤波及线上博客。
+- **Web 与浏览器扩展**：基础组件统一从 `@dontsapp/ui/kit/*` 导入，图标统一用 `lucide-react`；颜色、圆角、实色表面与明暗自适应代码块变量集中在 `packages/ui/src/kit/theme.css`（Tailwind v4 `da-*` 类）。样式层刻意不启用 Tailwind Preflight 重置，避免冲掉 Tiptap 编辑器与正文默认排版。业务状态和 API 请求留在各自 feature 内，扩展直接复用 `@dontsapp/ui`，不跨包引用 Web 源码。本地开发可访问免登录组件画廊 `/dev/design-system?theme=light`（或 `dark`）。
+- **Flutter 与内嵌编辑器**：Flutter 在 `apps/flutter_client/lib/ui/core/da_soft_palette.dart` 和 `ui_core.dart` 中保持 1:1 Token 映射；`apps/editor-host/public/editor.css` 同步镜像 `--da-*` 变量，让 WebView 编辑区与宿主实感纸面底色一致。
+- **独立公开博客**：公开博客（`backend/blog/frontend`）保留自己的阅读样式，不套用工作区 Soft 外观。会被公开博客共享导入的 `packages/editor/src/browser/rich-blocks.css` 与 `rich-block-renderer.ts` 保持中立，避免工作区换肤波及线上博客。
 - **无障碍与编辑体验底线**：保留对 `prefers-reduced-motion`、`prefers-reduced-transparency`、`forced-colors` 和 44px 粗指针热区的支持；改样式时不放宽输入法组合、选区、焦点返回和离开保护测试。
 
 ## 前端目录与依赖边界

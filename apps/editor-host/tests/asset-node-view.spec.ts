@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+
 const entry =
   process.env.DONTSAPP_EDITOR_FIXTURE ?? new URL('../../flutter_client/assets/editor/index.html', import.meta.url).href;
 const assetId = 'a32589b3-1d3b-49e5-bd91-81df6c310da4';
@@ -81,6 +82,39 @@ async function snapshot(page: Page) {
       .at(-1).content.content[0].attrs;
   });
 }
+test('keeps image controls together as the editor narrows beside a Mac inspector', async ({ page }) => {
+  await open(page);
+  const controls = page.getByRole('group', { name: '图片尺寸与对齐' });
+  const reset = controls.getByRole('button', { name: '恢复自动高度' });
+  await expect(reset).toBeDisabled();
+  for (const width of [950, 530, 375, 320]) {
+    await page.setViewportSize({ width, height: 540 });
+    const layout = await controls.evaluate(el => {
+      const center = (node: Element) => {
+        const bounds = node.getBoundingClientRect();
+        return bounds.top + bounds.height / 2;
+      };
+      const row = el.querySelector('.native-asset-description')!;
+      return {
+        overflow: el.scrollWidth - el.clientWidth,
+        align: Math.abs(center(row.querySelector('input')!) - center(row.querySelector('button')!)),
+        fields: [...el.querySelectorAll('.native-asset-field')].map(field => field.getBoundingClientRect().height),
+      };
+    });
+    expect(layout.overflow).toBeLessThanOrEqual(1);
+    expect(layout.align).toBeLessThan(1);
+    expect(layout.fields).toHaveLength(4);
+    expect(Math.max(...layout.fields)).toBeLessThanOrEqual(44);
+  }
+  await page.getByLabel('图片块高度').fill('320');
+  await page.getByLabel('图片块高度').press('Tab');
+  await expect(reset).toBeEnabled();
+  await reset.click();
+  await expect(page.getByLabel('图片块高度')).toHaveValue('');
+  await expect(reset).toBeDisabled();
+  expect((await snapshot(page)).blockHeight).toBeNull();
+});
+
 test('protected image controls persist presentation and alt with undo, and zoom stays local', async ({ page }) => {
   await open(page);
   await expect(page.locator('.native-asset-image img')).toBeVisible();
@@ -107,6 +141,30 @@ test('protected image controls persist presentation and alt with undo, and zoom 
   await page.locator('.ProseMirror p').click();
   await page.keyboard.press('ControlOrMeta+z');
   expect((await snapshot(page)).alt).toBeNull();
+});
+test('image zoom keeps the dialog and close focus ring inside the editor on resize', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: '放大查看图片' }).click();
+  const preview = page.getByRole('dialog', { name: '图片预览' });
+  const close = preview.getByRole('button', { name: '关闭图片预览' });
+  for (const [width, height] of [
+    [950, 754],
+    [530, 474],
+    [320, 360],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(close).toBeFocused();
+    await expect
+      .poll(() =>
+        preview.evaluate(node => {
+          const rect = node.getBoundingClientRect();
+          return Math.min(rect.top, rect.left, innerWidth - rect.right, innerHeight - rect.bottom);
+        }),
+      )
+      .toBeGreaterThan(4);
+  }
+  await page.keyboard.press('Escape');
+  await expect(preview).toHaveCount(0);
 });
 test('protected image can retry missing bytes and a failed decode without changing the document', async ({ page }) => {
   await open(page, true, 'image/png', ['missing', 'invalid']);

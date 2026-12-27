@@ -1,7 +1,6 @@
 // Shares Flutter Material Divider/Semantics with workspace pages.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'da_glass.dart';
@@ -13,11 +12,8 @@ export 'da_panel_tiles.dart';
 /// Visual state for a [DaListRow]. At most one row per list should be [current].
 enum DaListRowState { normal, current, inactive }
 
-/// Native 26px floating glass list panel (`DESIGN.md` §4).
-///
-/// Renders optional 15pt/w600 `ink2` section [title] above the panel, wraps
-/// [children] with 4pt vertical padding, and separates rows with 0.5pt
-/// [DaTokens.hairline] dividers inset by [dividerIndent] (default `60.0`).
+/// Groups [children] under an optional [title]. Inset separators align
+/// with the start of each row’s label.
 class DaListPanel extends StatelessWidget {
   const DaListPanel({
     super.key,
@@ -26,7 +22,6 @@ class DaListPanel extends StatelessWidget {
     this.trailing,
     this.footer,
     this.material = DaGlassMaterial.glass,
-    this.enableBlur = true,
     this.dividerIndent = 60.0,
     this.showDividers = true,
     this.margin = EdgeInsets.zero,
@@ -38,7 +33,6 @@ class DaListPanel extends StatelessWidget {
   final Widget? trailing;
   final String? footer;
   final DaGlassMaterial material;
-  final bool enableBlur;
   final double dividerIndent;
   final bool showDividers;
   final EdgeInsetsGeometry margin;
@@ -77,7 +71,6 @@ class DaListPanel extends StatelessWidget {
           DaGlassPanel(
             material: material,
             radius: da.radiusPanel,
-            enableBlur: enableBlur,
             padding: padding,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -115,9 +108,8 @@ class DaListPanel extends StatelessWidget {
   }
 }
 
-/// Native list row (54pt single-line / 66pt with [subtitle]), bare 18pt icon in
-/// a 30pt leading column, 12pt gap, tabular trailing value, optional chevron,
-/// and optional [isCurrent] amber highlight.
+/// A leading icon, title and optional subtitle, value and disclosure.
+/// Only one row in a group should have [isCurrent] set.
 class DaListRow extends StatefulWidget {
   const DaListRow({
     super.key,
@@ -155,7 +147,6 @@ class DaListRow extends StatefulWidget {
 class _DaListRowState extends State<DaListRow> {
   bool _hovered = false;
   bool _pressed = false;
-  bool _focused = false;
 
   DaListRowState get _resolvedState =>
       widget.state ??
@@ -172,12 +163,14 @@ class _DaListRowState extends State<DaListRow> {
         : (hasSubtitle ? 66.0 : 54.0);
 
     final iconColor = switch (state) {
-      DaListRowState.current => da.amber,
+      DaListRowState.current => da.accentFg,
       DaListRowState.inactive => da.ink3,
       DaListRowState.normal => da.ink2,
     };
     final titleColor = state == DaListRowState.inactive ? da.ink2 : da.ink;
-    final subtitleColor = state == DaListRowState.current ? da.amber : da.ink2;
+    final subtitleColor = state == DaListRowState.current
+        ? da.accentFg
+        : da.ink2;
     final trailingColor = state == DaListRowState.current ? da.ink : da.ink2;
 
     final Widget? leadingSlot = widget.leading != null
@@ -206,7 +199,6 @@ class _DaListRowState extends State<DaListRow> {
         color: interactive && (_hovered || _pressed)
             ? da.hover
             : Colors.transparent,
-        border: _focused ? Border.all(color: da.amber, width: 1.5) : null,
       ),
       child: Row(
         children: <Widget>[
@@ -288,24 +280,14 @@ class _DaListRowState extends State<DaListRow> {
     return Semantics(
       button: true,
       selected: state == DaListRowState.current,
-      child: Focus(
-        onFocusChange: (focused) => setState(() => _focused = focused),
-        onKeyEvent: (_, event) {
-          if (event is KeyDownEvent &&
-              (event.logicalKey == LogicalKeyboardKey.enter ||
-                  event.logicalKey == LogicalKeyboardKey.space)) {
-            widget.onTap?.call();
-            return KeyEventResult.handled;
-          }
-          return KeyEventResult.ignored;
-        },
-        child: DaPressFeedback(
-          variant: DaPressVariant.row,
-          onTap: widget.onTap,
-          onHoverChanged: (hovered) => setState(() => _hovered = hovered),
-          onPressedChanged: (pressed) => setState(() => _pressed = pressed),
-          child: row,
-        ),
+      child: DaPressFeedback(
+        focusRadius: da.borderRadiusRibbon,
+
+        variant: DaPressVariant.row,
+        onTap: widget.onTap,
+        onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+        onPressedChanged: (pressed) => setState(() => _pressed = pressed),
+        child: row,
       ),
     );
   }

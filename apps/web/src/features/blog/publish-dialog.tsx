@@ -293,7 +293,7 @@ export function PublishAction({
           <TooltipProvider>
             <header className="shrink-0 border-b-[0.5px] border-da-hairline bg-transparent px-6 pt-5 max-sm:px-4">
               <div className="flex items-center gap-3 pb-4">
-                <GlobeIcon size={20} aria-hidden="true" className="shrink-0 text-da-amber max-sm:hidden" />
+                <GlobeIcon size={20} aria-hidden="true" className="shrink-0 text-da-accent-fg max-sm:hidden" />
                 <div className="min-w-0 flex-1">
                   <DialogTitle id="publish-title" className="font-da-ui text-[20px] font-bold tracking-[-0.015em]">
                     {isUpdate ? '更新博客文章' : '发布到博客'}
@@ -332,7 +332,7 @@ export function PublishAction({
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="group h-8 max-w-full justify-start gap-1 rounded-full px-2 text-[11.5px] text-da-ink-2 aria-[current=step]:font-semibold aria-[current=step]:text-da-amber forced-colors:aria-[current=step]:outline sm:gap-2 sm:text-xs"
+                            className="group h-8 max-w-full justify-start gap-1 rounded-da-ribbon px-2 text-[11.5px] text-da-ink-2 aria-[current=step]:font-semibold aria-[current=step]:text-da-accent-fg forced-colors:aria-[current=step]:outline sm:gap-2 sm:text-xs"
                             aria-current={selected ? 'step' : undefined}
                             disabled={
                               busy ||
@@ -344,7 +344,7 @@ export function PublishAction({
                             onClick={() => moveTo(item.value, false)}
                           >
                             <span
-                              className="grid size-4.5 shrink-0 place-items-center rounded-full border-[0.5px] border-da-hairline bg-da-well text-[10.5px] group-aria-[current=step]:border-da-amber group-aria-[current=step]:bg-da-amber group-aria-[current=step]:text-da-on-solid sm:size-5 sm:text-[11px]"
+                              className="grid size-4.5 shrink-0 place-items-center rounded-full border-[0.5px] border-da-hairline bg-da-well text-[10.5px] group-aria-[current=step]:border-da-accent-fg group-aria-[current=step]:bg-da-accent-fg group-aria-[current=step]:text-da-on-solid sm:size-5 sm:text-[11px]"
                               aria-hidden="true"
                             >
                               {completed ? <CheckIcon size={11} /> : index + 1}

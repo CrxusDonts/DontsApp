@@ -2,8 +2,8 @@ import { normalizeSafeLink } from '@dontsapp/editor';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button } from '@dontsapp/ui/kit/button';
 import { Input } from '@dontsapp/ui/kit/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
-import { Tooltip } from '@dontsapp/ui/kit/tooltip';
+import { Popover, PopoverContent } from '@dontsapp/ui/kit/popover';
+import { SelectionPopoverTrigger } from './selection-popover-trigger';
 import type { Editor } from '@tiptap/react';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { restoreEditorFocusOnClose } from './restore-editor-focus';
@@ -90,19 +90,16 @@ export function LinkPopover({
       closeAndFocus();
       return;
     }
-    editor.chain().focus().setLink({ href }).run();
+    // A second, deferred focus can reselect the link after the next arrow key.
+    editor.commands.setLink({ href });
     editor.view.focus();
     onOpenChange(false);
   };
 
   const removeLink = () => {
     if (!editor.isEditable || composing()) return;
-    if (restoreSelection()) {
-      editor.chain().focus().unsetLink().run();
-      editor.view.focus();
-    } else {
-      editor.view.focus();
-    }
+    if (restoreSelection()) editor.commands.unsetLink();
+    editor.view.focus();
     onOpenChange(false);
   };
 
@@ -114,9 +111,9 @@ export function LinkPopover({
       }}
     >
       {children ? (
-        <Tooltip content={activeHref(editor) ? '编辑链接' : '添加链接'}>
-          <PopoverTrigger asChild>{children}</PopoverTrigger>
-        </Tooltip>
+        <SelectionPopoverTrigger editor={editor} label={activeHref(editor) ? '编辑链接' : '添加链接'}>
+          {children}
+        </SelectionPopoverTrigger>
       ) : null}
       <PopoverContent
         className="w-80 p-4 [&_label]:mb-2 [&_label]:block [&_label]:text-xs [&_label]:font-medium [&_label]:text-da-fg-muted [&_p]:text-da-danger"

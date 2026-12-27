@@ -377,7 +377,7 @@ function ToolServiceForm({ api, provider }: { api: ToolServiceSettingsApi; provi
                       aria-label={showKey ? `隐藏${meta.keyLabel}` : `显示${meta.keyLabel}`}
                       disabled={busy || !data.credentialStorageReady}
                       onClick={() => setShowKey(current => !current)}
-                      className="absolute right-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+                      className="absolute right-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-da-ribbon border-0 bg-transparent text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
                     >
                       {showKey ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
                     </button>

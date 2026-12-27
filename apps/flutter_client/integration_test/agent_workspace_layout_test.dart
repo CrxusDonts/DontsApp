@@ -13,6 +13,8 @@ import 'package:integration_test/integration_test.dart';
 
 import 'support/memory_session_store.dart';
 
+import 'support/agent_history.dart';
+
 /// Capture the real native workspace for the same isolated account used by Web.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -99,7 +101,7 @@ void main() {
 
       const title = '发布评审跟进';
       await open(nav);
-      await ready(find.text('Agent 首页'));
+      await ready(agentHome);
       final input = find.descendant(
         of: find.byType(AgentComposerCard),
         matching: find.byType(EditableText),

@@ -37,7 +37,7 @@ export function Segmented<T extends string>({
           if (option) onValueChange(option.value);
         }}
         className={cn(
-          'relative isolate inline-flex w-fit items-center rounded-full border-0 bg-da-well p-0.5',
+          'relative isolate inline-flex w-fit items-center da-soft-track border-0',
           fullWidth && 'w-full',
           className,
         )}
@@ -51,8 +51,8 @@ export function Segmented<T extends string>({
               disabled={option.disabled}
               data-slot="segmented-item"
               className={cn(
-                'relative inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border-0 bg-transparent px-3 font-medium text-da-ink-2 outline-none focus-visible:outline-hidden',
-                'transition-colors duration-(--da-dur-fast) hover:text-da-ink focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+                'relative inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-da-segment border-0 bg-transparent px-3 font-medium text-da-ink-2 outline-none focus-visible:outline-hidden',
+                'transition-colors duration-(--da-dur-fast) hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
                 'data-[state=on]:font-semibold data-[state=on]:text-da-ink forced-colors:data-[state=on]:border forced-colors:data-[state=on]:border-current',
                 fullWidth && 'flex-1',
                 size === 'sm' ? 'h-6 text-[12px]' : 'h-7 text-[13px]',
@@ -64,7 +64,7 @@ export function Segmented<T extends string>({
                   data-slot="selection-indicator"
                   layoutId={layoutId}
                   transition={DA_SPRINGS.snappy}
-                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-(--da-segment-thumb) shadow-da-segment"
+                  className="da-soft-thumb z-0"
                 />
               ) : null}
               <span className="relative z-1">{option.label}</span>

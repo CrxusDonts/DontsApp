@@ -7,7 +7,7 @@
   }
   .ProseMirror-selectednode .image-presentation-frame,
   .image-presentation-frame:focus-within {
-    outline: 2px solid var(--da-amber);
+    outline: 2px solid var(--da-accent-fg);
     outline-offset: 2px;
     border-radius: var(--da-radius-tile);
   }
@@ -19,12 +19,12 @@
     isolation: isolate;
   }
   .image-presentation-frame:hover {
-    outline: 1.5px solid color-mix(in srgb, var(--da-amber) 50%, transparent);
+    outline: 1.5px solid color-mix(in srgb, var(--da-accent-fg) 50%, transparent);
     outline-offset: 2px;
     border-radius: var(--da-radius-tile);
   }
   .image-presentation-frame[data-resizing] {
-    outline: 2px dashed var(--da-amber);
+    outline: 2px dashed var(--da-accent-fg);
     outline-offset: 2px;
   }
   .image-presentation-frame[data-resizing] iframe,
@@ -354,7 +354,7 @@
   .document-editor-content .image-presentation-frame .code-block-toolbar {
     flex-wrap: nowrap;
     gap: 4px;
-    padding: 4px 8px;
+    padding: 4px var(--da-code-tools-space, 8px) 4px 8px;
     min-width: 0;
   }
   .document-editor-content .image-presentation-frame :is(.html-block-toolbar, .diagram-block-toolbar) {
@@ -398,12 +398,25 @@
     line-height: 16px;
     min-width: 0;
   }
-  .document-editor-content
-    .image-presentation-frame:has(:is(.code-block-toolbar, .html-block-toolbar, .diagram-block-toolbar))
-    > .image-presentation-tools {
-    top: auto;
-    bottom: 100%;
-    margin-bottom: 4px;
+  /* Reserve the tools' actual row above the resizable frame. Wide code
+     blocks reuse their header without changing the previous line on hover. */
+  .image-presentation:has(> .image-presentation-frame > .image-presentation-tools) {
+    padding-block-start: 2.5rem;
+  }
+  @media (pointer: fine) {
+    .image-presentation[data-wide-frame]:has(.code-block-toolbar) {
+      padding-block-start: 0;
+    }
+    .image-presentation[data-wide-frame]:has(.image-presentation-tools) .code-block-toolbar {
+      --da-code-tools-space: 5rem;
+    }
+    .image-presentation[data-wide-frame]:has(.code-block-toolbar) .image-presentation-tools {
+      inset: 4px 6px auto auto;
+      margin-bottom: 0;
+    }
+    .image-presentation[data-wide-frame]:has(.code-block-toolbar) .image-presentation-tools::after {
+      display: none;
+    }
   }
 
   @container media-frame (min-width: 201px) {
@@ -467,10 +480,9 @@
     .document-editor-content .image-presentation-frame .code-block-toolbar {
       flex-wrap: wrap;
       padding-inline: 4px;
-      padding-top: 38px;
     }
     .document-editor-content .image-presentation-frame :is(.html-block-toolbar, .diagram-block-toolbar) {
-      padding: 38px 4px 4px;
+      padding: 4px;
     }
     .document-editor-content .image-presentation-frame .code-block-toolbar > label {
       flex-basis: 100%;
@@ -489,10 +501,10 @@
       padding: 8px;
     }
     .document-editor-content .mermaid-block .code-block-toolbar {
-      padding: 4px 8px;
+      padding: 4px var(--da-code-tools-space, 8px) 4px 8px;
     }
-    .document-editor-content .mermaid-block .mermaid-preview {
-      min-height: 0;
+    .document-editor-content .image-presentation-frame:not([data-fixed-height]) .mermaid-preview {
+      min-height: 4rem;
       padding: 8px;
     }
     .html-block-identity {
@@ -510,6 +522,11 @@
     .code-block-footer > button,
     .document-editor-content .image-presentation-frame[data-fixed-height] .mermaid-source-footer button {
       min-height: 44px;
+    }
+    /* Touch tools are permanently visible. Reserve a row outside the
+       resizable frame so adjacent media never obscure each other. */
+    .image-presentation:has(> .image-presentation-frame > .image-presentation-tools) {
+      padding-block-start: 3.5rem;
     }
     .image-presentation-tools > button,
     .image-settings-trigger,
@@ -551,7 +568,6 @@
         .image-presentation-frame
         :is(.code-block-toolbar, .html-block-toolbar, .diagram-block-toolbar) {
         padding-inline: 4px;
-        padding-top: 54px;
       }
       .document-editor-content .code-block-toolbar > label {
         display: none;

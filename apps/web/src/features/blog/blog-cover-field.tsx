@@ -139,7 +139,7 @@ export function BlogCoverField({
       aria-label="文章封面"
       aria-describedby={help}
       tabIndex={0}
-      className="grid gap-2 rounded-da-tile bg-da-well/50 p-4 focus-visible:outline-2 focus-visible:outline-da-amber"
+      className="grid gap-2 rounded-da-tile bg-da-well/50 p-4 focus-visible:outline-2 focus-visible:outline-da-accent"
       onPaste={event => {
         if (disabled) return;
         event.preventDefault();

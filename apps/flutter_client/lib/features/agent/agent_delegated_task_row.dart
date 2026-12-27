@@ -217,7 +217,7 @@ class _AgentDelegatedTaskRowState extends State<AgentDelegatedTaskRow>
         : isCancelled
         ? da.ink2
         : switch (widget.lane % 3) {
-            0 => da.amber,
+            0 => da.accentFg,
             1 => da.success,
             _ => da.codeKeyword,
           };

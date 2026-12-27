@@ -15,7 +15,7 @@ Future<bool?> confirmBlogTagBatchDialog(
     context: context,
     builder: (dialogContext) => ensureDaShadTheme(
       dialogContext,
-      child: ShadDialog.alert(
+      child: DaDialog.alert(
         title: const Text('确认修改标签？'),
         description: Text('将修改本批 $postCount 篇文章的发布草稿，已公开版本需重新发布后才会改变。'),
         actions: <Widget>[
@@ -48,7 +48,6 @@ class BlogTagPostsPanel extends StatelessWidget {
     required this.selectedName,
     required this.action,
     required this.renameController,
-    required this.mergeSelectController,
     required this.mergeSlug,
     required this.mergeCandidates,
     required this.posts,
@@ -67,7 +66,6 @@ class BlogTagPostsPanel extends StatelessWidget {
   final String? selectedName;
   final String? action;
   final TextEditingController renameController;
-  final ShadSelectController<String> mergeSelectController;
   final String? mergeSlug;
   final List<Map> mergeCandidates;
   final List<dynamic> posts;
@@ -137,25 +135,15 @@ class BlogTagPostsPanel extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                ShadSelect<String>(
-                  controller: mergeSelectController,
-                  initialValue: mergeSlug,
-                  placeholder: const Text('选择目标标签'),
+                DaSelect<String>(
+                  value: mergeSlug,
+                  placeholder: '选择目标标签',
                   onChanged: onMergeSlugChanged,
-                  selectedOptionBuilder: (context, value) {
-                    final matched = mergeCandidates.where(
-                      (tag) => tag['slug'] == value,
-                    );
-                    final label = matched.isNotEmpty
-                        ? '${matched.first['name']}'
-                        : value;
-                    return Text(label);
-                  },
-                  options: <Widget>[
+                  options: [
                     for (final tag in mergeCandidates)
-                      ShadOption<String>(
+                      DaSelectOption(
                         value: tag['slug'] as String,
-                        child: Text('${tag['name']}'),
+                        label: '${tag['name']}',
                       ),
                   ],
                 ),

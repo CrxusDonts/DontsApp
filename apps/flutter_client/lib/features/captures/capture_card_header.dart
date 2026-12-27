@@ -97,7 +97,7 @@ class CaptureCardHeader extends StatelessWidget {
                               ? LucideIcons.pinOff
                               : LucideIcons.pin,
                           tooltip: data.pinned ? '取消置顶' : '置顶',
-                          color: data.pinned ? da.amber : da.ink2,
+                          color: data.pinned ? da.accentFg : da.ink2,
                           onTap: () => onAction(CaptureCardAction.pin),
                         ),
                         CaptureCardTriageButton(
@@ -140,7 +140,7 @@ class CaptureCardHeader extends StatelessWidget {
               width: 7,
               height: 7,
               decoration: BoxDecoration(
-                color: da.amber,
+                color: da.accentFg,
                 shape: BoxShape.circle,
               ),
             ),
@@ -148,7 +148,7 @@ class CaptureCardHeader extends StatelessWidget {
         if (data.pinned && !hovered)
           Padding(
             padding: const EdgeInsets.only(right: 4),
-            child: Icon(LucideIcons.pin, size: 13, color: da.amber),
+            child: Icon(LucideIcons.pin, size: 13, color: da.accentFg),
           ),
         CaptureCardActionsMenu(
           id: data.id,
@@ -190,12 +190,7 @@ class CaptureCardActionsMenu extends StatelessWidget {
       tooltip: '卡片操作',
       enabled: !busy,
       padding: EdgeInsets.zero,
-      style: IconButton.styleFrom(
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        minimumSize: const Size(26, 26),
-        padding: EdgeInsets.zero,
-      ),
-      constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+      triggerSize: 26,
       icon: Icon(LucideIcons.ellipsis, size: 16, color: da.ink2),
       onSelected: onAction,
       itemBuilder: (menuContext) => [
@@ -256,19 +251,13 @@ class CaptureCardTriageButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(4),
-            child: Icon(icon, size: 14, color: color),
-          ),
-        ),
-      ),
+    return DaIconButton(
+      tooltip: tooltip,
+      icon: icon,
+      color: color,
+      onPressed: onTap,
+      size: 22,
+      iconSize: 14,
     );
   }
 }

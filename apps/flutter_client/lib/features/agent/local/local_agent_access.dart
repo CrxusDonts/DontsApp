@@ -35,8 +35,8 @@ class LocalAccessMenu extends StatelessWidget {
       key: ValueKey((shellAvailable, enabled)),
       enabled: enabled,
       tooltip: '项目权限',
-      constraints: const BoxConstraints(maxWidth: 324),
-      borderRadius: da.borderRadiusFull,
+      menuConstraints: const BoxConstraints(maxWidth: 324),
+      borderRadius: da.borderRadiusControl,
       onSelected: onChanged,
       itemBuilder: (context) => [
         for (final access in [LocalAccess.read, LocalAccess.edit])
@@ -63,7 +63,7 @@ class LocalAccessMenu extends StatelessWidget {
                       ),
                     ),
                     if (value == LocalAccess.execute)
-                      Icon(LucideIcons.check, size: 15, color: da.amber),
+                      Icon(LucideIcons.check, size: 15, color: da.accentFg),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -84,7 +84,7 @@ class LocalAccessMenu extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: da.well,
-          borderRadius: da.borderRadiusFull,
+          borderRadius: da.borderRadiusControl,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

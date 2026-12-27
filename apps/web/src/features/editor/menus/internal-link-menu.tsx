@@ -57,7 +57,7 @@ export function InternalLinkMenu({ items, selectedIndex, anchor, onSelect, query
               onPointerDown={event => event.preventDefault()}
               onClick={() => onSelect(item)}
             >
-              <span className="flex w-6 shrink-0 items-center justify-center text-da-ink-2 transition-colors duration-(--da-dur-fast) group-aria-selected:text-da-amber">
+              <span className="flex w-6 shrink-0 items-center justify-center text-da-ink-2 transition-colors duration-(--da-dur-fast) group-aria-selected:text-da-accent-fg">
                 <FileText aria-hidden="true" size={17} />
               </span>
               <span className="block text-[13px] font-medium">{item.label}</span>

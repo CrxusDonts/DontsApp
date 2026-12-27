@@ -1,9 +1,9 @@
 import { cn } from '@dontsapp/ui/kit/cn';
 import { Check, ChevronDown, CircleAlert, Clock, Copy, LoaderCircle, Terminal } from 'lucide-react';
 import { type ComponentProps, useLayoutEffect, useRef, useState } from 'react';
+import { useCopyState } from '../../../ui/copy-text';
 import { formatStepDurationMs } from '../../../ui/format-utils';
 import { TextShimmer } from './text-shimmer';
-import { useCopyState } from '../../../ui/copy-text';
 
 export interface TerminalCommand {
   id: string;
@@ -35,7 +35,7 @@ function OutputLines({ text, stderr }: { text: string; stderr?: boolean }) {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-xs text-da-ink-2 hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring"
+          className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-da-ribbon px-2 text-xs text-da-ink-2 hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-da-ring"
         >
           <ChevronDown
             aria-hidden

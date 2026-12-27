@@ -75,7 +75,7 @@ class DocumentSearchHeaderBar extends StatelessWidget {
           onEditingComplete: () {},
           controller: controller,
           maxLength: 200,
-          cursorColor: da.amber,
+          cursorColor: da.accent,
           style: da.uiTextStyle(fontSize: 15, height: 1.4, color: da.ink),
           decoration: InputDecoration(
             isDense: true,
@@ -101,12 +101,16 @@ class DocumentSearchHeaderBar extends StatelessWidget {
       iconSize: 14,
       onPressed: onToggleFilters,
     );
-    final searchPill = Container(
-      height: 42,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: da.well,
-        borderRadius: da.borderRadiusFull,
+    final searchPill = ListenableBuilder(
+      listenable: focusNode,
+      builder: (context, child) => DaAnimatedSurface(
+        key: const ValueKey('command-palette-field'),
+        height: 42,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        duration: DaMotion.fadeFastOf(context),
+        curve: DaMotion.tactileCurve,
+        decoration: da.searchDecoration(focused: focusNode.hasFocus),
+        child: child,
       ),
       child: Row(
         children: <Widget>[

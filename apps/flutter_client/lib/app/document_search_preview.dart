@@ -116,6 +116,7 @@ class _PreviewButtonState extends State<_PreviewButton> {
   Widget build(BuildContext context) {
     final da = widget.da;
     return DaPressFeedback(
+      focusRadius: context.da.borderRadiusRibbon,
       key: const ValueKey('command-palette-peek-button'),
       variant: DaPressVariant.capsule,
       onTap: widget.onTap,
@@ -126,7 +127,7 @@ class _PreviewButtonState extends State<_PreviewButton> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
           color: _hovered ? da.well : da.glassSolid,
-          borderRadius: da.borderRadiusFull,
+          borderRadius: da.borderRadiusRibbon,
           border: Border.all(color: da.hairline, width: 0.5),
         ),
         child: Row(
@@ -232,7 +233,7 @@ class SearchSummary extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Text.rich(
-                searchSnippetSpan(text, query, da.amber),
+                searchSnippetSpan(text, query, da.accentFg),
                 maxLines: 8,
                 overflow: TextOverflow.ellipsis,
                 style: da.uiTextStyle(

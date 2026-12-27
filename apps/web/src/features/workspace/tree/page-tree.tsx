@@ -126,7 +126,7 @@ export function PageTree({
               aria-label="全部文档"
               aria-current={isAllDocs ? 'page' : undefined}
               className={cn(
-                'inline-flex h-6 items-center rounded-full px-2 text-[11.5px] font-medium text-da-ink-2 no-underline transition-colors hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring',
+                'inline-flex h-6 items-center rounded-da-ribbon px-2 text-[11.5px] font-medium text-da-ink-2 no-underline transition-colors hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring',
                 isAllDocs && 'bg-da-well font-semibold text-da-ink',
               )}
               onMouseEnter={onPreloadAllDocs}
@@ -142,7 +142,7 @@ export function PageTree({
               <IconButton
                 label="新建页面"
                 size="sm"
-                className="rounded-full text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
+                className="rounded-da-ribbon text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
                 icon={<Plus aria-hidden="true" />}
                 disabled={createPageBusy || !onCreatePage}
                 aria-busy={createPageBusy}
@@ -163,7 +163,7 @@ export function PageTree({
         </p>
       )}
       <div
-        className="page-tree-scroll min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pb-3 scroll-pb-3 [scrollbar-width:thin]"
+        className="page-tree-scroll min-h-0 w-full min-w-0 flex-1 rounded-da-ribbon focus-visible:-outline-offset-2 overflow-x-hidden overflow-y-auto overscroll-contain pb-3 scroll-pb-3 [scrollbar-width:thin]"
         role="region"
         aria-label="页面树滚动区域"
         tabIndex={0}

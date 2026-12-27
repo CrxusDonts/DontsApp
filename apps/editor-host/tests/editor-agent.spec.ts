@@ -91,6 +91,8 @@ test('a custom writing instruction retains the selected range and waits for comp
   const input = page.getByRole('textbox', { name: '向 AI 输入处理指令' });
   await expect(input).toBeFocused();
   await input.fill('用一行解释');
+  const target = () => page.evaluate(() => Array.from(CSS.highlights.get('da-selection-target') ?? [], String));
+  await expect.poll(target).toEqual(['当']);
   await input.dispatchEvent('compositionstart');
   await input.press('Enter');
   expect(requests()).toHaveLength(0);
@@ -106,6 +108,7 @@ test('a custom writing instruction retains the selected range and waits for comp
     }),
   ]);
   await expect(first).toHaveText('当前段落');
+  await expect.poll(target).toEqual([]);
 });
 
 test('the writing panel stays inside a short, narrow editor', async ({ page }) => {

@@ -93,7 +93,7 @@ export function MaterialCardView({
               target="_blank"
               rel="noopener noreferrer"
               referrerPolicy="no-referrer"
-              className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs text-da-amber transition-colors hover:bg-da-accent-soft hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 rounded-da-ribbon px-2.5 py-1 text-xs text-da-accent-fg transition-colors hover:bg-da-accent-soft hover:underline"
             >
               <span>打开链接</span>
               <ExternalLink aria-hidden className="size-3" />
@@ -141,7 +141,7 @@ export function MaterialCardView({
                         target="_blank"
                         rel="noopener noreferrer"
                         referrerPolicy="no-referrer"
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs text-da-amber transition-colors hover:bg-da-accent-soft hover:underline"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-da-ribbon px-2.5 py-1 text-xs text-da-accent-fg transition-colors hover:bg-da-accent-soft hover:underline"
                       >
                         <span>打开原网页</span>
                         <ExternalLink aria-hidden className="size-3" />

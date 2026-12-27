@@ -87,11 +87,13 @@ export function DocumentOutlinePanel({
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'pointer-events-none relative z-1 size-1.5 shrink-0 rounded-full bg-da-amber transition-[opacity,transform] duration-(--da-dur-overlay) ease-(--da-spring-snappy)',
+                        'pointer-events-none relative z-1 size-1.5 shrink-0 rounded-full bg-da-accent-fg transition-[opacity,transform] duration-(--da-dur-overlay) ease-(--da-spring-snappy)',
                         isCurrent ? 'scale-100 opacity-100' : 'scale-50 opacity-0',
                       )}
                     />
-                    <span className="relative z-1 min-w-0 flex-1 truncate">{entry.title}</span>
+                    <span data-slot="outline-title" className="relative z-1 min-w-0 flex-1 truncate">
+                      {entry.title}
+                    </span>
                   </Button>
                 </li>
               );

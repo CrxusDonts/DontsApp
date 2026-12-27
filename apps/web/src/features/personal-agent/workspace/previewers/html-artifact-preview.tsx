@@ -46,23 +46,25 @@ export function HtmlArtifactPreview({
   };
 
   const hasContent = source.trim().length > 0;
-  const themedSource = useMemo(
-    () => (hasContent ? buildThemedWidgetHtml(source, isDark) : ''),
-    [hasContent, isDark, source],
-  );
-
-  const detectedOrigins = useMemo(() => {
+  const { externalOrigins: detectedOrigins, hasAuthorStyles } = useMemo(() => {
     try {
       const origin = typeof location !== 'undefined' ? location.origin : '';
-      return buildHtmlRuntime(source, {
+      const { externalOrigins, hasAuthorStyles } = buildHtmlRuntime(source, {
         externalResources: false,
         instanceId: 'inspect',
         excludedOrigins: [origin, getPlatform().apiOrigin].filter(Boolean),
-      }).externalOrigins;
+      });
+      return { externalOrigins, hasAuthorStyles };
     } catch {
-      return [];
+      return { externalOrigins: [], hasAuthorStyles: true };
     }
   }, [source]);
+  // Styled files own their canvas, typography and media queries. Keeping the
+  // source stable lets the existing frame react to a theme switch in place.
+  const previewSource = useMemo(
+    () => (hasAuthorStyles || !hasContent ? source : buildThemedWidgetHtml(source, isDark)),
+    [hasAuthorStyles, hasContent, isDark, source],
+  );
 
   useEffect(() => {
     if (!hasContent || mode !== 'preview') return;
@@ -85,7 +87,7 @@ export function HtmlArtifactPreview({
       window.clearTimeout(timeout);
       window.removeEventListener('message', onMessage);
     };
-  }, [allowExternal, attempt, hasContent, isDark, mode, source]);
+  }, [allowExternal, attempt, hasContent, mode, previewSource]);
 
   const showTopBar = !isControlled || !!headerMeta || (mode === 'preview' && detectedOrigins.length > 0);
 
@@ -165,8 +167,8 @@ export function HtmlArtifactPreview({
           <>
             <div ref={hostRef} className="absolute inset-0">
               <HtmlPreview
-                key={`${attempt}:${isDark ? 'dark' : 'light'}`}
-                source={themedSource}
+                key={attempt}
+                source={previewSource}
                 externalResources={allowExternal}
                 title={title || fileName}
                 height="100%"
@@ -190,7 +192,7 @@ export function HtmlArtifactPreview({
                     <Skeleton className="h-16 rounded-da-tile bg-da-well/75" />
                   </div>
                 </div>
-                <div className="inline-flex items-center gap-2 self-center rounded-full bg-da-well/80 px-3.5 py-1.5 text-xs text-da-ink-2">
+                <div className="inline-flex items-center gap-2 self-center rounded-da-ribbon bg-da-well/80 px-3.5 py-1.5 text-xs text-da-ink-2">
                   <Spinner className="size-3.5" />
                   <span>正在初始化交互预览…</span>
                 </div>

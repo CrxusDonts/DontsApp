@@ -243,7 +243,11 @@ class AgentMarkdownView extends StatelessWidget {
           Semantics(
             label: '正在生成回答',
             liveRegion: true,
-            child: DaBreathingDot(color: da.amber, size: 10, breathing: true),
+            child: DaBreathingDot(
+              color: da.accentFg,
+              size: 10,
+              breathing: true,
+            ),
           ),
         ],
       ],

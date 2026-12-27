@@ -51,10 +51,10 @@ function SelectTrigger({
       }}
       data-size={size}
       className={cn(
-        'flex h-9 w-fit items-center justify-between gap-2 whitespace-nowrap rounded-full border border-da-field-border bg-da-field-bg px-3.5 text-[13px] text-da-ink outline-none focus-visible:outline-hidden data-[size=sm]:h-7 data-[size=sm]:px-3 data-[size=sm]:text-[12px]',
-        'transition-[color,background-color,box-shadow,border-color] duration-(--da-dur-fast) hover:border-da-line-strong focus-visible:border-da-amber focus-visible:bg-da-glass-solid focus-visible:ring-[3px] focus-visible:ring-da-ring aria-invalid:border-da-danger',
+        'flex h-9 w-fit items-center justify-between gap-2 whitespace-nowrap rounded-da-control border border-da-field-border bg-da-field-bg px-3.5 text-[13px] text-da-ink outline-none focus-visible:outline-hidden data-[size=sm]:h-7 data-[size=sm]:px-3 data-[size=sm]:text-[12px]',
+        'transition-[color,background-color,box-shadow,border-color] duration-(--da-dur-fast) hover:border-da-control focus-visible:border-da-accent focus-visible:bg-da-surface focus-visible:ring-[3px] focus-visible:ring-da-ring aria-invalid:border-da-danger aria-invalid:ring-da-danger/20',
         'disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-da-ink-2 pointer-coarse:min-h-11',
-        "*:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-da-ink-2",
+        "*:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate *:data-[slot=select-value]:text-left [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-da-ink-2",
         className,
       )}
       {...props}
@@ -219,7 +219,7 @@ function SelectItem({ className, children, ...props }: React.ComponentProps<type
     >
       <span data-slot="select-item-indicator" className="absolute right-2 flex size-3.5 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
-          <CheckIcon className="size-4 text-da-amber" aria-hidden="true" />
+          <CheckIcon className="size-4 text-da-accent-fg" aria-hidden="true" />
         </SelectPrimitive.ItemIndicator>
       </span>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>

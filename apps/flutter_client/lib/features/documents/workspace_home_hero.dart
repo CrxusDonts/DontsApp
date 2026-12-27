@@ -41,7 +41,7 @@ class WorkspaceHomeMobileTopBar extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(LucideIcons.bookOpen, size: 15, color: da.amber),
+                      Icon(LucideIcons.bookOpen, size: 15, color: da.accentFg),
                       const SizedBox(width: 8),
                       Text(
                         'DontsApp',
@@ -60,7 +60,7 @@ class WorkspaceHomeMobileTopBar extends StatelessWidget {
           ),
           const Spacer(),
           if (onQuickCapture != null)
-            DaGlassCircleButton(
+            DaIconButton(
               tooltip: '随手记',
               icon: LucideIcons.penLine,
               size: 44,
@@ -68,7 +68,7 @@ class WorkspaceHomeMobileTopBar extends StatelessWidget {
               onPressed: onQuickCapture,
             )
           else if (onSearch != null)
-            DaGlassCircleButton(
+            DaIconButton(
               tooltip: '搜索',
               icon: LucideIcons.search,
               size: 44,

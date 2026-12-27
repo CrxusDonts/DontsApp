@@ -6,13 +6,13 @@ it('offers the nine categories in order', () => {
   expect(settingsCategories.map(category => category.label)).toEqual([
     '个人资料',
     '通用',
+    '快捷键',
     'Agent',
     '模型服务',
-    '数据管理',
     '连接与授权',
+    '数据管理',
     '设备与会话',
     '回收站',
-    '快捷键',
   ]);
 });
 

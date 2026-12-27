@@ -150,11 +150,8 @@ class DaReflowColumn extends MultiChildRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) {
-    return _RenderDaReflowColumn(
-      spacing,
-      crossAxisAlignment,
-      mainAxisSize,
-    )..configureReflow(
+    return _RenderDaReflowColumn(spacing, crossAxisAlignment, mainAxisSize)
+      ..configureReflow(
         keys: children.map((w) => w.key).toList(growable: false),
         reduced: DaMotion.isReduced(context),
       );
@@ -279,13 +276,11 @@ class _RenderDaReflowColumn extends RenderBox
         child = childAfter(child);
       }
 
-      final width = constraints.constrainWidth(
-        stretch ? maxW : maxWidth,
-      );
+      final width = constraints.constrainWidth(stretch ? maxW : maxWidth);
       final desiredHeight =
           _mainAxisSize == MainAxisSize.max && constraints.hasBoundedHeight
-              ? constraints.maxHeight
-              : totalHeight;
+          ? constraints.maxHeight
+          : totalHeight;
       final height = constraints.constrainHeight(desiredHeight);
 
       var y = 0.0;
@@ -313,8 +308,8 @@ class _RenderDaReflowColumn extends RenderBox
 }
 
 /// Grid / masonry container that smoothly FLIP-animates keyed children across
-/// filtering, pinning, and column changes using [DaSpringController] with
-/// [DaMotion.springFluid].
+/// filtering and pinning. A different viewport or column count takes effect
+/// immediately so cells never use new widths with old column positions.
 class DaReflowGrid extends StatefulWidget {
   const DaReflowGrid({
     super.key,
@@ -345,7 +340,11 @@ class _DaReflowGridState extends State<DaReflowGrid>
   void _startReflow() {
     final reduced = DaMotion.isReduced(context);
     _spring.jumpTo(1.0);
-    _spring.animateToSpring(0.0, spring: DaMotion.springFluid, reduced: reduced);
+    _spring.animateToSpring(
+      0.0,
+      spring: DaMotion.springFluid,
+      reduced: reduced,
+    );
   }
 
   void _resetReflow() {
@@ -446,6 +445,7 @@ class _RenderDaReflowGrid extends RenderBox
     this._onResetReflowCallback,
   );
 
+  (double, int)? _gridGeometry;
   int _crossAxisCount;
   double _mainAxisSpacing;
   double _crossAxisSpacing;
@@ -517,6 +517,11 @@ class _RenderDaReflowGrid extends RenderBox
     try {
       final cols = math.max(1, _crossAxisCount);
       final maxW = constraints.hasBoundedWidth ? constraints.maxWidth : 400.0;
+      final geometry = (maxW, cols);
+      if (geometry != _gridGeometry) {
+        _lastVisualOffsets.clear();
+        _gridGeometry = geometry;
+      }
       final totalGap = _crossAxisSpacing * math.max(0, cols - 1);
       final cellW = math.max(0.0, (maxW - totalGap) / cols);
       final childConstraints = BoxConstraints(minWidth: cellW, maxWidth: cellW);

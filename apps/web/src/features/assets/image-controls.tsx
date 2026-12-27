@@ -95,6 +95,7 @@ export function ImagePresentationFrame({
       ref={container}
       className="image-presentation relative w-full min-w-0 font-da-ui"
       data-alignment={alignment}
+      data-wide-frame={measuredWidth >= 520 || undefined}
       {...(!allowEditing ? { contentEditable: false } : {})}
     >
       <div
@@ -160,7 +161,7 @@ export function ImagePresentationFrame({
         )}
         {editable && (
           <div
-            className="image-presentation-tools rounded-full da-glass-chrome p-0.5 text-da-ink"
+            className="image-presentation-tools rounded-da-ribbon da-glass-chrome p-0.5 text-da-ink"
             data-settings-open={settingsOpen || undefined}
             contentEditable={false}
             role="group"
@@ -182,7 +183,7 @@ export function ImagePresentationFrame({
                     type="button"
                     aria-label={`图片宽度：${text}`}
                     aria-pressed={width === preset}
-                    className="h-7 min-w-6 rounded-full px-2 text-[11.5px] text-da-ink-2 hover:bg-da-hover hover:text-da-ink aria-pressed:bg-da-well aria-pressed:font-semibold aria-pressed:text-da-amber pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                    className="h-7 min-w-6 rounded-da-control px-2 text-[11.5px] text-da-ink-2 hover:bg-da-hover hover:text-da-ink aria-pressed:bg-da-well aria-pressed:font-semibold aria-pressed:text-da-accent-fg pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                     onMouseDown={event => event.stopPropagation()}
                     onClick={() => onChange({ widthPercent: preset })}
                   >
@@ -197,7 +198,7 @@ export function ImagePresentationFrame({
                   size="sm"
                   aria-label={`${label}设置`}
                   title={`${label}设置`}
-                  className="image-settings-trigger size-7 rounded-full p-0 text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
+                  className="image-settings-trigger size-7 rounded-da-ribbon p-0 text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
                   onMouseDown={event => event.stopPropagation()}
                 >
                   <Settings2 size={15} aria-hidden="true" />
@@ -241,7 +242,7 @@ export function ImagePresentationFrame({
                   <Button
                     type="button"
                     size="sm"
-                    className="min-w-0 flex-1 aria-pressed:border-transparent aria-pressed:bg-da-well aria-pressed:font-semibold aria-pressed:text-da-amber"
+                    className="min-w-0 flex-1 aria-pressed:border-transparent aria-pressed:bg-da-well aria-pressed:font-semibold aria-pressed:text-da-accent-fg"
                     key={value}
                     aria-pressed={width === value}
                     onClick={() => onChange({ widthPercent: value })}

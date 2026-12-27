@@ -1,16 +1,26 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { openDetails } from './support/shell';
 
 test.skip(process.env.E2E_LAYOUT_FIXTURE !== 'true', 'Requires isolated Vite fixture');
+
+// Both diagrams above the image change height as their previews arrive.
+// Hover only after the previews and the image have their intrinsic dimensions.
+async function hoverLoadedImage(page: Page) {
+  await expect(page.locator('[data-blockid="mermaid"]').getByRole('img', { name: 'Mermaid 图表' })).toBeVisible();
+  await expect(page.locator('[data-blockid="drawio"]').getByRole('img')).toBeVisible();
+  const image = page.locator('[data-blockid="image"]');
+  await expect(image.locator('img').first()).toBeVisible();
+  await image.hover();
+  return image;
+}
 
 for (const width of [1280, 1920]) {
   test(`image settings remain inside the paper with the shared right panel open at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/tests/e2e/fixtures/editor-controls.html?fidelity');
     await openDetails(page);
-    const image = page.locator('[data-blockid="image"]');
+    const image = await hoverLoadedImage(page);
     const trigger = image.getByRole('button', { name: '图片设置', exact: true });
-    await image.hover();
     await trigger.click();
     const panel = page.getByRole('dialog', { name: '图片尺寸与对齐' });
     await expect(panel).toBeVisible();
@@ -41,8 +51,7 @@ for (const width of [1280, 1920]) {
 test('image settings fit narrow screens and flip above a low trigger', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await page.goto('/tests/e2e/fixtures/editor-controls.html?fidelity');
-  const image = page.locator('[data-blockid="image"]');
-  await image.hover();
+  const image = await hoverLoadedImage(page);
   await image.getByRole('button', { name: '图片设置', exact: true }).click();
   const panel = page.getByRole('dialog', { name: '图片尺寸与对齐' });
   await expect

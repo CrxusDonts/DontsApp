@@ -24,8 +24,7 @@ class DaSegmentedOption<T> {
   final bool enabled;
 }
 
-/// Native full-capsule segmented control (`well` track + gliding
-/// `segmentThumb` pill with `shadowSegment`, `DESIGN.md` §4).
+/// Inset selection track shared by filters, preferences and document views.
 class DaSegmentedControl<T> extends StatelessWidget {
   const DaSegmentedControl({
     super.key,
@@ -64,7 +63,7 @@ class DaSegmentedControl<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final da = context.da;
     final interactive = enabled && onChanged != null;
-    final effectiveTrackPadding = trackPadding ?? const EdgeInsets.all(2);
+    final effectiveTrackPadding = trackPadding ?? const EdgeInsets.all(3);
     final effectiveItemPadding =
         itemPadding ??
         (compact
@@ -97,7 +96,7 @@ class DaSegmentedControl<T> extends StatelessWidget {
       padding: effectiveTrackPadding,
       decoration: BoxDecoration(
         color: trackColor ?? da.well,
-        borderRadius: trackRadius ?? da.borderRadiusFull,
+        borderRadius: trackRadius ?? da.borderRadiusTile,
         border: trackBorder,
       ),
       child: RadioGroup<int>(
@@ -117,7 +116,7 @@ class DaSegmentedControl<T> extends StatelessWidget {
             key: const ValueKey('da-segmented-thumb'),
             decoration: BoxDecoration(
               color: da.segmentThumb,
-              borderRadius: da.borderRadiusFull,
+              borderRadius: da.borderRadiusSegment,
               boxShadow: da.shadowSegment,
             ),
           ),
@@ -174,7 +173,10 @@ class _DaSegmentItem extends StatelessWidget {
         curve: DaMotion.snappyCurve,
         padding: padding,
         alignment: expand ? Alignment.center : null,
-        decoration: BoxDecoration(color: bg, borderRadius: da.borderRadiusFull),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: da.borderRadiusSegment,
+        ),
         child: TweenAnimationBuilder<Color?>(
           tween: ColorTween(end: fg),
           duration: DaMotion.resolve(context, DaMotion.snappyDuration),

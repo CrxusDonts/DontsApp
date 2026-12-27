@@ -17,6 +17,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../support/labeled_field.dart';
+
 class _EffortCompactApi extends ApiClient {
   _EffortCompactApi({
     this.initialEffort,
@@ -1008,9 +1010,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        Finder field(String label) => find.byWidgetPredicate(
-          (w) => w is TextField && w.decoration?.labelText == label,
-        );
+        Finder field(String label) => labeledTextField(label);
 
         await tester.enterText(field('名称'), 'Gemini Flash 2.5');
         await tester.enterText(field('模型标识'), 'gemini-2.5-flash');

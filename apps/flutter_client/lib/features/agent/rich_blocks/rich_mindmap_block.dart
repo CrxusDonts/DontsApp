@@ -101,7 +101,7 @@ class _RichMindMapBlockState extends State<RichMindMapBlock> {
                 ),
                 child: Row(
                   children: <Widget>[
-                    Icon(LucideIcons.network, size: 15, color: da.amber),
+                    Icon(LucideIcons.network, size: 15, color: da.accentFg),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(

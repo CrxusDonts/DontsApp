@@ -6,26 +6,22 @@ extension _AgentScreenBuild on _AgentScreenState {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final mediaWidth = MediaQuery.sizeOf(context).width;
-        final effectiveWidth =
-            constraints.hasBoundedWidth && constraints.maxWidth < mediaWidth
-            ? constraints.maxWidth
-            : mediaWidth;
-        // The shared desktop sidebar has already consumed its width. Use the
-        // window to select the layout, and the column to size its controls.
+        final routeWidth = workspaceRouteWidth(
+          context,
+          constraints,
+          usesShell: _usesShellSidebarSlot,
+        );
         final compact = agentIsCompactMobile(
           context,
           isMobileOverride: config.isMobile,
-          width: _usesShellSidebarSlot && config.localAgent != null
-              ? mediaWidth
-              : effectiveWidth,
+          width: routeWidth,
         );
         final foldableWide =
             config.onClose == null &&
             agentIsFoldableWide(
               context,
               isMobileOverride: config.isMobile,
-              width: effectiveWidth,
+              width: routeWidth,
             );
         final usesShellSidebar = !foldableWide && _usesShellSidebarSlot;
         final sidebarVisible =

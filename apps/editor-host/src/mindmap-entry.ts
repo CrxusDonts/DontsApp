@@ -81,8 +81,9 @@ function createSurface(
   const zoomLabelBtn = makeButton('100%', '重置缩放为 100%');
   const zoomInBtn = makeButton('+', '放大画布');
   const fitBtn = makeButton('适应', '适应画布居中');
-  const fullBtn = makeButton(state.fullscreen ? '退出' : '全屏', state.fullscreen ? '退出全屏' : '全屏编辑或查看');
-  zoomBar.append(zoomOutBtn, zoomLabelBtn, zoomInBtn, fitBtn, fullBtn);
+  const fullBtn = makeButton('全屏', '全屏编辑或查看');
+  zoomBar.append(zoomOutBtn, zoomLabelBtn, zoomInBtn, fitBtn);
+  if (!state.fullscreen) zoomBar.append(fullBtn);
   stage.append(canvasEl, zoomBar);
 
   const footer = document.createElement('div');
@@ -234,6 +235,7 @@ function createSurface(
   });
 
   return {
+    focusFullscreen: () => fullBtn.focus({ preventScroll: true }),
     updateData(next: MindMapBlockData) {
       state.data = next;
       controller?.updateData(next);
@@ -261,7 +263,8 @@ function mountNativeMindMap(container: HTMLElement, options: NativeMindMapMountO
   let destroyed = false;
   let currentData = options.data;
   let currentEditable = options.editable;
-  let modalBackdrop: HTMLElement | null = null;
+  let modalBackdrop: HTMLDialogElement | null = null;
+  let updateHeader: (() => void) | undefined;
   let inlineSurface: ReturnType<typeof createSurface> | null = null;
   let modalSurface: ReturnType<typeof createSurface> | null = null;
 
@@ -291,9 +294,14 @@ function mountNativeMindMap(container: HTMLElement, options: NativeMindMapMountO
   const closeModal = () => {
     modalSurface?.destroy();
     modalSurface = null;
+    updateHeader = undefined;
+    modalBackdrop?.close();
     modalBackdrop?.remove();
     modalBackdrop = null;
-    if (!destroyed) openInline();
+    if (!destroyed) {
+      openInline();
+      inlineSurface?.focusFullscreen();
+    }
   };
 
   const openModal = () => {
@@ -311,31 +319,29 @@ function mountNativeMindMap(container: HTMLElement, options: NativeMindMapMountO
     placeholder.textContent = currentEditable ? '正在全屏窗口中编辑思维导图…' : '正在全屏窗口中查看思维导图…';
     wrap.append(placeholder);
 
-    modalBackdrop = document.createElement('div');
+    modalBackdrop = document.createElement('dialog');
     modalBackdrop.className = 'native-mm-modal-backdrop';
     const modal = document.createElement('div');
     modal.className = 'native-mm-modal';
-    modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
-    modal.setAttribute('aria-label', '全屏思维导图');
+    modalBackdrop.setAttribute('aria-label', '全屏思维导图');
 
     const head = document.createElement('div');
     head.className = 'native-mm-modal-head';
     const title = document.createElement('span');
-    title.textContent = `${currentData.root.text} · ${currentData.nodeCount} 个节点`;
     const headActions = document.createElement('div');
     headActions.style.display = 'flex';
     headActions.style.gap = '8px';
-    if (currentEditable) {
-      const layoutBtn = makeButton(currentData.layout === 'both' ? '切为向右大纲' : '切为双向发散');
-      layoutBtn.addEventListener('click', () => {
-        const nextLayout: MindMapLayout = currentData.layout === 'both' ? 'right' : 'both';
-        currentData = { ...currentData, layout: nextLayout };
-        layoutBtn.textContent = nextLayout === 'both' ? '切为向右大纲' : '切为双向发散';
-        options.onLayoutChange(nextLayout);
-      });
-      headActions.append(layoutBtn);
-    }
+    const layoutBtn = makeButton('');
+    updateHeader = () => {
+      title.textContent = `${currentData.root.text} · ${currentData.nodeCount} 个节点`;
+      layoutBtn.hidden = !currentEditable;
+      layoutBtn.textContent = currentData.layout === 'both' ? '切为向右大纲' : '切为双向发散';
+    };
+    updateHeader();
+    layoutBtn.addEventListener('click', () => {
+      if (currentEditable) options.onLayoutChange(currentData.layout === 'both' ? 'right' : 'both');
+    });
+    headActions.append(layoutBtn);
     const closeBtn = makeButton('完成', '关闭全屏思维导图');
     closeBtn.addEventListener('click', closeModal);
     headActions.append(closeBtn);
@@ -348,7 +354,20 @@ function mountNativeMindMap(container: HTMLElement, options: NativeMindMapMountO
     modalBackdrop.addEventListener('click', event => {
       if (event.target === modalBackdrop) closeModal();
     });
+    modalBackdrop.addEventListener('cancel', event => {
+      event.preventDefault();
+      closeModal();
+    });
+    modalBackdrop.addEventListener(
+      'keydown',
+      event => {
+        if (event.key === 'Escape' && isImeComposing(event)) event.preventDefault();
+      },
+      true,
+    );
     document.body.append(modalBackdrop);
+    modalBackdrop.showModal();
+    closeBtn.focus({ preventScroll: true });
 
     modalSurface = createSurface(
       body,
@@ -356,7 +375,7 @@ function mountNativeMindMap(container: HTMLElement, options: NativeMindMapMountO
       {
         onChange: next => {
           currentData = next;
-          title.textContent = `${next.root.text} · ${next.nodeCount} 个节点`;
+          updateHeader?.();
           options.onChange(next);
         },
         onUndo: options.onUndo,
@@ -371,6 +390,7 @@ function mountNativeMindMap(container: HTMLElement, options: NativeMindMapMountO
   return {
     updateData(next) {
       currentData = next;
+      updateHeader?.();
       inlineSurface?.updateData(next);
       modalSurface?.updateData(next);
     },
@@ -380,6 +400,7 @@ function mountNativeMindMap(container: HTMLElement, options: NativeMindMapMountO
     },
     setEditable(nextEditable) {
       currentEditable = nextEditable;
+      updateHeader?.();
       inlineSurface?.setEditable(nextEditable);
       modalSurface?.setEditable(nextEditable);
     },
@@ -388,10 +409,7 @@ function mountNativeMindMap(container: HTMLElement, options: NativeMindMapMountO
     },
     destroy() {
       destroyed = true;
-      modalSurface?.destroy();
-      modalSurface = null;
-      modalBackdrop?.remove();
-      modalBackdrop = null;
+      closeModal();
       inlineSurface?.destroy();
       inlineSurface = null;
       wrap.remove();

@@ -1,6 +1,5 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
@@ -123,8 +122,8 @@ class _SubscriptionSourcesState extends State<SubscriptionSources> {
         child: DecoratedBox(
           key: const ValueKey('subscription-sources-pill'),
           decoration: BoxDecoration(
-            color: da.well,
-            borderRadius: da.borderRadiusFull,
+            color: da.accentSoft,
+            borderRadius: da.borderRadiusRibbon,
           ),
         ),
       ),
@@ -216,16 +215,17 @@ class _SourceNavRow extends StatefulWidget {
 class _SourceNavRowState extends State<_SourceNavRow> {
   bool _hovered = false;
   bool _pressed = false;
-  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
     final da = context.da;
     final bg = widget.selected
-        ? (widget.managedSelectionBackground ? Colors.transparent : da.well)
+        ? (widget.managedSelectionBackground
+              ? Colors.transparent
+              : da.accentSoft)
         : (_pressed || _hovered ? da.hover : Colors.transparent);
     final iconColor = widget.selected
-        ? da.amber
+        ? da.accentFg
         : (_hovered ? da.ink : da.ink2);
     final labelColor = widget.selected || _hovered ? da.ink : da.ink2;
     final overlayDuration = DaMotion.fadeOverlayOf(context);
@@ -237,118 +237,105 @@ class _SourceNavRowState extends State<_SourceNavRow> {
         button: true,
         expanded: widget.collapsibleGroup ? !widget.collapsed : null,
         label: widget.title,
-        child: Focus(
-          onFocusChange: (focused) => setState(() => _focused = focused),
-          onKeyEvent: (_, event) {
-            if (event is KeyDownEvent &&
-                (event.logicalKey == LogicalKeyboardKey.enter ||
-                    event.logicalKey == LogicalKeyboardKey.space)) {
-              widget.onTap();
-              return KeyEventResult.handled;
-            }
-            return KeyEventResult.ignored;
-          },
-          child: DaPressFeedback(
-            variant: DaPressVariant.row,
-            onTap: widget.onTap,
-            onHoverChanged: (v) => setState(() => _hovered = v),
-            onPressedChanged: (v) => setState(() => _pressed = v),
-            child: DaAnimatedSurface(
-              duration: overlayDuration,
-              curve: DaMotion.snappyCurve,
-              padding: EdgeInsets.fromLTRB(
-                widget.indent
-                    ? 28
-                    : widget.collapsibleGroup
-                    ? 4
-                    : 12,
-                8,
-                12,
-                8,
-              ),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: da.borderRadiusFull,
-                border: _focused
-                    ? Border.all(color: da.amber, width: 1.5)
-                    : null,
-              ),
-              child: Row(
-                children: [
-                  if (widget.collapsibleGroup)
-                    SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: Tooltip(
-                        message: widget.collapsed
-                            ? '展开${widget.title}'
-                            : '收起${widget.title}',
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: widget.onToggleCollapse,
-                          child: Center(
-                            child: DaDisclosureChevron(
-                              expanded: !widget.collapsed,
-                              size: 13,
-                              color: da.ink3,
-                            ),
+        child: DaPressFeedback(
+          focusRadius: da.borderRadiusRibbon,
+
+          variant: DaPressVariant.row,
+          onTap: widget.onTap,
+          onHoverChanged: (v) => setState(() => _hovered = v),
+          onPressedChanged: (v) => setState(() => _pressed = v),
+          child: DaAnimatedSurface(
+            duration: overlayDuration,
+            curve: DaMotion.snappyCurve,
+            padding: EdgeInsets.fromLTRB(
+              widget.indent
+                  ? 28
+                  : widget.collapsibleGroup
+                  ? 4
+                  : 12,
+              8,
+              12,
+              8,
+            ),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: da.borderRadiusRibbon,
+            ),
+            child: Row(
+              children: [
+                if (widget.collapsibleGroup)
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: Tooltip(
+                      message: widget.collapsed
+                          ? '展开${widget.title}'
+                          : '收起${widget.title}',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: widget.onToggleCollapse,
+                        child: Center(
+                          child: DaDisclosureChevron(
+                            expanded: !widget.collapsed,
+                            size: 13,
+                            color: da.ink3,
                           ),
                         ),
                       ),
                     ),
-                  TweenAnimationBuilder<Color?>(
-                    tween: ColorTween(end: iconColor),
+                  ),
+                TweenAnimationBuilder<Color?>(
+                  tween: ColorTween(end: iconColor),
+                  duration: overlayDuration,
+                  curve: DaMotion.snappyCurve,
+                  builder: (context, color, _) =>
+                      Icon(widget.icon, size: 15, color: color ?? iconColor),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(end: labelColor),
                     duration: overlayDuration,
                     curve: DaMotion.snappyCurve,
-                    builder: (context, color, _) =>
-                        Icon(widget.icon, size: 15, color: color ?? iconColor),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TweenAnimationBuilder<Color?>(
-                      tween: ColorTween(end: labelColor),
-                      duration: overlayDuration,
-                      curve: DaMotion.snappyCurve,
-                      builder: (context, color, _) => Text(
-                        widget.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: da.uiTextStyle(
-                          fontSize: 13,
-                          color: color ?? labelColor,
-                          fontWeight: widget.selected
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                        ),
+                    builder: (context, color, _) => Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: da.uiTextStyle(
+                        fontSize: 13,
+                        color: color ?? labelColor,
+                        fontWeight: widget.selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                       ),
                     ),
                   ),
-                  if (widget.refreshing) ...[
-                    const SizedBox(width: 4),
-                    Tooltip(
-                      message: '正在更新',
-                      child: DaSpinner(size: 13, color: da.amber),
+                ),
+                if (widget.refreshing) ...[
+                  const SizedBox(width: 4),
+                  Tooltip(
+                    message: '正在更新',
+                    child: DaSpinner(size: 13, color: da.accentFg),
+                  ),
+                ] else if (widget.errorDetail case final err?) ...[
+                  const SizedBox(width: 4),
+                  Tooltip(
+                    message: err,
+                    child: Icon(
+                      LucideIcons.circleAlert,
+                      size: 14,
+                      color: da.danger,
                     ),
-                  ] else if (widget.errorDetail case final err?) ...[
-                    const SizedBox(width: 4),
-                    Tooltip(
-                      message: err,
-                      child: Icon(
-                        LucideIcons.circleAlert,
-                        size: 14,
-                        color: da.danger,
-                      ),
-                    ),
-                  ],
-                  if (widget.count != null && widget.count! > 0) ...[
-                    const SizedBox(width: 4),
-                    Text(
-                      '${widget.count}',
-                      style: da.tabularTextStyle(fontSize: 12, color: da.ink2),
-                    ),
-                  ],
+                  ),
                 ],
-              ),
+                if (widget.count != null && widget.count! > 0) ...[
+                  const SizedBox(width: 4),
+                  Text(
+                    '${widget.count}',
+                    style: da.tabularTextStyle(fontSize: 12, color: da.ink2),
+                  ),
+                ],
+              ],
             ),
           ),
         ),

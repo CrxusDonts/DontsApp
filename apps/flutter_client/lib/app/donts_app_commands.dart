@@ -221,6 +221,40 @@ extension _DontsAppCommands on _DontsAppState {
     }
   }
 
+  void _closeDesktopSettings() {
+    if (_router.canPop()) {
+      _router.pop();
+    } else {
+      unawaited(
+        _navigate(_desktopSettingsOrigin?.toString() ?? _defaultHomePath),
+      );
+    }
+  }
+
+  KeyEventResult _settingsKey(FocusNode _, KeyEvent event) {
+    const escape = SingleActivator(
+      LogicalKeyboardKey.escape,
+      includeRepeats: false,
+    );
+    if (!escape.accepts(event, HardwareKeyboard.instance) ||
+        _navigator.currentState?.canPop() == true ||
+        _settings.currentState == null) {
+      return KeyEventResult.ignored;
+    }
+    final focus = FocusManager.instance.primaryFocus;
+    final input = focus?.context?.findAncestorStateOfType<EditableTextState>();
+    if (input != null) {
+      final composing = input.widget.controller.value.composing;
+      if (composing.isValid && !composing.isCollapsed) {
+        return KeyEventResult.ignored;
+      }
+      focus?.unfocus();
+    } else {
+      _closeDesktopSettings();
+    }
+    return KeyEventResult.handled;
+  }
+
   Future<void> _openWorkspaceSettings(SettingsCategory category) async {
     if (_router.routeInformationProvider.value.uri.path == '/settings') {
       if (_settings.currentState case final page?) {
@@ -288,29 +322,38 @@ extension _DontsAppCommands on _DontsAppState {
 
     _searchOpen = true;
     try {
-      final choice = await showDaDialog<WorkspaceSearchChoice>(
-        context: context,
-        builder: (_) => ListenableBuilder(
-          listenable: session,
-          builder: (context, _) => isCurrent()
-              ? DocumentSearchDialog(
-                  api: session.api,
-                  commands: _kDontsAppPaletteCommands,
-                  loadTree: loadTree,
-                  canCreatePage: true,
-                )
-              : ShadDialog.alert(
-                  title: const Text('当前会话已失效'),
-                  description: const Text('请重新登录后继续搜索工作区内容。'),
-                  actions: <Widget>[
-                    ShadButton.outline(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('关闭'),
-                    ),
-                  ],
-                ),
-        ),
-      );
+      final origin = _router.routeInformationProvider.value.uri;
+      final choice = await WindowChromeController.instance
+          .withPaletteFocus<WorkspaceSearchChoice>(
+            isCurrent: () =>
+                context.mounted &&
+                isCurrent() &&
+                _router.routeInformationProvider.value.uri == origin,
+            show: (waitForDismissal) => showDaDialog<WorkspaceSearchChoice>(
+              waitForDismissal: waitForDismissal,
+              context: context,
+              builder: (_) => ListenableBuilder(
+                listenable: session,
+                builder: (context, _) => isCurrent()
+                    ? DocumentSearchDialog(
+                        api: session.api,
+                        commands: _kDontsAppPaletteCommands,
+                        loadTree: loadTree,
+                        canCreatePage: true,
+                      )
+                    : DaDialog.alert(
+                        title: const Text('当前会话已失效'),
+                        description: const Text('请重新登录后继续搜索工作区内容。'),
+                        actions: <Widget>[
+                          ShadButton.outline(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('关闭'),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          );
       if (choice == null || !context.mounted || !isCurrent()) return;
       switch (choice.kind) {
         case 'capture':

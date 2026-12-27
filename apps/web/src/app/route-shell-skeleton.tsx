@@ -58,7 +58,7 @@ function SidebarSkeleton({ variant }: { variant: RouteSkeletonVariant }) {
     <div className="flex h-full min-h-0 flex-col px-3 pt-3.5 pb-3">
       <div className="mb-3 flex h-8 shrink-0 items-center justify-between px-1.5">
         <div className="flex items-center gap-2">
-          <Skeleton className="size-5 rounded-full bg-da-amber/25" />
+          <Skeleton className="size-5 rounded-full bg-da-accent-fg/25" />
           <span className="font-da-ui text-[16px] font-semibold tracking-[-0.015em] text-da-ink">DontsApp</span>
         </div>
         <Skeleton className="size-7 rounded-full bg-da-well" />
@@ -68,7 +68,10 @@ function SidebarSkeleton({ variant }: { variant: RouteSkeletonVariant }) {
         {[56, 68, 46, 52].map((width, index) => (
           <div
             key={index}
-            className={cn('relative flex h-9 items-center gap-2.5 rounded-full px-3', active === index && 'bg-da-well')}
+            className={cn(
+              'relative flex h-9 items-center gap-2.5 rounded-da-control px-3',
+              active === index && 'bg-da-well',
+            )}
           >
             <Skeleton className="size-4 shrink-0 rounded-full bg-da-ink/12" />
             <Skeleton className="h-3 rounded-full bg-da-ink/12" style={{ width }} />
@@ -107,7 +110,7 @@ function SidebarSkeleton({ variant }: { variant: RouteSkeletonVariant }) {
   );
 }
 
-/** 路由懒加载过渡外壳：严格复刻 Native 悬浮玻璃 AppShell，避免切页时侧栏/画布闪空跳变。 */
+/** 路由加载期间沿用实际侧栏和画布的尺寸，避免切页时跳动。 */
 export function RouteShellSkeleton({
   variant,
   label = '正在切换页面…',
@@ -164,7 +167,7 @@ export function RouteShellSkeleton({
         </div>
       </div>
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-center justify-center gap-2.5 px-5 pb-[calc(18px+env(safe-area-inset-bottom))] md:hidden">
-        <div className="da-glass-chrome flex h-[62px] max-w-[318px] flex-1 items-center justify-around rounded-full px-3">
+        <div className="da-glass-chrome flex h-[62px] max-w-[318px] flex-1 items-center justify-around rounded-da-ribbon px-3">
           {[0, 1, 2, 3].map(item => (
             <div key={item} className="flex flex-col items-center gap-1">
               <Skeleton className="size-5 rounded-full bg-da-well" />

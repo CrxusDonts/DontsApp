@@ -1,7 +1,8 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { cn } from '@dontsapp/ui/kit/cn';
-import { Input } from '@dontsapp/ui/kit/input';
-import { ChevronRight, FileImage, FileSpreadsheet, FileText, Folder, FolderOpen, Search } from 'lucide-react';
+import { FileName } from '@dontsapp/ui/kit/file-name';
+import { SearchInput } from '@dontsapp/ui/kit/search-input';
+import { ChevronRight, FileImage, FileSpreadsheet, FileText, Folder, FolderOpen } from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useMemo, useState } from 'react';
 
 export type TreeNode = { name: string; children: TreeNode[] } | { name: string; value: string };
@@ -103,6 +104,7 @@ export function FileExplorer({
         >
           <button
             type="button"
+            aria-label={node.name}
             title={folder ? path : node.value}
             className={cn(
               'flex min-h-8 w-full cursor-pointer items-center gap-1.5 rounded-da-ribbon pe-2 text-left text-[13px] outline-none hover:bg-da-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring pointer-coarse:min-h-11',
@@ -124,7 +126,7 @@ export function FileExplorer({
               aria-hidden
               className={cn('size-4 shrink-0', !active && 'text-da-fg-muted', !folder && 'ms-[18px]')}
             />
-            <span className="truncate">{node.name}</span>
+            {folder ? <span className="truncate">{node.name}</span> : <FileName name={node.name} title={null} />}
           </button>
           {folder && expanded && (
             <ul role="group" className="m-0 list-none p-0">
@@ -138,30 +140,23 @@ export function FileExplorer({
 
   return (
     <div data-slot="file-explorer" className={cn('min-w-0', className)}>
-      <div className="relative mb-2">
-        <Search
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-da-fg-muted"
-        />
-        <Input
-          type="search"
-          aria-label="筛选文件"
-          placeholder="筛选文件"
-          value={text}
-          spellCheck={false}
-          className="h-8 rounded-da-ribbon border-0 bg-da-well pl-8 text-xs"
-          onChange={event => search(event.target.value)}
-          onKeyDown={event => {
-            if (event.key === 'Escape' && (text || isImeComposing(event))) {
-              event.stopPropagation();
-              if (!isImeComposing(event)) {
-                event.preventDefault();
-                search('');
-              }
+      <SearchInput
+        aria-label="筛选文件"
+        placeholder="筛选文件"
+        value={text}
+        clearLabel="清空文件筛选"
+        className="mb-2"
+        onValueChange={search}
+        onKeyDown={event => {
+          if (event.key === 'Escape' && (text || isImeComposing(event))) {
+            event.stopPropagation();
+            if (!isImeComposing(event)) {
+              event.preventDefault();
+              search('');
             }
-          }}
-        />
-      </div>
+          }
+        }}
+      />
       {visible.length ? (
         <ul role="tree" aria-label="文件" className="m-0 list-none p-0" onKeyDown={moveInTree}>
           {branch(visible, '', 0)}

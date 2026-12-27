@@ -23,6 +23,9 @@ class HtmlEditorBody extends StatelessWidget {
     required this.titleController,
     required this.captionController,
     required this.heightController,
+    required this.heightFocus,
+    required this.heightError,
+    required this.onHeightChanged,
     required this.previewSource,
     required this.previewExternal,
     required this.previewRevision,
@@ -49,6 +52,9 @@ class HtmlEditorBody extends StatelessWidget {
   final TextEditingController titleController;
   final TextEditingController captionController;
   final TextEditingController heightController;
+  final FocusNode heightFocus;
+  final String? heightError;
+  final ValueChanged<String> onHeightChanged;
   final String? previewSource;
   final bool previewExternal;
   final int previewRevision;
@@ -70,15 +76,20 @@ class HtmlEditorBody extends StatelessWidget {
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        ShadButton.outline(
+        daButton(
+          variant: ShadButtonVariant.outline,
           size: ShadButtonSize.sm,
           onPressed: onPickFile,
           leading: const Icon(LucideIcons.upload, size: 14),
           child: const Text('选择 HTML 文件'),
         ),
-        Text(
-          filename,
-          style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
+        Tooltip(
+          message: filename,
+          excludeFromSemantics: true,
+          child: DaFileName(
+            filename,
+            style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
+          ),
         ),
         if (loading)
           DaLoadingStatus(
@@ -86,31 +97,55 @@ class HtmlEditorBody extends StatelessWidget {
             style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
           ),
         if (canRetryOriginal)
-          ShadButton.ghost(
+          daButton(
+            variant: ShadButtonVariant.ghost,
             size: ShadButtonSize.sm,
             onPressed: onRetryLoadOriginal,
             child: const Text('重试读取'),
           ),
       ],
     );
-    final titleField = TextField(
-      controller: titleController,
-      readOnly: locked,
+    Widget metadataField(
+      String label,
+      TextEditingController controller,
+      int limit, {
+      ValueChanged<String>? onChanged,
+    }) => DaLabeledField(
+      label: label,
+      trailing: ValueListenableBuilder(
+        valueListenable: controller,
+        builder: (context, value, _) => Text(
+          '${value.text.characters.length}/$limit',
+          style: da.uiTextStyle(fontSize: 11, color: da.ink2),
+        ),
+      ),
+      child: TextField(
+        style: Theme.of(context).textTheme.bodyMedium,
+        controller: controller,
+        readOnly: locked,
+        onChanged: onChanged,
+        maxLength: limit,
+        decoration: const InputDecoration(counterText: ''),
+      ),
+    );
+    final titleField = metadataField(
+      '标题',
+      titleController,
+      200,
       onChanged: onTitleChanged,
-      maxLength: 200,
-      decoration: const InputDecoration(labelText: '标题'),
     );
-    final captionField = TextField(
-      controller: captionController,
-      readOnly: locked,
-      maxLength: 2000,
-      decoration: const InputDecoration(labelText: '说明（可选）'),
-    );
-    final heightField = TextField(
-      controller: heightController,
-      readOnly: locked,
-      keyboardType: TextInputType.number,
-      decoration: const InputDecoration(labelText: '高度（280–960）'),
+    final captionField = metadataField('说明（可选）', captionController, 2000);
+    final heightField = DaLabeledField(
+      label: '高度（280–960）',
+      child: TextField(
+        style: Theme.of(context).textTheme.bodyMedium,
+        controller: heightController,
+        focusNode: heightFocus,
+        onChanged: onHeightChanged,
+        decoration: InputDecoration(errorText: heightError, errorMaxLines: 2),
+        readOnly: locked,
+        keyboardType: TextInputType.number,
+      ),
     );
     final metadataFields = compact
         ? Column(
@@ -123,74 +158,84 @@ class HtmlEditorBody extends StatelessWidget {
               heightField,
             ],
           )
-        : Wrap(
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 12,
-            runSpacing: 8,
             children: [
-              SizedBox(width: 260, child: titleField),
-              SizedBox(width: 260, child: captionField),
-              SizedBox(width: 120, child: heightField),
+              Expanded(child: titleField),
+              Expanded(child: captionField),
+              SizedBox(width: 176, child: heightField),
             ],
           );
-    final externalResourcesSwitch = SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      title: const Text('加载外部资源'),
-      subtitle: const Text('预览仅允许经检查的公共 HTTPS 静态资源，排除知识库 API；关闭后仅使用内嵌资源。'),
-      value: externalResources,
-      onChanged: onExternalResourcesChanged,
+    final externalResourcesSwitch = MergeSemantics(
+      child: SettingsRow(
+        padding: const EdgeInsets.only(top: 12, bottom: 4),
+        title: '加载外部资源',
+        description: '预览仅允许经检查的公共 HTTPS 静态资源，排除知识库 API。关闭后仅使用内嵌资源。',
+        descriptionMaxLines: null,
+        onTap: onExternalResourcesChanged == null
+            ? null
+            : () => onExternalResourcesChanged!(!externalResources),
+        trailing: ShadSwitch(
+          enabled: onExternalResourcesChanged != null,
+          value: externalResources,
+          onChanged: onExternalResourcesChanged,
+        ),
+      ),
     );
     final editor = DropTarget(
       enable: !locked && !loading,
       onDragEntered: onDragEntered,
       onDragExited: onDragExited,
       onDragDone: onDragDone,
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: dragging ? da.accentSoft : da.well.withValues(alpha: 0.55),
-          border: Border.all(
-            color: dragging ? da.amber : da.hairline,
-            width: dragging ? 1.0 : 0.5,
-          ),
-          borderRadius: da.borderRadiusTile,
-        ),
+      child: DaLabeledField(
+        label: 'HTML 源码',
+        expand: !compact,
         child: TextField(
           controller: sourceController,
           readOnly: locked || loading,
           expands: !compact,
           maxLines: compact ? 8 : null,
           minLines: compact ? 6 : null,
+          textAlignVertical: TextAlignVertical.top,
           onChanged: onSourceChanged,
           style: da.monoTextStyle(fontSize: 12.5),
-          decoration: const InputDecoration(
-            labelText: 'HTML 源码',
+          decoration: da.textAreaDecoration.copyWith(
             hintText: '粘贴源码或拖入 .html / .htm 文件',
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-            filled: false,
+            fillColor: dragging
+                ? da.accentSoft
+                : da.well.withValues(alpha: 0.55),
+            contentPadding: const EdgeInsets.all(12),
           ),
         ),
       ),
     );
-    final preview = Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: da.hairline, width: 0.5),
-        borderRadius: da.borderRadiusTile,
-      ),
-      child: previewSource == null
-          ? Center(
-              child: Text(
-                '选择“更新预览”以隔离运行',
-                style: da.uiTextStyle(fontSize: 12.5, color: da.fgFaint),
+    final preview = DaLabeledField(
+      label: '预览',
+      expand: true,
+      child: Container(
+        padding: const EdgeInsets.all(1),
+        decoration: BoxDecoration(
+          color: da.readingSurfaceSolid,
+          border: Border.all(color: da.lineStrong),
+          borderRadius: da.borderRadiusTile,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: previewSource == null
+            ? Center(
+                child: Text(
+                  '选择“更新预览”以隔离运行',
+                  style: da.uiTextStyle(fontSize: 12.5, color: da.ink2),
+                ),
+              )
+            : HtmlRuntimePreview(
+                key: ValueKey(previewRevision),
+                cornerRadius: da.radiusTile - 2,
+                html: previewSource!,
+                externalResources: previewExternal,
+                excludedOrigins: [excludedOrigin],
               ),
-            )
-          : HtmlRuntimePreview(
-              key: ValueKey(previewRevision),
-              html: previewSource!,
-              externalResources: previewExternal,
-              excludedOrigins: [excludedOrigin],
-            ),
+      ),
     );
 
     if (compact) {
@@ -264,17 +309,19 @@ List<Widget> buildHtmlEditorActions({
   required VoidCallback onPreview,
   required VoidCallback onSubmit,
 }) => [
-  ShadButton.ghost(
+  daButton(
+    variant: ShadButtonVariant.ghost,
     size: ShadButtonSize.sm,
     onPressed: saving ? null : onCancel,
     child: Text(hasPendingSubmission ? '放弃并关闭' : '取消'),
   ),
-  ShadButton.outline(
+  daButton(
+    variant: ShadButtonVariant.outline,
     size: ShadButtonSize.sm,
     onPressed: locked || loading ? null : onPreview,
     child: const Text('更新预览'),
   ),
-  ShadButton(
+  daButton(
     size: ShadButtonSize.sm,
     onPressed: saving || loading ? null : onSubmit,
     child: DaBusyLabel(

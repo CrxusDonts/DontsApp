@@ -93,13 +93,13 @@ export function PublishTags({
           {tags.map(tag => (
             <li
               key={tag.slug}
-              className="flex min-w-0 items-center gap-1 rounded-full border-0 bg-da-subtle py-0.5 pr-1 pl-2.5 text-xs text-da-fg-muted"
+              className="flex min-w-0 items-center gap-1 rounded-da-ribbon border-0 bg-da-subtle py-0.5 pr-1 pl-2.5 text-xs text-da-fg-muted"
             >
               <span className="min-w-0 break-words">{tag.name}</span>
               <Button
                 variant="ghost"
                 size="sm"
-                className="relative h-5 w-5 shrink-0 rounded-full px-0 py-0 text-da-fg-faint hover:bg-da-hover hover:text-da-fg pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
+                className="relative h-5 w-5 shrink-0 rounded-da-ribbon px-0 py-0 text-da-fg-faint hover:bg-da-hover hover:text-da-fg pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
                 aria-label={`移除标签 ${tag.name}`}
                 onClick={() => onChange(tags.filter(value => value.slug !== tag.slug))}
               >
@@ -151,7 +151,7 @@ export function PublishTags({
                 key={tag.slug}
                 size="sm"
                 variant="ghost"
-                className="h-6 rounded-full border-0 bg-da-subtle px-2.5 text-[11.5px] text-da-fg-muted hover:bg-da-well hover:text-da-fg"
+                className="h-6 rounded-da-ribbon border-0 bg-da-subtle px-2.5 text-[11.5px] text-da-fg-muted hover:bg-da-well hover:text-da-fg"
                 aria-label={`使用已有标签 ${tag.name}`}
                 onClick={() => {
                   onChange([...tags, tag]);

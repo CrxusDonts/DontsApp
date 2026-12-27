@@ -24,7 +24,9 @@ class MermaidRenderResult {
 class MermaidDiagramService {
   MermaidDiagramService._();
 
-  static const MethodChannel _channel = MethodChannel('dontsapp/mermaid-render');
+  static const MethodChannel _channel = MethodChannel(
+    'dontsapp/mermaid-render',
+  );
   static const int _maxCacheEntries = 32;
 
   static final LinkedHashMap<String, MermaidRenderResult> _cache =
@@ -244,7 +246,11 @@ class _RichMermaidBlockState extends State<RichMermaidBlock> {
   Widget build(BuildContext context) {
     final da = context.da;
     if (widget.streaming) {
-      return _buildStatus(context, text: '正在生成 Mermaid 图表…', accent: da.amber);
+      return _buildStatus(
+        context,
+        text: '正在生成 Mermaid 图表…',
+        accent: da.accentFg,
+      );
     }
     if (_loading && _diagram == null) {
       return _buildStatus(
@@ -401,7 +407,6 @@ class _MermaidZoomDialog extends StatelessWidget {
                 icon: LucideIcons.x,
                 size: 38,
                 iconSize: 18,
-                enableBlur: false,
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),

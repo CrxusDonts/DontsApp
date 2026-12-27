@@ -292,7 +292,7 @@ export function McpConnectForm({
         </Button>
       )}
       {url && (
-        <a className="text-da-amber underline" href={url} target="_blank" rel="noopener noreferrer">
+        <a className="text-da-accent-fg underline" href={url} target="_blank" rel="noopener noreferrer">
           打开服务授权页
         </a>
       )}

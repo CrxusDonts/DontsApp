@@ -1,9 +1,12 @@
 import type { BackendComponents } from '@dontsapp/api-client';
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import { FileName } from '@dontsapp/ui/kit/file-name';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
+import { ScrollableTabsList, Tabs, TabsTrigger } from '@dontsapp/ui/kit/tabs';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Ban, Check, FilePenLine, LocateFixed, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { type AgentDelegatedTask, delegatedRoleLabel } from '../messages/delegated-task-meta';
 import { itemIconForFile, proposalTabLabel } from './workspace-pane-header';
 import {
@@ -15,7 +18,45 @@ import {
 
 type AgentProposal = BackendComponents['schemas']['AgentProposal'];
 
+interface SwitchOption {
+  id: string;
+  name: string;
+  active: boolean;
+  danger?: boolean;
+  content: ReactNode;
+  select: () => void;
+}
+
+function WorkspaceSwitcher({ options, panelId, label }: { options: SwitchOption[]; panelId: string; label: string }) {
+  return (
+    <Tabs
+      className="min-w-0 flex-1"
+      activationMode="manual"
+      value={options.find(option => option.active)?.id ?? ''}
+      onValueChange={id => options.find(option => option.id === id)?.select()}
+    >
+      <ScrollableTabsList aria-label={label} className="gap-1">
+        {options.map(option => (
+          <TabsTrigger
+            key={option.id}
+            value={option.id}
+            aria-label={option.name}
+            aria-controls={panelId}
+            className={cn(
+              'min-h-6 gap-1.5 px-2.5 py-0.5 text-[11.5px] [&_svg]:size-3',
+              option.danger && 'data-[state=active]:text-da-danger',
+            )}
+          >
+            {option.content}
+          </TabsTrigger>
+        ))}
+      </ScrollableTabsList>
+    </Tabs>
+  );
+}
+
 export function WorkspacePaneContextStrip({
+  panelId,
   compact,
   showOutputSwitcher,
   showSubagentSwitcher,
@@ -35,6 +76,7 @@ export function WorkspacePaneContextStrip({
   onSelectTask,
   onLocateTask,
 }: {
+  panelId: string;
   compact: boolean;
   showOutputSwitcher: boolean;
   showSubagentSwitcher: boolean;
@@ -60,111 +102,89 @@ export function WorkspacePaneContextStrip({
       className="flex min-h-9 min-w-0 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 border-b-[0.5px] border-da-hairline bg-transparent px-4 @[480px]:flex-nowrap"
     >
       {!compact && showOutputSwitcher && (
-        <div
-          role="tablist"
-          aria-label="产物列表"
-          className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1"
-        >
-          {docProposals.map(proposal => {
-            const active =
-              activeReviewProposalId === proposal.id ||
-              (selection?.kind === 'proposal' && selection.id === proposal.id);
-            return (
-              <button
-                key={`proposal:${proposal.id}`}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
+        <WorkspaceSwitcher
+          label="产物列表"
+          panelId={panelId}
+          options={[
+            ...docProposals.map(proposal => {
+              const name = proposalTabLabel(proposal, docProposals.length);
+              const active =
+                activeReviewProposalId === proposal.id ||
+                (selection?.kind === 'proposal' && selection.id === proposal.id);
+              return {
+                id: 'proposal:' + proposal.id,
+                name,
+                active,
+                select: () => {
                   onSelectItem({ kind: 'proposal', id: proposal.id });
                   onOpenProposalReview?.(proposal.id);
-                }}
-                className={cn(
-                  'inline-flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 px-2.5 text-[11.5px] transition-colors pointer-coarse:min-h-10',
-                  active
-                    ? 'bg-da-well font-semibold text-da-ink'
-                    : 'bg-transparent text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink',
-                )}
-              >
-                <FilePenLine aria-hidden className={cn('size-3 shrink-0', active && 'text-da-amber')} />
-                <span className="max-w-36 truncate">{proposalTabLabel(proposal, docProposals.length)}</span>
-              </button>
-            );
-          })}
-          {outputs.map(output => {
-            const Icon = itemIconForFile(output.fileName, output.contentType);
-            const active = !showingReview && selectedOutput?.id === output.id;
-            return (
-              <button
-                key={`output:${output.id}`}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onSelectItem(selectWorkspaceOutput(output.taskId, output))}
-                className={cn(
-                  'inline-flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 px-2.5 text-[11.5px] transition-colors pointer-coarse:min-h-10',
-                  active
-                    ? 'bg-da-well font-semibold text-da-ink'
-                    : 'bg-transparent text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink',
-                )}
-              >
-                <Icon aria-hidden className="size-3 shrink-0" />
-                <span className="max-w-36 truncate">{output.title || output.fileName}</span>
-                {typeof output.version === 'number' && output.version > 1 && (
-                  <span className="da-tabular shrink-0 text-[10.5px] opacity-75">v{output.version}</span>
-                )}
-                {output.deliveryStatus === 'draft' && (
-                  <span className="shrink-0 text-[10.5px] text-da-warning">草稿</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+                },
+                content: (
+                  <>
+                    <FilePenLine aria-hidden className={cn(active && 'text-da-accent-fg')} />
+                    <span className="max-w-36 truncate" title={name}>
+                      {name}
+                    </span>
+                  </>
+                ),
+              };
+            }),
+            ...outputs.map(output => {
+              const Icon = itemIconForFile(output.fileName, output.contentType);
+              const name = output.title || output.fileName;
+              const version = typeof output.version === 'number' && output.version > 1 ? 'v' + output.version : '';
+              const draft = output.deliveryStatus === 'draft';
+              return {
+                id: 'output:' + output.id,
+                name: [name, version, draft && '草稿'].filter(Boolean).join(' '),
+                active: !showingReview && selectedOutput?.id === output.id,
+                select: () => onSelectItem(selectWorkspaceOutput(output.taskId, output)),
+                content: (
+                  <>
+                    <Icon aria-hidden />
+                    <FileName name={name} className="max-w-36" />
+                    {version && <span className="da-tabular shrink-0 text-[10.5px] opacity-75">{version}</span>}
+                    {draft && <span className="shrink-0 text-[10.5px] text-da-warning">草稿</span>}
+                  </>
+                ),
+              };
+            }),
+          ]}
+        />
       )}
 
       {!compact && showSubagentSwitcher && current && (
-        <div
-          role="tablist"
-          aria-label="同批子任务"
-          className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1"
-        >
-          {delegatedTasks.map((item, idx) => {
-            const active = selectedSubagent?.id === item.id;
-            const isFailed = item.status === 'failed';
-            const isRunning = item.status === 'running';
-            const isDone = item.status === 'succeeded';
+        <WorkspaceSwitcher
+          label="同批子任务"
+          panelId={panelId}
+          options={delegatedTasks.map((item, idx) => {
             const role = delegatedRoleLabel(item);
-            return (
-              <button
-                key={`subagent:${item.id}`}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onSelectItem({ kind: 'subagent', taskId: current.taskId, childId: item.id })}
-                className={cn(
-                  'inline-flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 px-2.5 text-[11.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-amber pointer-coarse:min-h-10',
-                  active
-                    ? isFailed
-                      ? 'bg-da-danger-tint font-semibold text-da-danger'
-                      : 'bg-da-well font-semibold text-da-ink'
-                    : 'bg-transparent text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink',
-                )}
-              >
-                <span className="da-tabular font-mono text-[10.5px] opacity-70">{idx + 1}</span>
-                <span className="max-w-28 truncate">{role}</span>
-                {isRunning && (
-                  <span
-                    aria-hidden
-                    className="inline-flex size-1.5 shrink-0 rounded-full bg-da-amber motion-safe:animate-pulse"
-                  />
-                )}
-                {isDone && <Check aria-hidden className="size-3 shrink-0 text-da-success" />}
-                {isFailed && <X aria-hidden className="size-3 shrink-0 text-da-danger" />}
-                {item.status === 'cancelled' && <Ban aria-hidden className="size-3 shrink-0 text-da-ink-3" />}
-              </button>
-            );
+            return {
+              id: 'subagent:' + item.id,
+              name: [idx + 1, role].join(' '),
+              active: selectedSubagent?.id === item.id,
+              danger: item.status === 'failed',
+              select: () => onSelectItem({ kind: 'subagent', taskId: current.taskId, childId: item.id }),
+              content: (
+                <>
+                  <span className="da-tabular font-mono text-[10.5px] opacity-70">{idx + 1}</span>
+                  <span className="max-w-28 truncate" title={role}>
+                    {role}
+                  </span>
+                  {item.status === 'running' && (
+                    <span
+                      aria-hidden
+                      className="inline-flex size-1.5 shrink-0 rounded-full bg-da-accent-fg motion-safe:animate-pulse"
+                    />
+                  )}
+                  {item.status === 'succeeded' && <Check aria-hidden className="text-da-success" />}
+                  {item.status === 'failed' && <X aria-hidden className="text-da-danger" />}
+                  {item.status === 'cancelled' && <Ban aria-hidden className="text-da-ink-3" />}
+                </>
+              ),
+            };
           })}
-        </div>
+        />
       )}
 
       {showTaskSwitcher && current ? (
@@ -179,7 +199,7 @@ export function WorkspacePaneContextStrip({
               aria-label="切换任务"
               size="sm"
               className={cn(
-                'h-6 min-w-0 gap-1 rounded-full border-0 bg-da-well px-2.5 text-[11.5px] shadow-none [&>[data-slot=select-value]]:block [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:truncate',
+                'h-6 min-w-0 gap-1 rounded-da-ribbon border-0 bg-da-well px-2.5 text-[11.5px] shadow-none [&>[data-slot=select-value]]:block [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:truncate',
                 showOutputSwitcher || showSubagentSwitcher ? 'max-w-36 @[520px]:max-w-44' : 'max-w-full flex-1',
               )}
             >

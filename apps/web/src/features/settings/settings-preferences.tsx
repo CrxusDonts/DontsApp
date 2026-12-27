@@ -16,83 +16,33 @@ const THEME_OPTIONS: ReadonlyArray<{
   caption: string;
   icon: typeof Sun;
 }> = [
-  { value: 'light', label: '浅色', caption: '清透暖白', icon: Sun },
-  { value: 'dark', label: '暗色', caption: '静谧深空', icon: Moon },
+  { value: 'light', label: '浅色', caption: '柔白', icon: Sun },
+  { value: 'dark', label: '暗色', caption: '炭黑', icon: Moon },
   { value: 'system', label: '跟随系统', caption: '自动切换', icon: Monitor },
 ];
 
 function ThemeThumbnail({ mode }: { mode: ThemePreference }) {
-  if (mode === 'light') {
-    return (
-      <div
-        aria-hidden="true"
-        className="relative grid h-12 w-full grid-cols-[28%_1fr] overflow-hidden rounded-da-ribbon border-[0.5px] border-solid border-black/10 p-1 sm:h-[74px] sm:p-1.5"
-        style={{
-          background:
-            'radial-gradient(90% 70% at 88% 0%, rgba(242, 201, 122, 0.38) 0%, transparent 65%), linear-gradient(180deg, #dce5eb 0%, #f6f6f4 48%)',
-        }}
-      >
-        <div className="flex flex-col gap-1 rounded-[5px] border-[0.5px] border-white/80 bg-white/75 p-1 sm:p-1.5">
-          <div className="h-1.5 w-4/5 rounded-full bg-[#B4791F]/55" />
-          <div className="h-1 w-3/5 rounded-full bg-[#D8D7D2]" />
-          <div className="h-1 w-4/5 rounded-full bg-[#ECECE9]" />
-        </div>
-        <div className="flex flex-col gap-1 px-1.5 py-1 sm:gap-1.5 sm:px-2 sm:py-1.5">
-          <div className="h-2 w-1/2 rounded-full bg-[#111113]/85" />
-          <div className="h-1 w-full rounded-full bg-[#D8D7D2]" />
-          <div className="h-1 w-5/6 rounded-full bg-[#ECECE9]" />
-          <div className="mt-auto h-1.5 w-1/3 rounded-full bg-[#F2C97A]" />
-        </div>
-      </div>
-    );
-  }
-  if (mode === 'dark') {
-    return (
-      <div
-        aria-hidden="true"
-        data-theme="dark"
-        className="relative grid h-12 w-full grid-cols-[28%_1fr] overflow-hidden rounded-da-ribbon border-[0.5px] border-solid border-white/12 p-1 sm:h-[74px] sm:p-1.5"
-        style={{
-          background:
-            'radial-gradient(90% 70% at 88% 0%, rgba(234, 158, 100, 0.28) 0%, transparent 65%), linear-gradient(180deg, var(--da-mist) 0%, var(--da-canvas) 80%)',
-        }}
-      >
-        <div className="flex flex-col gap-1 rounded-[5px] border-[0.5px] border-white/12 bg-da-glass p-1 sm:p-1.5">
-          <div className="h-1.5 w-4/5 rounded-full bg-da-amber/65" />
-          <div className="h-1 w-3/5 rounded-full bg-da-ink-3" />
-          <div className="h-1 w-4/5 rounded-full bg-da-well" />
-        </div>
-        <div className="flex flex-col gap-1 px-1.5 py-1 sm:gap-1.5 sm:px-2 sm:py-1.5">
-          <div className="h-2 w-1/2 rounded-full bg-da-ink/85" />
-          <div className="h-1 w-full rounded-full bg-da-ink-3" />
-          <div className="h-1 w-5/6 rounded-full bg-da-well" />
-          <div className="mt-auto h-1.5 w-1/3 rounded-full bg-da-glow" />
-        </div>
-      </div>
-    );
-  }
+  const palettes = mode === 'system' ? (['light', 'dark'] as const) : [mode];
   return (
     <div
       aria-hidden="true"
-      className="relative grid h-12 w-full grid-cols-2 overflow-hidden rounded-da-ribbon border-[0.5px] border-solid border-da-hairline sm:h-[74px]"
+      className="flex h-12 w-full overflow-hidden rounded-da-ribbon border border-da-hairline sm:h-[74px]"
     >
-      <div
-        className="flex flex-col gap-1 p-1.5 sm:gap-1.5 sm:p-2.5"
-        style={{ background: 'linear-gradient(180deg, #dce5eb 0%, #f6f6f4 55%)' }}
-      >
-        <div className="h-2 w-3/4 rounded-full bg-[#111113]/85" />
-        <div className="h-1 w-full rounded-full bg-[#D8D7D2]" />
-        <div className="mt-auto h-1.5 w-1/2 rounded-full bg-[#F2C97A]" />
-      </div>
-      <div
-        data-theme="dark"
-        className="flex flex-col gap-1 border-0 border-l-[0.5px] border-solid border-white/12 p-1.5 sm:gap-1.5 sm:p-2.5"
-        style={{ background: 'linear-gradient(180deg, var(--da-mist) 0%, var(--da-canvas) 80%)' }}
-      >
-        <div className="h-2 w-3/4 rounded-full bg-da-ink/85" />
-        <div className="h-1 w-full rounded-full bg-da-ink-3" />
-        <div className="mt-auto h-1.5 w-1/2 rounded-full bg-da-glow" />
-      </div>
+      {palettes.map(appearance => (
+        <div key={appearance} data-theme={appearance} className="flex min-w-0 flex-1 gap-1.5 bg-da-canvas p-1.5">
+          {mode !== 'system' && (
+            <div className="grid w-1/4 content-start gap-1 rounded-da-track bg-da-well p-1">
+              <span className="h-1 rounded-da-track bg-da-accent/65" />
+              <span className="h-1 rounded-da-track bg-da-ink/15" />
+            </div>
+          )}
+          <div className="flex min-w-0 flex-1 flex-col gap-1 rounded-da-track border border-da-hairline bg-da-surface p-1.5">
+            <span className="h-1.5 w-3/5 rounded-da-track bg-da-ink/85" />
+            <span className="h-1 rounded-da-track bg-da-ink/20" />
+            <span className="mt-auto h-1.5 w-2/5 rounded-da-track bg-da-action" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -121,7 +71,7 @@ export function SettingsPreferences() {
               if (option) setTheme(option.value);
             }}
             aria-label="主题"
-            className="grid grid-cols-3 gap-2 p-3 sm:gap-3 sm:p-4.5"
+            className="@container/theme grid grid-cols-3 gap-2 p-3 sm:gap-3 sm:p-4.5"
           >
             {THEME_OPTIONS.map(option => {
               const selected = theme === option.value;
@@ -132,36 +82,44 @@ export function SettingsPreferences() {
                   value={option.value}
                   aria-label={option.label}
                   className={cn(
-                    'group flex min-h-11 min-w-0 cursor-pointer flex-col gap-1.5 rounded-da-tile border-0 p-2 text-left transition-[background-color,box-shadow] duration-(--da-dur-fast) outline-none sm:gap-2.5 sm:p-2.5',
+                    'group flex min-h-11 min-w-0 cursor-pointer flex-col gap-1.5 rounded-da-tile border-0 p-2 text-left transition-[background-color,box-shadow] duration-(--da-dur-fast) outline-none @max-[310px]/theme:p-1.5 @[384px]/theme:gap-2.5 @[384px]/theme:p-2.5',
                     'focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:cursor-not-allowed',
-                    selected ? 'bg-da-well ring-2 ring-da-amber' : 'bg-da-well/40 hover:bg-da-well/70',
+                    selected ? 'bg-da-accent-soft ring-2 ring-da-accent' : 'bg-da-surface hover:bg-da-well',
                   )}
                 >
                   <ThemeThumbnail mode={option.value} />
-                  <div className="flex items-center justify-between gap-1 px-0.5 sm:gap-2">
-                    <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+                  <div className="flex items-center justify-between gap-1 @[384px]/theme:gap-2 @[384px]/theme:px-0.5">
+                    <div className="flex min-w-0 items-center gap-1 @[384px]/theme:gap-1.5">
                       <Icon
                         size={13}
                         aria-hidden="true"
-                        className={cn('shrink-0', selected ? 'text-da-amber' : 'text-da-ink-2')}
+                        className={cn(
+                          'hidden shrink-0 @[384px]/theme:block',
+                          selected ? 'text-da-accent-fg' : 'text-da-ink-2',
+                        )}
                       />
                       <span
                         className={cn(
-                          'truncate text-[12px] sm:text-[13px]',
+                          'whitespace-nowrap text-[12px] @[384px]/theme:text-[13px]',
                           selected ? 'font-semibold text-da-ink' : 'font-medium text-da-ink',
                         )}
                       >
                         {option.label}
                       </span>
-                      <span className="hidden text-[11px] text-da-ink-3 sm:inline" aria-hidden="true">
+                      <span
+                        className="hidden text-[11px] whitespace-nowrap text-da-ink-3 @[576px]/theme:inline"
+                        aria-hidden="true"
+                      >
                         · {option.caption}
                       </span>
                     </div>
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'inline-flex size-3.5 shrink-0 items-center justify-center rounded-full border border-solid transition-colors sm:size-4',
-                        selected ? 'border-da-amber bg-da-amber text-da-on-solid' : 'border-da-hairline bg-transparent',
+                        'inline-flex size-3.5 shrink-0 items-center justify-center rounded-full border border-solid transition-colors @max-[270px]/theme:hidden @[384px]/theme:size-4',
+                        selected
+                          ? 'border-da-accent-fg bg-da-accent-fg text-da-on-solid'
+                          : 'border-da-hairline bg-transparent',
                       )}
                     >
                       {selected && <Check size={10} strokeWidth={2.75} />}
@@ -225,9 +183,9 @@ export function SettingsPreferences() {
                   font === 'serif' ? 'font-da-serif' : 'font-da-ui',
                 )}
               >
-                <p className="m-0 text-[15px] font-semibold leading-6 text-da-ink">安静地思考，清晰地记录</p>
+                <p className="m-0 text-[15px] font-semibold leading-6 text-da-ink">沿河散步</p>
                 <p className="mt-1.5 mb-0 text-[13.5px] leading-7 text-da-ink-2 text-pretty">
-                  好的写作空间应当让注意力自然落在文字本身。切换上方的字体与栏宽，可以即时观察段落行距、字形对比度与视线扫读节奏的变化。
+                  过了桥，沿河再走十分钟，就能看见那家旧书店。推开门，窗边摊着一本地图，上面有人用铅笔画了一条通往山里的小路。
                 </p>
               </div>
             </div>

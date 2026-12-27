@@ -91,11 +91,11 @@ export function SubscriptionReaderToolbar({
   return (
     <div className="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-1 px-0.5 max-[340px]:gap-0.5">
       {mobile ? (
-        <Button variant="glass" size="lg" className="gap-1 px-3" aria-label="返回列表" onClick={onClose}>
+        <Button variant="secondary" size="lg" className="gap-1 px-3" aria-label="返回列表" onClick={onClose}>
           <ChevronLeft size={17} aria-hidden="true" /> 列表
         </Button>
       ) : (
-        <div className="da-glass-chrome flex shrink-0 items-center rounded-full" role="group" aria-label="切换文章">
+        <div className="flex shrink-0 items-center gap-1" role="group" aria-label="切换文章">
           <Tooltip content="上一篇" shortcut="K">
             <span className="inline-flex">
               <IconButton
@@ -128,7 +128,7 @@ export function SubscriptionReaderToolbar({
           <span className="inline-flex">
             <IconButton
               size="lg"
-              variant="glass"
+              variant="ghost"
               label={readLabel}
               aria-keyshortcuts="M"
               aria-pressed={entry?.read ?? false}
@@ -145,20 +145,19 @@ export function SubscriptionReaderToolbar({
           <span className="inline-flex">
             <IconButton
               size="lg"
-              variant="glass"
+              variant="ghost"
               label={starLabel}
               aria-keyshortcuts="S"
               aria-pressed={entry?.starred ?? false}
               disabled={!entry}
               busy={starBusy}
               onClick={onToggleStar}
-              className={entry?.starred ? 'text-da-amber' : undefined}
               icon={<Star size={17} fill={entry?.starred ? 'currentColor' : 'none'} aria-hidden="true" />}
             />
           </span>
         </Tooltip>
         <Button
-          variant="glass"
+          variant="secondary"
           size="lg"
           className="gap-1.5 px-3.5 max-md:min-h-11 max-[380px]:size-11 max-[380px]:px-0"
           aria-label={
@@ -175,7 +174,7 @@ export function SubscriptionReaderToolbar({
         </Button>
         {!mobile && original && (
           <Tooltip content="打开原文" shortcut="O">
-            <Button asChild variant="glass" size="lg" className="size-10 px-0">
+            <Button asChild variant="ghost" size="lg" className="size-10 max-md:size-11 px-0">
               <a
                 href={original}
                 target="_blank"
@@ -193,7 +192,7 @@ export function SubscriptionReaderToolbar({
             <Tooltip content="阅读排版">
               <span className="inline-flex">
                 <DropdownMenuTrigger asChild>
-                  <IconButton size="lg" variant="glass" label="阅读排版" icon={<Type size={16} aria-hidden="true" />} />
+                  <IconButton size="lg" variant="ghost" label="阅读排版" icon={<Type size={16} aria-hidden="true" />} />
                 </DropdownMenuTrigger>
               </span>
             </Tooltip>
@@ -211,7 +210,7 @@ export function SubscriptionReaderToolbar({
           <Tooltip content={focusLabel} shortcut={focused ? 'Esc' : 'F'}>
             <IconButton
               size="lg"
-              variant="glass"
+              variant="ghost"
               label={focusLabel}
               aria-keyshortcuts={focused ? 'F Escape' : 'F'}
               aria-pressed={focused}
@@ -226,7 +225,7 @@ export function SubscriptionReaderToolbar({
               <DropdownMenuTrigger asChild>
                 <IconButton
                   size="lg"
-                  variant="glass"
+                  variant="ghost"
                   label="文章操作"
                   icon={<Ellipsis size={18} aria-hidden="true" />}
                 />

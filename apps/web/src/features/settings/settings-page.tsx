@@ -1,5 +1,5 @@
 import { Button } from '@dontsapp/ui/kit/button';
-import { ContentArrival } from '@dontsapp/ui/kit/motion';
+import { ContentArrival, useMediaQuery } from '@dontsapp/ui/kit/motion';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { useNavigate } from '@tanstack/react-router';
 import { X } from 'lucide-react';
@@ -26,6 +26,7 @@ import { ShortcutsSettings } from './shortcuts-settings';
 
 function SettingsContent({
   category,
+  sidebarSlot,
   section,
   agentTab,
   conversation,
@@ -33,6 +34,7 @@ function SettingsContent({
   onSelectSection,
 }: {
   category: (typeof settingsCategories)[number];
+  sidebarSlot: HTMLElement | null;
   section: SettingsSection;
   agentTab?: AgentSettingsTab | undefined;
   conversation?: string | undefined;
@@ -81,9 +83,9 @@ function SettingsContent({
           <Tooltip content="返回">
             <Button
               asChild
-              variant="glass"
+              variant="ghost"
               size="sm"
-              className="size-9 rounded-full px-0 text-da-ink-2 hover:text-da-ink"
+              className="size-9 rounded-da-ribbon px-0 text-da-ink-2 hover:text-da-ink"
             >
               <a
                 href={returnTo}
@@ -102,7 +104,11 @@ function SettingsContent({
         </TooltipProvider>
       </header>
       <div className="flex min-h-0 min-w-0 flex-1 max-md:flex-col" data-settings-section={section}>
-        <SettingsNavigation value={section} onChange={onSelectSection} />
+        <SettingsNavigation
+          sidebarSlot={sidebarButton ? null : sidebarSlot}
+          value={section}
+          onChange={onSelectSection}
+        />
         <section
           ref={scrollContainerRef}
           className="relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-transparent px-8 pt-2 pb-10 max-md:px-4 max-md:pt-2 max-md:pb-24"
@@ -215,9 +221,15 @@ export function SettingsPage({
   const [section, setSection] = useState<SettingsSection>(available(initialSection));
   useEffect(() => setSection(available(initialSection)), [initialSection]);
   const category = settingsCategories.find(category => category.label === section)!;
+  const desktop = useMediaQuery('(min-width: 768px)', true);
+  const [sidebarSlot, setSidebarSlot] = useState<HTMLDivElement | null>(null);
   return (
-    <WorkspaceAppFrame active="settings">
+    <WorkspaceAppFrame
+      active="settings"
+      sidebarContext={desktop ? <div className="contents" ref={setSidebarSlot} /> : null}
+    >
       <SettingsContent
+        sidebarSlot={sidebarSlot}
         category={category}
         section={section}
         agentTab={agentTab}

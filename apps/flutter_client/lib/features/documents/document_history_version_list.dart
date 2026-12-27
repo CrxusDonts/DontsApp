@@ -126,6 +126,7 @@ class _VersionRowState extends State<_VersionRow> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusRibbon,
         variant: DaPressVariant.row,
         onTap: widget.onTap,
         onHoverChanged: (hovered) => setState(() => _hovered = hovered),
@@ -149,7 +150,7 @@ class _VersionRowState extends State<_VersionRow> {
                     width: 6,
                     height: 6,
                     decoration: BoxDecoration(
-                      color: da.amber,
+                      color: da.accentFg,
                       shape: BoxShape.circle,
                     ),
                   ),

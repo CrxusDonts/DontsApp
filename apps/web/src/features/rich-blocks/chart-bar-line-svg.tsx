@@ -147,7 +147,7 @@ export function BarAndLineSvg({
           return (
             <g key={`${series.name}-${sIdx}`}>
               {areaPath && (
-                <path d={areaPath} fill={sIdx === 0 ? 'var(--da-glow)' : color} opacity={sIdx === 0 ? 0.24 : 0.08} />
+                <path d={areaPath} fill={sIdx === 0 ? 'var(--da-action)' : color} opacity={sIdx === 0 ? 0.24 : 0.08} />
               )}
               <path
                 d={linePath}
@@ -170,7 +170,7 @@ export function BarAndLineSvg({
                 return (
                   <g key={key}>
                     {isActive && sIdx === 0 ? (
-                      <circle cx={pt.x} cy={pt.y} r={12} fill="var(--da-glow)" opacity={0.42} />
+                      <circle cx={pt.x} cy={pt.y} r={12} fill="var(--da-action)" opacity={0.42} />
                     ) : null}
                     <circle
                       cx={pt.x}

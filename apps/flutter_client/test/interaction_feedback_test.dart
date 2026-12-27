@@ -26,9 +26,74 @@ Widget _app(Widget child, {ValueNotifier<bool>? reduced}) =>
     );
 
 void main() {
+  testWidgets('icon menu respects edges and skips disabled items by keyboard', (
+    tester,
+  ) async {
+    final controller = MenuController();
+    var command = '';
+    await tester.pumpWidget(
+      _app(
+        Align(
+          alignment: Alignment.topRight,
+          child: DaIconMenu(
+            controller: controller,
+            icon: Icons.more_horiz,
+            tooltip: '文章操作',
+            items: [
+              DaMenuItem(
+                icon: Icons.history,
+                label: '历史',
+                autofocus: true,
+                onPressed: () => command = '历史',
+              ),
+              const DaMenuItem(
+                icon: Icons.search,
+                label: '查找',
+                onPressed: null,
+              ),
+              DaMenuItem(
+                icon: Icons.link,
+                label: '链接',
+                onPressed: () => command = '链接',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('文章操作'));
+    await tester.pumpAndSettle();
+    expect(controller.isOpen, isTrue);
+    final menu = find
+        .ancestor(
+          of: find.text('链接'),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is Material && widget.shape != null,
+          ),
+        )
+        .last;
+    expect(
+      tester.getRect(menu).right,
+      lessThanOrEqualTo(tester.getRect(find.byType(Scaffold)).right - 8),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(controller.isOpen, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(controller.isOpen, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(controller.isOpen, isFalse);
+    expect(command, '链接');
+  });
+
   testWidgets('conversation menu becomes visible on keyboard focus', (
     tester,
   ) async {
+    var selections = 0;
     await tester.pumpWidget(
       _app(
         SizedBox(
@@ -37,7 +102,7 @@ void main() {
             touch: false,
             conversation: const {'id': 'x', 'title': '对话'},
             selected: false,
-            onSelect: () {},
+            onSelect: () => selections++,
             onDelete: () {},
             onLocateAttention: (_) {},
           ),
@@ -55,6 +120,14 @@ void main() {
     expect(tester.widget<AnimatedOpacity>(fade).opacity, 1);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
+    expect(selections, 1);
+    expect(find.text('删除对话'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedOpacity>(fade).opacity, 1);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(selections, 1);
     expect(find.text('删除对话'), findsOneWidget);
   });
   testWidgets('an exiting jump button passes taps to the conversation', (
@@ -124,11 +197,51 @@ void main() {
       await gesture.cancel();
       await tester.pumpAndSettle();
       expect(taps, 0);
-      await tester.tap(box);
+      await tester.tapAt(tester.getCenter(box));
       await tester.pumpAndSettle();
       expect(taps, 1);
     },
   );
+  testWidgets('an open sheet follows the active appearance without reopening', (
+    tester,
+  ) async {
+    final brightness = ValueNotifier(Brightness.dark);
+    addTearDown(brightness.dispose);
+    await tester.pumpWidget(
+      ValueListenableBuilder(
+        valueListenable: brightness,
+        builder: (_, value, child) => MaterialApp(
+          theme: workspaceTheme(value),
+          themeMode: ThemeMode.light,
+          home: child,
+        ),
+        child: Scaffold(
+          body: Builder(
+            builder: (ctx) => TextButton(
+              onPressed: () => showDaBottomSheet<void>(
+                context: ctx,
+                builder: (_) => const Text('sheet'),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    final element = tester.element(sheet);
+    for (final value in [Brightness.dark, Brightness.light, Brightness.dark]) {
+      brightness.value = value;
+      await tester.pumpAndSettle();
+      expect(tester.element(sheet), same(element));
+      final surface = tester.widget<BottomSheet>(sheet);
+      expect(surface.backgroundColor, element.da.readingSurfaceSolid);
+      expect(element.da.brightness, value);
+    }
+  });
+
   testWidgets(
     'changing motion during sheet entry settles both entry and subsequent exit',
     (tester) async {

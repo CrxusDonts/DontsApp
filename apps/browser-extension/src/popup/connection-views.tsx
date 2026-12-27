@@ -71,6 +71,7 @@ export function PopupHeader({ status, available, settingsOpen, onToggleSettings 
               className={`ext-icon-btn${settingsOpen ? ' is-active' : ''}`}
               aria-label="连接设置"
               aria-expanded={settingsOpen}
+              aria-controls="connection-settings"
               data-tip="连接设置"
               data-tip-pos="bottom-end"
               onClick={onToggleSettings}
@@ -180,7 +181,7 @@ interface SettingsDisclosureProps {
 
 export function SettingsDisclosure({ open, server, email, busy, onLogout }: SettingsDisclosureProps) {
   return (
-    <DisclosureBody open={open}>
+    <DisclosureBody open={open} id="connection-settings">
       <section className="ext-settings-card" aria-label="连接设置">
         <p className="ext-settings-meta">
           已连接 · <span className="ext-settings-server">{server}</span>

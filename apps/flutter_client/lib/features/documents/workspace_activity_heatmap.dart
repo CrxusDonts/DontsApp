@@ -336,10 +336,10 @@ class _ActivityDayCell extends StatelessWidget {
     if (writing) {
       fill = switch (count) {
         0 => da.well,
-        1 => da.glow.withValues(alpha: 0.55),
-        2 => da.glow.withValues(alpha: 0.85),
-        3 => da.amber.withValues(alpha: 0.78),
-        _ => da.amber,
+        1 => da.action.withValues(alpha: 0.55),
+        2 => da.action.withValues(alpha: 0.85),
+        3 => da.accentFg.withValues(alpha: 0.78),
+        _ => da.accentFg,
       };
     } else {
       fill = switch (count) {
@@ -357,7 +357,9 @@ class _ActivityDayCell extends StatelessWidget {
         borderRadius: da.borderRadiusTrack,
         border: highlight
             ? Border.all(
-                color: focused ? da.amber : da.amber.withValues(alpha: 0.85),
+                color: focused
+                    ? da.accentFg
+                    : da.accentFg.withValues(alpha: 0.85),
                 width: focused ? 2.0 : 1.5,
               )
             : null,

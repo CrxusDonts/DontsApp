@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { loginAsOwner } from '../support/auth';
+import { captureRedesign } from './capture';
 
-const shots = 'test-results/redesign';
 test.skip(!process.env.DONTSAPP_TEST_PASSWORD, 'Requires DONTSAPP_TEST_PASSWORD and the isolated Java backend.');
 test.use({ trace: 'off', screenshot: 'off', video: 'off', viewport: { width: 1280, height: 800 } });
 test.setTimeout(60_000);
@@ -18,7 +18,7 @@ async function login(page: Page) {
 test('capture sidebar views, kinds and canonical URL parameters stay quiet without unread badges', async ({ page }) => {
   await login(page);
   await expect(page.locator('[data-shell-top-bar]')).toHaveText('全部收集');
-  const search = page.getByRole('textbox', { name: '搜索收藏' });
+  const search = page.getByRole('searchbox', { name: '搜索收藏' });
   const quick = page.getByRole('textbox', { name: '快速收集' });
   await expect(quick).toBeVisible();
   await expect(search).toBeVisible();
@@ -43,7 +43,7 @@ test('capture sidebar views, kinds and canonical URL parameters stay quiet witho
 
   await nav.getByRole('button', { name: /收集回收站/ }).click();
   await expect(page).toHaveURL(/view=trashed/);
-  await page.screenshot({ scale: 'css', path: `${shots}/inbox-v2-sidebar-1280.png` });
+  await captureRedesign(page, 'inbox-v2-sidebar-1280.png');
 });
 
 test('quick capture, masonry/list toggle, lightbox detail reader, inline title and flomo entries work end-to-end', async ({

@@ -8,9 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  setUp(() => DaMotion.disableContinuousAnimations = true);
-  tearDown(() => DaMotion.disableContinuousAnimations = false);
-
   testWidgets(
     'WorkspaceActivityCurve scrubs horizontally with pointer drag and animates now-marker',
     (tester) async {
@@ -40,7 +37,9 @@ void main() {
       await tester.pumpWidget(wrap(selected, (next) => selected = next));
       // Mid-flight during springFluid draw-in: ticker is still active before settling.
       await tester.pump(const Duration(milliseconds: 60));
-      await tester.pumpAndSettle();
+      // A resting chart must let the desktop render loop go idle.
+      await tester.pump(const Duration(seconds: 4));
+      expect(tester.binding.transientCallbackCount, 0);
 
       final box = find.byType(WorkspaceActivityCurve);
       final rect = tester.getRect(box);

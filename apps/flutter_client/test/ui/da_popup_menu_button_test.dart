@@ -100,7 +100,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('从这里另开对话'), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('sidebar-conv-2')));
+      // Target the barrier at the coordinates of the row beneath it.
+      final underMenu = tester.getCenter(
+        find.byKey(const ValueKey('sidebar-conv-2')),
+      );
+      await tester.tapAt(underMenu);
       await tester.pumpAndSettle();
 
       expect(find.text('从这里另开对话'), findsNothing);

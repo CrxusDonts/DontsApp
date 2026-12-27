@@ -9,17 +9,21 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByRole('heading', { name: '设计系统' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     const primary = page.getByRole('button', { name: '主要按钮' }).first();
-    await expect(primary).toHaveCSS(
-      'background-color',
-      theme === 'light' ? 'rgb(242, 201, 122)' : 'rgb(243, 203, 132)',
-    );
-    await expect(primary).toHaveCSS('color', 'rgb(17, 17, 19)');
-    expect(
-      Number.parseFloat(await primary.evaluate(node => getComputedStyle(node).borderRadius)),
-    ).toBeGreaterThanOrEqual(9999);
-    const atmosphere = page.locator('[data-slot="atmosphere-backdrop"]');
-    await expect(atmosphere).toHaveAttribute('data-variant', 'scenic');
-    expect(await atmosphere.evaluate(node => getComputedStyle(node).backgroundImage)).toContain('radial-gradient');
+    await expect(primary).toHaveCSS('background-color', 'rgb(9, 103, 232)');
+    await expect(primary).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(primary).toHaveCSS('border-radius', '10px');
+    await expect(page.locator('[data-slot="atmosphere-backdrop"]')).toHaveCSS('background-image', 'none');
+    const textarea = page.getByRole('textbox', { name: '多行输入' });
+    await expect(textarea).toHaveCSS('border-radius', '12px');
+    await textarea.focus();
+    await expect(textarea).toHaveCSS('border-color', theme === 'light' ? 'rgb(17, 111, 248)' : 'rgb(47, 128, 255)');
+    await textarea.fill('记录一条架构灵感 #折叠屏');
+    await expect(textarea).toHaveCSS('border-radius', '12px');
+    await expect(page.getByRole('textbox', { name: '普通输入' })).toHaveCSS('border-radius', '10px');
+    const themeControl = page.getByRole('radiogroup', { name: '主题' });
+    await expect(themeControl).toHaveCSS('border-radius', '12px');
+    await expect(themeControl.locator('[data-slot="selection-indicator"]')).toHaveCSS('border-radius', '9px');
+    await textarea.blur();
     await page.screenshot({ path: `${shots}/design-system-${theme}.png`, fullPage: true });
   });
 }

@@ -62,7 +62,7 @@ Future<void> showAgentApprovalModeSheet(
             const SizedBox(height: 4),
             _ApprovalOptionRow(
               icon: LucideIcons.zap,
-              iconColor: da.amber,
+              iconColor: da.accentFg,
               title: 'Bypass 免审批',
               description: '文章写入、收集和已授权操作自动执行；提问澄清与新授权仍暂停',
               selected: bypass,
@@ -208,7 +208,7 @@ class _AgentApprovalModePickerState extends State<AgentApprovalModePicker> {
             const SizedBox(height: 4),
             _ApprovalOptionRow(
               icon: LucideIcons.zap,
-              iconColor: da.amber,
+              iconColor: da.accentFg,
               title: 'Bypass 免审批',
               description: '文章写入、收集和已授权操作自动执行；提问澄清与新授权仍暂停',
               selected: bypass,

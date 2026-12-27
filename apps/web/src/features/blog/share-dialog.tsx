@@ -126,7 +126,7 @@ export function DocumentShareDialog({
                       value={shareUrl}
                       onFocus={event => event.currentTarget.select()}
                       className={cn(
-                        'h-9 min-w-0 flex-1 rounded-da-control border-[0.5px] border-da-hairline bg-da-well px-3 font-da-mono text-[12px] outline-none focus:border-da-amber',
+                        'h-9 min-w-0 flex-1 rounded-da-control border-[0.5px] border-da-hairline bg-da-well px-3 font-da-mono text-[12px] outline-none focus:border-da-accent',
                         live ? 'text-da-ink' : 'text-da-ink-3 line-through',
                       )}
                     />
@@ -331,9 +331,9 @@ export function ShareAction({
     <Tooltip content={live ? '分享链接（已开启）' : '分享链接'}>
       <IconButton
         type="button"
-        variant="glass"
+        variant="ghost"
         size="lg"
-        className={cn('relative size-9', live && 'text-da-amber')}
+        className={cn('relative size-9', live && 'text-da-accent-fg')}
         label="分享文章"
         aria-pressed={live}
         icon={
@@ -343,7 +343,7 @@ export function ShareAction({
               <span
                 aria-hidden="true"
                 data-share-active-dot=""
-                className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-da-amber"
+                className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-da-accent-fg"
               />
             )}
           </>
@@ -363,8 +363,8 @@ export function ShareAction({
       <Share2 aria-hidden="true" />
       <span>分享链接</span>
       {live && (
-        <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-da-amber">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-da-amber" />
+        <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-da-accent-fg">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-da-accent-fg" />
           分享中
         </span>
       )}

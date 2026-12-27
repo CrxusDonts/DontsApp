@@ -1,3 +1,4 @@
+import { systemHistory } from './system-history';
 import { expect, type Page, test } from '@playwright/test';
 
 const entry = new URL('../../flutter_client/assets/editor/index.html', import.meta.url).href;
@@ -89,18 +90,18 @@ test('integrated title wraps across multiple lines, matches editor width, and fo
   expect(await title.evaluate(el => getComputedStyle(el).fontFamily)).toMatch(/Songti|STSong|Serif|Georgia/i);
   expect(
     await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--da-paper').trim()),
-  ).toBe('#20252d');
+  ).toBe('#131313');
   expect(
     await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--da-reading-surface-solid').trim(),
     ),
-  ).toBe('#20252d');
+  ).toBe('#131313');
   expect(
     await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--da-amber').trim()),
-  ).toBe('#e9b45c');
+  ).toBe('#80b4ff');
   expect(
     await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--da-glow').trim()),
-  ).toBe('#f3cb84');
+  ).toBe('#0967e8');
 });
 
 test('pasting newlines into title normalizes them to spaces while preserving selection', async ({ page }) => {
@@ -312,38 +313,37 @@ test('freeze, resume, readOnly, showTitle, focusTitle and setTitle obey session 
   await expect(page.locator('.tiptap')).toBeFocused();
 });
 
-test('selection toolbar uses Native frosted capsule chrome and amber active styling', async ({ page }) => {
-  await openFixture(page, { title: '样式检查', paragraphs: ['琥珀玻璃选区'] });
+test('selection toolbar uses Soft panel and accent active styling', async ({ page }) => {
+  await openFixture(page, { title: '样式检查', paragraphs: ['选择一段正文'] });
   const body = page.locator('.tiptap');
   await body.click();
   await body.press('ControlOrMeta+a');
   const toolbar = page.getByRole('group', { name: '文字格式', exact: true });
   await expect(toolbar).toBeVisible();
-  await expect(toolbar).toHaveCSS('border-radius', '9999px');
+  await expect(toolbar).toHaveCSS('border-radius', '16px');
+  await expect(toolbar).toHaveCSS('backdrop-filter', 'none');
   const bold = toolbar.getByRole('button', { name: '加粗' });
   await bold.click();
   await expect(bold).toHaveAttribute('aria-pressed', 'true');
   await expect(bold).toHaveCSS('height', '28px');
-  await expect(bold).toHaveCSS('border-radius', '9999px');
-  await expect(bold).toHaveCSS('color', 'rgb(180, 121, 31)');
-  await expect(bold).toHaveCSS('background-color', 'rgb(236, 236, 233)');
+  await expect(bold).toHaveCSS('border-radius', '10px');
+  await expect(bold).toHaveCSS('color', 'rgb(21, 95, 196)');
+  await expect(bold).toHaveCSS('background-color', 'rgb(244, 244, 244)');
 
-  // Link popover primary CTA uses Glow fill with dark Ink text in both light & dark appearances.
+  // Link popover primary CTA uses an accessible action fill with white text in both light & dark appearances.
   await toolbar.getByRole('button', { name: '添加链接' }).click();
   const applyLink = toolbar.getByRole('button', { name: '应用链接' });
   await expect(applyLink).toBeVisible();
-  await expect(applyLink).toHaveCSS('background-color', 'rgb(242, 201, 122)');
-  await expect(applyLink).toHaveCSS('color', 'rgb(17, 17, 19)');
-  await expect(applyLink).toHaveCSS('border-radius', '9999px');
+  await expect(applyLink).toHaveCSS('background-color', 'rgb(9, 103, 232)');
+  await expect(applyLink).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(applyLink).toHaveCSS('border-radius', '10px');
 
   await page.evaluate(() => window.dontsappReceive({ type: 'appearance', theme: 'dark', serif: false, wide: false }));
-  await expect(applyLink).toHaveCSS('background-color', 'rgb(243, 203, 132)');
-  await expect(applyLink).toHaveCSS('color', 'rgb(17, 17, 19)');
+  await expect(applyLink).toHaveCSS('background-color', 'rgb(9, 103, 232)');
+  await expect(applyLink).toHaveCSS('color', 'rgb(255, 255, 255)');
 });
 
-test('Native reading typography, 24-26px block radii, and Glow CTA tokens hold across light and dark themes', async ({
-  page,
-}) => {
+test('Soft reading typography, block radii and action tokens hold across light and dark themes', async ({ page }) => {
   await openFixture(page, { title: 'Native 块级检查', paragraphs: ['第一段'] });
   await page.evaluate(() => {
     window.dontsappReceive({
@@ -410,26 +410,26 @@ test('Native reading typography, 24-26px block radii, and Glow CTA tokens hold a
   await page.evaluate(() => window.dontsappReceive({ type: 'appearance', theme: 'light', serif: true, wide: false }));
   expect(await heading.evaluate(el => getComputedStyle(el).fontFamily)).toMatch(/Songti|STSong|Serif|Georgia/i);
 
-  // All embedded block containers obey Native 24px tile corners (zero 12-18px legacy cards).
-  await expect(page.locator('.tiptap aside[data-callout-kind]')).toHaveCSS('border-radius', '24px');
-  await expect(page.locator('.tiptap .native-code')).toHaveCSS('border-radius', '24px');
-  await expect(page.locator('.tiptap .tableWrapper')).toHaveCSS('border-radius', '24px');
+  // All embedded block containers obey the Soft tile radius.
+  await expect(page.locator('.tiptap aside[data-callout-kind]')).toHaveCSS('border-radius', '12px');
+  await expect(page.locator('.tiptap .native-code')).toHaveCSS('border-radius', '12px');
+  await expect(page.locator('.tiptap .tableWrapper')).toHaveCSS('border-radius', '12px');
 
-  // Sticky find-replace floating panel uses 26px panel radius and Glow primary Replace button with Ink text.
+  // Sticky find-replace floating panel uses the panel radius and accent Replace button.
   await page.evaluate(() => window.dontsappReceive({ type: 'openFindReplace', session: 'native-blocks' }));
   const findPanel = page.locator('#find-replace');
   await expect(findPanel).toBeVisible();
-  await expect(findPanel).toHaveCSS('border-radius', '26px');
+  await expect(findPanel).toHaveCSS('border-radius', '16px');
   await page.locator('#find-query').fill('提示');
   const replaceCurrent = page.locator('#replace-current');
   await expect(replaceCurrent).toBeEnabled();
-  await expect(replaceCurrent).toHaveCSS('border-radius', '9999px');
+  await expect(replaceCurrent).toHaveCSS('border-radius', '10px');
   await expect(replaceCurrent).toHaveText('删除当前');
-  await expect(replaceCurrent).not.toHaveCSS('background-color', 'rgb(242, 201, 122)');
+  await expect(replaceCurrent).not.toHaveCSS('background-color', 'rgb(9, 103, 232)');
   await page.getByRole('textbox', { name: '替换为', exact: true }).fill('说明');
   await expect(replaceCurrent).toHaveText('替换当前');
-  await expect(replaceCurrent).toHaveCSS('background-color', 'rgb(242, 201, 122)');
-  await expect(replaceCurrent).toHaveCSS('color', 'rgb(17, 17, 19)');
+  await expect(replaceCurrent).toHaveCSS('background-color', 'rgb(9, 103, 232)');
+  await expect(replaceCurrent).toHaveCSS('color', 'rgb(255, 255, 255)');
 });
 
 test('opening a document with missing blockIds repairs IDs and emits opened without spurious changed events', async ({
@@ -588,4 +588,13 @@ test('opening an invalid document destroys the previous editor and emits error',
   await expect.poll(() => byType('error').filter(event => event.session === 'invalid-doc').length).toBe(1);
   expect(byType('opened').filter(event => event.session === 'invalid-doc')).toHaveLength(0);
   await expect(page.locator('#editor-body .tiptap')).toHaveCount(0);
+});
+
+test('macOS Edit menu leaves the native title field in charge of undo', async ({ page }) => {
+  await openFixture(page);
+  const title = page.locator('#doc-title');
+  await title.focus();
+  await expect(title).toBeFocused();
+  expect(await systemHistory(page, 'undo')).toBe(false);
+  await expect(title).toBeFocused();
 });

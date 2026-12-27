@@ -8,6 +8,7 @@ import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/data/account_preferences.dart';
 import 'package:dontsapp_client/data/document_draft_store.dart';
 import 'package:dontsapp_client/features/documents/documents_screen.dart';
+import 'package:dontsapp_client/features/subscriptions/subscription_article.dart';
 import 'package:dontsapp_client/features/subscriptions/subscription_entry_list.dart';
 import 'package:dontsapp_client/features/subscriptions/subscriptions_screen.dart';
 import 'package:dontsapp_client/platform/editor_view.dart';
@@ -59,6 +60,47 @@ void main() {
   mockDeviceClock();
   setUp(() => DaMotion.disableContinuousAnimations = true);
   tearDown(() => DaMotion.disableContinuousAnimations = false);
+
+  testWidgets(
+    'Mac traversal reaches list controls, entries and reader in order',
+    (tester) async {
+      tester.view.physicalSize = const Size(1390, 880);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final fixture = SubscriptionsFixture(articles: 3);
+      final key = GlobalKey<SubscriptionsScreenState>();
+      await tester.pumpWidget(_harness(fixture, key, isMobile: false));
+      await tester.pumpAndSettle();
+
+      final order = <String>[];
+      for (var index = 0; index < 26; index++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        final node = FocusManager.instance.primaryFocus!;
+        final target = find.byElementPredicate(
+          (element) => element == node.context,
+        );
+        bool within(Finder widget) =>
+            find.ancestor(of: target, matching: widget).evaluate().isNotEmpty;
+        if (within(find.byKey(const ValueKey('subscription-search')))) {
+          order.add('search');
+        }
+        if (within(_row('entry-0'))) order.add('first');
+        if (within(_row('entry-2'))) order.add('last');
+        expect(node.debugLabel, isNot('订阅阅读器'));
+        if (node.debugLabel == '订阅正文') {
+          order.add('reader');
+          break;
+        }
+      }
+      expect(order, ['search', 'first', 'last', 'reader']);
+      expect(fixture.rows.first['read'], false);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+      await tester.pumpAndSettle();
+      expect(fixture.rows.first['starred'], true);
+    },
+  );
 
   testWidgets(
     'inline desktop preview does not mark read, and can focus the reader',
@@ -235,6 +277,20 @@ void main() {
       expect(
         fixture.requests.where((item) => item.method == 'PATCH'),
         hasLength(1),
+      );
+      final menu = find.byTooltip('文章菜单');
+      final toggle = find.byKey(const ValueKey('subscription-read-toggle'));
+      expect(
+        tester.getCenter(menu).dy,
+        closeTo(tester.getCenter(toggle).dy, 1),
+      );
+      expect(tester.getSize(menu).height, greaterThanOrEqualTo(44));
+      expect(find.byTooltip('上一篇 (K)'), findsNothing);
+      expect(
+        tester
+            .widget<SubscriptionArticle>(find.byType(SubscriptionArticle))
+            .inlineLink,
+        isTrue,
       );
       await tester.pumpWidget(const SizedBox.shrink());
     },
@@ -553,4 +609,33 @@ void main() {
       session.dispose();
     },
   );
+
+  testWidgets('reader actions keep a full touch row on small screens', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    for (final (width, scale) in [(320.0, 1.0), (350.0, 1.2), (390.0, 2.0)]) {
+      tester.view.physicalSize = Size(width, 740);
+      final fixture = SubscriptionsFixture();
+      final key = GlobalKey<SubscriptionsScreenState>();
+      await tester.pumpWidget(
+        _harness(fixture, key, textScaler: TextScaler.linear(scale)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(_row('entry-0'));
+      await tester.pumpAndSettle();
+      final menu = find.byTooltip('文章菜单');
+      final center = tester.getCenter(menu).dy;
+      expect(tester.getSize(menu).height, greaterThanOrEqualTo(44));
+      for (final name in ['read-toggle', 'star', 'save']) {
+        final control = find.byKey(ValueKey('subscription-$name'));
+        expect(tester.getCenter(control).dy, closeTo(center, 1));
+        expect(tester.getSize(control).shortestSide, greaterThanOrEqualTo(44));
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
 }

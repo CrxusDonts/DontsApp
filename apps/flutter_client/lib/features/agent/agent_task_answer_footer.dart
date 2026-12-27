@@ -153,7 +153,7 @@ class _SourceFilter extends StatelessWidget {
       child: Material(
         color: selected ? da.accentSoft : da.surface,
         shape: StadiumBorder(
-          side: BorderSide(color: selected ? da.amber : da.hairline),
+          side: BorderSide(color: selected ? da.accentFg : da.hairline),
         ),
         child: InkWell(
           key: ValueKey('agent-source-filter-$label'),
@@ -267,7 +267,7 @@ class _SourceMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final da = context.da;
     final (icon, color) = switch (type) {
-      '网页' => (LucideIcons.globe, da.amber),
+      '网页' => (LucideIcons.globe, da.accentFg),
       '收集' => (LucideIcons.inbox, da.codeKeyword),
       '文档' => (LucideIcons.fileText, da.success),
       _ => (LucideIcons.bookOpen, da.ink2),

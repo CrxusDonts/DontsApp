@@ -15,25 +15,30 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
     final hasNext = _reader.hasNext && !_reader.loadingNext;
     final hasPrevious = _reader.adjacent(-1) != null;
     final tight = width < 450;
-    final buttonSize = single ? 38.0 : 34.0;
+    final buttonSize = daControlExtent(context, single ? 44 : 34);
     final iconSize = single ? 17.0 : 15.5;
 
-    final toolbarActions = Wrap(
-      spacing: 8,
+    final showLink = !tight && entry?.url != null;
+    final spacing = tight ? 4.0 : 6.0;
+    // Reserve the read, star and menu actions plus optional link/focus buttons.
+    final icons = 3 + (showLink ? 1 : 0) + (supportFocus ? 1 : 0);
+    Widget toolbarActions(double saveWidth) => Wrap(
+      spacing: spacing,
       runSpacing: 4,
       alignment: WrapAlignment.end,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (entry != null) ...[
-          DaGlassCircleButton(
+          DaIconButton(
             key: const ValueKey('subscription-read-toggle'),
             tooltip: entry.read ? '标为未读 (M)' : '标为已读 (M)',
             size: buttonSize,
             iconSize: iconSize,
+            selected: entry.read,
             icon: entry.read ? LucideIcons.circle : LucideIcons.checkCheck,
             onPressed: canMutate ? () => _setRead(!entry.read) : null,
           ),
-          DaGlassCircleButton(
+          DaIconButton(
             key: const ValueKey('subscription-star'),
             tooltip: entry.starred ? '取消星标 (S)' : '添加星标 (S)',
             size: buttonSize,
@@ -42,10 +47,10 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
             selected: entry.starred,
             onPressed: canMutate ? () => _setStar(!entry.starred) : null,
           ),
-          _saveButton(context, entry, canMutate, width, buttonSize),
+          _saveButton(context, entry, canMutate, saveWidth, buttonSize),
         ],
-        if (!tight && entry?.url != null)
-          DaGlassCircleButton(
+        if (showLink)
+          DaIconButton(
             tooltip: '打开原文',
             icon: LucideIcons.externalLink,
             size: buttonSize,
@@ -53,22 +58,26 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
             onPressed: () => _openLink(entry!.url!),
           ),
         if (supportFocus && entry != null)
-          DaGlassCircleButton(
+          DaIconButton(
             tooltip: _focusMode ? '退出专注阅读 (Esc)' : '专注阅读 (F)',
+            selected: _focusMode,
             icon: _focusMode ? LucideIcons.minimize2 : LucideIcons.maximize2,
             size: buttonSize,
             iconSize: iconSize,
             onPressed: () => _updateFocus(!_focusMode),
           ),
         if (entry != null)
-          DaGlassCapsule(
-            material: DaGlassMaterial.chrome,
-            height: buttonSize,
+          SizedBox.square(
+            dimension: buttonSize,
             child: DaPopupMenuButton<_ArticleAction>(
               tooltip: '文章菜单',
-              icon: Icon(LucideIcons.ellipsis, size: iconSize, color: da.ink),
+              icon: Icon(LucideIcons.ellipsis, size: iconSize, color: da.ink2),
               padding: EdgeInsets.zero,
               style: IconButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: da.borderRadiusRibbon,
+                ),
+                hoverColor: da.hover,
                 minimumSize: Size.square(buttonSize),
                 maximumSize: Size.square(buttonSize),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -116,6 +125,7 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
                     menuContext,
                     value: _ArticleAction.read,
                     enabled: canMutate,
+                    selected: entry.read,
                     icon: entry.read ? LucideIcons.circle : LucideIcons.check,
                     label: entry.read ? '标为未读' : '标为已读',
                   ),
@@ -188,7 +198,7 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
                 !_focusMode &&
                 (width < 350 ||
                     MediaQuery.textScalerOf(context).scale(14) > 20))
-              DaGlassCircleButton(
+              DaIconButton(
                 tooltip: '返回列表',
                 icon: LucideIcons.chevronLeft,
                 size: buttonSize,
@@ -207,7 +217,7 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  DaGlassCircleButton(
+                  DaIconButton(
                     tooltip: '上一篇 (K)',
                     icon: LucideIcons.chevronLeft,
                     onPressed: hasPrevious ? () => _reader.step(-1) : null,
@@ -215,7 +225,7 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
                     iconSize: iconSize,
                   ),
                   const SizedBox(width: 8),
-                  DaGlassCircleButton(
+                  DaIconButton(
                     tooltip: '下一篇 (J)',
                     icon: LucideIcons.chevronRight,
                     onPressed: hasNext ? () => _reader.step(1) : null,
@@ -225,7 +235,13 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
                 ],
               ),
             const SizedBox(width: 8),
-            Expanded(child: toolbarActions),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (_, bar) => toolbarActions(
+                  bar.maxWidth - icons * (buttonSize + spacing),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -329,7 +345,7 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
     BuildContext context,
     SubscriptionEntry entry,
     bool canMutate,
-    double width,
+    double availableWidth,
     double height,
   ) {
     final busy = _reader.saving || _reader.verifyingSave;
@@ -342,20 +358,17 @@ extension _SubscriptionArticlePane on SubscriptionsScreenState {
     final icon = entry.captureId != null
         ? LucideIcons.check
         : LucideIcons.inbox;
-    if (width < 315 || MediaQuery.textScalerOf(context).scale(13) > 19) {
-      return DaGlassCircleButton(
+    final size = MediaQuery.textScalerOf(context).scale(13);
+    // The capsule needs its horizontal padding, icon, gap and border as well as the label.
+    if (availableWidth < 48 + size * label.length || size > 19) {
+      return DaIconButton(
         key: const ValueKey('subscription-save'),
         tooltip: busy ? busyLabel : label,
         size: height,
         iconSize: 16,
         onPressed: canMutate ? _saveOrOpen : null,
-        child: busy
-            ? DaSpinner(size: 15, color: context.da.ink, label: busyLabel)
-            : Icon(
-                icon,
-                size: 16,
-                color: canMutate ? context.da.ink : context.da.ink3,
-              ),
+        icon: icon,
+        busy: busy,
       );
     }
     return _capsuleButton(

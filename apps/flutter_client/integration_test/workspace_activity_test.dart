@@ -7,6 +7,7 @@ import 'package:dontsapp_client/features/agent/agent_screen.dart';
 import 'package:dontsapp_client/features/captures/captures_screen.dart';
 import 'package:dontsapp_client/features/documents/documents_screen.dart';
 import 'package:dontsapp_client/features/documents/workspace_home.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,10 +67,12 @@ void main() {
         await tester.pump();
         final editedMetric = find.byWidgetPredicate((widget) {
           if (widget is! Column) return false;
-          final labels = widget.children.whereType<Text>().map(
-            (text) => text.data,
-          );
-          return labels.contains('编辑页面') && labels.contains(count.toString());
+          return widget.children.whereType<Text>().any(
+                (item) => item.data == '编辑页面',
+              ) &&
+              widget.children.whereType<DaRollingNumber>().any(
+                (item) => item.value == '$count',
+              );
         });
         await waitUntil(
           () =>
@@ -96,7 +99,11 @@ void main() {
         final item = find.byKey(ValueKey('workspace-activity-item-$kind-$id'));
         await waitUntil(() => item.evaluate().isNotEmpty, '当天包含 $kind');
         await tester.ensureVisible(item);
-        await tester.tap(item);
+        await waitUntil(
+          () => item.hitTestable().evaluate().isNotEmpty,
+          '当天明细可以点击 $kind',
+        );
+        await tester.tap(item.hitTestable());
         await waitUntil(() {
           final uri = router.routeInformationProvider.value.uri;
           final destination = find.byWidgetPredicate(

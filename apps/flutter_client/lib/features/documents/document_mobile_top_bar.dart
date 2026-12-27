@@ -93,9 +93,7 @@ class DocumentMobileTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final title = session.current.title.isEmpty
-        ? '无标题'
-        : session.current.title;
+    final title = session.current.title.isEmpty ? '无标题' : session.current.title;
 
     return Container(
       key: ValueKey(
@@ -158,7 +156,7 @@ class DocumentMobileTopBar extends StatelessWidget {
               key: const ValueKey('mobile-document-ask-agent'),
               tooltip: '问 Agent',
               icon: LucideIcons.sparkles,
-              iconColor: da.amber,
+              iconColor: da.accentFg,
               onTap: onOpenAgent,
             ),
           _TouchTopBarIcon(
@@ -212,7 +210,7 @@ class _TouchTopBarIcon extends StatelessWidget {
               child: Icon(
                 icon,
                 size: 19,
-                color: iconColor ?? (selected ? da.amber : da.ink),
+                color: iconColor ?? (selected ? da.accentFg : da.ink),
               ),
             ),
           ),
@@ -245,12 +243,12 @@ class _FoldableAgentPill extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
                 color: da.well,
-                borderRadius: da.borderRadiusFull,
+                borderRadius: da.borderRadiusControl,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(LucideIcons.sparkles, size: 15, color: da.amber),
+                  Icon(LucideIcons.sparkles, size: 15, color: da.accentFg),
                   const SizedBox(width: 6),
                   Text(
                     '问 Agent',

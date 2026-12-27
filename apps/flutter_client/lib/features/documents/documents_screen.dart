@@ -114,7 +114,7 @@ class DocumentsScreenState extends State<DocumentsScreen> {
   late final DocumentEditorSession _editor;
   DocumentSession? get session => _editor.session;
   EditorController get editorController => _editor.editorController;
-  final _moreMenuController = ShadPopoverController();
+  final _moreMenuController = MenuController();
   late final _favorite = DocumentFavorite(
     currentAccount: _currentAccount,
     onWriteConfirmed: _navigation.refreshIfActive,
@@ -174,7 +174,7 @@ class DocumentsScreenState extends State<DocumentsScreen> {
 
   void toggleFocusMode() {
     if (session != null) {
-      _moreMenuController.hide();
+      _moreMenuController.close();
       setState(() => _focusMode = !_focusMode);
       _syncSidebarSlot();
       _syncMobileNavSlot();
@@ -269,12 +269,6 @@ class DocumentsScreenState extends State<DocumentsScreen> {
   }
 
   @override
-  void deactivate() {
-    hideShadPopoverSafely(_moreMenuController, isMounted: () => mounted);
-    super.deactivate();
-  }
-
-  @override
   void didUpdateWidget(covariant DocumentsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     _tree.updateSource(widget.api, widget.authenticatedScope);
@@ -283,7 +277,7 @@ class DocumentsScreenState extends State<DocumentsScreen> {
         oldWidget.api != widget.api) {
       _focusMode = false;
       _activeOutlineBlockId = null;
-      _moreMenuController.hide();
+      _moreMenuController.close();
       _open();
     } else {
       unawaited(_favorite.select(widget.api, widget.documentId));
@@ -390,7 +384,6 @@ class DocumentsScreenState extends State<DocumentsScreen> {
     _mobileNavSlot?.unbind('/documents', _mobileNavOwner);
     _favorite.dispose();
     _editor.dispose();
-    _moreMenuController.dispose();
     _navigation.dispose();
     _tree.dispose();
     super.dispose();
@@ -405,15 +398,15 @@ class DocumentsScreenState extends State<DocumentsScreen> {
         : ancestors;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final mediaWidth = MediaQuery.sizeOf(context).width;
-        final effectiveWidth =
-            constraints.hasBoundedWidth && constraints.maxWidth < mediaWidth
-            ? constraints.maxWidth
-            : mediaWidth;
+        final routeWidth = workspaceRouteWidth(
+          context,
+          constraints,
+          usesShell: _sidebarSlot != null,
+        );
         final mode = documentViewportModeOf(
           context,
           isMobile: widget.isMobile,
-          width: effectiveWidth,
+          width: routeWidth,
         );
         final isDesktop = mode == DocumentViewportMode.desktop;
         final isFoldableWide = mode == DocumentViewportMode.foldableWide;
@@ -434,7 +427,7 @@ class DocumentsScreenState extends State<DocumentsScreen> {
           _navigation.ensureLoaded();
         }
 
-        final compact = isCompactViewport(context, width: effectiveWidth);
+        final compact = isCompactViewport(context, width: constraints.maxWidth);
         final outlineOpen = _outlineOpen && !_focusMode && s != null;
         final bodyContent = _buildScreenBody(
           session: s,

@@ -150,7 +150,7 @@ function DiagramNodeView({ node, editor, getPos, updateAttributes }: NodeViewPro
               }
             />
           ) : (
-            <div className="grid min-h-44 justify-items-center content-center gap-2.5 rounded-da-tile border border-dashed border-da-hairline bg-da-reading-surface-solid/90 p-6 text-[13px] text-da-ink-2">
+            <div className="grid min-h-44 justify-items-center content-center gap-2.5 rounded-da-tile border border-dashed border-da-hairline bg-da-surface p-6 text-[13px] text-da-ink-2">
               <Workflow size={26} className="text-da-ink-2" aria-hidden="true" />
               <p className="m-0 font-medium text-da-ink">尚未创建图表</p>
               {editable && (
@@ -414,8 +414,8 @@ export function DiagramDialog({
         }}
         onInteractOutside={event => event.preventDefault()}
       >
-        <header className="flex shrink-0 flex-wrap items-center gap-3 border-0 border-b-[0.5px] border-solid border-da-hairline bg-da-glass-chrome px-4 py-3 pt-[max(12px,env(safe-area-inset-top))] backdrop-blur-md">
-          <Workflow size={20} className="text-da-amber" aria-hidden="true" />
+        <header className="flex shrink-0 flex-wrap items-center gap-3 border-0 border-b-[0.5px] border-solid border-da-hairline bg-da-glass-chrome px-4 py-3 pt-[max(12px,env(safe-area-inset-top))]">
+          <Workflow size={20} className="text-da-accent-fg" aria-hidden="true" />
           <strong className="text-sm font-semibold text-da-ink">{'图表编辑器'}</strong>
           <span className="min-w-0 flex-1 text-xs leading-5 text-da-ink-2" role="status" aria-live="polite">
             {busy && <Spinner className="me-1.5 align-middle" />}

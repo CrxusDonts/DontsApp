@@ -152,15 +152,18 @@ abstract final class DaMotion {
         ),
       ];
 
-  static const List<Effect<dynamic>> defaultToastInEffects = <Effect<dynamic>>[
-    FadeEffect(duration: fadeOverlay, curve: snappyCurve),
+  static final defaultToastInEffects = _toastIn(false);
+  static final _topToastInEffects = _toastIn(true);
+
+  static List<Effect<dynamic>> _toastIn(bool fromTop) => <Effect<dynamic>>[
+    const FadeEffect(duration: fadeOverlay, curve: snappyCurve),
     MoveEffect(
-      begin: Offset(0, 10),
+      begin: Offset(0, fromTop ? -10 : 10),
       end: Offset.zero,
       duration: snappyDuration,
       curve: snappyCurve,
     ),
-    ScaleEffect(
+    const ScaleEffect(
       begin: Offset(0.96, 0.96),
       end: Offset(1, 1),
       duration: snappyDuration,
@@ -168,11 +171,14 @@ abstract final class DaMotion {
     ),
   ];
 
-  static const List<Effect<dynamic>> defaultToastOutEffects = <Effect<dynamic>>[
-    FadeEffect(begin: 1, end: 0, duration: fadeFast, curve: tactileCurve),
+  static final defaultToastOutEffects = _toastOut(false);
+  static final _topToastOutEffects = _toastOut(true);
+
+  static List<Effect<dynamic>> _toastOut(bool fromTop) => <Effect<dynamic>>[
+    const FadeEffect(begin: 1, end: 0, duration: fadeFast, curve: tactileCurve),
     MoveEffect(
       begin: Offset.zero,
-      end: Offset(0, 6),
+      end: Offset(0, fromTop ? -6 : 6),
       duration: fadeFast,
       curve: tactileCurve,
     ),
@@ -193,13 +199,19 @@ abstract final class DaMotion {
     return defaultDialogOutEffects;
   }
 
-  static List<Effect<dynamic>> toastInEffects(BuildContext context) {
+  static List<Effect<dynamic>> toastInEffects(
+    BuildContext context, {
+    bool fromTop = false,
+  }) {
     if (isReduced(context)) return const <Effect<dynamic>>[];
-    return defaultToastInEffects;
+    return fromTop ? _topToastInEffects : defaultToastInEffects;
   }
 
-  static List<Effect<dynamic>> toastOutEffects(BuildContext context) {
+  static List<Effect<dynamic>> toastOutEffects(
+    BuildContext context, {
+    bool fromTop = false,
+  }) {
     if (isReduced(context)) return const <Effect<dynamic>>[];
-    return defaultToastOutEffects;
+    return fromTop ? _topToastOutEffects : defaultToastOutEffects;
   }
 }

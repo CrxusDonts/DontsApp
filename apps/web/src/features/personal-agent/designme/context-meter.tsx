@@ -17,7 +17,7 @@ export interface ContextMeterSlice {
 export function contextMeterColor(pct: number): string {
   if (pct > 0.9) return 'var(--destructive)';
   if (pct > 0.7) return 'var(--warning)';
-  return 'var(--da-amber)';
+  return 'var(--da-accent-fg)';
 }
 
 export function ContextMeterRing({
@@ -91,7 +91,7 @@ export interface ContextMeterProps {
 
 // 按来源映射颜色，压缩摘要和工作集出现或消失时，历史仍是同一色。
 const colors = {
-  systemAndTools: 'var(--da-amber)',
+  systemAndTools: 'var(--da-accent-fg)',
   compactionSummary: 'var(--da-code-keyword)',
   history: 'var(--da-success)',
   workingSet: 'var(--da-code-function)',
@@ -144,8 +144,8 @@ export function ContextMeter({
       aria-expanded={open}
       title={triggerTitle ?? compactingLabel ?? resolvedAriaLabel}
       className={cn(
-        "relative inline-flex shrink-0 cursor-pointer items-center rounded-full border-0 bg-transparent text-xs text-muted-foreground outline-none transition-colors duration-(--da-dur-fast) ease-out hover:bg-muted/70 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
-        isCompacting && 'text-da-amber hover:text-da-amber',
+        'relative inline-flex shrink-0 cursor-pointer items-center rounded-da-ribbon border-0 bg-transparent text-xs text-muted-foreground outline-none transition-colors duration-(--da-dur-fast) ease-out hover:bg-muted/70 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+        isCompacting && 'text-da-accent-fg hover:text-da-accent-fg',
         compact ? 'h-7 gap-1 px-1.5' : 'h-8 gap-1.5 px-2.5',
         className,
       )}
@@ -205,7 +205,7 @@ export function ContextMeter({
         <div
           role="status"
           data-slot="context-meter-compacting-status"
-          className="flex items-center gap-1.5 text-left text-[11.5px] text-da-amber"
+          className="flex items-center gap-1.5 text-left text-[11.5px] text-da-accent-fg"
         >
           <Sparkles
             aria-hidden="true"

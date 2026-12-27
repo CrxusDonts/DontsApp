@@ -81,6 +81,70 @@ void main() {
     );
   }
 
+  test('cancel returns focus only to the same Mac editor', () async {
+    final actions = <Object?>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(testChannel, (call) async {
+          expect(call.method, 'paletteFocus');
+          actions.add(call.arguments);
+          return true;
+        });
+    var current = true;
+    Future<String?> open({String? choice, bool leave = false}) {
+      return controller.withPaletteFocus<String>(
+        isCurrent: () => current,
+        show: (wait) async {
+          expect(wait, isTrue);
+          if (leave) current = false;
+          return choice;
+        },
+      );
+    }
+
+    expect(await open(), isNull);
+    expect(await open(choice: 'another-page'), 'another-page');
+    expect(await open(leave: true), isNull);
+    expect(actions, [
+      'capture',
+      'restore',
+      'capture',
+      'discard',
+      'capture',
+      'discard',
+    ]);
+  });
+
+  test('a Flutter field keeps its usual focus handling', () async {
+    final choice = await controller.withPaletteFocus<String>(
+      isCurrent: () => true,
+      show: (wait) async {
+        expect(wait, isFalse);
+        return 'selected';
+      },
+    );
+    expect(choice, 'selected');
+    expect(invokedMethods, ['paletteFocus']);
+  });
+
+  test('macOS sets and releases the native window appearance', () async {
+    final themes = <Object?>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(testChannel, (call) async {
+          expect(call.method, 'setAppearance');
+          themes.add(call.arguments);
+          return null;
+        });
+    final mobile = WindowChromeController(channel: testChannel, isMacOS: false);
+    addTearDown(mobile.dispose);
+    await mobile.setAppearance('dark');
+    for (final theme in ['dark', 'light', 'system']) {
+      await controller.setAppearance(theme);
+    }
+    controller.dispose();
+    await controller.setAppearance('dark');
+    expect(themes, ['dark', 'light', 'system']);
+  });
+
   testWidgets('tapping child button fires immediately on a single pump', (
     tester,
   ) async {

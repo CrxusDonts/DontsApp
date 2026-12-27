@@ -1459,7 +1459,7 @@ it('renders live auto-compaction indicator while running and clickable quiet com
   const liveBadge = document.querySelector('[data-slot="auto-compaction-live"]');
   expect(liveBadge).toBeVisible();
   expect(liveBadge).toHaveTextContent('正在自动压缩上下文…');
-  expect(liveBadge?.querySelector('svg')?.getAttribute('class')).toContain('text-da-amber');
+  expect(liveBadge?.querySelector('svg')?.getAttribute('class')).toContain('text-da-accent-fg');
   expect(liveBadge?.querySelector('svg')?.getAttribute('class')).toContain('motion-reduce:animate-none');
 
   // Completed compaction -> quiet clickable pill opens Trace view
@@ -1480,7 +1480,7 @@ it('renders live auto-compaction indicator while running and clickable quiet com
   expect(document.querySelector('[data-slot="auto-compaction-live"]')).toBeNull();
   const pill = screen.getByRole('button', { name: /已自动压缩上下文 · 释放约 36k tokens · 压缩 5 轮/ });
   expect(pill).toHaveAttribute('data-slot', 'auto-compaction-pill');
-  expect(pill.className).toContain('rounded-full');
+  expect(pill).toHaveClass('rounded-da-ribbon', 'text-da-ink-2');
   expect(pill.className).toContain('motion-reduce:animate-none');
   fireEvent.click(pill);
   expect(onOpenTrace).toHaveBeenCalledOnce();

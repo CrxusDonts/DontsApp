@@ -80,7 +80,7 @@ export function OutputsTab({
         ) : firstProposal ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2.5 bg-transparent p-6 text-center">
             <div className="dm-inset max-w-72 rounded-da-panel p-6">
-              <FilePenLine aria-hidden className="mx-auto mb-2.5 size-6 text-da-amber" />
+              <FilePenLine aria-hidden className="mx-auto mb-2.5 size-6 text-da-accent-fg" />
               <p className="m-0 text-[13.5px] font-semibold text-da-ink">{firstProposal.summary || '文章变更提案'}</p>
               <p className="m-0 mt-1.5 text-xs leading-5 text-da-ink-2">
                 {pending ? '请先检查内容，再决定是否保存。' : '此提案已结束，可回看当时的内容。'}

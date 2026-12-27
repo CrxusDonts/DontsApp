@@ -10,6 +10,55 @@ import { buildCaptureExportMarkdown } from '../../../../src/features/captures/de
 import { deferred } from '../../../support/deferred';
 import { captureApiMock, captureDetailFixture, captureFixture } from './capture-fixture';
 
+const firstLine = '沿着运河慢慢走 #散步';
+it.each([
+  { text: firstLine, title: null },
+  { text: firstLine + '\n第二行', title: null },
+  { text: firstLine + '\r\n第二行', title: firstLine },
+])('only hides the repeated automatic note heading for $text with title $title', async ({ text, title: original }) => {
+  const detail = captureDetailFixture({ kind: 'note', title: original, displayTitle: firstLine, rawText: text });
+  const api = captureApiMock({ get: vi.fn(async () => detail) });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <CaptureDetailDialog api={api} captureId={detail.id} onClose={vi.fn()} />
+    </QueryClientProvider>,
+  );
+  const title = await screen.findByRole('textbox', { name: '卡片标题' });
+  if (!original) expect(title).toHaveAttribute('placeholder', '添加标题…');
+  expect(title).toHaveValue(original ?? '');
+  expect(
+    screen.getByText(text.replace(/\s+/g, ' '), { selector: '[data-capture-reader] *:not(textarea)' }),
+  ).toBeVisible();
+  expect(api.patch).not.toHaveBeenCalled();
+});
+
+it('cancels the title before Escape can close the card or save a draft on blur', async () => {
+  const detail = captureDetailFixture({ kind: 'note', title: '原题' });
+  const api = captureApiMock({ get: vi.fn(async () => detail) });
+  const onClose = vi.fn();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <CaptureDetailDialog api={api} captureId={detail.id} onClose={onClose} />
+    </QueryClientProvider>,
+  );
+  const input = await screen.findByRole('textbox', { name: '卡片标题' });
+  const user = userEvent.setup();
+  await user.click(input);
+  fireEvent.compositionStart(input);
+  fireEvent.change(input, { target: { value: '临时标题' } });
+  await user.keyboard('{Escape}');
+  expect(input).toHaveFocus();
+  expect(input).toHaveValue('临时标题');
+  fireEvent.compositionEnd(input);
+  await user.keyboard('{Escape}');
+  expect(input).not.toHaveFocus();
+  expect(input).toHaveValue('原题');
+  expect(onClose).not.toHaveBeenCalled();
+  expect(api.patch).not.toHaveBeenCalled();
+});
+
 it('renders link readable markdown reader, inline auto-save title, tags, AI card and flomo entries CRUD', async () => {
   let detail = captureDetailFixture({
     id: 'cap-1',
@@ -590,6 +639,7 @@ it('clears edited title without echoing old title as placeholder while preservin
       titleStatus="idle"
       onTitleChange={vi.fn()}
       onTitleBlur={vi.fn()}
+      onTitleCancel={vi.fn()}
     />,
   );
 

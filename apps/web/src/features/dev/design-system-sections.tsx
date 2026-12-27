@@ -9,40 +9,37 @@ import { notify } from '../../ui/notifications';
 import { ChainOfThought, ChainOfThoughtStep } from '../personal-agent/designme/chain-of-thought';
 import { Reasoning } from '../personal-agent/designme/reasoning';
 
-const nativeColors = [
+const softColors = [
   'canvas',
+  'surface',
   'well',
-  'hairline',
+  'reading-surface',
+  'glass-chrome',
   'ink',
   'ink-2',
   'ink-3',
-  'amber',
-  'glow',
-  'glow-hover',
-  'on-glow',
-  'mist',
-  'dusk',
-  'glass',
-  'glass-clear',
-  'glass-chrome',
-  'reading-surface',
-  'danger',
-  'danger-solid',
-  'success',
-] as const;
-
-const compatColors = [
-  'surface',
-  'subtle',
-  'primary',
-  'on-primary',
+  'hairline',
+  'line-strong',
+  'control',
+  'hover',
+  'ring',
   'accent',
   'accent-soft',
   'accent-fg',
-  'line',
-  'line-strong',
-  'control',
-  'ring',
+] as const;
+
+const roleColors = [
+  'action',
+  'action-hover',
+  'on-action',
+  'danger',
+  'danger-solid',
+  'on-danger',
+  'danger-tint',
+  'success',
+  'success-tint',
+  'warning',
+  'warning-tint',
   'float-bg',
   'float-fg',
   'code-bg',
@@ -67,7 +64,7 @@ export function DesignSystemSection({ title, children }: { title: string; childr
 
 export function DesignSystemHeroSection() {
   return (
-    <section aria-label="Native Hero 示例" className="space-y-4">
+    <section aria-label="写作统计示例" className="space-y-4">
       <div className="px-1 pt-2">
         <div className="text-[15px] sm:text-[17px] font-semibold text-da-ink-2">今日写作 · 12 月 5 日</div>
         <Figure size="hero" value={14} unit="天" className="mt-1" />
@@ -91,24 +88,24 @@ export function DesignSystemHeroSection() {
               aria-label="最近 7 日写作曲线示例"
             >
               <defs>
-                <linearGradient id="native-area-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--da-glow)" stopOpacity="0.42" />
-                  <stop offset="100%" stopColor="var(--da-glow)" stopOpacity="0.04" />
+                <linearGradient id="soft-area-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--da-accent)" stopOpacity="0.42" />
+                  <stop offset="100%" stopColor="var(--da-accent)" stopOpacity="0.04" />
                 </linearGradient>
-                <radialGradient id="native-now-glow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="var(--da-glow)" stopOpacity="0.8" />
-                  <stop offset="100%" stopColor="var(--da-glow)" stopOpacity="0" />
+                <radialGradient id="soft-now-point" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="var(--da-accent)" stopOpacity="0.8" />
+                  <stop offset="100%" stopColor="var(--da-accent)" stopOpacity="0" />
                 </radialGradient>
               </defs>
               <line x1="12" y1="82" x2="308" y2="82" stroke="var(--da-hairline)" strokeWidth="1" />
               <path
                 d="M12 72 C64 66, 98 52, 142 46 C178 40, 206 28, 232 26 L232 82 L12 82 Z"
-                fill="url(#native-area-fill)"
+                fill="url(#soft-area-fill)"
               />
               <path
                 d="M12 72 C64 66, 98 52, 142 46 C178 40, 206 28, 232 26"
                 fill="none"
-                stroke="var(--da-amber)"
+                stroke="var(--da-accent-fg)"
                 strokeWidth="2.75"
                 strokeLinecap="round"
               />
@@ -122,15 +119,9 @@ export function DesignSystemHeroSection() {
               />
               <circle cx="12" cy="82" r="4" fill="var(--da-canvas)" stroke="var(--da-hairline)" strokeWidth="1.5" />
               <circle cx="308" cy="82" r="4" fill="var(--da-canvas)" stroke="var(--da-hairline)" strokeWidth="1.5" />
-              <circle
-                cx="232"
-                cy="26"
-                r="26"
-                fill="url(#native-now-glow)"
-                className="da-now-glow origin-[232px_26px]"
-              />
+              <circle cx="232" cy="26" r="26" fill="url(#soft-now-point)" opacity="0.9" />
               <circle cx="232" cy="26" r="9.5" fill="#ffffff" />
-              <circle cx="232" cy="26" r="5.5" fill="var(--da-amber)" />
+              <circle cx="232" cy="26" r="5.5" fill="var(--da-accent-fg)" />
             </svg>
           </div>
           <Stamps
@@ -143,7 +134,7 @@ export function DesignSystemHeroSection() {
         </GlassPanel>
 
         <div className="grid content-start gap-3.5 lg:col-span-5">
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 gap-3.5 min-[380px]:grid-cols-2">
             <StatTile label="累计文档" value={48} unit="篇" note="本月新增 6 篇" />
             <StatTile
               label="专注时长"
@@ -168,12 +159,12 @@ export function DesignSystemHeroSection() {
 
 export function DesignSystemMaterialsSection() {
   return (
-    <DesignSystemSection title="四级材质与列表面板">
+    <DesignSystemSection title="列表与内容层级">
       <div className="grid gap-3.5 md:grid-cols-2">
         <ListPanel>
           <ListRow
             icon={<FileText aria-hidden="true" />}
-            title="Native 设计语言与写作体验"
+            title="关于阅读与写作的笔记"
             subtitle="编辑中 · 刚刚"
             trailing="1,840 字"
             state="current"
@@ -199,26 +190,26 @@ export function DesignSystemMaterialsSection() {
           />
         </ListPanel>
 
-        <div className="grid grid-cols-2 gap-3.5">
-          <GlassPanel material="glass" radius="tile" className="p-4">
+        <div className="grid grid-cols-1 gap-3.5 min-[380px]:grid-cols-2">
+          <GlassPanel material="glass" radius="tile" className="break-words p-4">
             <div className="text-[13px] font-semibold text-da-ink-2">da-glass-panel</div>
-            <div className="mt-1 text-[15px] font-semibold text-da-ink">标准磨砂玻璃</div>
-            <p className="m-0 mt-1 text-[12px] text-da-ink-2">0.72 / 0.68 · 24px 模糊 · 顶光白边</p>
+            <div className="mt-1 text-[15px] font-semibold text-da-ink">内容面板</div>
+            <p className="m-0 mt-1 text-[12px] text-da-ink-2">文档、列表与信息卡片</p>
           </GlassPanel>
-          <GlassPanel material="clear" radius="tile" className="p-4">
+          <GlassPanel material="clear" radius="tile" className="break-words p-4">
             <div className="text-[13px] font-semibold text-da-ink-2">da-glass-clear</div>
-            <div className="mt-1 text-[15px] font-semibold text-da-ink">清透大气玻璃</div>
-            <p className="m-0 mt-1 text-[12px] text-da-ink-2">0.50 / 0.46 · Scenic 首张卡片</p>
+            <div className="mt-1 text-[15px] font-semibold text-da-ink">辅助面板</div>
+            <p className="m-0 mt-1 text-[12px] text-da-ink-2">分组内容与统计摘要</p>
           </GlassPanel>
-          <GlassPanel material="chrome" radius="tile" className="p-4">
+          <GlassPanel material="chrome" radius="tile" className="break-words p-4">
             <div className="text-[13px] font-semibold text-da-ink-2">da-glass-chrome</div>
-            <div className="mt-1 text-[15px] font-semibold text-da-ink">高可读 Chrome</div>
-            <p className="m-0 mt-1 text-[12px] text-da-ink-2">0.82 / 0.88 · 26px · 底栏与菜单</p>
+            <div className="mt-1 text-[15px] font-semibold text-da-ink">工具层</div>
+            <p className="m-0 mt-1 text-[12px] text-da-ink-2">底栏、菜单和浮动工具</p>
           </GlassPanel>
-          <GlassPanel material="reading" radius="hero" className="p-4">
+          <GlassPanel material="reading" radius="hero" className="break-words p-4">
             <div className="text-[13px] font-semibold text-da-ink-2">da-reading-sheet</div>
-            <div className="mt-1 text-[15px] font-semibold text-da-ink">方案 A 实感纸面</div>
-            <p className="m-0 mt-1 text-[12px] text-da-ink-2">0.92 暖白 / 0.96 石墨色 · 零模糊干扰</p>
+            <div className="mt-1 text-[15px] font-semibold text-da-ink">阅读区</div>
+            <p className="m-0 mt-1 text-[12px] text-da-ink-2">编辑器与订阅正文</p>
           </GlassPanel>
         </div>
       </div>
@@ -228,7 +219,7 @@ export function DesignSystemMaterialsSection() {
 
 export function DesignSystemButtonsSection() {
   return (
-    <DesignSystemSection title="按钮与胶囊 Chrome">
+    <DesignSystemSection title="按钮与图标操作">
       <GlassPanel radius="panel" className="space-y-4 p-5">
         {(['sm', 'md', 'lg'] as const).map(size => (
           <div key={size} className="flex flex-wrap items-center gap-3">
@@ -248,10 +239,15 @@ export function DesignSystemButtonsSection() {
         </div>
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <Tooltip content="收藏">
-            <IconButton label="收藏" variant="glass" size="lg" icon={<Star aria-hidden="true" strokeWidth={1.75} />} />
+            <IconButton
+              label="收藏"
+              aria-pressed="true"
+              size="lg"
+              icon={<Star aria-hidden="true" strokeWidth={1.75} />}
+            />
           </Tooltip>
           <Tooltip content="详情" shortcut="⌘⇧I">
-            <IconButton label="详情" variant="glass" size="lg" icon={<Info aria-hidden="true" strokeWidth={1.75} />} />
+            <IconButton label="详情" size="lg" icon={<Info aria-hidden="true" strokeWidth={1.75} />} />
           </Tooltip>
           <Tooltip content="Agent" shortcut="⌘J">
             <IconButton label="Agent" variant="ghost" icon={<Sparkles aria-hidden="true" strokeWidth={1.75} />} />
@@ -284,10 +280,10 @@ export function DesignSystemTypographyAndTokensSections() {
         </GlassPanel>
       </DesignSystemSection>
 
-      <DesignSystemSection title="Native 原子色 Token">
+      <DesignSystemSection title="Soft 基础色">
         <GlassPanel radius="panel" className="space-y-5 p-5">
           <div className="flex flex-wrap gap-3">
-            {nativeColors.map(color => (
+            {softColors.map(color => (
               <div key={color} className="w-[104px]">
                 <div
                   className="mb-1.5 h-10 rounded-da-ribbon border-[0.5px] border-da-hairline"
@@ -298,9 +294,9 @@ export function DesignSystemTypographyAndTokensSections() {
             ))}
           </div>
           <div className="border-t-[0.5px] border-da-hairline pt-4">
-            <div className="mb-3 text-[13px] font-semibold text-da-ink-2">兼容语义映射 Token</div>
+            <div className="mb-3 text-[13px] font-semibold text-da-ink-2">语义色</div>
             <div className="flex flex-wrap gap-3">
-              {compatColors.map(color => (
+              {roleColors.map(color => (
                 <div key={color} className="w-[104px]">
                   <div
                     className="mb-1.5 h-9 rounded-da-ribbon border-[0.5px] border-da-hairline"

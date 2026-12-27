@@ -204,7 +204,8 @@ class _CaptureGrantSettingsState extends State<CaptureGrantSettings> {
                             ),
                           ),
                           if (widget.onOpenAgent != null)
-                            ShadButton.outline(
+                            daButton(
+                              variant: ShadButtonVariant.outline,
                               size: ShadButtonSize.sm,
                               onPressed: widget.onOpenAgent,
                               child: const Text('前往 Agent 新建会话'),
@@ -273,14 +274,15 @@ class _CaptureGrantSettingsState extends State<CaptureGrantSettings> {
                   Wrap(
                     spacing: 8,
                     children: <Widget>[
-                      ShadButton(
+                      daButton(
                         size: ShadButtonSize.sm,
                         onPressed: reading || failed || policy.busy
                             ? null
                             : policy.grant,
                         child: Text(policy.grantPending ? '重试原授权' : '授权此设备一小时'),
                       ),
-                      ShadButton.outline(
+                      daButton(
+                        variant: ShadButtonVariant.outline,
                         size: ShadButtonSize.sm,
                         onPressed: reading || policy.busy
                             ? null
@@ -325,7 +327,8 @@ class _CaptureGrantSettingsState extends State<CaptureGrantSettings> {
       title: device,
       description: '$status$deadline',
       trailing: active
-          ? ShadButton.ghost(
+          ? daButton(
+              variant: ShadButtonVariant.ghost,
               size: ShadButtonSize.sm,
               onPressed: reading || policy.busy
                   ? null

@@ -2,19 +2,170 @@ import Carbon
 import Cocoa
 import FlutterMacOS
 import ImageIO
+import WebKit
+
+// Match DaTokens.canvas and readingSurface before Flutter and WebKit paint.
+enum WorkspaceColors {
+  private static func gray(_ component: Int) -> NSColor {
+    let channel = CGFloat(component) / 255
+    return NSColor(srgbRed: channel, green: channel, blue: channel, alpha: 1)
+  }
+
+  static let canvas = NSColor(name: nil) { appearance in
+    let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+    return gray(dark ? 0x0C : 0xFA)
+  }
+
+  static func readingSurface(dark: Bool) -> NSColor {
+    gray(dark ? 0x13 : 0xFF)
+  }
+}
+
+// AppKit severs the parent chain before viewWillMove(toWindow: nil).
+// Remember just the enclosing Flutter view while the hierarchy is intact.
+class WorkspaceWebView: WKWebView {
+  private weak var flutterParent: NSView?
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    flutterParent = (window as? MainFlutterWindow)?.enclosingFlutterView(of: self)
+  }
+
+  override func viewWillMove(toWindow newWindow: NSWindow?) {
+    if newWindow == nil, let workspace = window as? MainFlutterWindow, let flutterParent {
+      workspace.webViewWillDetach(self, from: flutterParent)
+    }
+    super.viewWillMove(toWindow: newWindow)
+  }
+}
 
 class MainFlutterWindow: NSWindow, NSWindowDelegate, NSDraggingDestination {
   static var lifecycle: FlutterMethodChannel?
+  private weak var editorHost: EditorHost?
   private let mermaidRenderer = MermaidRenderer()
   private var quickCaptureHotKey: QuickCaptureHotKey?
   private var windowChannel: FlutterMethodChannel?
   private weak var desktopDropTarget: NSView?
+  private weak var fullScreenWebFocus: WKWebView?
+  private weak var paletteEditor: WKWebView?
 
-  private static let nativeCanvasColor = NSColor(name: nil) { appearance in
-    if appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua {
-      return NSColor(srgbRed: 0x14 / 255.0, green: 0x1A / 255.0, blue: 0x22 / 255.0, alpha: 1.0)
+  private var focusedWebView: WKWebView? {
+    var view = firstResponder as? NSView
+    while let current = view {
+      if let web = current as? WKWebView { return web }
+      view = current.superview
     }
-    return NSColor(srgbRed: 0xF6 / 255.0, green: 0xF6 / 255.0, blue: 0xF4 / 255.0, alpha: 1.0)
+    return nil
+  }
+
+  fileprivate func enclosingFlutterView(of web: WKWebView) -> NSView? {
+    contentViewController?.view.subviews.first { $0 !== web && web.isDescendant(of: $0) }
+  }
+
+  private func isEnclosingFlutterView(_ responder: NSResponder?, of web: WKWebView) -> Bool {
+    guard let responder else { return false }
+    return enclosingFlutterView(of: web) === responder
+  }
+
+  // Flutter can request focus for the enclosing view twice, including after
+  // windowDidEnter/ExitFullScreen. Keep WebKit's actual selection and IME
+  // session intact. Never restore focus over a subsequent user action.
+  override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+    if let web = fullScreenWebFocus, isKeyWindow, attachedSheet == nil,
+       web.window === self, !web.isHiddenOrHasHiddenAncestor, focusedWebView === web,
+       isEnclosingFlutterView(responder, of: web) {
+      return false
+    }
+    let changed = super.makeFirstResponder(responder)
+    if changed, fullScreenWebFocus != nil, focusedWebView !== fullScreenWebFocus {
+      fullScreenWebFocus = nil
+    }
+    return changed
+  }
+
+  // AppKit falls back to the window when a focused platform view is removed.
+  // Keyboard navigation (e.g. ⌘, from the editor) has no click to focus Flutter.
+  // Wait for removal so a normal blur or a replacement responder always wins.
+  fileprivate func webViewWillDetach(_ web: WKWebView, from flutter: NSView) {
+    guard isKeyWindow, attachedSheet == nil, focusedWebView === web else { return }
+    DispatchQueue.main.async { [weak self, weak web, weak flutter] in
+      guard let self, self.isKeyWindow, self.attachedSheet == nil,
+            self.firstResponder === self, web?.window == nil,
+            let flutter, flutter.window === self, flutter.superview === self.contentViewController?.view,
+            !flutter.isHiddenOrHasHiddenAncestor else { return }
+      _ = self.makeFirstResponder(flutter)
+    }
+  }
+
+  override func sendEvent(_ event: NSEvent) {
+    if fullScreenWebFocus != nil {
+      switch event.type {
+      case .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown:
+        fullScreenWebFocus = nil
+      default: break
+      }
+    }
+    super.sendEvent(event)
+  }
+
+  func windowDidResignKey(_ notification: Notification) {
+    fullScreenWebFocus = nil
+    if let web = paletteEditor {
+      paletteEditor = nil
+      editorHost?.paletteFocus("discard", in: web) { _ in }
+    }
+  }
+
+  private func paletteFocus(_ command: String?, result: @escaping FlutterResult) {
+    guard let editorHost else { result(false); return }
+    if command == "capture" {
+      guard isKeyWindow, attachedSheet == nil, let web = focusedWebView,
+            !web.isHiddenOrHasHiddenAncestor else { result(false); return }
+      paletteEditor = web
+      editorHost.paletteFocus("capture", in: web) { [weak self, weak web] saved in
+        guard let self, let web, self.paletteEditor === web else { result(false); return }
+        if !saved { self.paletteEditor = nil }
+        result(saved)
+      }
+      return
+    }
+
+    guard let web = paletteEditor else { result(false); return }
+    paletteEditor = nil
+    // Never move focus out of a different field, window, sheet or editor.
+    let restore = command == "restore" && isKeyWindow && attachedSheet == nil
+      && web.window === self && !web.isHiddenOrHasHiddenAncestor
+      && (focusedWebView === web || isEnclosingFlutterView(firstResponder, of: web))
+      && makeFirstResponder(web)
+    editorHost.paletteFocus(restore ? "restore" : "discard", in: web) { result($0) }
+  }
+
+  // Keep an embedded editor's selection in WebKit. An inactive window must
+  // never forward a menu command to a Flutter field behind a sheet.
+  private func performEdit(_ command: String?) -> Bool {
+    guard isKeyWindow, attachedSheet == nil else { return true }
+    let original = firstResponder
+    guard let web = focusedWebView else { return false }
+    let selector: Selector
+    switch command {
+    case "selectAll": selector = #selector(NSText.selectAll(_:))
+    case "cut": selector = #selector(NSText.cut(_:))
+    case "copy": selector = #selector(NSText.copy(_:))
+    case "paste": selector = #selector(NSText.paste(_:))
+    case "undo": selector = Selector(("undo:"))
+    case "redo": selector = Selector(("redo:"))
+    default: return true
+    }
+    if let editorHost, let command, command == "undo" || command == "redo" {
+      editorHost.performHistory(in: web, command: command) { [weak self, weak original] in
+        guard let self, let original, self.isKeyWindow, self.attachedSheet == nil,
+              self.firstResponder === original else { return }
+        NSApp.sendAction(selector, to: nil, from: self)
+      }
+    } else {
+      NSApp.sendAction(selector, to: nil, from: self)
+    }
+    return true
   }
 
   override func awakeFromNib() {
@@ -23,7 +174,7 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate, NSDraggingDestination {
     titleVisibility = .hidden
     titlebarSeparatorStyle = .none
     isMovableByWindowBackground = false
-    let paperColor = Self.nativeCanvasColor
+    let paperColor = WorkspaceColors.canvas
     backgroundColor = paperColor
 
     let flutterViewController = FlutterViewController()
@@ -43,6 +194,7 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate, NSDraggingDestination {
     installNonBlockingDropTargetProxy(in: flutterViewController.view)
     let registrar = flutterViewController.registrar(forPlugin: "DontsAppEditor")
     let host = EditorHost(messenger: registrar.messenger)
+    editorHost = host
     registrar.register(host, withId: "dontsapp/editor")
     registrar.register(HtmlPreviewHost(messenger: registrar.messenger), withId: "dontsapp/html-preview")
     registrar.register(SvgPreviewHost(messenger: registrar.messenger), withId: "dontsapp/svg-preview")
@@ -94,6 +246,17 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate, NSDraggingDestination {
         self.handleStartDrag()
       case "toggleZoom":
         self.handleToggleZoom()
+        result(nil)
+      case "paletteFocus":
+        self.paletteFocus(call.arguments as? String, result: result)
+      case "performEdit":
+        result(self.performEdit(call.arguments as? String))
+      case "setAppearance":
+        switch call.arguments as? String {
+        case "dark": self.appearance = NSAppearance(named: .darkAqua)
+        case "light": self.appearance = NSAppearance(named: .aqua)
+        default: self.appearance = nil
+        }
         result(nil)
       case "isFullScreen":
         result(self.styleMask.contains(.fullScreen))
@@ -154,6 +317,7 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate, NSDraggingDestination {
   }
 
   func windowWillEnterFullScreen(_ notification: Notification) {
+    fullScreenWebFocus = focusedWebView
     windowChannel?.invokeMethod("fullScreenChanged", arguments: true)
   }
 
@@ -162,6 +326,7 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate, NSDraggingDestination {
   }
 
   func windowWillExitFullScreen(_ notification: Notification) {
+    fullScreenWebFocus = focusedWebView
     windowChannel?.invokeMethod("fullScreenChanged", arguments: false)
   }
 
@@ -170,10 +335,12 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate, NSDraggingDestination {
   }
 
   func windowDidFailToEnterFullScreen(_ window: NSWindow) {
+    fullScreenWebFocus = nil
     windowChannel?.invokeMethod("fullScreenChanged", arguments: false)
   }
 
   func windowDidFailToExitFullScreen(_ window: NSWindow) {
+    fullScreenWebFocus = nil
     windowChannel?.invokeMethod("fullScreenChanged", arguments: true)
   }
 

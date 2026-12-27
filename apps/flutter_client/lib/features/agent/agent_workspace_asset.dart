@@ -320,14 +320,16 @@ class AgentWorkspaceAssetPreview extends StatelessWidget {
                 alignment: WrapAlignment.center,
                 children: <Widget>[
                   if (canRetry)
-                    ShadButton.outline(
+                    daButton(
+                      variant: ShadButtonVariant.outline,
                       size: ShadButtonSize.sm,
                       onPressed: asset.downloading
                           ? null
                           : () => asset.retry(item),
                       child: const Text('重试预览'),
                     ),
-                  ShadButton.outline(
+                  daButton(
+                    variant: ShadButtonVariant.outline,
                     size: ShadButtonSize.sm,
                     onPressed: asset.downloading
                         ? null

@@ -90,7 +90,7 @@ class _DocumentTreeDropRowState extends State<DocumentTreeDropRow> {
               color: Colors.transparent,
               child: DaGlassPanel.reading(
                 constraints: const BoxConstraints(maxWidth: 220),
-                borderRadius: da.borderRadiusFull,
+                borderRadius: da.borderRadiusRibbon,
                 shadows: da.shadowOverlay,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -99,7 +99,7 @@ class _DocumentTreeDropRowState extends State<DocumentTreeDropRow> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(LucideIcons.fileText, size: 13.5, color: da.amber),
+                    Icon(LucideIcons.fileText, size: 13.5, color: da.accentFg),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
@@ -124,18 +124,18 @@ class _DocumentTreeDropRowState extends State<DocumentTreeDropRow> {
                     color: hover == TreeDropKind.inside ? da.well : null,
                     border: switch (hover) {
                       TreeDropKind.before => Border(
-                        top: BorderSide(color: da.amber, width: 2),
+                        top: BorderSide(color: da.accentFg, width: 2),
                       ),
                       TreeDropKind.after => Border(
-                        bottom: BorderSide(color: da.amber, width: 2),
+                        bottom: BorderSide(color: da.accentFg, width: 2),
                       ),
                       TreeDropKind.inside => Border.all(
-                        color: da.amber.withValues(alpha: 0.65),
+                        color: da.accentFg.withValues(alpha: 0.65),
                         width: 1,
                       ),
                       _ => null,
                     },
-                    borderRadius: da.borderRadiusFull,
+                    borderRadius: da.borderRadiusRibbon,
                   ),
                 ),
               ),

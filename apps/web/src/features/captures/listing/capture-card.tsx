@@ -13,7 +13,13 @@ import {
   ImageGalleryMedia,
   InlinePinnedBadge,
 } from './capture-card-parts';
-import { captureCardCopy, captureHostname, captureKindLabels, formatCaptureShortTime } from './capture-copy';
+import {
+  captureCardCopy,
+  captureHostname,
+  captureKindLabels,
+  formatCaptureShortTime,
+  noteAfterAutomaticTitle,
+} from './capture-copy';
 
 export { type CaptureCardActions, CaptureImage, clampedAspectRatio } from './capture-card-parts';
 
@@ -79,10 +85,10 @@ export const CaptureCardView = memo(function CaptureCardView({
       className={
         isGroupedRow
           ? `group relative flex flex-col first:rounded-t-da-panel last:rounded-b-da-panel transition-colors duration-(--da-dur-fast) after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[60px] after:h-[0.5px] after:bg-da-hairline after:content-[''] last:after:hidden ${
-              active ? 'bg-da-well/80' : 'hover:bg-da-well/45'
+              active ? 'bg-da-accent-soft' : 'hover:bg-da-well'
             }`
-          : `da-glass-panel group relative flex flex-col overflow-hidden rounded-da-panel text-da-ink transition-[box-shadow,transform,background-color] duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) motion-safe:hover:-translate-y-[1px] ${
-              active ? 'ring-[1.5px] ring-da-amber' : 'hover:bg-da-surface/85'
+          : `da-soft-panel group relative flex flex-col overflow-hidden rounded-da-panel text-da-ink transition-[box-shadow,transform,background-color] duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) motion-safe:hover:-translate-y-[1px] ${
+              active ? 'border-da-accent ring-2 ring-da-ring' : 'hover:border-da-control'
             }`
       }
     >
@@ -91,7 +97,7 @@ export const CaptureCardView = memo(function CaptureCardView({
         data-capture-open
         aria-label={`打开收集：${title}`}
         onClick={() => onOpen(capture)}
-        className={`absolute inset-0 z-0 cursor-pointer appearance-none border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-da-amber ${
+        className={`absolute inset-0 z-0 cursor-pointer appearance-none border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-da-accent ${
           isGroupedRow ? 'rounded-none' : 'rounded-da-panel'
         }`}
       />
@@ -99,7 +105,7 @@ export const CaptureCardView = memo(function CaptureCardView({
       {capture.pinned && !trashed && hasTopMedia && (
         <span
           aria-label="已星标置顶"
-          className="da-glass-chrome pointer-events-none absolute top-3 left-3 z-10 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-da-amber"
+          className="da-glass-chrome pointer-events-none absolute top-3 left-3 z-10 inline-flex items-center gap-1 rounded-da-ribbon px-2 py-0.5 text-[11px] font-medium text-da-accent-fg"
         >
           <Star size={11} className="fill-current" aria-hidden />
         </span>
@@ -127,12 +133,15 @@ export const CaptureCardView = memo(function CaptureCardView({
               {actionBar}
             </div>
             {capture.kind === 'quote' ? (
-              <blockquote className="m-0 line-clamp-2 border-l-2 border-da-amber/70 pl-2.5 text-[13.5px] leading-relaxed text-da-ink-2">
+              <blockquote className="m-0 line-clamp-2 border-l-2 border-da-accent-fg/70 pl-2.5 text-[13.5px] leading-relaxed text-da-ink-2">
                 {capture.rawText.trim() || summary}
               </blockquote>
             ) : (
               (() => {
-                const body = capture.kind === 'note' ? capture.rawText.trim() || summary : summary;
+                const body =
+                  capture.kind === 'note'
+                    ? (noteAfterAutomaticTitle(capture, title) ?? (capture.rawText.trim() || summary))
+                    : summary;
                 return body && body !== title ? (
                   <p className="m-0 line-clamp-2 text-[13.5px] leading-relaxed text-da-ink-2">{body}</p>
                 ) : null;
@@ -150,7 +159,7 @@ export const CaptureCardView = memo(function CaptureCardView({
                 </>
               )}
               {capture.snapshot?.hasReadableContent && (
-                <Badge tone="neutral" className="h-5 rounded-full px-2 text-[10.5px]">
+                <Badge tone="neutral" className="h-5 rounded-da-ribbon px-2 text-[10.5px]">
                   <BookOpenCheck size={11} aria-hidden />
                   站内可读
                 </Badge>
@@ -244,7 +253,7 @@ export const CaptureCardView = memo(function CaptureCardView({
                         <span className="truncate">{capture.snapshot?.siteName?.trim() || hostname || '网页链接'}</span>
                       </span>
                       {capture.snapshot?.hasReadableContent && (
-                        <Badge tone="neutral" className="h-5 rounded-full px-2 text-[10.5px]">
+                        <Badge tone="neutral" className="h-5 rounded-da-ribbon px-2 text-[10.5px]">
                           <BookOpenCheck size={11} aria-hidden />
                           站内可读
                         </Badge>
@@ -252,7 +261,7 @@ export const CaptureCardView = memo(function CaptureCardView({
                     </div>
                     <span className="da-tabular font-medium shrink-0 text-[11.5px] text-da-ink-2">
                       {pendingSnapshot ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-da-accent-soft px-2 py-0.5 text-da-accent-fg">
+                        <span className="inline-flex items-center gap-1 rounded-da-ribbon bg-da-accent-soft px-2 py-0.5 text-da-accent-fg">
                           <Spinner />
                           正在生成快照
                         </span>
@@ -282,7 +291,7 @@ export const CaptureCardView = memo(function CaptureCardView({
                         rel="noopener noreferrer"
                         referrerPolicy="no-referrer"
                         onClick={event => event.stopPropagation()}
-                        className="pointer-events-auto relative z-10 inline-flex items-center gap-0.5 text-da-ink-2 transition-colors hover:text-da-amber"
+                        className="pointer-events-auto relative z-10 inline-flex items-center gap-0.5 text-da-ink-2 transition-colors hover:text-da-accent-fg"
                         aria-label="打开原始链接"
                       >
                         <ExternalLink size={12} aria-hidden />
@@ -324,7 +333,7 @@ export const CaptureCardView = memo(function CaptureCardView({
               {capture.title?.trim() && (
                 <div className="font-da-ui text-[15px] font-semibold text-da-ink">{capture.title.trim()}</div>
               )}
-              <blockquote className="m-0 line-clamp-6 border-l-2 border-da-amber/75 pl-3.5 font-da-ui text-[14px] leading-[1.7] text-da-ink">
+              <blockquote className="m-0 line-clamp-6 border-l-2 border-da-accent/60 pl-3.5 font-da-ui text-[14px] leading-[1.7] text-da-ink">
                 {capture.rawText.trim() || summary}
               </blockquote>
               {capture.entryCount > 0 && (

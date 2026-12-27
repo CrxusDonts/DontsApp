@@ -41,6 +41,7 @@ import '../features/tool/tool_workspace.dart';
 import '../platform/android_share_bridge.dart';
 import '../platform/android_updater_bridge.dart';
 import '../platform/editor_view.dart';
+import '../platform/mac_edit_menu.dart';
 import '../platform/window_chrome.dart';
 import '../ui/core/ui_core.dart';
 import 'document_search.dart';
@@ -140,6 +141,7 @@ class _DontsAppState extends State<DontsApp> {
       widget.isMobile ?? (Platform.isAndroid || Platform.isIOS);
   String get _defaultHomePath => _isMobile ? '/agent' : '/documents';
   late String _lastPrimaryPath = _defaultHomePath;
+  Uri? _desktopSettingsOrigin;
 
   AgentDraftBook _agentDrafts = {};
   String? _draftOwner;
@@ -159,7 +161,9 @@ class _DontsAppState extends State<DontsApp> {
     _accountChanged();
     _lifecycle.setMethodCallHandler((call) async {
       if (call.method == 'canLeave') return _canLeave(keepLocked: true);
-      if (call.method == 'quickCapture' && widget.session.account != null) {
+      if (call.method == 'quickCapture' &&
+          widget.session.account != null &&
+          _navigator.currentState?.canPop() != true) {
         await _quickCapture();
       }
       return null;
@@ -189,12 +193,24 @@ class _DontsAppState extends State<DontsApp> {
   }
 
   Future<void> _navigate(String target, {String? requestedBy}) async {
-    if (_router.routeInformationProvider.value.uri.toString() == target) return;
+    final current = _router.routeInformationProvider.value.uri;
+    if (current.toString() == target) return;
     if (await _canLeave(keepLocked: true) &&
         mounted &&
         (requestedBy == null || requestedBy == _authenticatedAccount())) {
       _agentContext.value = null;
-      _router.go(target);
+      // Keep the live reader and conversation behind desktop preferences.
+      // Editors and forms have separate leave guards and reopen by location.
+      final retainView =
+          !_isMobile &&
+          (current.path == '/subscriptions' || current.path == '/agent') &&
+          Uri.parse(target).path == '/settings' &&
+          _settings.currentState == null;
+      if (retainView) {
+        unawaited(_router.push<void>(target));
+      } else {
+        _router.go(target);
+      }
     }
   }
 
@@ -253,6 +269,7 @@ class _DontsAppState extends State<DontsApp> {
       )..addListener(_syncAgentAttention);
     }
     if (owner != _draftOwner) {
+      _desktopSettingsOrigin = null;
       WorkspaceHome.clearCacheForApi(widget.session.api);
       _agentDrafts = {};
       _draftOwner = owner;
@@ -293,6 +310,7 @@ class _DontsAppState extends State<DontsApp> {
       final nextTheme = _preferences.values?['theme'] as String? ?? 'system';
       if (_themePreference.value != nextTheme) {
         _themePreference.value = nextTheme;
+        unawaited(WindowChromeController.instance.setAppearance(nextTheme));
       }
       setState(() {});
     }
@@ -331,7 +349,11 @@ class _DontsAppState extends State<DontsApp> {
     }
   }
 
-  void _recordPrimaryPath(String path) {
+  void _recordWorkspaceLocation(Uri uri) {
+    final path = uri.path;
+    // Keep the document, block or conversation in the return location. Do
+    // not keep a discarded draft alive underneath the settings page.
+    if (!_isMobile && path != '/settings') _desktopSettingsOrigin = uri;
     if (_primaryPaths.contains(path)) {
       _lastPrimaryPath = path;
     }

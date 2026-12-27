@@ -1,3 +1,4 @@
+import { systemHistory } from './system-history';
 import { expect, type Page, test } from '@playwright/test';
 
 const editorEntry = new URL('../../flutter_client/assets/editor/index.html', import.meta.url).href;
@@ -25,6 +26,19 @@ async function openDocument(page: Page, { readOnly = false, texts = ['Alpha alph
     { readOnly, texts, firstBlock },
   );
 }
+
+test('only the unmodified find command opens search in the editor', async ({ page }) => {
+  await openDocument(page);
+  const body = page.locator('.tiptap');
+  await body.focus();
+  for (const chord of ['Meta+Control+f', 'Meta+Shift+f', 'Control+Alt+f']) {
+    await body.press(chord);
+    await expect(page.locator('#find-replace')).toBeHidden();
+    await expect(body).toBeFocused();
+  }
+  await body.press('Meta+f');
+  await expect(page.locator('#find-query')).toBeFocused();
+});
 
 for (const width of [375, 1280]) {
   test(`resume writing after the active match at ${width}px`, async ({ page }) => {
@@ -92,10 +106,15 @@ test('search navigates matches and replace-all has a single undo', async ({ page
   await page.getByRole('checkbox', { name: '区分大小写' }).check();
   await expect(result).toHaveText('1 / 2');
   await page.getByRole('textbox', { name: '替换为' }).fill('Delta');
+  const panel = page.getByRole('region', { name: '查找与替换' });
+  const height = (await panel.boundingBox())!.height;
   await page.getByRole('button', { name: '全部替换' }).click();
+  await expect(panel).toContainText('已替换 2 处，可撤销');
+  expect((await panel.boundingBox())!.height).toBe(height);
   await expect(body).toHaveText('Delta alpha Delta');
   await expect(body.locator('p')).toHaveAttribute('data-blockid', firstBlock);
-  await page.getByRole('button', { name: '关闭查找替换' }).click();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
   await expect(body).toBeFocused();
   await body.press('ControlOrMeta+z');
   await expect(body).toHaveText('Alpha alpha Alpha');
@@ -135,6 +154,53 @@ test('the host cannot open a writable search panel in a read-only session', asyn
   await openDocument(page, { readOnly: true });
   expect(await page.evaluate(() => window.dontsappReceive({ type: 'openFindReplace', session: 'test' }))).toBe(false);
   await expect(page.getByRole('textbox', { name: '查找', exact: true })).toBeHidden();
+});
+
+test('revealing a folded match keeps the next keystroke in the replacement field', async ({ page }) => {
+  await page.goto(editorEntry);
+  await page.waitForFunction(() => typeof window.dontsappReceive === 'function');
+  await page.evaluate(() => {
+    const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+    window.dontsappReceive({
+      type: 'open',
+      session: 'test',
+      content: {
+        type: 'doc',
+        content: [
+          paragraph('alpha'),
+          {
+            type: 'details',
+            content: [
+              { type: 'detailsSummary', content: [{ type: 'text', text: '更多' }] },
+              { type: 'detailsContent', content: [paragraph('alpha inside')] },
+            ],
+          },
+        ],
+      },
+    });
+    window.dontsappReceive({ type: 'openFindReplace', session: 'test' });
+  });
+  await page.getByRole('textbox', { name: '查找', exact: true }).fill('alpha');
+  await expect(page.getByLabel('查找结果')).toHaveText('1 / 2');
+  // Move focus before the next paint, just as a quick Tab after a match would.
+  await page.evaluate(async () => {
+    document.querySelector<HTMLButtonElement>('#find-next')!.click();
+    document.querySelector<HTMLInputElement>('#replace-text')!.focus();
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+  const replacement = page.getByRole('textbox', { name: '替换为' });
+  const folded = page.locator('[data-type="detailsContent"]');
+  await expect(replacement).toBeFocused();
+  await expect(folded).toBeVisible();
+  await page.keyboard.type('beta');
+  await expect(replacement).toHaveValue('beta');
+  await expect(folded).toHaveText('alpha inside');
+  await page.getByRole('button', { name: '替换当前' }).click();
+  await expect(folded).toHaveText('beta inside');
+  const toggle = page.getByRole('button', { name: '收起折叠块' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await toggle.click();
+  await expect(folded).toBeHidden();
 });
 
 test('opening search from the host focuses the query and uses the editor selection', async ({ page }) => {
@@ -257,11 +323,28 @@ test('table operations add rows and columns, toggle headers and undo a deletion'
   const table = page.locator('.tiptap table');
   await table.locator('tr').first().locator('th').first().click();
   const toolbar = page.getByRole('group', { name: '表格操作' });
+  await expect(table.locator('[data-placeholder]')).toHaveCount(0);
+  await expect
+    .poll(() =>
+      toolbar.evaluate(node => {
+        const panel = node.getBoundingClientRect();
+        const table = document.querySelector('.tiptap table')!.getBoundingClientRect();
+        return panel.bottom <= table.top || panel.top >= table.bottom;
+      }),
+    )
+    .toBe(true);
   await toolbar.getByRole('button', { name: '下方插入行' }).click();
   await expect(table.locator('tr')).toHaveCount(4);
   await toolbar.getByRole('button', { name: '右侧插入列' }).click();
   await expect(table.locator('tr').first().locator('th, td')).toHaveCount(4);
   const more = toolbar.getByText('更多', { exact: true });
+  await page.setViewportSize({ width: 360, height: 390 });
+  await more.click();
+  await expect(toolbar.locator('.table-toolbar-more')).toBeInViewport({ ratio: 1 });
+  await expect(toolbar.getByRole('separator')).toHaveCount(1);
+  await expect(toolbar.locator('button svg')).toHaveCount(11);
+  await page.keyboard.press('Escape');
+  await expect(toolbar.locator('.table-toolbar-more')).toBeHidden();
   await more.click();
   await toolbar.getByRole('button', { name: '切换表头行' }).click();
   await expect(table.locator('tr').first().locator('th')).toHaveCount(0);
@@ -313,5 +396,203 @@ for (const [query, label, language] of [
     expect(JSON.parse((await block.locator('code').textContent()) ?? '')).toEqual(expect.any(Object));
     await body.press('ControlOrMeta+z');
     await expect(body.locator('p').first()).toHaveAttribute('data-blockid', firstBlock);
+  });
+}
+
+test('the desktop format bar stays on one line across sidebar and inspector widths', async ({ page }) => {
+  await openDocument(page);
+  const format = page.getByRole('navigation', { name: '正文格式' });
+  const controls = format.getByRole('button');
+  await expect(controls).toHaveCount(9);
+  await expect(format.locator('svg[aria-hidden="true"]')).toHaveCount(9);
+  for (const width of [320, 356, 410, 530, 601, 701, 759, 760, 950]) {
+    await page.setViewportSize({ width, height: 520 });
+    const bounds = await controls.evaluateAll(buttons =>
+      buttons.map(button => {
+        const { top, left, right, width } = button.getBoundingClientRect();
+        return { top, left, right, width };
+      }),
+    );
+    expect(new Set(bounds.map(button => button.top)).size, String(width)).toBe(1);
+    expect(
+      bounds.every(b => b.width >= 30 && b.left >= 0 && b.right <= width),
+      String(width),
+    ).toBe(true);
+    await expect(format.getByRole('button', { name: '查找与替换' })).toBeInViewport();
+  }
+});
+
+test('format toggles follow the editor selection and remain usable after a resize', async ({ page }) => {
+  await openDocument(page);
+  const format = page.getByRole('navigation', { name: '正文格式' });
+  const bold = format.getByRole('button', { name: '加粗' });
+  const body = page.locator('.tiptap');
+  await body.focus();
+  await expect(bold).toHaveAttribute('aria-pressed', 'false');
+  await bold.locator('svg').click();
+  await expect(bold).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.type('Test');
+  await expect(body.locator('strong')).toHaveText('Test');
+  await page.setViewportSize({ width: 394, height: 540 });
+  await expect(bold).toHaveAttribute('aria-pressed', 'true');
+  await body.press('ArrowRight');
+  await expect(bold).toHaveAttribute('aria-pressed', 'false');
+  const list = format.getByRole('button', { name: '列表' });
+  await list.click();
+  await expect(list).toHaveAttribute('aria-pressed', 'true');
+  await expect(body.locator('ul')).toBeVisible();
+  await format.getByRole('button', { name: '块操作' }).press('Enter');
+  await expect(page.getByRole('group', { name: '当前块操作' })).toBeVisible();
+});
+
+test.describe('touch formatting', () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 530 } });
+  test('icons retain their accessible names and 44px targets', async ({ page }) => {
+    await openDocument(page);
+    const format = page.getByRole('navigation', { name: '正文格式' });
+    const bounds = await format.getByRole('button').evaluateAll(buttons =>
+      buttons.map(button => {
+        const { width, height, right } = button.getBoundingClientRect();
+        return { width, height, right };
+      }),
+    );
+    expect(bounds.length).toBe(9);
+    expect(bounds.every(b => b.width >= 44 && b.height >= 44 && b.right <= 320)).toBe(true);
+    await format.getByRole('button', { name: '查找与替换' }).tap();
+    await expect(page.getByRole('textbox', { name: '查找', exact: true })).toBeFocused();
+  });
+});
+
+test('a tall table keeps its active row visible when the window is short', async ({ page }) => {
+  await openDocument(page);
+  await page.locator('.tiptap').focus();
+  await page.getByRole('button', { name: '表格', exact: true }).click();
+  const table = page.locator('.tiptap table');
+  await table.locator('th').first().click();
+  const toolbar = page.getByRole('group', { name: '表格操作' });
+  for (let row = 0; row < 10; row++) {
+    await toolbar.getByRole('button', { name: '下方插入行' }).click();
+  }
+  await expect(table.locator('tr')).toHaveCount(13);
+  await page.setViewportSize({ width: 360, height: 320 });
+  const row = table.locator('tr').nth(6);
+  await row.evaluate(node => node.scrollIntoView({ block: 'center' }));
+  await row.locator('td').first().click();
+  await expect(row).toBeInViewport({ ratio: 1 });
+  await expect(toolbar).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(async () => {
+      const [active, bar] = await Promise.all([row.boundingBox(), toolbar.boundingBox()]);
+      if (!active || !bar) return false;
+      return bar.y + bar.height <= active.y || bar.y >= active.y + active.height;
+    })
+    .toBe(true);
+});
+
+test('macOS Edit menu undoes a structural edit and surrounding typing as separate steps', async ({ page }) => {
+  await openDocument(page);
+  const body = page.locator('.tiptap');
+  await body.focus();
+  await page.getByRole('button', { name: '表格', exact: true }).click();
+  const header = body.locator('th').first();
+  await header.click();
+  await page.keyboard.insertText('场景');
+  await page.getByRole('button', { name: '下方插入行' }).click();
+  await expect(body.locator('tr')).toHaveCount(4);
+  await expect(body).toBeFocused();
+  await page.keyboard.insertText('一');
+  await expect(header).toHaveText('场景一');
+  expect(await systemHistory(page, 'undo')).toBe(true);
+  await expect(header).toHaveText('场景');
+  await expect(body.locator('tr')).toHaveCount(4);
+  expect(await systemHistory(page, 'undo')).toBe(true);
+  await expect(body.locator('tr')).toHaveCount(3);
+  await expect(header).toHaveText('场景');
+  expect(await systemHistory(page, 'redo')).toBe(true);
+  await expect(body.locator('tr')).toHaveCount(4);
+  await expect(body).toBeFocused();
+});
+
+test('macOS Edit menu leaves composition and the find query to WebKit', async ({ page }) => {
+  await openDocument(page);
+  const body = page.locator('.tiptap');
+  await body.focus();
+  await page.keyboard.insertText('河岸');
+  await body.press('Meta+f');
+  await expect(page.locator('#find-query')).toBeFocused();
+  expect(await systemHistory(page, 'undo')).toBe(false);
+  await page.keyboard.press('Escape');
+  await body.focus();
+  await body.dispatchEvent('compositionstart', { data: '书' });
+  expect(await systemHistory(page, 'undo')).toBe(false);
+  await expect(body).toContainText('河岸');
+  await body.dispatchEvent('compositionend', { data: '书' });
+});
+
+for (const cell of ['first', 'last'] as const) {
+  test(`narrowing a Mac window keeps the table below the text when editing the ${cell} cell`, async ({ page }) => {
+    await page.setViewportSize({ width: 950, height: 754 });
+    await openDocument(page, { texts: [...Array.from({ length: 10 }, () => '保存流程和文档的恢复'), ''] });
+    const body = page.locator('.tiptap');
+    await body.locator('p').last().click();
+    await page.getByRole('button', { name: '表格', exact: true }).click();
+    const table = body.locator('table');
+    const target = cell === 'first' ? table.locator('th').first() : table.locator('td').last();
+    await target.click();
+    const toolbar = page.getByRole('group', { name: '表格操作' });
+    await expect(toolbar).toBeVisible();
+    const height = cell === 'first' ? 467 : 390;
+    await page.setViewportSize({ width: 530, height });
+    await expect
+      .poll(
+        async () => {
+          const [bounds, bar] = await Promise.all([table.boundingBox(), toolbar.boundingBox()]);
+          if (!bounds || !bar) return false;
+          return bounds.y >= 0 && bar.y >= bounds.y + bounds.height + 6 && bar.y + bar.height <= height - 7;
+        },
+        { timeout: 2200 },
+      )
+      .toBe(true);
+    await expect(body).toBeFocused();
+
+    const row = cell === 'first' ? table.locator('tr').first() : table.locator('tr').last();
+    await toolbar.getByLabel('更多表格操作').click();
+    const menu = toolbar.locator('.table-toolbar-more');
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(async () => {
+        const [active, actions] = await Promise.all([row.boundingBox(), menu.boundingBox()]);
+        return !!active && !!actions && actions.y + actions.height <= active.y;
+      })
+      .toBe(true);
+    if (cell === 'first') {
+      await expect
+        .poll(() =>
+          menu.evaluate(panel => {
+            const { bottom } = panel.getBoundingClientRect();
+            return [...panel.querySelectorAll('button')].every(item => {
+              const box = item.getBoundingClientRect();
+              return box.top >= bottom - 1 || box.bottom <= bottom + 1;
+            });
+          }),
+        )
+        .toBe(true);
+      expect(await menu.evaluate(panel => panel.scrollHeight > panel.clientHeight)).toBe(true);
+      await menu.evaluate(panel => (panel.scrollTop = panel.scrollHeight));
+      await expect(menu.getByRole('button', { name: '删除表格', exact: true })).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press('Escape');
+      await toolbar.getByLabel('更多表格操作').click();
+      await expect(menu).toBeVisible();
+      expect(await menu.evaluate(panel => panel.scrollTop)).toBe(0);
+    }
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+
+    // A manual scroll away from the table must take priority over the caret.
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(table).not.toBeInViewport();
+    await page.setViewportSize({ width: 515, height: 360 });
+    await expect(toolbar).toBeHidden();
+    expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 }

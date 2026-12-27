@@ -14,12 +14,12 @@ export function WorkspaceAgentTrigger({ className }: { className?: string }) {
     <TooltipProvider>
       <Tooltip content="Agent" shortcut="⌘J">
         <IconButton
-          variant="glass"
+          variant="ghost"
           size="lg"
           label="打开 Agent 面板"
           icon={<Sparkles size={18} aria-hidden="true" />}
           aria-expanded={agent.open}
-          className={cn('size-9 max-md:size-11', agent.open && 'text-da-amber', className)}
+          className={cn('size-9 max-md:size-11', agent.open && 'text-da-accent-fg', className)}
           onClick={agent.toggle}
         />
       </Tooltip>

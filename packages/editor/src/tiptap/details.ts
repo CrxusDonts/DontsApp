@@ -2,6 +2,8 @@ import Details from '@tiptap/extension-details';
 import { findParentNode } from '@tiptap/core';
 import { Fragment } from '@tiptap/pm/model';
 import { TextSelection } from '@tiptap/pm/state';
+import { detailsOpenClass, renderDetailsToggle } from '../browser/reveal-details';
+
 /** summary 转为普通段落时保留原有 ID。 */
 export const EditorDetails = Details.extend({
   addCommands() {
@@ -30,8 +32,6 @@ export const EditorDetails = Details.extend({
   },
 }).configure({
   persist: false,
-  renderToggleButton: ({ element, isOpen }) => {
-    element.setAttribute('aria-label', isOpen ? '收起折叠块' : '展开折叠块');
-    element.setAttribute('aria-expanded', String(isOpen));
-  },
+  openClassName: detailsOpenClass,
+  renderToggleButton: renderDetailsToggle,
 });

@@ -17,7 +17,7 @@ const proposalId = '11200000-0000-4000-8000-000000000030';
 const anotherConversationId = '11200000-0000-4000-8000-000000000040';
 
 const htmlBytes = new TextEncoder().encode(
-  '<!doctype html><html><head><link rel="stylesheet" href="https://static.example.test/report.css"></head><body><h1>Q3 Revenue</h1><p>Interactive summary</p></body></html>',
+  '<!doctype html><html><head><link rel="stylesheet" href="https://static.example.test/report.css"></head><body><h1>Q3 Revenue</h1><p>Interactive summary</p><input aria-label="筛选营收" placeholder="Filter revenue"></body></html>',
 );
 const csvBytes = new TextEncoder().encode('region,revenue,growth\nNorth,1200,12%\nSouth,980,8%\n');
 const pngBytes = Buffer.from(
@@ -465,7 +465,7 @@ test('split workspace pane: HTML sandbox isolation, CSV table, terminal logs, pr
   await openOutputsViaOverview(page);
   const pane = page.getByRole('region', { name: '产物预览' });
   await expect(pane).toBeVisible();
-  const header = pane.locator('header').first();
+  const header = pane.locator('[data-slot=artifact-toolbar]');
   await expect(header.getByText('v2', { exact: true })).toBeVisible();
   await expect(pane.getByRole('tab', { name: 'report.html v2' })).toBeVisible();
   await expect(pane.getByText('沙箱热保持')).toHaveCount(0);
@@ -492,7 +492,7 @@ test('split workspace pane: HTML sandbox isolation, CSV table, terminal logs, pr
   expect(resourceLoads).toBe(1);
   await page.keyboard.press('Escape');
 
-  // Keep the filename and version readable in the single-row header.
+  // Keep the filename and version readable in the artifact toolbar.
   const title = header.getByText('report.html', { exact: true });
   const version = header.getByText('v2', { exact: true });
   const preview = header.getByRole('radio', { name: '预览' });
@@ -511,8 +511,41 @@ test('split workspace pane: HTML sandbox isolation, CSV table, terminal logs, pr
   await pane.getByRole('radio', { name: '源码' }).click();
   await expect(pane.getByLabel('代码预览 report.html')).toContainText('Q3 Revenue');
 
-  // Switch output chip in slim 36px strip to CSV table preview
-  await pane.getByRole('tab', { name: /summary\.csv/ }).click();
+  // Roving focus must not interrupt a preview before the user activates a tab.
+  const outputStrip = pane.getByRole('tablist', { name: '产物列表' });
+  const reportTab = outputStrip.getByRole('tab', { name: 'report.html v2' });
+  const csvTab = outputStrip.getByRole('tab', { name: /summary\.csv/ });
+  await expect(outputStrip).toHaveAttribute('data-scroll-right', '');
+  await expect(outputStrip).not.toHaveAttribute('data-scroll-left');
+  await reportTab.focus();
+  await expect(reportTab).toBeFocused();
+  await reportTab.press('ArrowRight');
+  const imageTab = outputStrip.getByRole('tab', { name: '_preview.png v3' });
+  await expect(imageTab).toBeFocused();
+  await imageTab.press('ArrowRight');
+  await expect(csvTab).toBeFocused();
+  await expect(outputStrip).toHaveAttribute('data-scroll-left', '');
+  await expect(outputStrip).not.toHaveAttribute('data-scroll-right');
+  await expect(reportTab).toHaveAttribute('aria-selected', 'true');
+  await expect(pane.getByLabel('代码预览 report.html')).toBeVisible();
+  await csvTab.press('Enter');
+  await expect(csvTab).toHaveAttribute('aria-selected', 'true');
+  const extension = csvTab.locator('[data-file-extension]');
+  await expect(extension).toHaveText('.csv');
+  await expect
+    .poll(() =>
+      extension.evaluate(node => {
+        const bounds = node.closest('[role=tablist]')!.getBoundingClientRect();
+        const rect = node.getBoundingClientRect();
+        return rect.width > 0 && rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1;
+      }),
+    )
+    .toBe(true);
+  expect(
+    await csvTab.evaluate(element =>
+      document.getElementById(element.getAttribute('aria-controls') ?? '')?.getAttribute('role'),
+    ),
+  ).toBe('tabpanel');
   await expect(pane.getByRole('table', { name: /表格预览 .*summary\.csv/ })).toBeVisible();
   await expect(pane.getByRole('cell', { name: 'North' })).toBeVisible();
 
@@ -591,23 +624,35 @@ test('split workspace pane: HTML sandbox isolation, CSV table, terminal logs, pr
   await expect(back).toBeInViewport();
   await browse.click();
   await page.getByRole('menuitem', { name: /report\.html/ }).click();
-  await expect(
-    mobile.frameLocator('iframe').frameLocator('iframe').getByRole('heading', { name: 'Q3 Revenue' }),
-  ).toBeVisible();
+  const previewDocument = mobile.frameLocator('iframe').frameLocator('iframe');
+  const mobileHeading = previewDocument.getByRole('heading', { name: 'Q3 Revenue' });
+  const revenue = previewDocument.getByRole('textbox', { name: '筛选营收' });
+  await expect(mobileHeading).toBeVisible();
+  await expect(mobileHeading).toHaveCSS('color', 'rgb(12, 34, 56)');
+  await expect(previewDocument.locator('style[data-dontsapp-theme]')).toHaveCount(0);
   await expect.poll(async () => (await back.boundingBox())!.x).toBeLessThan(12);
-  if (process.env.REDESIGN_SHOTS_DIR)
-    await page.screenshot({
-      path: process.env.REDESIGN_SHOTS_DIR + '/web-narrow-artifact.png',
-      animations: 'disabled',
-    });
-  if (process.env.REDESIGN_SHOTS_DIR) {
-    await page.evaluate(() => {
-      document.documentElement.dataset.theme = 'light';
-    });
-    await page.screenshot({
-      path: process.env.REDESIGN_SHOTS_DIR + '/web-narrow-artifact-light.png',
-      animations: 'disabled',
-    });
+  const snapshot = async (suffix: string) => {
+    if (process.env.REDESIGN_SHOTS_DIR && test.info().project.name === 'chromium')
+      await page.screenshot({
+        path: process.env.REDESIGN_SHOTS_DIR + '/web-narrow-artifact' + suffix + '.png',
+        animations: 'disabled',
+      });
+  };
+  await snapshot('');
+  await revenue.fill('East');
+  for (const theme of ['light', 'dark'] as const) {
+    await page.evaluate(next => {
+      document.documentElement.dataset.theme = next;
+    }, theme);
+    await expect(
+      mobile
+        .locator('[data-theme="' + theme + '"]')
+        .filter({ has: page.locator('iframe') })
+        .first(),
+    ).toBeVisible();
+    await expect(revenue).toHaveValue('East');
+    await expect(mobileHeading).toHaveCSS('color', 'rgb(12, 34, 56)');
+    if (theme === 'light') await snapshot('-light');
   }
   const before = await back.boundingBox();
   await browse.click();
@@ -802,8 +847,19 @@ test('nested workspace file names remain readable and select their preview', asy
   const nested = tree.getByRole('group').first();
   await expect(nested).toHaveCSS('list-style-type', 'none');
   await expect(nested).toHaveCSS('padding-inline-start', '0px');
-  const label = leaf.getByText('summary.csv', { exact: true });
-  expect(await label.evaluate(el => el.clientWidth >= el.scrollWidth)).toBe(true);
+  const label = leaf.locator('[data-file-extension]').locator('..');
+  await expect(label).toHaveText('summary.csv');
+  expect(await label.evaluate(el => el.firstElementChild!.clientWidth >= el.firstElementChild!.scrollWidth)).toBe(true);
+  const longLeaf = tree.getByRole('button', { name: csvOutputName, exact: true });
+  const extension = longLeaf.locator('[data-file-extension]');
+  await expect(extension).toHaveText('.csv');
+  expect(
+    await extension.evaluate(el => {
+      const row = el.closest('button')!.getBoundingClientRect();
+      const suffix = el.getBoundingClientRect();
+      return suffix.width > 0 && suffix.left >= row.left && suffix.right <= row.right;
+    }),
+  ).toBe(true);
   await folder.press('ArrowLeft');
   await expect(leaf).toBeHidden();
   await folder.press('ArrowRight');
@@ -1149,8 +1205,9 @@ for (const width of [1280, 375]) {
     await figure.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${dir}/file-list-${width}.png`, animations: 'disabled' });
     await figure.click();
-    await expect(pane.locator('header').first()).toContainText('fig3.html');
-    await expect(pane.locator('header').first()).toContainText('v3');
+    const toolbar = width === 375 ? pane.locator('header').first() : pane.locator('[data-slot=artifact-toolbar]');
+    await expect(toolbar).toContainText('fig3.html');
+    await expect(toolbar).toContainText('v3');
     await expect(
       pane.frameLocator('iframe').frameLocator('iframe').getByRole('heading', { name: '第三区季度营收 · 交互图 v3' }),
     ).toBeVisible();

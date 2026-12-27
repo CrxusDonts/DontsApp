@@ -34,7 +34,7 @@ const markdownClass = cn(
   '[&_h6]:mt-3 [&_h6]:mb-1 [&_h6]:text-[0.88em] [&_h6]:font-semibold [&_h6]:text-da-ink-2',
   '[&_ul]:my-3.5 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:ps-5',
   '[&_ol]:my-3.5 [&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:ps-5',
-  '[&_blockquote]:mx-0 [&_blockquote]:my-4 [&_blockquote]:border-s-2 [&_blockquote]:border-da-amber/75 [&_blockquote]:bg-transparent [&_blockquote]:py-1 [&_blockquote]:pe-3 [&_blockquote]:ps-4 [&_blockquote]:text-da-ink',
+  '[&_blockquote]:mx-0 [&_blockquote]:my-4 [&_blockquote]:border-s-2 [&_blockquote]:border-da-accent-fg/75 [&_blockquote]:bg-transparent [&_blockquote]:py-1 [&_blockquote]:pe-3 [&_blockquote]:ps-4 [&_blockquote]:text-da-ink',
   '[&_pre]:my-4 [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_pre]:rounded-da-tile [&_pre]:border-[0.5px] [&_pre]:border-da-hairline [&_pre]:bg-da-code-bg [&_pre]:p-4 [&_pre]:font-da-mono [&_pre]:text-[12.5px] [&_pre]:leading-[1.65] [&_pre]:text-da-code-fg',
   '[&_code]:rounded-da-ribbon [&_code]:bg-da-well [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-da-mono [&_code]:text-[0.86em]',
   '[&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-inherit',
@@ -148,7 +148,7 @@ export function SubscriptionReader(props: ReaderProps) {
     <section
       ref={reader}
       tabIndex={-1}
-      className="flex min-h-0 min-w-0 flex-col gap-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-da-amber"
+      className="flex min-h-0 min-w-0 flex-col gap-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-da-accent"
       aria-label="订阅阅读器"
       onKeyDown={event => {
         if (
@@ -217,7 +217,7 @@ export function SubscriptionReader(props: ReaderProps) {
         {detail && scrollProgress > 0.01 && (
           <div className="sticky top-0 z-10 h-0.5 w-full bg-da-hairline/40" aria-hidden="true">
             <div
-              className="h-full bg-da-amber transition-[width] duration-(--da-dur-fast)"
+              className="h-full bg-da-accent-fg transition-[width] duration-(--da-dur-fast)"
               style={{ width: `${Math.round(scrollProgress * 100)}%` }}
             />
           </div>
@@ -270,7 +270,7 @@ export function SubscriptionReader(props: ReaderProps) {
                 </p>
                 {mobile && original && (
                   <a
-                    className="inline-grid size-11 shrink-0 place-items-center self-start rounded-full text-da-ink-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-da-amber"
+                    className="inline-grid size-11 shrink-0 place-items-center self-start rounded-full text-da-ink-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-da-accent"
                     href={original}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -363,7 +363,7 @@ export function SubscriptionReader(props: ReaderProps) {
                     a: ({ href, children }) =>
                       href ? (
                         <a
-                          className="text-da-amber underline decoration-da-amber/40 underline-offset-2"
+                          className="text-da-accent-fg underline decoration-da-accent-fg/40 underline-offset-2"
                           href={href}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -395,7 +395,7 @@ export function SubscriptionReader(props: ReaderProps) {
               <button
                 type="button"
                 data-subscription-reading-anchor=""
-                className="mt-8 mb-0 flex w-full cursor-pointer items-center justify-between gap-3 rounded-da-tile border-[0.5px] border-da-hairline/70 bg-da-well/75 px-4 py-3 text-start font-da-ui text-da-ink transition-[background-color,opacity] duration-(--da-dur-fast) hover:bg-da-well active:opacity-70 motion-reduce:active:opacity-100 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-da-amber"
+                className="mt-8 mb-0 flex w-full cursor-pointer items-center justify-between gap-3 rounded-da-tile border-[0.5px] border-da-hairline/70 bg-da-well/75 px-4 py-3 text-start font-da-ui text-da-ink transition-[background-color,opacity] duration-(--da-dur-fast) hover:bg-da-well active:opacity-70 motion-reduce:active:opacity-100 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-da-accent"
                 disabled={props.loadingNext}
                 onClick={goNext}
               >

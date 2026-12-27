@@ -8,6 +8,7 @@ import { Globe, Monitor, Moon, PanelLeft, Plus, Search, Settings, Sun, X } from 
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { type ReactNode, useId } from 'react';
 import { type ThemePreference, useThemePreference } from '../../app/theme';
+import { openFromButton } from '../../ui/modal-focus';
 import { useShellDrawerClose } from './app-shell';
 import { AreaNav, navigateFromLink, sidebarLinkClass } from './area-nav';
 import { preloadShellArea } from './preload-route';
@@ -35,7 +36,7 @@ function SidebarThemeToggle() {
         type="button"
         aria-label={`切换主题（当前：${label}）`}
         title={title}
-        className="size-8 shrink-0 rounded-full px-0 text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
+        className="size-8 shrink-0 rounded-da-ribbon px-0 text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
         onClick={cycleTheme}
       >
         <AnimatePresence mode="popLayout" initial={false}>
@@ -92,10 +93,13 @@ export function Sidebar({
   const preloadDock = (area: ShellArea) => preloadShellArea(router, active, area, homeActive);
   return (
     <TooltipProvider>
-      <div className="flex h-full min-h-0 flex-col px-3 pt-3.5 pb-3 font-da-ui text-da-ink [@media(max-height:520px)]:h-auto">
+      <div className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain px-3 pt-3.5 pb-3 font-da-ui text-da-ink [scrollbar-width:thin]">
         <div className="mb-3 flex h-8 shrink-0 items-center justify-between px-1.5">
           <div className="flex min-w-0 items-center gap-2">
-            <span aria-hidden="true" className="inline-flex size-5 shrink-0 items-center justify-center text-da-amber">
+            <span
+              aria-hidden="true"
+              className="inline-flex size-5 shrink-0 items-center justify-center text-da-accent-fg"
+            >
               <svg width="17" height="17" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path
                   d="M2.5 3.25C2.5 2.56 3.06 2 3.75 2H6.5C7.33 2 8 2.67 8 3.5V13.5C7.42 12.92 6.64 12.6 5.82 12.6H3.75C3.06 12.6 2.5 12.04 2.5 11.35V3.25Z"
@@ -120,7 +124,7 @@ export function Sidebar({
               data-sidebar-drawer-close=""
               label="关闭"
               size="sm"
-              className="rounded-full text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
+              className="rounded-da-ribbon text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
               icon={<X size={16} aria-hidden="true" />}
               onClick={closeDrawer}
             />
@@ -130,7 +134,7 @@ export function Sidebar({
                 <IconButton
                   label="折叠侧栏"
                   size="sm"
-                  className="rounded-full text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
+                  className="rounded-da-ribbon text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
                   icon={<PanelLeft size={16} aria-hidden="true" />}
                   onClick={onToggleCollapsed}
                 />
@@ -140,23 +144,20 @@ export function Sidebar({
         </div>
         <Button
           variant="ghost"
-          className="mb-3 h-9 w-full justify-start gap-2 rounded-full border-0 bg-da-well/80 px-3 font-normal text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink"
+          className="da-soft-search mb-3 h-9 w-full justify-start rounded-da-control border-0 bg-da-surface font-normal text-da-ink-2 hover:bg-da-surface hover:text-da-ink"
           aria-label="搜索或执行命令"
-          onClick={event => {
-            // WebKit 点击按钮时未必聚焦，命令面板需记住这个触发器以便关闭后返回。
-            event.currentTarget.focus();
-            onOpenCommandPalette();
-          }}
+          aria-haspopup="dialog"
+          onClick={openFromButton(onOpenCommandPalette)}
         >
           <Search size={14} className="shrink-0 text-da-ink-2" aria-hidden="true" />
           <span className="truncate text-[13px]">搜索或执行命令</span>
-          <Kbd className="ml-auto hidden border-0 bg-da-glass-solid/75 text-da-ink-2 md:inline-flex">⌘K</Kbd>
+          <Kbd className="ml-auto hidden border-0 bg-da-well text-da-ink-2 md:inline-flex">⌘K</Kbd>
         </Button>
         <AreaNav active={active} homeActive={homeActive} captureCount={captureCount} onNavigate={onNavigate} />
         {context != null && (
           <>
             <div role="separator" className="mx-2 my-3 h-[0.5px] shrink-0 bg-da-hairline" />
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pr-0.5 pb-3 scroll-pb-3 [@media(max-height:520px)]:h-44 [@media(max-height:520px)]:flex-none">
+            <div className="-mx-1 -mt-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pt-1 pr-1.5 pb-3 pl-1 scroll-pb-3 [@media(max-height:520px)]:h-44 [@media(max-height:520px)]:flex-none">
               <ContentArrival identity={active} className="flex min-h-0 flex-1 flex-col">
                 {context}
               </ContentArrival>
@@ -181,12 +182,12 @@ export function Sidebar({
                     data-slot="sidebar-dock-pill"
                     layoutId="sidebar-dock-pill"
                     transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-                    className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
+                    className="pointer-events-none absolute inset-0 z-0 rounded-da-ribbon bg-da-accent-soft"
                   />
                 ) : null}
                 <Globe
                   size={16}
-                  className={cn('relative z-1 shrink-0', active === 'blog' ? 'text-da-amber' : 'text-da-ink-2')}
+                  className={cn('relative z-1 shrink-0', active === 'blog' ? 'text-da-accent-fg' : 'text-da-ink-2')}
                   aria-hidden="true"
                 />
                 <span className="relative z-1 truncate">博客管理</span>
@@ -206,12 +207,12 @@ export function Sidebar({
                     data-slot="sidebar-dock-pill"
                     layoutId="sidebar-dock-pill"
                     transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-                    className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
+                    className="pointer-events-none absolute inset-0 z-0 rounded-da-ribbon bg-da-accent-soft"
                   />
                 ) : null}
                 <Settings
                   size={16}
-                  className={cn('relative z-1 shrink-0', active === 'settings' ? 'text-da-amber' : 'text-da-ink-2')}
+                  className={cn('relative z-1 shrink-0', active === 'settings' ? 'text-da-accent-fg' : 'text-da-ink-2')}
                   aria-hidden="true"
                 />
                 <span className="relative z-1 truncate">设置</span>
@@ -228,7 +229,7 @@ export function Sidebar({
                 type="button"
                 aria-label="快速收集"
                 title="快速收集"
-                className="hidden size-8 shrink-0 rounded-full px-0 text-da-ink-2 hover:bg-da-hover hover:text-da-ink md:inline-flex"
+                className="hidden size-8 shrink-0 rounded-da-ribbon px-0 text-da-ink-2 hover:bg-da-hover hover:text-da-ink md:inline-flex"
                 onMouseEnter={() => preloadDock('captures')}
                 onPointerDown={() => preloadDock('captures')}
                 onFocus={() => preloadDock('captures')}

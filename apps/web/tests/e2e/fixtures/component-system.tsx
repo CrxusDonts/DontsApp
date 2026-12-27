@@ -66,20 +66,11 @@ function Fixture() {
         <option value="b">工作 / 资料</option>
       </PagePicker>
       <label className="flex min-h-11 items-center gap-3">
-        <Checkbox
-          checked={checked}
-          mixed={!checked}
-          onCheckedChange={next => setChecked(next === true)}
-          className="pointer-coarse:size-11"
-        />
+        <Checkbox checked={checked} mixed={!checked} onCheckedChange={next => setChecked(next === true)} />
         选择本页
       </label>
       <label className="flex min-h-11 items-center gap-3">
-        <Switch
-          checked={enabled}
-          onCheckedChange={setEnabled}
-          className="pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-        />
+        <Switch checked={enabled} onCheckedChange={setEnabled} />
         即时开关
       </label>
       <Dialog open={dialog} onOpenChange={setDialog}>

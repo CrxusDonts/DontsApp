@@ -144,7 +144,7 @@ export function ComposerSlashCommandBar({
         className="mx-1 flex items-center justify-between gap-2 rounded-da-ribbon bg-da-well/65 px-2.5 py-1.5 text-xs text-da-ink-2"
       >
         <span className="flex min-w-0 items-center gap-1.5">
-          <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-da-amber" />
+          <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-da-accent-fg" />
           <span className="truncate text-da-ink">
             {parsedSlashCommand.argument
               ? `${parsedSlashCommand.modeLabel} · Enter 立即发送`
@@ -182,7 +182,7 @@ export function ComposerSlashCommandBar({
           </>
         ) : (
           <>
-            <Minimize2 aria-hidden="true" className="size-3.5 shrink-0 text-da-amber" />
+            <Minimize2 aria-hidden="true" className="size-3.5 shrink-0 text-da-accent-fg" />
             <span className="truncate text-da-ink">压缩上下文 · Enter 立即执行</span>
           </>
         )}

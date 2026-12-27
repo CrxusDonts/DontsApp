@@ -18,9 +18,8 @@ import 'document_session.dart';
 export 'document_more_menu.dart';
 export 'document_save_status_indicator.dart';
 
-/// Native transparent top bar for an open document: sits directly on the
-/// atmospheric canvas with breadcrumbs and floating glass circle/capsule
-/// actions (`DESIGN.md` §4 & Stitch Screen 1).
+/// Breadcrumbs and actions on the document canvas. The leading space is
+/// reserved for native window controls on macOS.
 class DocumentTopBar extends StatelessWidget {
   const DocumentTopBar({
     super.key,
@@ -62,7 +61,7 @@ class DocumentTopBar extends StatelessWidget {
   final bool showTrafficLightSpacer;
   final bool outlineOpen;
   final DocumentFavorite favorite;
-  final ShadPopoverController moreMenuController;
+  final MenuController moreMenuController;
   final bool canFindReplace;
   final ValueChanged<bool> onToggleFocusMode;
   final VoidCallback onToggleOutline;
@@ -206,6 +205,7 @@ class DocumentTopBar extends StatelessWidget {
                                 ? '无标题'
                                 : ancestor['title'] as String,
                             child: DaPressFeedback(
+                              focusRadius: context.da.borderRadiusRibbon,
                               variant: DaPressVariant.capsule,
                               onTap: () => onNavigate(ancestor['id'] as String),
                               child: Padding(
@@ -267,18 +267,18 @@ class DocumentTopBar extends StatelessWidget {
                 ),
                 SizedBox(width: afterStatusGap),
                 if (!compact) ...[
-                  DaGlassCircleButton(
+                  DaIconButton(
                     tooltip: '专注模式',
                     icon: LucideIcons.maximize2,
                     size: buttonSize,
                     iconSize: iconSize,
                     onPressed: () {
-                      moreMenuController.hide();
+                      moreMenuController.close();
                       onToggleFocusMode(true);
                     },
                   ),
                   SizedBox(width: buttonGap),
-                  DaGlassCircleButton(
+                  DaIconButton(
                     tooltip: '页面目录',
                     icon: LucideIcons.listTree,
                     selected: outlineOpen,
@@ -290,7 +290,7 @@ class DocumentTopBar extends StatelessWidget {
                 ],
                 ListenableBuilder(
                   listenable: favorite,
-                  builder: (context, _) => DaGlassCircleButton(
+                  builder: (context, _) => DaIconButton(
                     tooltip: favorite.value == null && !favorite.busy
                         ? '重新读取收藏状态'
                         : '收藏',
@@ -309,7 +309,7 @@ class DocumentTopBar extends StatelessWidget {
                     onPressed: onOpenAgent,
                   )
                 else
-                  DaGlassCircleButton(
+                  DaIconButton(
                     tooltip: '询问助手',
                     icon: LucideIcons.sparkles,
                     size: buttonSize,
@@ -374,7 +374,7 @@ class _AgentGlassPillButtonState extends State<_AgentGlassPillButton> {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: _hovered ? da.hover : Colors.transparent,
-          borderRadius: da.borderRadiusFull,
+          borderRadius: da.borderRadiusRibbon,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -383,7 +383,7 @@ class _AgentGlassPillButtonState extends State<_AgentGlassPillButton> {
               width: 6,
               height: 6,
               decoration: BoxDecoration(
-                color: da.amber,
+                color: da.accentFg,
                 shape: BoxShape.circle,
               ),
             ),
@@ -407,6 +407,7 @@ class _AgentGlassPillButtonState extends State<_AgentGlassPillButton> {
         button: true,
         label: widget.tooltip,
         child: DaPressFeedback(
+          focusRadius: context.da.borderRadiusRibbon,
           variant: DaPressVariant.capsule,
           onTap: widget.onPressed,
           onHoverChanged: (hovered) => setState(() => _hovered = hovered),

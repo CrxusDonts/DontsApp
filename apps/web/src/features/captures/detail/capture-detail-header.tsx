@@ -83,7 +83,7 @@ export function CaptureDetailHeader({
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
         <Button
           size="sm"
-          variant="glass"
+          variant="secondary"
           aria-label="返回"
           onClick={onClose}
           className="h-8 shrink-0 gap-1 px-2.5 text-[13px] text-da-ink md:hidden"
@@ -104,7 +104,7 @@ export function CaptureDetailHeader({
             <div className="hidden shrink-0 items-center gap-0.5 text-da-ink-2 md:flex">
               <IconButton
                 size="sm"
-                variant="glass"
+                variant="ghost"
                 label="上一张卡片 (K)"
                 disabled={!prevItem}
                 onClick={() => prevItem && onSelectId(prevItem.id)}
@@ -115,7 +115,7 @@ export function CaptureDetailHeader({
               </span>
               <IconButton
                 size="sm"
-                variant="glass"
+                variant="ghost"
                 label="下一张卡片 (J)"
                 disabled={!nextItem}
                 onClick={() => nextItem && onSelectId(nextItem.id)}
@@ -130,7 +130,7 @@ export function CaptureDetailHeader({
             target="_blank"
             rel="noopener noreferrer"
             referrerPolicy="no-referrer"
-            className="hidden min-w-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-amber md:inline-flex"
+            className="hidden min-w-0 items-center gap-1 rounded-da-ribbon px-2.5 py-1 text-[12px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-accent-fg md:inline-flex"
           >
             <span className="max-w-[200px] truncate">{hostname || detail.sourceUrl}</span>
             <ExternalLink size={12} className="shrink-0" aria-hidden />
@@ -149,7 +149,7 @@ export function CaptureDetailHeader({
                   aria-label={detail.pinned ? '已星标' : '星标'}
                   disabled={actionBusy}
                   onClick={onTogglePin}
-                  className={`shrink-0 whitespace-nowrap max-md:size-8 max-md:px-0 ${detail.pinned ? 'border-da-amber/25 bg-da-accent-soft text-da-amber hover:bg-da-accent-soft/80' : ''}`}
+                  className={`shrink-0 whitespace-nowrap max-md:size-8 max-md:px-0 ${detail.pinned ? 'border-da-accent-fg/25 bg-da-accent-soft text-da-accent-fg hover:bg-da-accent-soft/80' : ''}`}
                 >
                   <Star size={14} className={detail.pinned ? 'fill-current' : ''} aria-hidden />
                   <span className="hidden md:inline">{detail.pinned ? '已星标' : '星标'}</span>
@@ -191,7 +191,7 @@ export function CaptureDetailHeader({
                       aria-hidden="true"
                       className={
                         agentOpen
-                          ? 'hidden border-da-on-glow/20 bg-da-on-glow/12 text-da-on-glow md:inline-flex'
+                          ? 'hidden border-da-on-action/20 bg-da-on-action/12 text-da-on-action md:inline-flex'
                           : 'hidden text-[10px] md:inline-flex'
                       }
                     >
@@ -226,7 +226,7 @@ export function CaptureDetailHeader({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <IconButton
-                  variant="glass"
+                  variant="ghost"
                   size="sm"
                   label="更多操作"
                   icon={<MoreHorizontal size={16} aria-hidden />}
@@ -306,7 +306,7 @@ export function CaptureDetailHeader({
 
           <Tooltip content="关闭 (Esc)">
             <IconButton
-              variant="glass"
+              variant="ghost"
               size="sm"
               label="关闭"
               onClick={onClose}

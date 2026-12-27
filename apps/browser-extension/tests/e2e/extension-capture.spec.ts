@@ -291,13 +291,16 @@ test('no metadata fallback, keyboard order, light/dark and reduced-motion layout
     }, token);
   const connection = popup.getByRole('button', { name: '连接设置' });
   await connection.click();
-  const body = popup.locator('[data-slot="disclosure-body"]');
+  await expect(connection).toHaveAttribute('aria-controls', 'connection-settings');
+  const body = popup.locator('#connection-settings');
   await expect(body).toHaveAttribute('data-state', 'open');
   await expect(body.getByRole('button', { name: '退出连接' })).toBeVisible();
   await connection.click();
   await expect(body).toBeHidden();
   await expect(popup.locator('main')).toHaveCSS('background-color', await tokenColor('canvas'));
-  await expect(button).toHaveCSS('background-color', await tokenColor('glow'));
+  await expect(button).toHaveCSS('background-color', await tokenColor('action'));
+  await expect(button).toHaveCSS('border-radius', '10px');
+  await expect(entry).toHaveCSS('border-radius', '12px');
   await popup.screenshot({
     path: resolve('test-results/redesign/extension-380-light.png'),
     animations: 'disabled',
@@ -313,7 +316,7 @@ test('no metadata fallback, keyboard order, light/dark and reduced-motion layout
     'background-color',
     await tokenColor('glass'),
   );
-  await expect(button).toHaveCSS('background-color', await tokenColor('glow'));
+  await expect(button).toHaveCSS('background-color', await tokenColor('action'));
   expect(await button.evaluate(el => parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThanOrEqual(0.00001);
   await popup.screenshot({
     path: resolve('test-results/redesign/extension-380-dark.png'),
@@ -555,7 +558,7 @@ test('local/sync and webpage isolation hold, remote revocation preserves pending
   ).toBe(true);
 });
 
-test('Pure popup follows system theme and keeps scaled text inside its viewport', async () => {
+test('Soft popup follows system theme and keeps scaled text inside its viewport', async () => {
   await popup.setViewportSize({ width: 120, height: 600 });
   await popup.goto(`chrome-extension://${extensionId}/src/popup/index.html`);
   expect(await popup.evaluate(() => document.documentElement.getBoundingClientRect().width)).toBe(380);

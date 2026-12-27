@@ -13,7 +13,7 @@ export const HOST_CHROME_CSS = `
 .native-mm-stage {
   position: relative;
   width: 100%;
-  height: 360px;
+  height: clamp(220px, 52vh, 360px);
   min-height: 220px;
   overflow: hidden;
 }
@@ -34,17 +34,17 @@ export const HOST_CHROME_CSS = `
   align-items: center;
   gap: 2px;
   padding: 3px 6px;
-  border-radius: 9999px;
+  border-radius: var(--da-radius-control);
   border: 0.5px solid var(--da-hairline);
   background: var(--da-reading-surface-solid);
   color: var(--da-ink-2);
   font-size: 11.5px;
 }
 .native-mm-zoom button {
-  height: 24px;
-  min-width: 24px;
+  height: 28px;
+  min-width: 28px;
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--da-radius-control);
   background: transparent;
   color: var(--da-ink-2);
   font: inherit;
@@ -60,8 +60,9 @@ export const HOST_CHROME_CSS = `
   flex-direction: column;
   gap: 8px;
   padding: 8px 12px;
-  border-top: 0.5px solid var(--da-hairline);
-  background: var(--da-well);
+  border: 1px solid var(--da-hairline);
+  border-radius: var(--da-radius-control);
+  background: var(--da-canvas);
   font-size: 12px;
   color: var(--da-ink-2);
 }
@@ -80,7 +81,7 @@ export const HOST_CHROME_CSS = `
   min-height: 36px;
   padding: 0 12px;
   border: 0.5px solid var(--da-hairline);
-  border-radius: 9999px;
+  border-radius: var(--da-radius-control);
   background: var(--da-reading-surface-solid);
   color: var(--da-ink);
   font: inherit;
@@ -99,12 +100,12 @@ export const HOST_CHROME_CSS = `
 }
 .native-mm-node-chip {
   flex: 0 0 auto;
-  max-width: 140px;
+  max-width: min(35%,140px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 2px 8px;
-  border-radius: 8px;
+  border-radius: var(--da-radius-ribbon);
   background: var(--da-accent-soft);
   color: var(--da-ink);
   font-weight: 500;
@@ -115,33 +116,61 @@ export const HOST_CHROME_CSS = `
   min-width: 0;
   height: 30px;
   padding: 0 10px;
-  border: 0.5px solid transparent;
-  border-radius: 8px;
-  background: transparent;
+  border: 1px solid var(--da-hairline);
+  border-radius: var(--da-radius-ribbon);
+  background: var(--da-reading-surface-solid);
   color: var(--da-ink);
   font: inherit;
   font-size: 12px;
 }
 .native-mm-note-input:focus {
   outline: none;
-  border-color: var(--da-hairline);
+  border-color: var(--da-accent);
+  box-shadow: 0 0 0 3px var(--da-ring);
   background: var(--da-reading-surface-solid);
 }
 .native-mm-hint {
-  font-size: 11.5px;
-  color: var(--da-ink-3);
+  line-height: 1.5;
+  font-size: 12px;
+  color: var(--da-ink-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.native-mm-modal-backdrop {
+@media (pointer: coarse) {
+  .native-mm-touch-bar button, .native-mm-zoom button, .native-mm-note-input {
+    min-height: 40px;
+    min-width: 36px;
+  }
+  .native-mm-zoom {
+    max-width: calc(100% - 16px);
+    overflow-x: auto;
+  }
+  .native-mm-zoom button {
+    white-space: nowrap;
+  }
+}
+body:has(dialog.native-mm-modal-backdrop[open]) #format {
+  visibility: hidden;
+}
+dialog.native-mm-modal-backdrop::backdrop {
+  background: transparent;
+}
+dialog.native-mm-modal-backdrop[open] {
   position: fixed;
   inset: 0;
   z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  box-sizing: border-box;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  padding: 12px;
   background: var(--da-scrim);
 }
 .native-mm-modal {
@@ -149,7 +178,8 @@ export const HOST_CHROME_CSS = `
   flex-direction: column;
   width: min(94vw, 1180px);
   height: min(88vh, 820px);
-  border-radius: 28px;
+  border-radius: var(--da-radius-hero-panel);
+  box-shadow: var(--da-shadow-overlay);
   border: 0.5px solid var(--da-hairline);
   background: var(--da-reading-surface-solid);
   overflow: hidden;
@@ -166,16 +196,28 @@ export const HOST_CHROME_CSS = `
   font-weight: 600;
   color: var(--da-ink);
 }
+.native-mm-modal-head > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .native-mm-modal-head button {
+  white-space: nowrap;
   height: 30px;
   padding: 0 12px;
-  border-radius: 9999px;
+  border-radius: var(--da-radius-control);
   border: 0.5px solid var(--da-hairline);
   background: var(--da-reading-surface-solid);
   color: var(--da-ink);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+}
+@media (max-width: 520px) {
+  .native-mm-modal-head { flex-wrap: wrap; padding: 10px 12px; }
+  .native-mm-modal-head > div { flex: 1; justify-content: flex-end; }
+  .native-mm-modal-head button { height: 40px; }
 }
 .native-mm-modal-body {
   flex: 1 1 auto;

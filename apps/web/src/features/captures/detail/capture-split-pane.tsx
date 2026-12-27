@@ -69,6 +69,7 @@ export function CaptureSplitPane({
     detailQuery,
     detail,
     copy,
+    suggestedTitle,
     hostname,
     trashed,
     currentIndex,
@@ -82,17 +83,14 @@ export function CaptureSplitPane({
     copiedMarkdown,
     enrichmentExpanded,
     setEnrichmentExpanded,
-    titleFocusedRef,
+    titleEditor,
     agentHandler,
     handleCopyMarkdown,
     mutations,
   } = controller;
 
   const {
-    titleDraft,
-    setTitleDraft,
     titleStatus,
-    setTitleStatus,
     newTagInput,
     setNewTagInput,
     tagBusy,
@@ -108,7 +106,6 @@ export function CaptureSplitPane({
     actionError,
     confirmPermanentDelete,
     setConfirmPermanentDelete,
-    saveTitleIfDirty,
     requestClose,
     requestSelectId,
     togglePin,
@@ -235,18 +232,9 @@ export function CaptureSplitPane({
                         readOnly={promoting}
                         compact
                         trashed={trashed}
-                        copyTitle={copy?.title ?? ''}
+                        copyTitle={suggestedTitle}
                         createdAt={detail.createdAt}
-                        titleDraft={titleDraft}
-                        titleStatus={titleStatus}
-                        onTitleChange={value => {
-                          setTitleDraft(value);
-                          if (titleStatus !== 'idle') setTitleStatus('idle');
-                        }}
-                        onTitleBlur={() => void saveTitleIfDirty()}
-                        onTitleFocusChange={focused => {
-                          titleFocusedRef.current = focused;
-                        }}
+                        {...titleEditor}
                       />
 
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1.5 text-[12px] text-da-ink-2">
@@ -257,7 +245,7 @@ export function CaptureSplitPane({
                               target="_blank"
                               rel="noopener noreferrer"
                               referrerPolicy="no-referrer"
-                              className="inline-flex max-w-[220px] items-center gap-1 truncate text-da-ink-2 hover:text-da-amber"
+                              className="inline-flex max-w-[220px] items-center gap-1 truncate text-da-ink-2 hover:text-da-accent-fg"
                             >
                               <span className="truncate">{hostname || detail.sourceUrl}</span>
                               <ExternalLink size={11} className="shrink-0" aria-hidden />

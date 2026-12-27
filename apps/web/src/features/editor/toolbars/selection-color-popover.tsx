@@ -1,8 +1,8 @@
 import { EDITOR_COLORS } from '@dontsapp/editor';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button } from '@dontsapp/ui/kit/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
-import { Tooltip } from '@dontsapp/ui/kit/tooltip';
+import { Popover, PopoverContent } from '@dontsapp/ui/kit/popover';
+import { SelectionPopoverTrigger } from './selection-popover-trigger';
 import type { Editor } from '@tiptap/react';
 import { ChevronDown } from 'lucide-react';
 import { restoreEditorFocusOnClose } from './restore-editor-focus';
@@ -40,30 +40,28 @@ export function SelectionColorPopover({
         if (!next || !isComposing()) onOpenChange(next);
       }}
     >
-      <Tooltip content="文字色与高亮">
-        <PopoverTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={buttonClassName}
-            aria-label="文字色与高亮"
-            aria-pressed={hasColorStyle}
-            onPointerDown={event => event.preventDefault()}
+      <SelectionPopoverTrigger editor={editor} label="文字色与高亮">
+        <Button
+          variant="ghost"
+          size="sm"
+          className={buttonClassName}
+          aria-label="文字色与高亮"
+          aria-pressed={hasColorStyle}
+          onPointerDown={event => event.preventDefault()}
+        >
+          <span
+            aria-hidden
+            className="inline-flex size-4 items-center justify-center rounded-[4px] text-[12px] font-semibold leading-none"
+            style={{
+              color: textColor ?? undefined,
+              backgroundColor: highlightColor ?? (highlight ? 'var(--da-warning-tint)' : undefined),
+            }}
           >
-            <span
-              aria-hidden
-              className="inline-flex size-4 items-center justify-center rounded-[4px] text-[12px] font-semibold leading-none"
-              style={{
-                color: textColor ?? undefined,
-                backgroundColor: highlightColor ?? (highlight ? 'var(--da-warning-tint)' : undefined),
-              }}
-            >
-              A
-            </span>
-            <ChevronDown aria-hidden className="size-3 opacity-70" />
-          </Button>
-        </PopoverTrigger>
-      </Tooltip>
+            A
+          </span>
+          <ChevronDown aria-hidden className="size-3 opacity-70" />
+        </Button>
+      </SelectionPopoverTrigger>
       <PopoverContent
         aria-label="文字色与高亮"
         className="w-auto min-w-[214px] p-2.5"
@@ -89,7 +87,7 @@ export function SelectionColorPopover({
                 aria-pressed={textColor === null}
                 title="默认文字色"
                 className={`grid size-6 cursor-pointer place-items-center rounded-full border text-[11px] font-semibold text-da-fg transition-transform duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) motion-safe:hover:scale-110 ${
-                  textColor === null ? 'border-da-amber ring-2 ring-da-ring' : 'border-da-hairline bg-da-surface'
+                  textColor === null ? 'border-da-accent-fg ring-2 ring-da-ring' : 'border-da-hairline bg-da-surface'
                 }`}
                 onMouseDown={event => event.preventDefault()}
                 onPointerDown={event => event.preventDefault()}
@@ -107,7 +105,7 @@ export function SelectionColorPopover({
                     aria-pressed={active}
                     title={`文字色：${color.name}`}
                     className={`grid size-6 cursor-pointer place-items-center rounded-full border text-[11px] font-semibold transition-transform duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) motion-safe:hover:scale-110 ${
-                      active ? 'border-da-amber ring-2 ring-da-ring' : 'border-da-hairline bg-da-surface'
+                      active ? 'border-da-accent-fg ring-2 ring-da-ring' : 'border-da-hairline bg-da-surface'
                     }`}
                     style={{ color: color.text }}
                     onMouseDown={event => event.preventDefault()}
@@ -133,7 +131,7 @@ export function SelectionColorPopover({
                 type="button"
                 aria-label="高亮"
                 aria-pressed={highlight && highlightColor === null}
-                className="cursor-pointer rounded-full px-2 py-0.5 text-[11px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink aria-pressed:bg-da-well aria-pressed:text-da-amber"
+                className="cursor-pointer rounded-full px-2 py-0.5 text-[11px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink aria-pressed:bg-da-well aria-pressed:text-da-accent-fg"
                 onMouseDown={event => event.preventDefault()}
                 onPointerDown={event => event.preventDefault()}
                 onClick={() => run(() => editor.chain().focus().toggleHighlight().run())}
@@ -148,7 +146,7 @@ export function SelectionColorPopover({
                 aria-pressed={!highlight}
                 title="无背景高亮"
                 className={`relative grid size-6 cursor-pointer place-items-center rounded-full border text-[10px] text-da-fg-muted transition-transform duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) motion-safe:hover:scale-110 ${
-                  !highlight ? 'border-da-amber ring-2 ring-da-ring' : 'border-da-hairline bg-da-surface'
+                  !highlight ? 'border-da-accent-fg ring-2 ring-da-ring' : 'border-da-hairline bg-da-surface'
                 }`}
                 onMouseDown={event => event.preventDefault()}
                 onPointerDown={event => event.preventDefault()}
@@ -166,7 +164,7 @@ export function SelectionColorPopover({
                     aria-pressed={active}
                     title={`高亮：${color.name}`}
                     className={`size-6 cursor-pointer rounded-full border transition-transform duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) motion-safe:hover:scale-110 ${
-                      active ? 'border-da-amber ring-2 ring-da-ring' : 'border-black/10 dark:border-white/15'
+                      active ? 'border-da-accent-fg ring-2 ring-da-ring' : 'border-black/10 dark:border-white/15'
                     }`}
                     style={{ backgroundColor: color.background }}
                     onMouseDown={event => event.preventDefault()}

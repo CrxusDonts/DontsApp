@@ -85,7 +85,6 @@ extension _CapturesScreenActions on CapturesScreenState {
           _detailEditor.clearInputDraft();
         }
       });
-      _refreshSidebar();
       await load();
     } finally {
       if (mounted) _setState(() => _actionBusy = false);
@@ -99,19 +98,24 @@ extension _CapturesScreenActions on CapturesScreenState {
   }) async {
     final id = captureId ?? detail?['id'] as String?;
     if (id == null || busy) return;
+    final api = widget.api;
+    final scope = _currentScope();
+    bool current() => mounted && widget.api == api && _currentScope() == scope;
     _setState(() {
       _actionBusy = true;
       error = null;
     });
     try {
       final result = await run(id);
-      if (!mounted) return;
+      if (!current()) return;
       if (detail?['id'] == id) _detailEditor.apply(result);
+      _inbox.replaceCard(result);
       onSuccess?.call(id, result);
-      _refreshSidebar();
-      await load();
+      // The write is confirmed. Refresh ordering and filters in the background
+      // so a slow list read cannot swallow a close or keyboard navigation.
+      unawaited(load());
     } catch (e) {
-      if (mounted) _setState(() => error = '操作失败，请重试：$e');
+      if (current()) _setState(() => error = '操作失败，请重试：$e');
     } finally {
       if (mounted) _setState(() => _actionBusy = false);
     }
@@ -207,7 +211,6 @@ extension _CapturesScreenActions on CapturesScreenState {
       }
       if (!mounted) return;
       _inbox.clearSelection();
-      _refreshSidebar();
       await load();
       if (!mounted) return;
       final label = switch (selection) {
@@ -298,7 +301,6 @@ extension _CapturesScreenActions on CapturesScreenState {
                 });
           if (!mounted) return;
           if (detail?['id'] == id) _detailEditor.apply(result);
-          _refreshSidebar();
           await load();
         } catch (e) {
           if (mounted) _setState(() => error = '撤销失败，请刷新后重试：$e');

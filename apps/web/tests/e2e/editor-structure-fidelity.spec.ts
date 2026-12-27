@@ -48,12 +48,20 @@ for (const width of [1600, 1280, 375]) {
       if (width === 1280) {
         await page.getByRole('button', { name: '关闭页面详情面板', exact: true }).click();
         await expect(page.getByRole('complementary', { name: '页面详情', exact: true })).not.toBeVisible();
+        await expect(page.locator('.context-panel')).toBeHidden();
       }
     }
     await page.screenshot({
       path: `${process.env.REDESIGN_SHOTS_DIR ?? 'test-results/redesign'}/editor-fidelity-structure-${width}.png`,
     });
-    await mermaid.scrollIntoViewIfNeeded();
+    await mermaid.hover();
+    const tools = mermaid.locator('.image-presentation-tools');
+    await expect(tools).toHaveCSS('opacity', '1');
+    const bounds = (await tools.boundingBox())!;
+    const block = (await mermaid.locator('.image-presentation').boundingBox())!;
+    expect(bounds.y).toBeGreaterThanOrEqual(block.y - 1);
+    const more = (await mermaid.getByRole('button', { name: 'Mermaid 更多操作' }).boundingBox())!;
+    expect(bounds.y + bounds.height <= more.y || bounds.x >= more.x + more.width).toBe(true);
     await page.screenshot({
       path: `${process.env.REDESIGN_SHOTS_DIR ?? 'test-results/redesign'}/editor-fidelity-diagrams-${width}.png`,
     });

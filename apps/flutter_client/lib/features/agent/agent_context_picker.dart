@@ -26,10 +26,12 @@ Future<Map<String, dynamic>?> showAgentContextPicker(
     maxDialogWidth: 500,
     maxDialogHeight: 540,
     contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-    headerTrailing: ShadButton.ghost(
-      size: ShadButtonSize.sm,
-      onPressed: () => Navigator.of(context).pop(),
-      child: const Text('关闭'),
+    headerTrailing: Builder(
+      builder: (sheetContext) => ShadButton.ghost(
+        size: ShadButtonSize.sm,
+        onPressed: () => Navigator.of(sheetContext).pop(),
+        child: const Text('关闭'),
+      ),
     ),
     builder: (sheetContext) => _ContextPickerBody(api: api, type: type),
   );
@@ -174,7 +176,7 @@ class _ContextPickerBodyState extends State<_ContextPickerBody> {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final compact = isCompactViewport(context);
+    final compact = isTouchMobileDevice(context) || isCompactViewport(context);
     final isCapture = widget.type == 'capture';
 
     Widget row(int index, Map<String, dynamic> item) {
@@ -238,35 +240,26 @@ class _ContextPickerBodyState extends State<_ContextPickerBody> {
 
     final viewport = MediaQuery.sizeOf(context);
     return SizedBox(
-      height: (viewport.height * (compact ? 0.56 : 0.60)).clamp(240.0, 420.0),
+      // Keep the search box still as the results change.
+      height: (viewport.height * 0.56).clamp(240.0, compact ? 420.0 : 320.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Focus(
             canRequestFocus: false,
             onKeyEvent: _handleKeys,
-            child: TextField(
+            child: DaSearchField(
               controller: query,
+              touch: compact,
               autofocus: !compact,
+              hint: isCapture ? '搜索' : '搜索页面标题或内容',
+              leadingAction: (label: '搜索', onPressed: _search),
               onChanged: _onQueryChanged,
               onSubmitted: (_) => _search(),
-              decoration: InputDecoration(
-                hintText: widget.type == 'document' ? '搜索页面标题或内容' : '搜索',
-                prefixIcon: Icon(
-                  LucideIcons.search,
-                  size: 15,
-                  color: da.fgFaint,
-                ),
-                suffixIcon: IconButton(
-                  tooltip: '搜索',
-                  icon: Icon(
-                    LucideIcons.cornerDownLeft,
-                    size: 15,
-                    color: da.fgMuted,
-                  ),
-                  onPressed: _search,
-                ),
-              ),
+              onClear: () {
+                query.clear();
+                _onQueryChanged('');
+              },
             ),
           ),
           const SizedBox(height: 10),
@@ -291,7 +284,8 @@ class _ContextPickerBodyState extends State<_ContextPickerBody> {
                   for (final (index, item) in items.indexed) row(index, item),
                   if (cursor != null)
                     Center(
-                      child: ShadButton.ghost(
+                      child: daButton(
+                        variant: ShadButtonVariant.ghost,
                         size: ShadButtonSize.sm,
                         onPressed: loading ? null : () => _search(more: true),
                         child: const Text('加载更多'),

@@ -18,26 +18,25 @@ extension _CapturesScreenWorkbench on CapturesScreenState {
         CaptureTopbar(
           inbox: _inbox,
           viewportMode: viewportMode,
-          masonry: _masonry,
+          sidebarVisible: sidebar,
           hideSidebar: widget.hideSidebar,
           hasSidebarHeader: widget.sidebarHeader != null,
           mobileTopBar: widget.mobileTopBar,
           itemCount: _resolvedMobileCount,
           onSearchWorkspace: widget.onSearchWorkspace,
-          onChangeLayout: _changeLayout,
           onRefresh: () {
             _refreshSidebar();
             _inbox.applySearch(refresh: true);
           },
           onCreate: isDesktop ? createDialog : _triggerQuickCapture,
         ),
-        if (isDesktop)
+        if (isDesktop && _inbox.showsQuickCapture)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxWidth: _masonry ? 1080.0 : 760.0,
+                  maxWidth: CaptureInboxList.contentWidth(useMasonry),
                 ),
                 child: CaptureQuickBar(
                   textController: quickText,
@@ -73,6 +72,8 @@ extension _CapturesScreenWorkbench on CapturesScreenState {
           inbox: _inbox,
           viewportMode: viewportMode,
           sidebarVisible: sidebar,
+          masonry: useMasonry,
+          onChangeLayout: _changeLayout,
           onCreate: showQuickCapture ? _triggerQuickCapture : null,
           onOpenMobileFilterSheet: _openMobileFilterSheet,
         ),
@@ -99,12 +100,7 @@ extension _CapturesScreenWorkbench on CapturesScreenState {
               horizontalPadding: isFoldableWide ? 12.0 : 16.0,
               reserveBottomSpace:
                   _inbox.selectedIds.isNotEmpty || _activeToast != null,
-              onRefresh: viewportMode.isTouchLayout
-                  ? () async {
-                      _refreshSidebar();
-                      await _inbox.load();
-                    }
-                  : null,
+              onRefresh: viewportMode.isTouchLayout ? load : null,
               buildCard: (card) =>
                   _buildCaptureCard(card, groupedRow: useCompactGrouped),
             ),
@@ -171,12 +167,16 @@ extension _CapturesScreenWorkbench on CapturesScreenState {
       child: DaEmptyState(
         icon: LucideIcons.inbox,
         title: '选择一张卡片查看详情',
-        description: '从左侧收集列表中点选卡片以阅读、追记或交给 Agent 整理。',
-        action: CaptureActionButton(
-          label: '随手记',
-          icon: LucideIcons.plus,
-          onPressed: _triggerQuickCapture,
-        ),
+        description: _inbox.showsQuickCapture
+            ? '从左侧收集列表中点选卡片以阅读、追记或交给 Agent 整理。'
+            : '选择卡片后可恢复或永久删除。',
+        action: !_inbox.showsQuickCapture
+            ? null
+            : CaptureActionButton(
+                label: '随手记',
+                icon: LucideIcons.plus,
+                onPressed: _triggerQuickCapture,
+              ),
       ),
     );
   }

@@ -25,7 +25,7 @@ type ActivityDay = ActivitySummary['days'][number];
 
 const breakpoint = '(min-width: 1024px)';
 const fill = {
-  writing: ['bg-da-well', 'bg-da-glow/45', 'bg-da-glow/75', 'bg-da-amber/75', 'bg-da-amber'],
+  writing: ['bg-da-well', 'bg-da-action/45', 'bg-da-action/75', 'bg-da-accent-fg/75', 'bg-da-accent-fg'],
   agent: ['bg-da-well', 'bg-da-ink-3/50', 'bg-da-ink-2/55', 'bg-da-ink-2/85', 'bg-da-ink'],
 };
 
@@ -275,7 +275,7 @@ export function WorkspaceActivityChart({
             </div>
           </div>
         )}
-        <div className="flex min-w-0 items-center justify-between gap-2 rounded-full bg-da-well/75 px-3.5 py-2">
+        <div className="flex min-w-0 items-center justify-between gap-2 rounded-da-ribbon bg-da-well/75 px-3.5 py-2">
           <p
             aria-live="polite"
             aria-atomic="true"
@@ -338,12 +338,12 @@ export function WorkspaceActivityChart({
             <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="block h-full w-full overflow-visible">
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--da-glow)" stopOpacity="0.42" />
-                  <stop offset="100%" stopColor="var(--da-glow)" stopOpacity="0.04" />
+                  <stop offset="0%" stopColor="var(--da-action)" stopOpacity="0.42" />
+                  <stop offset="100%" stopColor="var(--da-action)" stopOpacity="0.04" />
                 </linearGradient>
                 <radialGradient id={`${gradientId}-glow`} cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="var(--da-glow)" stopOpacity="0.78" />
-                  <stop offset="100%" stopColor="var(--da-glow)" stopOpacity="0" />
+                  <stop offset="0%" stopColor="var(--da-action)" stopOpacity="0.78" />
+                  <stop offset="100%" stopColor="var(--da-action)" stopOpacity="0" />
                 </radialGradient>
               </defs>
               <line x1="0" y1="66" x2={svgWidth} y2="66" stroke="var(--da-hairline)" strokeWidth="1" />
@@ -371,7 +371,7 @@ export function WorkspaceActivityChart({
                   data-slot="activity-travelled-path"
                   d={travelledPath}
                   fill="none"
-                  stroke="var(--da-amber)"
+                  stroke="var(--da-accent-fg)"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -406,9 +406,9 @@ export function WorkspaceActivityChart({
                 animate={{ x: marker.x, y: marker.y }}
                 transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
               >
-                <circle cx={0} cy={0} r={24} fill={`url(#${gradientId}-glow)`} className="da-now-glow origin-center" />
+                <circle cx={0} cy={0} r={24} fill={`url(#${gradientId}-glow)`} opacity="0.9" />
                 <circle cx={0} cy={0} r={9} fill="#ffffff" stroke="var(--da-hairline)" strokeWidth="0.75" />
-                <circle cx={0} cy={0} r={5.5} fill="var(--da-amber)" />
+                <circle cx={0} cy={0} r={5.5} fill="var(--da-accent-fg)" />
               </motion.g>
             </svg>
           </div>
@@ -440,7 +440,7 @@ export function WorkspaceActivityChart({
                   title={dateText}
                   aria-pressed={active}
                   tabIndex={active ? 0 : -1}
-                  className="group/heatmap grid min-w-0 cursor-pointer appearance-none grid-cols-[minmax(0,1fr)] items-center gap-1 rounded-da-track border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-da-amber"
+                  className="group/heatmap grid min-w-0 cursor-pointer appearance-none grid-cols-[minmax(0,1fr)] items-center gap-1 rounded-da-track border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-da-accent"
                   onClick={() => setSelectedDay(start + index)}
                   onKeyDown={onCalendarKey}
                 >
@@ -450,7 +450,7 @@ export function WorkspaceActivityChart({
                       cellClass,
                       'h-3.5',
                       writingFill,
-                      active && 'ring-2 ring-da-amber ring-offset-1 ring-offset-da-canvas',
+                      active && 'ring-2 ring-da-accent-fg ring-offset-1 ring-offset-da-canvas',
                     )}
                   />
                   <span aria-hidden="true" className={cn(cellClass, 'h-1.5', agentFill, active && 'opacity-100')} />

@@ -9,7 +9,7 @@ import { DA_SPRINGS } from './motion';
 
 export type ListPanelProps = Omit<GlassPanelProps, 'radius'>;
 
-/** Native 列表面板：26px 悬浮玻璃容器，上下留 4px 内距，行高与内缩分隔线由 ListRow 承载。 */
+/** 列表分组在上下各留 4px，行高和内缩分隔线由 ListRow 控制。 */
 export function ListPanel({ material = 'glass', className, ...props }: ListPanelProps) {
   return (
     <GlassPanel
@@ -38,7 +38,7 @@ export type ListRowProps = Omit<ComponentProps<'div'>, 'title' | 'onClick'> & {
 
 const ROW_TAP = { scale: 0.985, opacity: 0.78 } as const;
 
-/** Native 面板行：54/66px 行高、30px 裸图标列、60px 内缩 0.5px 发丝线与至多 1 条当前琥珀态。 */
+/** 同一分组只标出一个当前项，图标、文字和分隔线沿列对齐。 */
 export function ListRow({
   icon,
   title,
@@ -60,7 +60,7 @@ export function ListRow({
           aria-hidden="true"
           className={cn(
             'flex w-[30px] shrink-0 items-center justify-center [&_svg]:size-[18px] [&_svg]:shrink-0',
-            state === 'current' ? 'text-da-amber' : state === 'inactive' ? 'text-da-ink-3' : 'text-da-ink-2',
+            state === 'current' ? 'text-da-accent-fg' : state === 'inactive' ? 'text-da-ink-3' : 'text-da-ink-2',
           )}
         >
           {icon}
@@ -83,7 +83,7 @@ export function ListRow({
           <span
             className={cn(
               'mt-0.5 block truncate text-[13px] sm:text-[15px] leading-snug',
-              state === 'current' ? 'text-da-amber' : 'text-da-ink-2',
+              state === 'current' ? 'text-da-accent-fg' : 'text-da-ink-2',
             )}
           >
             {subtitle}
@@ -160,7 +160,7 @@ export type SingleRowPanelProps = Omit<ComponentProps<'div'>, 'title' | 'onClick
   onClick?: MouseEventHandler<HTMLElement>;
 };
 
-/** Native 单行快捷面板：24px 玻璃瓦片、72px 高度、22px 琥珀图标与右箭头。 */
+/** 单行快捷入口，带图标和跳转箭头。 */
 export function SingleRowPanel({
   icon,
   title,
@@ -175,7 +175,7 @@ export function SingleRowPanel({
       {icon ? (
         <span
           aria-hidden="true"
-          className="flex w-[30px] shrink-0 items-center justify-center text-da-amber [&_svg]:size-[22px] [&_svg]:shrink-0"
+          className="flex w-[30px] shrink-0 items-center justify-center text-da-accent-fg [&_svg]:size-[22px] [&_svg]:shrink-0"
         >
           {icon}
         </span>
@@ -240,7 +240,7 @@ export type StatTileProps = Omit<GlassPanelProps, 'radius' | 'children'> & {
   animate?: boolean | undefined;
 };
 
-/** Native 统计瓦片：24px 玻璃瓦片、18×16px 内距、15px 灰标 + 36px 500 主数字 + 15px 注释。 */
+/** 统计项共用数值字体和可选说明。 */
 export function StatTile({
   label,
   value,

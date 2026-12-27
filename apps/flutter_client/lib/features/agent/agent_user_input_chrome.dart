@@ -214,9 +214,9 @@ class AgentUserInputStepDots extends StatelessWidget {
                   width: i == activeStep ? 16 : 6,
                   decoration: BoxDecoration(
                     color: i == activeStep
-                        ? da.amber
+                        ? da.accentFg
                         : answers.isAnswered(questions[i])
-                        ? da.amber.withValues(alpha: .4)
+                        ? da.accentFg.withValues(alpha: .4)
                         : da.hairline,
                     borderRadius: da.borderRadiusFull,
                   ),
@@ -268,7 +268,8 @@ class AgentUserInputFooter extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final leftActions = <Widget>[
-            ShadButton.ghost(
+            daButton(
+              variant: ShadButtonVariant.ghost,
               size: ShadButtonSize.sm,
               onPressed: canEdit ? onSkip : null,
               child: Text(
@@ -280,7 +281,8 @@ class AgentUserInputFooter extends StatelessWidget {
                 ),
               ),
             ),
-            ShadButton.ghost(
+            daButton(
+              variant: ShadButtonVariant.ghost,
               size: ShadButtonSize.sm,
               onPressed: canEdit ? onCancelTask : null,
               child: Text(
@@ -295,19 +297,20 @@ class AgentUserInputFooter extends StatelessWidget {
           ];
           final rightActions = <Widget>[
             if (hasPrev)
-              ShadButton.outline(
+              daButton(
+                variant: ShadButtonVariant.outline,
                 size: ShadButtonSize.sm,
                 onPressed: canEdit ? onPreviousStep : null,
                 child: const Text('上一题'),
               ),
             if (hasNext)
-              ShadButton(
+              daButton(
                 size: ShadButtonSize.sm,
                 onPressed: canEdit ? onNextStep : null,
                 child: const Text('下一题 →'),
               )
             else
-              ShadButton(
+              daButton(
                 size: ShadButtonSize.sm,
                 onPressed: canEdit ? onSubmit : null,
                 child: const Text('提交回复并继续'),

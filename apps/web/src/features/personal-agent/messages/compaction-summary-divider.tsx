@@ -28,7 +28,7 @@ export const CompactionSummaryDivider = memo(function CompactionSummaryDivider({
           <CollapsibleTrigger
             type="button"
             data-slot="compaction-summary-trigger"
-            className="dm-chip inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs text-da-ink-2 outline-none transition-colors hover:text-da-ink focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-10"
+            className="dm-chip inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-da-control px-3.5 py-1.5 text-xs text-da-ink-2 outline-none transition-colors hover:text-da-ink focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-10"
           >
             <Minimize2 aria-hidden="true" className="size-3! shrink-0 text-da-ink-3" />
             <span className="min-w-0 truncate">{label}</span>

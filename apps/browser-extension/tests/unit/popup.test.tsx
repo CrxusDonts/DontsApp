@@ -99,9 +99,15 @@ it('shows current page with snapshot status, focuses entry, sends v2 entry/tags/
       },
     }),
   );
-  expect(await screen.findByRole('button', { name: '打开卡片' })).toBeVisible();
+  const open = await screen.findByRole('button', { name: '打开卡片' });
+  await waitFor(
+    () => {
+      expect(open).toBeVisible();
+      expect(open).toHaveFocus();
+    },
+    { timeout: 5_000 },
+  );
   expect(screen.getByRole('button', { name: '已收藏' })).toBeVisible();
-  await waitFor(() => expect(screen.getByRole('button', { name: '打开卡片' })).toHaveFocus(), { timeout: 5_000 });
 });
 it('clearly requests just the original origin after permission revocation, preserving session', async () => {
   const x = setup({ ...status, state: 'permission_missing' });

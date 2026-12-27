@@ -135,7 +135,7 @@ it('switches between masonry and list views, shows random refresh button, and tr
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
   vi.useFakeTimers();
-  const searchBox = screen.getByRole('textbox', { name: '搜索收藏' });
+  const searchBox = screen.getByRole('searchbox', { name: '搜索收藏' });
   fireEvent.compositionStart(searchBox);
   fireEvent.change(searchBox, { target: { value: 'pu' } });
   expect(screen.getByRole('button', { name: '打开收集：瀑布流思考' })).toBeVisible();

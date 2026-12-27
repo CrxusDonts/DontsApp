@@ -54,16 +54,21 @@ String captureDisplayTitle(Map<String, dynamic> card) {
       '无标题卡片';
 }
 
-/// Keep stored content untouched. Only skip the first line in derived previews
-/// when it supplied the automatic title.
+/// Only a complete first line can serve as a stand-in for a missing title.
+/// A shortened display title must not remove words from the preview.
+int? captureAutomaticTitleEnd(Map<String, dynamic> card) {
+  if (daNonEmptyString(card['title']) != null) return null;
+  final raw = daNonEmptyString(card['rawText']);
+  if (raw == null) return null;
+  final lineBreak = raw.indexOf(RegExp(r'[\r\n]'));
+  final end = lineBreak < 0 ? raw.length : lineBreak;
+  return raw.substring(0, end).trim() == captureDisplayTitle(card) ? end : null;
+}
+
 String capturePreviewText(Map<String, dynamic> card) {
   final raw = daNonEmptyString(card['rawText']) ?? '';
-  if (daNonEmptyString(card['title']) != null) return raw;
-  final end = raw.indexOf(RegExp(r'[\r\n]'));
-  if (end < 0 || raw.substring(0, end).trim() != captureDisplayTitle(card)) {
-    return raw;
-  }
-  return raw.substring(end).trimLeft();
+  final end = captureAutomaticTitleEnd(card);
+  return end == null || end == raw.length ? raw : raw.substring(end).trimLeft();
 }
 
 /// Old notes do not carry format metadata. Require paired fences or a table

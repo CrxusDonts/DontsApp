@@ -9,7 +9,7 @@ import 'capture_inbox_views.dart';
 import 'capture_models.dart';
 import 'capture_widgets.dart';
 
-/// Filter bar displaying single-row mobile pills + `[筛选]` trigger or desktop
+/// Shared single-choice view switcher and filter trigger on mobile, or desktop
 /// view/kind/tag controls.
 class CaptureFilterToolbar extends StatelessWidget {
   const CaptureFilterToolbar({
@@ -17,6 +17,8 @@ class CaptureFilterToolbar extends StatelessWidget {
     required this.inbox,
     required this.viewportMode,
     required this.sidebarVisible,
+    required this.masonry,
+    required this.onChangeLayout,
     this.onCreate,
     this.onOpenMobileFilterSheet,
   });
@@ -24,6 +26,8 @@ class CaptureFilterToolbar extends StatelessWidget {
   final CaptureInboxController inbox;
   final CaptureViewportMode viewportMode;
   final bool sidebarVisible;
+  final bool masonry;
+  final ValueChanged<bool> onChangeLayout;
   final VoidCallback? onCreate;
   final VoidCallback? onOpenMobileFilterSheet;
 
@@ -53,9 +57,9 @@ class CaptureFilterToolbar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
+          ConstrainedBox(
             key: const ValueKey('capture-mobile-filter-row'),
-            height: 40,
+            constraints: const BoxConstraints(minHeight: 54),
             child: Padding(
               padding: horizontalPad,
               child: Row(
@@ -66,26 +70,28 @@ class CaptureFilterToolbar extends StatelessWidget {
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
-                            for (final (value, label) in mobileViews) ...[
-                              _MobileViewPill(
-                                key: ValueKey('capture-mobile-view-$value'),
-                                label: label,
-                                active: inbox.view == value,
-                                onTap: () => inbox.setFilters(
-                                  view: value,
-                                  clearSelection: true,
-                                ),
+                            DaSegmentedControl<String>(
+                              semanticLabel: '收集箱视图筛选',
+                              value: inbox.view,
+                              compact: true,
+                              itemPadding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 6,
                               ),
-                              const SizedBox(width: 6),
-                              if (value == 'random' &&
-                                  inbox.view == 'random') ...[
-                                _MobileRandomRefreshPill(
-                                  loading: inbox.loading,
-                                  onTap: () => inbox.applySearch(refresh: true),
-                                ),
-                                const SizedBox(width: 6),
+                              options: [
+                                for (final (value, label) in mobileViews)
+                                  DaSegmentedOption(
+                                    key: ValueKey('capture-mobile-view-$value'),
+                                    value: value,
+                                    label: label,
+                                  ),
                               ],
-                            ],
+                              onChanged: (view) => inbox.setFilters(
+                                view: view,
+                                clearSelection: true,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
                             if (inbox.view == 'trashed') ...[
                               CaptureTagChip(
                                 label: '回收站',
@@ -105,6 +111,13 @@ class CaptureFilterToolbar extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 6),
+                  if (inbox.view == 'random') ...[
+                    _MobileRandomRefreshPill(
+                      loading: inbox.loading,
+                      onTap: () => inbox.applySearch(refresh: true),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
                   _MobileFilterTriggerButton(
                     count: count,
                     onPressed: onOpenMobileFilterSheet,
@@ -116,7 +129,7 @@ class CaptureFilterToolbar extends StatelessWidget {
                       icon: LucideIcons.plus,
                       tooltip: '随手记',
                       glow: true,
-                      size: 36,
+                      size: 44,
                       iconSize: 18,
                       onPressed: onCreate,
                     ),
@@ -170,83 +183,158 @@ class CaptureFilterToolbar extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          if (!sidebarVisible)
-            DaSelect<String>(
-              key: const ValueKey('capture-view-select'),
-              variant: DaSelectVariant.glass,
-              expanded: false,
-              minWidth: 96,
-              value: inbox.view,
-              semanticLabel: '收集视图筛选',
-              options: const <DaSelectOption<String>>[
-                DaSelectOption<String>(value: 'all', label: '全部'),
-                DaSelectOption<String>(value: 'pinned', label: '置顶'),
-                DaSelectOption<String>(value: 'random', label: '随便看看'),
-                DaSelectOption<String>(value: 'archived', label: '归档'),
-                DaSelectOption<String>(value: 'trashed', label: '回收站'),
-              ],
-              onChanged: (v) {
-                if (v != null) {
-                  inbox.setFilters(view: v, clearSelection: true);
-                }
-              },
-            ),
-          if (!sidebarVisible)
-            DaSelect<String>(
-              key: const ValueKey('capture-kind-select'),
-              variant: DaSelectVariant.glass,
-              expanded: false,
-              minWidth: 104,
-              value: inbox.kind,
-              semanticLabel: '收集类型筛选',
-              options: const <DaSelectOption<String>>[
-                DaSelectOption<String>(value: '', label: '所有类型'),
-                DaSelectOption<String>(value: 'note', label: '文字'),
-                DaSelectOption<String>(value: 'link', label: '链接'),
-                DaSelectOption<String>(value: 'quote', label: '引用'),
-                DaSelectOption<String>(value: 'image', label: '图片'),
-              ],
-              onChanged: (v) => inbox.setFilters(kind: v ?? ''),
-            ),
-          CaptureInboxSearchField(controller: inbox),
-          if (!sidebarVisible)
-            SizedBox(
-              width: 136,
-              child: TextField(
-                controller: inbox.tagFilter,
-                onSubmitted: (_) => inbox.applySearch(refresh: true),
-                style: da.uiTextStyle(fontSize: 12.5, color: da.ink),
-                decoration: InputDecoration(
-                  labelText: '标签',
-                  floatingLabelBehavior: FloatingLabelBehavior.never,
-                  isDense: true,
-                  filled: true,
-                  fillColor: da.glass,
-                  border: OutlineInputBorder(
-                    borderRadius: da.borderRadiusFull,
-                    borderSide: BorderSide(color: da.rimFlat, width: 0.5),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: da.borderRadiusFull,
-                    borderSide: BorderSide(color: da.rimFlat, width: 0.5),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: da.borderRadiusFull,
-                    borderSide: BorderSide(color: da.amber, width: 1),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: CaptureInboxList.contentWidth(masonry),
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 500;
+              final layout = SizedBox(
+                height: 32,
+                child: DaSegmentedControl<bool>(
+                  compact: true,
+                  value: masonry,
+                  semanticLabel: '布局视图',
+                  options: [
+                    DaSegmentedOption(
+                      value: true,
+                      label: '瀑布流',
+                      icon: compact ? null : LucideIcons.layoutGrid,
+                    ),
+                    DaSegmentedOption(
+                      value: false,
+                      label: '时间流',
+                      icon: compact ? null : LucideIcons.list,
+                    ),
+                  ],
+                  onChanged: onChangeLayout,
                 ),
-              ),
-            ),
-        ],
+              );
+              final search = CaptureInboxSearchField(controller: inbox);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (constraints.maxWidth < 320) ...[
+                    search,
+                    const SizedBox(height: 8),
+                    Align(alignment: Alignment.centerRight, child: layout),
+                  ] else
+                    Row(
+                      spacing: 12,
+                      children: [
+                        Expanded(child: search),
+                        layout,
+                      ],
+                    ),
+                  if (!sidebarVisible) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        DaSelect<String>(
+                          key: const ValueKey('capture-view-select'),
+                          variant: DaSelectVariant.glass,
+                          expanded: false,
+                          minWidth: 96,
+                          value: inbox.view,
+                          semanticLabel: '收集视图筛选',
+                          options: const <DaSelectOption<String>>[
+                            DaSelectOption<String>(value: 'all', label: '全部'),
+                            DaSelectOption<String>(
+                              value: 'pinned',
+                              label: '置顶',
+                            ),
+                            DaSelectOption<String>(
+                              value: 'random',
+                              label: '随便看看',
+                            ),
+                            DaSelectOption<String>(
+                              value: 'archived',
+                              label: '归档',
+                            ),
+                            DaSelectOption<String>(
+                              value: 'trashed',
+                              label: '回收站',
+                            ),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) {
+                              inbox.setFilters(view: v, clearSelection: true);
+                            }
+                          },
+                        ),
+                        DaSelect<String>(
+                          key: const ValueKey('capture-kind-select'),
+                          variant: DaSelectVariant.glass,
+                          expanded: false,
+                          minWidth: 104,
+                          value: inbox.kind,
+                          semanticLabel: '收集类型筛选',
+                          options: const <DaSelectOption<String>>[
+                            DaSelectOption<String>(value: '', label: '所有类型'),
+                            DaSelectOption<String>(value: 'note', label: '文字'),
+                            DaSelectOption<String>(value: 'link', label: '链接'),
+                            DaSelectOption<String>(value: 'quote', label: '引用'),
+                            DaSelectOption<String>(value: 'image', label: '图片'),
+                          ],
+                          onChanged: (v) => inbox.setFilters(kind: v ?? ''),
+                        ),
+                        SizedBox(
+                          width: 136,
+                          child: TextField(
+                            controller: inbox.tagFilter,
+                            onSubmitted: (_) =>
+                                inbox.applySearch(refresh: true),
+                            style: da.uiTextStyle(
+                              fontSize: 12.5,
+                              color: da.ink,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: '标签',
+                              isDense: true,
+                              filled: true,
+                              fillColor: da.glass,
+                              border: OutlineInputBorder(
+                                borderRadius: da.borderRadiusControl,
+                                borderSide: BorderSide(
+                                  color: da.rimFlat,
+                                  width: 0.5,
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: da.borderRadiusControl,
+                                borderSide: BorderSide(
+                                  color: da.rimFlat,
+                                  width: 0.5,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: da.borderRadiusControl,
+                                borderSide: BorderSide(
+                                  color: da.accentFg,
+                                  width: 1,
+                                ),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -255,59 +343,6 @@ class CaptureFilterToolbar extends StatelessWidget {
     final runes = query.runes;
     if (runes.length <= 12) return '“$query”';
     return '“${String.fromCharCodes(runes.take(12))}…”';
-  }
-}
-
-class _MobileViewPill extends StatelessWidget {
-  const _MobileViewPill({
-    super.key,
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final da = context.da;
-    return Semantics(
-      button: true,
-      selected: active,
-      label: label,
-      child: DaPressFeedback(
-        onTap: onTap,
-        child: DaAnimatedSurface(
-          duration: DaMotion.fadeFastOf(context),
-          curve: DaMotion.snappyCurve,
-          height: 30,
-          padding: EdgeInsets.symmetric(
-            horizontal: MediaQuery.sizeOf(context).width < 360 ? 5 : 12,
-          ),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: active ? da.segmentThumb : da.glassChrome,
-            borderRadius: da.borderRadiusFull,
-            border: Border.all(
-              color: active ? da.rimFlat : da.hairline.withValues(alpha: 0.65),
-              width: 0.5,
-            ),
-            boxShadow: active ? da.shadowSegment : const <BoxShadow>[],
-          ),
-          child: Text(
-            label,
-            style: da.uiTextStyle(
-              fontSize: 13,
-              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-              height: 1.2,
-              color: active ? da.amber : da.ink2,
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -329,13 +364,13 @@ class _MobileRandomRefreshPill extends StatelessWidget {
         onTap: loading ? null : onTap,
         child: Container(
           key: const ValueKey('capture-mobile-random-refresh'),
-          height: 30,
+          height: 44,
           padding: EdgeInsets.symmetric(
             horizontal: MediaQuery.sizeOf(context).width < 360 ? 5 : 10,
           ),
           decoration: BoxDecoration(
             color: da.well,
-            borderRadius: da.borderRadiusFull,
+            borderRadius: da.borderRadiusControl,
             border: Border.all(color: da.rimFlat, width: 0.5),
           ),
           child: Row(
@@ -401,7 +436,7 @@ class _MobileFilterTriggerButton extends StatelessWidget {
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: hasActiveFilter
-                            ? da.amber.withValues(alpha: 0.4)
+                            ? da.accentFg.withValues(alpha: 0.4)
                             : da.rimFlat,
                         width: 0.5,
                       ),
@@ -409,7 +444,7 @@ class _MobileFilterTriggerButton extends StatelessWidget {
                     child: Icon(
                       LucideIcons.slidersHorizontal,
                       size: 16,
-                      color: hasActiveFilter ? da.amber : da.ink2,
+                      color: hasActiveFilter ? da.accentFg : da.ink2,
                     ),
                   ),
                 ),
@@ -423,7 +458,7 @@ class _MobileFilterTriggerButton extends StatelessWidget {
                       height: 16,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: da.amber,
+                        color: da.accentFg,
                         shape: BoxShape.circle,
                         border: Border.all(color: da.canvas, width: 1),
                       ),
@@ -433,7 +468,7 @@ class _MobileFilterTriggerButton extends StatelessWidget {
                           style: da.uiTextStyle(
                             fontSize: 10,
                             height: 1,
-                            color: da.onGlow,
+                            color: da.onAction,
                           ),
                         ),
                       ),

@@ -189,14 +189,7 @@ class AgentTaskDeliveries {
                 const {'pending', 'incomplete'}.contains(item['status'])) {
               return false;
             }
-            return item['required'] == true &&
-                const {
-                  'pending',
-                  'draft',
-                  'incomplete',
-                  'failed',
-                  'unknown',
-                }.contains(item['status']);
+            return agentDeliveryNeedsAttention(item);
           }).toList()
         : <Map<String, dynamic>>[];
     final requiresVerification =

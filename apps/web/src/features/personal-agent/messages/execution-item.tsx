@@ -256,7 +256,7 @@ export function ExecutionItemView({
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground">
             <code
               data-slot="tool-raw-name"
-              className="max-w-full truncate rounded-full bg-da-well px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
+              className="max-w-full truncate rounded-da-ribbon bg-da-well px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
             >
               {item.name}
             </code>
@@ -264,7 +264,7 @@ export function ExecutionItemView({
               <code
                 data-slot="command-exit-badge"
                 className={cn(
-                  'da-tabular rounded-full bg-da-well px-2 py-0.5 font-mono text-[11px]',
+                  'da-tabular rounded-da-ribbon bg-da-well px-2 py-0.5 font-mono text-[11px]',
                   exitCode !== 0 && 'bg-da-danger-tint text-da-danger',
                 )}
               >
@@ -407,7 +407,7 @@ export function ExecutionBatchView({
           {resolvedLabel} · {items.length} 次
         </span>
         {!open && (
-          <span className="shrink-0 rounded-full bg-da-well/80 px-1.5 py-0.5 text-[10.5px] font-medium text-da-ink-2">
+          <span className="shrink-0 rounded-da-ribbon bg-da-well/80 px-1.5 py-0.5 text-[10.5px] font-medium text-da-ink-2">
             已折叠
           </span>
         )}

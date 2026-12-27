@@ -112,7 +112,7 @@ function ScopeButton({
       variant="ghost"
       aria-pressed={selected}
       className={cn(
-        'relative w-full min-w-0 justify-start gap-2 rounded-full px-3 text-da-ink-2',
+        'relative w-full min-w-0 justify-start gap-2 rounded-da-ribbon px-3 text-da-ink-2',
         'pointer-coarse:min-h-11',
         selected && 'bg-transparent font-semibold text-da-ink hover:bg-transparent',
         nested && 'pl-7',
@@ -125,10 +125,10 @@ function ScopeButton({
           data-slot="subscription-scope-pill"
           layoutId="subscription-scope-pill"
           transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-          className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
+          className="pointer-events-none absolute inset-0 z-0 rounded-da-ribbon bg-da-accent-soft"
         />
       ) : null}
-      <Icon size={15} aria-hidden="true" className={cn('relative z-1 shrink-0', selected && 'text-da-amber')} />
+      <Icon size={15} aria-hidden="true" className={cn('relative z-1 shrink-0', selected && 'text-da-accent-fg')} />
       <span className="relative z-1 min-w-0 truncate">{label}</span>
       {(status || (count !== undefined && count > 0)) && (
         <span className="relative z-1 ml-auto flex shrink-0 items-center gap-1.5">

@@ -4,6 +4,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../app/responsive_layout.dart';
 import '../../ui/core/ui_core.dart';
 
+import 'blog_pane.dart';
+
 class BlogFieldLabel extends StatelessWidget {
   const BlogFieldLabel(this.label, {super.key, this.helper});
 
@@ -115,22 +117,22 @@ class BlogStickyFooter extends StatelessWidget {
         border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
       ),
       padding: EdgeInsets.symmetric(
-        horizontal: compactViewport ? 16 : 28,
+        horizontal: BlogPane.inset(compactViewport),
         vertical: 10,
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
+          constraints: const BoxConstraints(maxWidth: BlogPane.maxWidth),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final status = Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  DaBreathingDot(color: da.amber, size: 7),
+                  DaBreathingDot(color: da.accentFg, size: 7),
                   const SizedBox(width: 7),
                   Text(
                     unsavedLabel,
-                    style: da.uiTextStyle(fontSize: 12.5, color: da.amber),
+                    style: da.uiTextStyle(fontSize: 12.5, color: da.accentFg),
                   ),
                 ],
               );

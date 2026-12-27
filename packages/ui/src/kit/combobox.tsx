@@ -154,7 +154,7 @@ export function Combobox({
             variant="ghost"
             aria-label={`展开${a11y['aria-label']}`}
             disabled={disabled}
-            className="absolute right-1 size-7 rounded-full p-0 text-da-ink-2 hover:text-da-ink"
+            className="absolute right-1 size-7 rounded-da-ribbon p-0 text-da-ink-2 hover:text-da-ink"
             tabIndex={-1}
             onMouseDown={event => event.preventDefault()}
             onClick={() => {
@@ -219,7 +219,7 @@ export function Combobox({
                   ) : null}
                   <span className="relative z-1 min-w-0 flex-1 break-words">{option.children}</span>
                   {value === option.value && (
-                    <Check aria-hidden="true" className="relative z-1 size-4 shrink-0 text-da-amber" />
+                    <Check aria-hidden="true" className="relative z-1 size-4 shrink-0 text-da-accent-fg" />
                   )}
                 </Button>
               );

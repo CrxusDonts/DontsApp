@@ -5,8 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../data/api_client.dart';
 import '../data/session.dart';
-import '../ui/core/ui_core.dart'
-    show DaMotion, DaSkeleton, DaTokensBuildContext;
+import '../ui/core/ui_core.dart' show DaSkeleton, DaTokensBuildContext;
 
 class EditorAppearance extends InheritedWidget {
   const EditorAppearance({
@@ -72,11 +71,10 @@ class EditorExcerpt {
 
 typedef EditorDocumentPreview = ({String title, String excerpt});
 
-typedef EditorDocumentPreviewLoader =
-    Future<EditorDocumentPreview?> Function(
-      String documentId,
-      CancelToken cancelToken,
-    );
+typedef EditorDocumentPreviewLoader = Future<EditorDocumentPreview?> Function(
+  String documentId,
+  CancelToken cancelToken,
+);
 
 Map<String, Object?> editorClipboardScope(SessionController? session) {
   final account = session?.account;
@@ -116,71 +114,72 @@ Future<List<Map<String, String>>> findEditorLinkDocuments(
   ];
 }
 
+/// Keep the loading surface opaque while WebKit replaces an article. Its
+/// geometry follows the title and reading column in editor-host/editor.css.
 class EditorLoadingSkeleton extends StatelessWidget {
-  const EditorLoadingSkeleton({super.key, required this.visible});
-
-  final bool visible;
+  const EditorLoadingSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final animate = DaMotion.shouldAnimateAmbient(context);
+    final wide = EditorAppearance.of(context)?.wide ?? false;
     return Positioned.fill(
-      child: IgnorePointer(
-        ignoring: !visible,
-        child: AnimatedOpacity(
-          opacity: visible ? 1 : 0,
-          duration: animate ? DaMotion.fadeOverlayOf(context) : Duration.zero,
-          child: ColoredBox(
-            color: da.readingSurfaceSolid,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
-              child: DaSkeleton(
-                enabled: visible,
-                child: SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        height: 20,
-                        width: 220,
-                        decoration: BoxDecoration(
-                          color: da.hairline,
-                          borderRadius: da.borderRadiusRibbon,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      for (final width in const [
-                        double.infinity,
-                        double.infinity,
-                        240.0,
-                      ]) ...[
-                        Container(
-                          height: 12,
-                          width: width,
-                          decoration: BoxDecoration(
-                            color: da.well,
-                            borderRadius: da.borderRadiusRibbon,
+      child: ColoredBox(
+        color: da.readingSurfaceSolid,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth <= 600;
+            return SingleChildScrollView(
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                compact ? 20 : 40,
+                compact ? 62 : 76,
+                compact ? 20 : 40,
+                16,
+              ),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: wide ? 900 : 680),
+                  child: Semantics(
+                    label: '正在打开正文',
+                    excludeSemantics: true,
+                    child: DaSkeleton(
+                      enabled: true,
+                      enableSwitchAnimation: false,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            height: 24,
+                            width: 220,
+                            decoration: BoxDecoration(
+                              color: da.hairline,
+                              borderRadius: da.borderRadiusRibbon,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 9),
-                      ],
-                      const SizedBox(height: 8),
-                      Container(
-                        height: 120,
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: da.well,
-                          borderRadius: da.borderRadiusTile,
-                        ),
+                          const SizedBox(height: 24),
+                          for (final fraction in [1.0, 0.94, 0.56]) ...[
+                            FractionallySizedBox(
+                              widthFactor: fraction,
+                              child: Container(
+                                height: 12,
+                                decoration: BoxDecoration(
+                                  color: da.well,
+                                  borderRadius: da.borderRadiusRibbon,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f6f6f4" />
+    <meta name="theme-color" content="#fafafa" />
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
@@ -20,7 +20,7 @@
         var meta = document.querySelector('meta[name="color-scheme"]');
         if (meta) meta.setAttribute('content', scheme);
         var dark = stored === 'dark' || (stored !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-        var bg = dark ? '#141a22' : '#f6f6f4';
+        var bg = dark ? '#0c0c0c' : '#fafafa';
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         document.documentElement.style.background = bg;
         var themeColor = document.querySelector('meta[name="theme-color"]');

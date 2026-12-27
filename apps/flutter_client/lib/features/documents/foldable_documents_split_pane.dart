@@ -143,6 +143,8 @@ class _FoldableDocumentsSplitPaneState
                                       button: true,
                                       label: '新建文档',
                                       child: DaPressFeedback(
+                                        focusRadius:
+                                            context.da.borderRadiusRibbon,
                                         key: const ValueKey(
                                           'foldable-docs-create-button',
                                         ),
@@ -286,7 +288,7 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Row(
               children: [
-                DaGlassCircleButton(
+                DaIconButton(
                   key: const ValueKey('foldable-toggle-tree-pane'),
                   tooltip: treePaneOpen ? '收起文档目录' : '展开文档目录',
                   icon: LucideIcons.panelLeft,
@@ -316,7 +318,6 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(4, 2, 10, 10),
             child: DaReadingSheet(
-              solid: true,
               radius: da.radiusHeroPanel,
               child: ListenableBuilder(
                 listenable: navigation,
@@ -363,6 +364,7 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                             const SizedBox(height: 18),
                             Center(
                               child: DaPressFeedback(
+                                focusRadius: context.da.borderRadiusRibbon,
                                 key: const ValueKey(
                                   'foldable-empty-create-button',
                                 ),
@@ -373,8 +375,8 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                                   duration: DaMotion.fadeFastOf(context),
                                   curve: DaMotion.snappyCurve,
                                   decoration: BoxDecoration(
-                                    color: creating ? da.well : da.glow,
-                                    borderRadius: da.borderRadiusFull,
+                                    color: creating ? da.well : da.action,
+                                    borderRadius: da.borderRadiusControl,
                                   ),
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 22,
@@ -386,7 +388,7 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                                       Icon(
                                         LucideIcons.plus,
                                         size: 16,
-                                        color: creating ? da.ink3 : da.onGlow,
+                                        color: creating ? da.ink3 : da.onAction,
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
@@ -394,7 +396,9 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                                         style: da.uiTextStyle(
                                           fontSize: 14.5,
                                           fontWeight: FontWeight.w600,
-                                          color: creating ? da.ink3 : da.onGlow,
+                                          color: creating
+                                              ? da.ink3
+                                              : da.onAction,
                                         ),
                                       ),
                                     ],
@@ -423,6 +427,8 @@ class FoldableDocumentsEmptyPane extends StatelessWidget {
                                   children: [
                                     for (var i = 0; i < recent.length; i++) ...[
                                       DaPressFeedback(
+                                        focusRadius:
+                                            context.da.borderRadiusRibbon,
                                         variant: DaPressVariant.row,
                                         onTap: () => onOpenDocument(
                                           recent[i]['id'] as String,

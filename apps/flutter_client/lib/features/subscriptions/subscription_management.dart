@@ -179,7 +179,8 @@ class _ManagementState extends State<_Management> {
                   ),
                 ),
               ),
-              ShadButton.outline(
+              daButton(
+                variant: ShadButtonVariant.outline,
                 size: ShadButtonSize.sm,
                 onPressed: _working ? null : _editGroup,
                 leading: const Icon(LucideIcons.plus, size: 15),
@@ -230,7 +231,8 @@ class _ManagementState extends State<_Management> {
                   ),
                 ),
               ),
-              ShadButton.outline(
+              daButton(
+                variant: ShadButtonVariant.outline,
                 size: ShadButtonSize.sm,
                 onPressed: _working
                     ? null

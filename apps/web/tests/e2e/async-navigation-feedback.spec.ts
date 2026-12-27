@@ -118,6 +118,28 @@ async function cardNavigation(page: Page, pane: Locator, width: number, name: '�
 }
 
 for (const width of [1280, 390]) {
+  test(`Escape cancels the inline title without saving or dismissing the card at ${width}px`, async ({ page }) => {
+    const { first, second, saveTitle } = await prepareCaptures(page, width);
+    first.resolve();
+    second.resolve();
+    saveTitle.resolve();
+    const writes: string[] = [];
+    page.on('request', request => {
+      if (request.method() === 'PATCH' && request.url().endsWith('/captures/card-0')) writes.push(request.url());
+    });
+    await page.goto('/captures');
+    await page.getByRole('button', { name: '打开收集：第一张收藏' }).click();
+    const pane = width < 1024 ? page.getByRole('dialog') : page.locator('[data-capture-split-pane]');
+    const title = pane.getByRole('textbox', { name: '卡片标题' });
+    await title.fill('返程的笔记');
+    await page.keyboard.press('Escape');
+    await expect(title).toHaveValue('第一张收藏');
+    await expect(title).not.toBeFocused();
+    await pane.getByRole('textbox', { name: '添加追记' }).focus();
+    await expect(pane).toBeVisible();
+    expect(writes).toEqual([]);
+  });
+
   test(`capture promotion reuses an unconfirmed operation and leaves the next card open at ${width}px`, async ({
     page,
   }) => {
@@ -257,7 +279,7 @@ for (const width of [1280, 390]) {
         req =>
           new URL(req.url()).pathname.endsWith('/captures') && new URL(req.url()).searchParams.get('q') === '第二张',
       );
-      await page.getByRole('textbox', { name: '搜索收藏' }).fill('第二张');
+      await page.getByRole('searchbox', { name: '搜索收藏' }).fill('第二张');
       const loading = page.getByRole('status', { name: '正在加载收集内容' });
       await expect(loading).toBeAttached();
       await filteredRequest;
@@ -341,7 +363,7 @@ test.describe('touch capture layout', () => {
           });
         }),
       ).toBe(true);
-      const tab = page.getByRole('tab', { name: '随便看看' });
+      const tab = page.getByRole('radio', { name: '随便看看' });
       await expect(tab).toBeVisible();
       expect(
         await tab.evaluate(el => {

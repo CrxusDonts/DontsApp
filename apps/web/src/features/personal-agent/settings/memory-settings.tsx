@@ -7,10 +7,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@dontsapp/ui/kit/dropdown-menu';
-import { Input } from '@dontsapp/ui/kit/input';
+import { SearchInput } from '@dontsapp/ui/kit/search-input';
 import { Switch } from '@dontsapp/ui/kit/switch';
 import { Textarea } from '@dontsapp/ui/kit/textarea';
-import { ArrowUpRight, Ellipsis, Search, X } from 'lucide-react';
+import { ArrowUpRight, Ellipsis } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SettingsListSkeleton } from '../../../ui/settings-list-skeleton';
 import { SettingsRow } from '../../settings/settings-layout';
@@ -306,34 +306,14 @@ export function MemorySettingsPanel({
           data-settings-row=""
           className="relative flex flex-wrap items-center justify-between gap-2.5 px-[18px] py-3 after:pointer-events-none after:absolute after:right-0 after:bottom-0 after:left-[18px] after:h-[0.5px] after:bg-da-hairline last:after:hidden"
         >
-          <div className="relative min-w-[200px] flex-1">
-            <Search
-              size={14}
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-da-ink-3"
-            />
-            <Input
-              type="search"
-              aria-label="搜索记忆"
-              value={searchQuery}
-              placeholder="搜索记忆主题、场景或内容…"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              className="h-9 rounded-da-ribbon border-0 bg-da-well pl-8 pr-7 text-[12.5px] shadow-none"
-              onChange={event => setSearchQuery(event.target.value)}
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                aria-label="清空记忆搜索"
-                onClick={() => setSearchQuery('')}
-                className="absolute top-1/2 right-1.5 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-da-ink-3 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring focus-visible:outline-hidden"
-              >
-                <X size={13} aria-hidden="true" />
-              </button>
-            )}
-          </div>
+          <SearchInput
+            aria-label="搜索记忆"
+            className="min-w-[min(100%,200px)] flex-1"
+            value={searchQuery}
+            placeholder="搜索记忆主题、场景或内容…"
+            clearLabel="清空记忆搜索"
+            onValueChange={setSearchQuery}
+          />
           <Button
             size="sm"
             variant="ghost"

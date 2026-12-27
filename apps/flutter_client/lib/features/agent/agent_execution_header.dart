@@ -13,6 +13,7 @@ class AgentExecutionHeader extends StatelessWidget {
     super.key,
     required this.status,
     required this.running,
+    required this.hasDeliveryGap,
     this.moving = true,
     required this.title,
     required this.expanded,
@@ -23,6 +24,7 @@ class AgentExecutionHeader extends StatelessWidget {
 
   final Object? status;
   final bool running;
+  final bool hasDeliveryGap;
   final bool moving;
   final Widget title;
   final bool expanded;
@@ -34,6 +36,11 @@ class AgentExecutionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final da = context.da;
     final mark = switch (status) {
+      'completed' when hasDeliveryGap => Icon(
+        LucideIcons.triangleAlert,
+        size: 18,
+        color: da.warning,
+      ),
       'completed' => Icon(LucideIcons.circleCheck, size: 18, color: da.success),
       'cancelled' => Icon(LucideIcons.ban, size: 18, color: da.ink2),
       'blocked' || 'waiting_confirmation' => Icon(
@@ -46,7 +53,7 @@ class AgentExecutionHeader extends StatelessWidget {
         height: 18,
         alignment: Alignment.center,
         decoration: BoxDecoration(shape: BoxShape.circle, color: da.accentSoft),
-        child: DaSpinner(size: 14, color: da.amber),
+        child: DaSpinner(size: 14, color: da.accentFg),
       ),
       _ => Icon(LucideIcons.history, size: 18, color: da.ink2),
     };

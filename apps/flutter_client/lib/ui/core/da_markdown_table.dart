@@ -274,7 +274,7 @@ class _DaMarkdownTableHeader extends StatelessWidget {
             message: '复制表格 Markdown',
             child: InkWell(
               key: copyButtonKey,
-              borderRadius: da.borderRadiusFull,
+              borderRadius: da.borderRadiusControl,
               onTap: onCopy,
               child: Container(
                 constraints: BoxConstraints(

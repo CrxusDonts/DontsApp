@@ -15,6 +15,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import 'support/labeled_field.dart';
+
 Widget _wrapScreen(Widget child) => buildWorkspaceShadApp(
   themeMode: ThemeMode.light,
   appBuilder: (_) => MaterialApp(
@@ -213,9 +215,7 @@ void main() {
 
       expect(saveEnabled(), isFalse);
       for (final label in ['自定义标题', '文字', '链接（可选）', '首条追记', '添加表单标签']) {
-        final field = find.byWidgetPredicate(
-          (w) => w is TextField && w.decoration?.labelText == label,
-        );
+        final field = labeledTextField(label);
         await tester.enterText(field, '保留输入');
         await tester.pump();
         expect(saveEnabled(), label == '文字' || label == '链接（可选）');
@@ -279,7 +279,7 @@ void main() {
   }
 
   testWidgets(
-    'cover phone (424x622) collapses header to 2 rows (~88dp), supports mobileTopBar & onOpenQuickCapture, hides toolbar button in multi-select and detail',
+    'cover phone (424x622) collapses header to 2 rows (~102dp), supports mobileTopBar & onOpenQuickCapture, hides toolbar button in multi-select and detail',
     (tester) async {
       tester.view.physicalSize = const Size(424, 622);
       tester.view.devicePixelRatio = 1.0;
@@ -320,12 +320,12 @@ void main() {
       expect(find.text('全部收集'), findsNothing);
       expect(find.text('瀑布流'), findsNothing);
 
-      // Combined 2-row mobile header stays compact (~88dp).
+      // Combined 2-row mobile header stays compact (~102dp).
       final topbarRect = tester.getRect(find.byType(CaptureTopbar));
       final filterRect = tester.getRect(find.byType(CaptureFilterToolbar));
       expect(topbarRect.height, closeTo(48.0, 1.0));
-      expect(filterRect.height, closeTo(40.0, 1.0));
-      expect(filterRect.bottom - topbarRect.top, closeTo(88.0, 2.0));
+      expect(filterRect.height, greaterThanOrEqualTo(54.0));
+      expect(filterRect.bottom - topbarRect.top, closeTo(102.0, 2.0));
 
       // Row 2 has 4 view pills + fixed [筛选] button without active amber dot.
       expect(find.text('全部'), findsOneWidget);
@@ -341,13 +341,13 @@ void main() {
         findsNothing,
       );
 
-      // Single 36dp warm-glow '+' toolbar button invokes onOpenQuickCapture.
+      // Single 44dp primary '+' toolbar button invokes onOpenQuickCapture.
       final fab = find.byKey(const ValueKey('mobile-quick-capture-fab'));
       expect(fab, findsOneWidget);
       final fabWidget = tester.widget<DaGlassCircleButton>(fab);
       expect(fabWidget.glow, isTrue);
-      expect(fabWidget.size, 36.0);
-      expect(tester.getRect(fab).bottom, lessThan(100));
+      expect(fabWidget.size, 44.0);
+      expect(tester.getRect(fab).bottom, lessThanOrEqualTo(filterRect.bottom));
       await tester.tap(fab);
       await tester.pumpAndSettle();
       expect(quickCaptureCalls, 1);

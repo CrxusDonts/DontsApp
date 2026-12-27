@@ -136,8 +136,8 @@ export function SkillImportUrlTab({
                     className={`flex items-start gap-2.5 rounded-da-tile border-[0.5px] px-3.5 py-2.5 transition-colors ${
                       installable
                         ? checked
-                          ? 'cursor-pointer border-da-amber/45 bg-da-accent-soft/65'
-                          : 'cursor-pointer border-da-hairline bg-da-reading-surface hover:border-da-amber/35'
+                          ? 'cursor-pointer border-da-accent-fg/45 bg-da-accent-soft/65'
+                          : 'cursor-pointer border-da-hairline bg-da-reading-surface hover:border-da-accent-fg/35'
                         : 'cursor-default border-da-hairline bg-da-well/70 opacity-75'
                     }`}
                   >
@@ -233,10 +233,10 @@ export function SkillImportFileTab({
         onDragLeave={() => onDragChange(false)}
         onDrop={onDrop}
         className={`flex flex-col items-center justify-center gap-2 rounded-da-tile border border-dashed px-4 py-7 text-center transition-colors ${
-          dragging ? 'border-da-amber bg-da-accent-soft/60' : 'border-da-hairline bg-da-well/55'
+          dragging ? 'border-da-accent-fg bg-da-accent-soft/60' : 'border-da-hairline bg-da-well/55'
         }`}
       >
-        <Upload aria-hidden className="size-5 text-da-amber" />
+        <Upload aria-hidden className="size-5 text-da-accent-fg" />
         {selectedFile ? (
           <div className="space-y-1">
             <p className="m-0 text-xs font-medium text-da-fg">{selectedFile.name}</p>

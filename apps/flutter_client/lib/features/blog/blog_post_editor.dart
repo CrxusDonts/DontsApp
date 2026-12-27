@@ -129,7 +129,8 @@ class BlogPostEditor extends StatelessWidget {
             child: const Text('AI 整理'),
           ),
           if (onOpenDocument != null)
-            ShadButton.ghost(
+            daButton(
+              variant: ShadButtonVariant.ghost,
               size: ShadButtonSize.sm,
               onPressed: onOpenDocument,
               child: const Text('打开源文档'),
@@ -245,7 +246,7 @@ class BlogPostEditor extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: da.well,
-                            borderRadius: da.borderRadiusFull,
+                            borderRadius: da.borderRadiusRibbon,
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,

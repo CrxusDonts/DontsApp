@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { captureRedesign } from './redesign/capture';
 
 test.skip(process.env.E2E_LAYOUT_FIXTURE !== 'true', 'Requires isolated Vite fixture');
 test('model editor recovers an unknown save without persisting the key', async ({ page }, info) => {
@@ -170,4 +171,42 @@ test('provider endpoint stays readable above actions in a narrow container', asy
     expect(title.y + title.height).toBeLessThanOrEqual((await add.boundingBox())!.y);
     expect(title.x + title.width).toBeLessThanOrEqual(width);
   }
+});
+
+test('embedding provider retains focus and fits a narrow settings panel', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 1000, height: 860 });
+  await page.goto('/tests/e2e/fixtures/model-profiles.html?embedding');
+  const provider = page.getByRole('combobox', { name: '服务商', exact: true });
+  const check = page.getByRole('button', { name: '测试连接' });
+  const save = page.getByRole('button', { name: '保存', exact: true });
+  await expect(save).toBeDisabled();
+  await expect(check).toBeDisabled();
+  await provider.press('Enter');
+  const menu = page.getByRole('listbox');
+  await expect(menu.getByRole('option').first()).toBeFocused();
+  await page.keyboard.press('End');
+  const research = menu.getByRole('option', { name: /研究资料/ });
+  await expect(research).toBeFocused();
+  await research.press('Enter');
+  await expect(provider).toBeFocused();
+  await expect(provider).toContainText('研究资料');
+  const value = provider.locator('[data-slot="select-value"]');
+  await expect(value).toHaveCSS('text-overflow', 'ellipsis');
+  expect(await value.evaluate(e => e.scrollWidth > e.clientWidth)).toBeTruthy();
+  const model = page.getByLabel('向量模型', { exact: true });
+  await expect(model).toHaveAttribute('placeholder', 'gemini-embedding-001');
+  if (process.env.REDESIGN_SHOTS_DIR) await captureRedesign(page, browserName + '-embedding-wide.png');
+  await model.fill('gemini-embedding-001');
+  await expect(check).toBeEnabled();
+  await expect(save).toBeEnabled();
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  await provider.click();
+  await expect(menu).toBeVisible();
+  if (process.env.REDESIGN_SHOTS_DIR) await captureRedesign(page, browserName + '-embedding-small.png');
+  expect(await menu.evaluate(e => e.getBoundingClientRect().right)).toBeLessThanOrEqual(360);
+  await page.keyboard.press('Escape');
+  await expect(provider).toBeFocused();
+  await expect(model).toHaveValue('gemini-embedding-001');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });

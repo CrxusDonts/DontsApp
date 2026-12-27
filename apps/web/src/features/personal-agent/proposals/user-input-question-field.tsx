@@ -68,7 +68,7 @@ export function UserInputRespondedSummary({
         <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-da-ink">{headerTitle}</span>
         <span
           role="status"
-          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium no-underline ${USER_INPUT_STATUS_TONES[status]}`}
+          className={`shrink-0 rounded-da-ribbon px-2 py-0.5 text-[11px] font-medium no-underline ${USER_INPUT_STATUS_TONES[status]}`}
         >
           {USER_INPUT_STATUS_LABELS[status]}
         </span>
@@ -182,7 +182,7 @@ export function UserInputQuestionField({
               className={cn(
                 'flex w-full cursor-pointer items-start gap-2.5 rounded-da-ribbon border-0 px-3 py-2.5 text-left transition-colors duration-(--da-dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:min-h-11',
                 checked
-                  ? 'bg-da-accent-soft text-da-ink ring-1 ring-inset ring-da-glow/50'
+                  ? 'bg-da-accent-soft text-da-ink ring-1 ring-inset ring-da-action/50'
                   : 'bg-da-well/60 text-da-ink hover:bg-da-hover',
               )}
             >
@@ -191,7 +191,7 @@ export function UserInputQuestionField({
                 className={cn(
                   'mt-0.5 flex size-4 shrink-0 items-center justify-center border transition-colors',
                   isMulti ? 'rounded-da-track' : 'rounded-full',
-                  checked ? 'border-da-glow bg-da-glow text-da-on-glow' : 'border-da-ink-3/50 bg-transparent',
+                  checked ? 'border-da-action bg-da-action text-da-on-action' : 'border-da-ink-3/50 bg-transparent',
                 )}
               >
                 {checked && <Check className="size-3 stroke-[2.5]" />}
@@ -200,7 +200,7 @@ export function UserInputQuestionField({
                 <span className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[13px] font-medium">{option.label}</span>
                   {option.recommended && (
-                    <span className="rounded-full bg-da-accent-soft px-2 py-0.5 text-[10px] font-medium text-da-accent-fg">
+                    <span className="rounded-da-ribbon bg-da-accent-soft px-2 py-0.5 text-[10px] font-medium text-da-accent-fg">
                       推荐
                     </span>
                   )}
@@ -236,7 +236,9 @@ export function UserInputQuestionField({
                   aria-hidden
                   className={cn(
                     'mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors',
-                    hasCustomValue ? 'border-da-glow bg-da-glow text-da-on-glow' : 'border-transparent text-da-ink-3',
+                    hasCustomValue
+                      ? 'border-da-action bg-da-action text-da-on-action'
+                      : 'border-transparent text-da-ink-3',
                   )}
                 >
                   {hasCustomValue ? <Check className="size-3 stroke-[2.5]" /> : <PenLine className="size-3.5" />}

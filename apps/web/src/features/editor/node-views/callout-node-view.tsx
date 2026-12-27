@@ -35,9 +35,9 @@ export function CalloutNodeView({ node, updateAttributes, editor, getPos }: Node
 
   const toneClass =
     kind === 'warning'
-      ? 'border-da-amber/25 bg-da-warning-tint text-da-accent-fg'
+      ? 'border-da-warning/25 bg-da-warning-tint text-da-warning'
       : kind === 'tip'
-        ? 'border-da-amber/20 bg-da-accent-soft/75 text-da-accent-fg'
+        ? 'border-da-accent-fg/20 bg-da-accent-soft/75 text-da-accent-fg'
         : 'border-da-hairline/70 bg-da-well/75 text-da-ink-2';
 
   return (
@@ -62,7 +62,7 @@ export function CalloutNodeView({ node, updateAttributes, editor, getPos }: Node
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="-ml-1.5 h-7 rounded-full px-2 text-current hover:bg-da-surface/70"
+                    className="-ml-1.5 h-7 rounded-da-ribbon px-2 text-current hover:bg-da-surface/70"
                     onKeyDownCapture={event => {
                       if (isImeComposing(event)) {
                         event.preventDefault();
@@ -82,7 +82,7 @@ export function CalloutNodeView({ node, updateAttributes, editor, getPos }: Node
                     return (
                       <DropdownMenuItem
                         key={value}
-                        className={kind === value ? 'bg-da-well font-medium text-da-amber' : undefined}
+                        className={kind === value ? 'bg-da-well font-medium text-da-accent-fg' : undefined}
                         onSelect={() => updateAttributes({ kind: value })}
                       >
                         <Icon aria-hidden />
@@ -99,7 +99,7 @@ export function CalloutNodeView({ node, updateAttributes, editor, getPos }: Node
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 rounded-full px-2.5 text-current opacity-60 transition-[opacity,background-color] duration-(--da-dur-fast) motion-reduce:transition-none hover:bg-da-surface/70 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+                className="h-7 rounded-da-ribbon px-2.5 text-current opacity-60 transition-[opacity,background-color] duration-(--da-dur-fast) motion-reduce:transition-none hover:bg-da-surface/70 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
                 onClick={unwrap}
                 aria-label="移除提示框"
               >

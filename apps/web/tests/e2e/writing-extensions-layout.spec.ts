@@ -1,3 +1,4 @@
+import { selectParagraph } from './support/editor-selection';
 import { expect, test } from '@playwright/test';
 
 test.skip(process.env.E2E_LAYOUT_FIXTURE !== 'true', 'Isolated editor fixture.');
@@ -14,17 +15,7 @@ for (const width of [1600, 375]) {
     await page.goto('/tests/e2e/fixtures/editor-controls.html');
     const editor = page.getByRole('textbox', { name: '正文编辑器', exact: true });
     const toolbar = page.getByRole('toolbar', { name: '文字格式' });
-    await editor.locator('p').first().click();
-    await editor
-      .locator('p')
-      .first()
-      .evaluate(el => {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        const selection = window.getSelection()!;
-        selection.removeAllRanges();
-        selection.addRange(range);
-      });
+    await selectParagraph(page, editor.locator('p').first());
     await toolbar.getByRole('button', { name: '更多格式' }).click();
     await page.getByRole('menuitem', { name: '居中对齐' }).click();
     await expect(editor.locator('p').first()).toHaveCSS('text-align', 'center');
@@ -49,7 +40,8 @@ for (const width of [1600, 375]) {
     await details.getByRole('button', { name: '展开折叠块', exact: true }).click();
     await expect(details.locator('p')).toHaveText('First paragraph');
     await expect(details.locator('p')).toHaveAttribute('data-blockid', 'first');
-    await details.locator('summary').hover();
+    if (width < 768) await details.locator('summary').click();
+    else await details.locator('summary').hover();
     await page.getByRole('button', { name: '块操作', exact: true }).click();
     await page.getByRole('menuitem', { name: '取消折叠，保留内容' }).click();
     await expect(editor.locator('[data-type="details"]')).toHaveCount(0);
@@ -128,17 +120,39 @@ for (const width of [1600, 375]) {
     await panel.getByRole('button', { name: '下一处' }).click();
     await expect(editor.locator('[data-type="details"]')).toHaveClass(/is-open/);
     await expect(editor.locator('[data-blockid="hidden-text"]')).toBeVisible();
-    await panel.getByRole('textbox', { name: '替换为', exact: true }).fill('beta');
+    const replacement = panel.getByRole('textbox', { name: '替换为', exact: true });
+    await replacement.fill('beta');
+    await expect(replacement).toHaveValue('beta');
+    await expect(editor.locator('[data-blockid="hidden-text"]')).toHaveText('alpha inside');
     await panel.getByRole('button', { name: '替换当前' }).click();
     await expect(editor.locator('[data-blockid="hidden-text"]')).toHaveText('beta inside');
     await panel.getByRole('button', { name: '全部替换' }).click();
     await expect(editor.locator('[data-blockid="search-start"]')).toHaveText('beta beta');
-    await panel.getByRole('button', { name: '关闭查找替换' }).click();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(editor).toBeFocused();
     await page.keyboard.press('ControlOrMeta+z');
     await expect(editor.locator('[data-blockid="search-start"]')).toHaveText('alpha alpha');
     await expect(editor.locator('[data-blockid="hidden-text"]')).toHaveText('beta inside');
   });
 }
+test('editor find leaves the desktop focus and full-screen shortcuts alone', async ({ page }) => {
+  await page.goto('/tests/e2e/fixtures/editor-controls.html?outline');
+  const editor = page.getByRole('textbox', { name: '正文编辑器', exact: true });
+  await editor.locator('p').first().click();
+  const panel = page.getByRole('region', { name: '查找与替换' });
+  await editor.press('ControlOrMeta+Shift+f');
+  await expect(panel).toBeHidden();
+  await editor.press('Meta+Control+f');
+  await expect(panel).toBeHidden();
+  await editor.press('ControlOrMeta+f');
+  const replace = panel.getByRole('textbox', { name: '替换为' });
+  await replace.press('Meta+Control+f');
+  await expect(replace).toBeFocused();
+  await replace.press('ControlOrMeta+f');
+  await expect(panel.getByRole('textbox', { name: '查找', exact: true })).toBeFocused();
+});
+
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`long document search keeps focus and marks explicit navigation with ${reducedMotion} motion`, async ({
     page,

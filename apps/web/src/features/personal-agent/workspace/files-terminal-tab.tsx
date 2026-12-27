@@ -188,7 +188,7 @@ export function FilesTab({
                 aria-expanded={browsing}
                 aria-controls={fileListId}
                 onClick={() => setBrowsing(open => !open)}
-                className="flex min-h-9 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-full bg-da-well px-3.5 text-left text-sm text-da-ink"
+                className="flex min-h-9 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-da-control bg-da-well px-3.5 text-left text-sm text-da-ink"
               >
                 <FolderOpen aria-hidden className="size-4 shrink-0 text-da-ink-2" />
                 <span className="min-w-0 flex-1 truncate">
@@ -236,7 +236,7 @@ export function FilesTab({
                               onSelectMaterial?.(material.id);
                               closePicker();
                             }}
-                            className={`flex w-full cursor-pointer items-center gap-1.5 rounded-full border-0 px-2.5 py-1.5 text-left text-xs transition-colors ${
+                            className={`flex w-full cursor-pointer items-center gap-1.5 rounded-da-ribbon border-0 px-2.5 py-1.5 text-left text-xs transition-colors ${
                               active
                                 ? 'bg-da-well font-semibold text-da-ink'
                                 : 'bg-transparent text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink'

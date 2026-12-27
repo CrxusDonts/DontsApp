@@ -23,7 +23,8 @@ function Conversation({ viewport, atBottom, scrollToBottom, className, children,
         role="log"
         aria-live="polite"
         className={cn(
-          'min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overflow-y-auto scroll-pb-4',
+          // Keep absolutely positioned message content inside this scroll container.
+          'relative min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overflow-y-auto scroll-pb-4',
           atBottom && '[mask-image:linear-gradient(transparent,black_16px)]',
         )}
         {...props}
@@ -43,7 +44,7 @@ function Conversation({ viewport, atBottom, scrollToBottom, className, children,
                   exit: { opacity: 0, y: 8, scale: 0.92, transition: { duration: DA_DURATIONS.fast, ease: 'easeIn' } },
                 })}
             transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-            className="flex shrink-0 items-center justify-end bg-transparent px-4 py-1.5 sm:px-6"
+            className="pointer-events-none absolute inset-x-0 bottom-0 flex h-11 items-center justify-end px-4 sm:px-6"
           >
             <ConversationScrollButton scrollToBottom={scrollToBottom} />
           </motion.div>
@@ -67,7 +68,7 @@ function ConversationScrollButton({ scrollToBottom }: { scrollToBottom: () => vo
       onClick={scrollToBottom}
       {...(reduced ? {} : { whileTap: { scale: 0.97, opacity: 0.7 } })}
       transition={DA_SPRINGS.tactile}
-      className="dm-panel pointer-events-auto relative flex h-8 shrink-0 cursor-pointer self-center items-center justify-center gap-1 rounded-full px-3 text-xs font-medium text-da-ink outline-none hover:bg-da-hover focus-visible:ring-[3px] focus-visible:ring-da-ring pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
+      className="dm-panel pointer-events-auto relative flex h-8 shrink-0 cursor-pointer self-center items-center justify-center gap-1 rounded-da-ribbon px-3 text-xs font-medium text-da-ink outline-none hover:bg-da-hover focus-visible:ring-[3px] focus-visible:ring-da-ring pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
     >
       <ArrowDownIcon className="size-3.5" /> 回到最新
     </motion.button>

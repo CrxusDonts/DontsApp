@@ -98,7 +98,7 @@ void main() {
 
       expect(store.token, 'fixture-token');
 
-      // Native: bare amber brand glyph (no colored tile) & capsule well search trigger
+      // Sidebar branding and outlined search control
       final brandIcon = tester.widget<Icon>(
         find.byIcon(LucideIcons.bookOpen).first,
       );
@@ -110,9 +110,15 @@ void main() {
         ),
       );
       final searchDecoration = searchTrigger.decoration;
-      expect(searchDecoration?.color, DaTokens.light.well);
-      expect(searchDecoration?.borderRadius, DaTokens.light.borderRadiusFull);
-      expect(searchDecoration?.border, isNull);
+      expect(searchDecoration?.color, DaTokens.light.surface);
+      expect(
+        searchDecoration?.borderRadius,
+        DaTokens.light.borderRadiusControl,
+      );
+      expect(
+        searchDecoration?.border,
+        Border.all(color: DaTokens.light.lineStrong),
+      );
 
       final homeNav = find.widgetWithText(WorkspaceNavItem, '首页');
       final capturesNav = find.widgetWithText(WorkspaceNavItem, '收集箱');

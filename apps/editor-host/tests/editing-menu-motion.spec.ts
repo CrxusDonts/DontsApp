@@ -32,6 +32,44 @@ test('scrolling the command list keeps the reader at their chosen option', async
   await expect(menu.getByRole('option', { name: /一级标题/ })).toBeInViewport();
 });
 
+test('block actions keep full rows after resizing and reopen at the first action', async ({ page }) => {
+  await page.setViewportSize({ width: 950, height: 754 });
+  await openEditor(page);
+  const toggle = page.getByRole('button', { name: '块操作' });
+  const menu = page.locator('#block-menu');
+  await toggle.click();
+  const fits = () =>
+    menu.evaluate(node => {
+      const bounds = node.getBoundingClientRect();
+      const items = Array.from(node.querySelectorAll('button:not([hidden])'), button => button.getBoundingClientRect());
+      const visible = items.filter(r => r.top < bounds.bottom - 1 && r.bottom > bounds.top + 1);
+      return (
+        bounds.left >= 7 &&
+        bounds.top >= 7 &&
+        bounds.bottom <= innerHeight - 7 &&
+        bounds.right <= innerWidth - 7 &&
+        visible.length >= 3 &&
+        visible.every(r => r.top >= bounds.top - 0.5 && r.bottom <= bounds.bottom + 0.5)
+      );
+    });
+  await expect.poll(fits).toBe(true);
+  await page.setViewportSize({ width: 530, height: 381 });
+  await expect.poll(fits).toBe(true);
+  const initial = menu.getByRole('button', { name: '在上方插入块' });
+  await page.keyboard.press('End');
+  await expect(menu.locator(':focus')).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => menu.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await page.keyboard.press('Home');
+  await expect(initial).toBeFocused();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(initial).toBeFocused();
+  await expect(initial).toBeInViewport({ ratio: 1 });
+  await expect.poll(fits).toBe(true);
+});
+
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test.describe(reducedMotion, () => {
     test.beforeEach(async ({ page }) => {

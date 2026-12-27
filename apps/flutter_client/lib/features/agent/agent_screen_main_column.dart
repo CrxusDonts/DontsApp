@@ -418,7 +418,8 @@ class AgentScreenMainColumn extends StatelessWidget {
               tone: DaStatusTone.danger,
               trailing: notice.retry == null
                   ? null
-                  : ShadButton.ghost(
+                  : daButton(
+                      variant: ShadButtonVariant.ghost,
                       size: ShadButtonSize.sm,
                       onPressed: notice.retry,
                       child: const Text('重试'),
@@ -431,20 +432,16 @@ class AgentScreenMainColumn extends StatelessWidget {
             Expanded(child: hero)
           else ...<Widget>[
             Expanded(
-              child: AnimatedSwitcher(
-                duration: DaMotion.fadeOverlayOf(context),
-                switchInCurve: DaMotion.snappyCurve,
-                switchOutCurve: DaMotion.tactileCurve,
-                transitionBuilder: (child, animation) {
-                  final slide = Tween<Offset>(
-                    begin: const Offset(0, 0.025),
-                    end: Offset.zero,
-                  ).animate(animation);
-                  return FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(position: slide, child: child),
-                  );
-                },
+              // An optimistic first turn belongs to the same timeline after
+              // creation. Never retain an outgoing, still interactive copy.
+              child: DaViewTransition(
+                destination: (
+                  home,
+                  switching,
+                  focusTask,
+                  heroEmpty,
+                  streamSnapshot?.conversation['id'],
+                ),
                 child: home
                     ? AgentHome(
                         conversations: vm.conversations,
@@ -489,9 +486,7 @@ class AgentScreenMainColumn extends StatelessWidget {
                         child: buildDraftStart(),
                       )
                     : KeyedSubtree(
-                        key: ValueKey(
-                          'agent-stream-stage-${streamSnapshot!.conversation['id'] ?? ''}',
-                        ),
+                        key: const ValueKey('agent-stream-stage'),
                         child: AgentThreadView(
                           snapshot: streamSnapshot!,
                           controller: streamController,

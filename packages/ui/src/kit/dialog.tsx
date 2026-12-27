@@ -3,13 +3,13 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import * as React from 'react';
 import { IconButton } from './button';
-import { useModalPresence } from './modal-presence';
 import { cn } from './cn';
 import { type DialogOrigin, dialogOriginStyle } from './dialog-origin';
+import { useModalPresence } from './modal-presence';
 import { DA_DURATIONS, DA_SPRINGS, useControllableOpen, usePrefersReducedMotion } from './motion';
 
-export { useModalReturnFocus } from './modal-presence';
 export { type DialogOrigin, measureDialogOrigin } from './dialog-origin';
+export { useModalReturnFocus } from './modal-presence';
 
 type DialogContextValue = { open: boolean };
 const DialogContext = React.createContext<DialogContextValue>({ open: false });
@@ -65,7 +65,7 @@ export function DialogOverlay({
         {...(reduced ? {} : { exit: { opacity: 0 } })}
         transition={reduced ? { duration: 0 } : { duration: DA_DURATIONS.overlay, ease: 'easeOut' }}
         className={cn(
-          'da-modal-scrim data-[state=closed]:pointer-events-none! fixed inset-0 z-50 bg-(--da-scrim) backdrop-blur-(--da-blur-scrim)',
+          'da-modal-scrim data-[state=closed]:pointer-events-none! fixed inset-0 z-50 bg-(--da-scrim)',
           className,
         )}
       />
@@ -171,7 +171,6 @@ function DialogPortalBody({
             <DialogClose asChild>
               <IconButton
                 label="关闭"
-                variant="glass"
                 size="md"
                 icon={<X aria-hidden="true" />}
                 className="absolute right-3.5 top-3.5"
@@ -192,11 +191,13 @@ export function DialogContent(
   },
 ) {
   const { open } = React.useContext(DialogContext);
-  const { mounted, onExitComplete } = useModalPresence(open);
+  const { mounted, generation, onCloseAutoFocus, onExitComplete } = useModalPresence(open, props.onCloseAutoFocus);
   if (!mounted) return null;
 
   return (
-    <AnimatePresence onExitComplete={onExitComplete}>{open ? <DialogPortalBody {...props} /> : null}</AnimatePresence>
+    <AnimatePresence key={generation} onExitComplete={onExitComplete}>
+      {open ? <DialogPortalBody {...props} onCloseAutoFocus={onCloseAutoFocus} /> : null}
+    </AnimatePresence>
   );
 }
 

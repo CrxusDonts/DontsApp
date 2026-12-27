@@ -76,7 +76,8 @@ class AgentProposalReviewFooter extends StatelessWidget {
         receipt['targetId'] is String &&
             onOpenDocument != null &&
             (edit || create)
-        ? ShadButton.outline(
+        ? daButton(
+            variant: ShadButtonVariant.outline,
             size: ShadButtonSize.sm,
             onPressed: !current
                 ? null
@@ -211,7 +212,8 @@ class AgentProposalReviewFooter extends StatelessWidget {
                   if ((create || edit) &&
                       onAdjust != null &&
                       (pending || status == 'conflicted'))
-                    ShadButton.outline(
+                    daButton(
+                      variant: ShadButtonVariant.outline,
                       size: ShadButtonSize.sm,
                       onPressed: enabled && !unknown && !verifyRequired
                           ? onAdjust
@@ -219,20 +221,23 @@ class AgentProposalReviewFooter extends StatelessWidget {
                       child: Text(pending ? '让助手调整…' : '重新准备'),
                     ),
                   if (previewFailed)
-                    ShadButton.outline(
+                    daButton(
+                      variant: ShadButtonVariant.outline,
                       size: ShadButtonSize.sm,
                       onPressed: reading || busy ? null : onRead,
                       child: const Text('重新读取'),
                     ),
                   ?openDocumentButton,
                   if (unknown || status == 'unknown' || status == 'executing')
-                    ShadButton.outline(
+                    daButton(
+                      variant: ShadButtonVariant.outline,
                       size: ShadButtonSize.sm,
                       onPressed: enabled ? () => onDecide('check') : null,
                       child: const Text('核实结果'),
                     ),
                   if (pending && unknown && proposal['kind'] != 'mcp_action')
-                    ShadButton.outline(
+                    daButton(
+                      variant: ShadButtonVariant.outline,
                       size: ShadButtonSize.sm,
                       onPressed: enabled
                           ? () => onDecide('check', retry: true)
@@ -247,7 +252,8 @@ class AgentProposalReviewFooter extends StatelessWidget {
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: <Widget>[
-                    ShadButton.ghost(
+                    daButton(
+                      variant: ShadButtonVariant.ghost,
                       size: ShadButtonSize.sm,
                       onPressed: enabled && !verifyRequired
                           ? () => onDecide('reject')
@@ -261,13 +267,13 @@ class AgentProposalReviewFooter extends StatelessWidget {
                         ),
                       ),
                     ),
-                    ShadButton(
+                    daButton(
                       size: ShadButtonSize.sm,
                       onPressed: canConfirm ? () => onDecide('confirm') : null,
                       leading: showPrimarySpinner
                           ? DaSpinner(
                               size: 13,
-                              color: canConfirm ? da.onGlow : da.ink3,
+                              color: canConfirm ? da.onAction : da.ink3,
                             )
                           : null,
                       child: Text(primaryLabel),

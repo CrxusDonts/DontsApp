@@ -187,7 +187,7 @@ export function TaskFiles({
           className={cn(
             'grid size-8 shrink-0 place-items-center rounded-[9px] transition-colors',
             selected
-              ? 'bg-da-accent-soft/80 text-da-amber'
+              ? 'bg-da-accent-soft/80 text-da-accent-fg'
               : 'bg-da-well/85 text-da-ink-2 group-hover/artifact:bg-da-well',
           )}
         >
@@ -198,7 +198,7 @@ export function TaskFiles({
             <span className="min-w-0 truncate text-sm font-medium text-da-ink">{entry.fileName}</span>
             {version && <span className="shrink-0 font-mono text-xs text-da-ink-2">{version}</span>}
             {isDraft && (
-              <span className="shrink-0 rounded-full bg-da-warning-tint px-1.5 py-0.5 text-[10px] font-medium leading-none text-da-warning">
+              <span className="shrink-0 rounded-da-ribbon bg-da-warning-tint px-1.5 py-0.5 text-[10px] font-medium leading-none text-da-warning">
                 草稿
               </span>
             )}
@@ -206,7 +206,7 @@ export function TaskFiles({
           <span className="min-w-0 truncate text-xs text-da-ink-2">{entry.type}</span>
         </span>
         {selected ? (
-          <span className="shrink-0 text-[11px] font-medium text-da-amber">预览中</span>
+          <span className="shrink-0 text-[11px] font-medium text-da-accent-fg">预览中</span>
         ) : (
           openOutput && (
             <ChevronRight
@@ -228,7 +228,7 @@ export function TaskFiles({
         key={entryKey(entry)}
         className={cn(
           'dm-panel flex min-w-0 items-center overflow-hidden transition-colors',
-          selected && 'ring-1 ring-da-amber/35',
+          selected && 'ring-1 ring-da-accent-fg/35',
         )}
       >
         {openOutput ? (
@@ -256,7 +256,7 @@ export function TaskFiles({
             type="button"
             aria-label={`修改这版 ${entry.fileName} ${version ?? ''}`.trim()}
             title="基于此版继续修改"
-            className="mr-2 grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-da-ink-2 hover:bg-da-well focus-visible:ring-2 focus-visible:ring-da-ring"
+            className="mr-2 grid size-8 shrink-0 cursor-pointer place-items-center rounded-da-ribbon text-da-ink-2 hover:bg-da-well focus-visible:ring-2 focus-visible:ring-da-ring"
             onClick={() => modifyOutput(editable)}
           >
             <FilePenLine aria-hidden className="size-4" />

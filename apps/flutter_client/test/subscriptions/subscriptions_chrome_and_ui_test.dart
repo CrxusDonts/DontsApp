@@ -27,6 +27,60 @@ void main() {
   setUp(() => DaMotion.disableContinuousAnimations = true);
   tearDown(() => DaMotion.disableContinuousAnimations = false);
 
+  testWidgets('退出桌面设置后仍在原订阅文章，Esc 优先交给组合输入和弹窗', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1240, 820);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final fixture = SubscriptionsFixture(articles: 4);
+    final session = fixture.session;
+    addTearDown(session.dispose);
+    await tester.runAsync(session.restore);
+    await tester.pumpWidget(DontsApp(session: session, isMobile: false));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('订阅'));
+    await tester.pumpAndSettle();
+    final reader = find.byType(SubscriptionsScreen);
+    final state = tester.state(reader);
+    final title = find.text('工程手记第 3 篇文章');
+    await tester.tap(title.first);
+    await tester.pumpAndSettle();
+    expect(title, findsNWidgets(2));
+
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    final filter = find.byKey(const ValueKey('settings-filter-input'));
+    await tester.tap(filter);
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: '快捷',
+        selection: TextSelection.collapsed(offset: 2),
+        composing: TextRange(start: 0, end: 2),
+      ),
+    );
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(tester.widget<DaSearchField>(filter).controller.text, '快捷');
+    expect(tester.testTextInput.isVisible, isTrue);
+    await tester.enterText(filter, '快捷');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.byTooltip('返回工作区'), findsOneWidget);
+
+    await tester.tap(find.text('搜索或执行命令'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('返回工作区'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(tester.state(reader), same(state));
+    expect(title, findsNWidgets(2));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'macOS window chrome aligns sidebar and panes, clears traffic lights in collapsed/narrow/focus modes, and provides WindowDragArea',
     (tester) async {

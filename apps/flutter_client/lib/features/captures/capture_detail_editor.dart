@@ -174,8 +174,8 @@ class CaptureDetailEditor extends ChangeNotifier {
   }
 
   void cancelTitleEdit() {
-    titleFocus.unfocus();
     _change(() => _resetTitle(_confirmedTitle));
+    titleFocus.unfocus();
   }
 
   Future<bool> saveTitleBeforeDeparture() async {

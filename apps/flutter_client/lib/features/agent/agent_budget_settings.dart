@@ -96,14 +96,15 @@ class AgentBudgetSettings extends AgentSettingsSection {
         Wrap(
           spacing: 8,
           children: <Widget>[
-            ShadButton(
+            daButton(
               size: ShadButtonSize.sm,
               onPressed: policy.busy || (!complete && !policy.budgetPending)
                   ? null
                   : _saveBudget,
               child: Text(policy.budgetPending ? '重试原保存' : '保存限制'),
             ),
-            ShadButton.outline(
+            daButton(
+              variant: ShadButtonVariant.outline,
               size: ShadButtonSize.sm,
               onPressed: policy.busy
                   ? null

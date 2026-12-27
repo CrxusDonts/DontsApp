@@ -32,13 +32,13 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
   bool reducedMotion = false,
 }) {
   final overlayRim = brightness == Brightness.dark
-      ? tokens.rimFlat
+      ? tokens.hairline
       : Color.alphaBlend(
           tokens.hairline.withValues(alpha: 0.65),
-          tokens.rimFlat,
+          tokens.hairline,
         );
   final tooltipRim = brightness == Brightness.dark
-      ? tokens.rimFlat
+      ? tokens.hairline
       : const Color(0x24FFFFFF);
 
   return (
@@ -51,7 +51,7 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
         color: tokens.floatBg,
         shadows: tokens.shadowOverlay,
         border: ShadBorder.all(
-          radius: tokens.borderRadiusFull,
+          radius: tokens.borderRadiusRibbon,
           color: tooltipRim,
           width: 0.5,
         ),
@@ -63,31 +63,29 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       optionsPadding: const EdgeInsets.all(8),
       effects: reducedMotion ? const [] : DaMotion.popoverEffects,
-      popoverReverseDuration: reducedMotion
-          ? Duration.zero
-          : DaMotion.fadeFast,
-      shadows: tokens.shadowGlass,
+      popoverReverseDuration: reducedMotion ? Duration.zero : DaMotion.fadeFast,
+      shadows: tokens.shadowOverlay,
       placeholderStyle: textTheme.small.copyWith(
         fontWeight: FontWeight.w400,
         color: tokens.ink3,
       ),
       decoration: ShadDecoration(
-        color: tokens.glassSolid,
-        shadows: tokens.shadowGlass,
+        color: tokens.surface,
+        shadows: tokens.shadowSegment,
         border: ShadBorder.all(
           width: 0.5,
           color: tokens.hairline,
-          radius: tokens.borderRadiusFull,
+          radius: tokens.borderRadiusControl,
         ),
         focusedBorder: ShadBorder.all(
           width: 1,
-          color: tokens.amber,
-          radius: tokens.borderRadiusFull,
+          color: tokens.accent,
+          radius: tokens.borderRadiusControl,
         ),
         secondaryFocusedBorder: ShadBorder.all(
           width: 2,
           color: tokens.ring,
-          radius: tokens.borderRadiusFull,
+          radius: tokens.borderRadiusControl,
           offset: 1,
         ),
       ),
@@ -96,8 +94,8 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       radius: tokens.borderRadiusRibbon,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       hoveredBackgroundColor: tokens.well,
-      selectedBackgroundColor: tokens.well.withValues(alpha: 0.55),
-      selectedIconColor: tokens.amber,
+      selectedBackgroundColor: tokens.accentSoft,
+      selectedIconColor: tokens.accentFg,
       textStyle: textTheme.small.copyWith(
         fontWeight: FontWeight.w400,
         color: tokens.ink,
@@ -107,15 +105,15 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
         color: tokens.ink,
       ),
     ),
-    // WebView-safe popover: opaque readingSurfaceSolid + 0.5px rim, zero blur.
+    // Keep WebView overlays opaque, using the elevated menu surface.
     popoverTheme: ShadPopoverTheme(
       effects: reducedMotion ? const [] : DaMotion.popoverEffects,
       reverseDuration: reducedMotion ? Duration.zero : DaMotion.fadeFast,
-      shadows: tokens.shadowGlass,
+      shadows: tokens.shadowOverlay,
       padding: const EdgeInsets.all(6),
       decoration: ShadDecoration(
-        color: tokens.readingSurfaceSolid,
-        shadows: tokens.shadowGlass,
+        color: tokens.glassChrome,
+        shadows: tokens.shadowOverlay,
         border: ShadBorder.all(
           radius: tokens.borderRadiusPanel,
           color: overlayRim,
@@ -123,13 +121,13 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
         ),
       ),
     ),
-    // WebView-safe dialogs: 28px readingSurfaceSolid without BackdropFilter.
+    // Dialogs remain opaque above native platform views.
     primaryDialogTheme: ShadDialogTheme(
       backgroundColor: tokens.readingSurfaceSolid,
       radius: tokens.borderRadiusHeroPanel,
       removeBorderRadiusWhenTiny: false,
       border: Border.all(color: overlayRim, width: 0.5),
-      shadows: tokens.shadowGlass,
+      shadows: tokens.shadowOverlay,
       padding: const EdgeInsets.all(22),
       animateIn: reducedMotion ? const [] : DaMotion.defaultDialogInEffects,
       animateOut: reducedMotion ? const [] : DaMotion.defaultDialogOutEffects,
@@ -141,7 +139,7 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       radius: tokens.borderRadiusHeroPanel,
       removeBorderRadiusWhenTiny: false,
       border: Border.all(color: overlayRim, width: 0.5),
-      shadows: tokens.shadowGlass,
+      shadows: tokens.shadowOverlay,
       padding: const EdgeInsets.all(22),
       animateIn: reducedMotion ? const [] : DaMotion.defaultDialogInEffects,
       animateOut: reducedMotion ? const [] : DaMotion.defaultDialogOutEffects,
@@ -153,7 +151,7 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       radius: BorderRadius.vertical(
         top: Radius.circular(tokens.radiusHeroPanel),
       ),
-      shadows: tokens.shadowGlass,
+      shadows: tokens.shadowOverlay,
       expandCrossSide: true,
       showDragHandle: true,
       dragHandleColor: tokens.ink3,
@@ -162,13 +160,13 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       dragHandleRadius: tokens.borderRadiusFull,
     ),
     tabsTheme: ShadTabsTheme(
-      padding: const EdgeInsets.all(2),
+      padding: const EdgeInsets.all(3),
       decoration: ShadDecoration(
         color: tokens.well,
-        border: ShadBorder.all(radius: tokens.borderRadiusFull, width: 0),
+        border: ShadBorder.all(radius: tokens.borderRadiusTile, width: 0),
       ),
       tabDecoration: ShadDecoration(
-        border: ShadBorder.all(radius: tokens.borderRadiusFull, width: 0),
+        border: ShadBorder.all(radius: tokens.borderRadiusSegment, width: 0),
       ),
       tabSelectedBackgroundColor: tokens.segmentThumb,
       tabSelectedHoverBackgroundColor: tokens.segmentThumb,
@@ -213,11 +211,11 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       ),
       border: ShadBorder.all(
         color: overlayRim,
-        radius: tokens.borderRadiusFull,
+        radius: tokens.borderRadiusTile,
         width: 0.5,
       ),
-      radius: tokens.borderRadiusFull,
-      shadows: tokens.shadowGlass,
+      radius: tokens.borderRadiusTile,
+      shadows: tokens.shadowOverlay,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -238,11 +236,11 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       ),
       border: ShadBorder.all(
         color: tokens.danger.withValues(alpha: 0.4),
-        radius: tokens.borderRadiusFull,
+        radius: tokens.borderRadiusTile,
         width: 0.5,
       ),
-      radius: tokens.borderRadiusFull,
-      shadows: tokens.shadowGlass,
+      radius: tokens.borderRadiusTile,
+      shadows: tokens.shadowOverlay,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -252,14 +250,12 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       itemPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       height: 34,
       selectedBackgroundColor: tokens.well,
-      shadows: tokens.shadowGlass,
+      shadows: tokens.shadowOverlay,
       effects: reducedMotion ? const [] : DaMotion.popoverEffects,
-      popoverReverseDuration: reducedMotion
-          ? Duration.zero
-          : DaMotion.fadeFast,
+      popoverReverseDuration: reducedMotion ? Duration.zero : DaMotion.fadeFast,
       decoration: ShadDecoration(
-        color: tokens.readingSurfaceSolid,
-        shadows: tokens.shadowGlass,
+        color: tokens.glassChrome,
+        shadows: tokens.shadowOverlay,
         border: ShadBorder.all(
           radius: tokens.borderRadiusPanel,
           color: overlayRim,
@@ -281,10 +277,8 @@ WorkspaceShadOverlayThemes buildWorkspaceShadOverlayThemes({
       width: 38,
       height: 22,
       margin: 2,
-      checkedTrackColor: tokens.amber,
-      uncheckedTrackColor: brightness == Brightness.dark
-          ? tokens.control
-          : tokens.well,
+      checkedTrackColor: tokens.action,
+      uncheckedTrackColor: tokens.control,
       thumbColor: const Color(0xFFFFFFFF),
     ),
   );

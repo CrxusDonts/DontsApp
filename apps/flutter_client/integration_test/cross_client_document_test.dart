@@ -286,6 +286,7 @@ void main() {
       expect(jsonEncode(original['content']), isNot(contains('冲突分支的内容')));
 
       await openFromSearch(_webTitle);
+      expect(screen().session!.hasPendingLocalDraft, isFalse);
       await tellWeb('native-reopened', {'revision': original['revision']});
       final webSecond = await markFromWeb('web-updated-again');
       await setIntegratedTitle('将放弃的窗口标题');

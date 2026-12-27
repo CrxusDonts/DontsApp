@@ -125,12 +125,23 @@ beforeEach(() => {
   localStorage.clear();
 });
 
+it('only shows a subtitle for a distinct confirmation summary', async () => {
+  const { unmount } = mountViewer();
+  await screen.findByText('你希望产出什么形式？');
+  expect(screen.getAllByText(/输出偏好设置/)).toHaveLength(1);
+  expect(screen.queryByText(baseProposal.summary)).toBeNull();
+  unmount();
+  mountViewer({ proposal: { ...baseProposal, summary: '向用户确认：先选出可以公开的文章' } });
+  await screen.findByText('你希望产出什么形式？');
+  expect(screen.getByText('先选出可以公开的文章')).toBeTruthy();
+});
+
 it('defaults multi-question ASK cards to focused step view, validates required questions, navigates steps with inline custom input, and shows resolved summary', async () => {
   const user = userEvent.setup();
   const { api, refresh } = mountViewer();
 
   await screen.findByText('你希望产出什么形式？');
-  expect(screen.getByText('需要你的确认')).toHaveClass('text-da-amber');
+  expect(screen.getByText('需要你的确认')).toHaveClass('text-da-accent-fg');
   expect(screen.getByText('第 1 / 2 题')).toBeVisible();
   expect(screen.getByText('推荐')).toBeInTheDocument();
   expect(screen.queryByText('重点关注哪些方面？')).not.toBeInTheDocument();

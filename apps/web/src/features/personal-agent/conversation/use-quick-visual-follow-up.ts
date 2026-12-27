@@ -8,13 +8,11 @@ export function useQuickVisualFollowUp({
   selectionRevision,
   stageMessage,
   sendStaged,
-  resetApproval,
 }: {
   available: boolean;
   selectionRevision: number | undefined;
   stageMessage: ReturnType<typeof useConversationSubmissions>['stageMessage'];
   sendStaged: ReturnType<typeof useConversationSubmissions>['sendStaged'];
-  resetApproval: () => void;
 }) {
   const [quickVisualSending, setQuickVisualSending] = useState(false);
   const quickVisualSendingRef = useRef(false);
@@ -23,14 +21,12 @@ export function useQuickVisualFollowUp({
     selectionRevision: undefined as number | undefined,
     stageMessage,
     sendStaged,
-    resetApproval,
   });
   quickVisualSubmitRef.current = {
     canSubmit: available,
     selectionRevision,
     stageMessage,
     sendStaged,
-    resetApproval,
   };
   const handleQuickVisualFollowUp: QuickVisualFollowUp = useCallback(async (prompt, sources) => {
     const current = quickVisualSubmitRef.current;
@@ -56,7 +52,6 @@ export function useQuickVisualFollowUp({
       ...(materials.size ? { materialContexts: Array.from(materials.values()).slice(0, 10) } : {}),
     };
     if (!current.stageMessage(operationId, prompt, options)) return;
-    current.resetApproval();
     quickVisualSendingRef.current = true;
     setQuickVisualSending(true);
     try {

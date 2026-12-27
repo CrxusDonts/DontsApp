@@ -85,9 +85,11 @@ void main() {
     expect(previewed, ['child']);
     expect(opened, isEmpty);
     await tester.tap(find.byKey(const ValueKey('all-docs-check-child')));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('已选择 1 篇'), findsOneWidget);
-    await tester.tap(find.text('打开所选'));
+    final open = find.widgetWithText(ShadButton, '打开所选');
+    expect(tester.widget<ShadButton>(open).enabled, isTrue);
+    await tester.tapAt(tester.getCenter(open));
     expect(opened, ['child']);
   });
 

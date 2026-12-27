@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
 import 'package:dio/dio.dart';
 import 'package:dontsapp_client/data/api_client.dart';
@@ -60,15 +61,14 @@ void main() {
       expect(condition(), isTrue);
     }
 
-    final enabledZoom = find.byWidgetPredicate(
-      (widget) =>
-          widget is Semantics &&
-          widget.properties.button == true &&
-          widget.properties.label == '放大' &&
-          widget.properties.enabled == true,
-      description: '可用的放大按钮',
-    );
-    bool canZoom() => enabledZoom.evaluate().isNotEmpty;
+    bool canZoom() {
+      // Material merges the icon label and the button's enabled state.
+      // Inspect the accessibility node instead of the widget nesting.
+      final zoom = find.bySemanticsLabel('放大');
+      if (zoom.evaluate().isEmpty) return false;
+      final flags = tester.semantics.find(zoom).flagsCollection;
+      return flags.isButton && flags.isEnabled == Tristate.isTrue;
+    }
 
     try {
       await show(source, const ValueKey('offline-svg'));

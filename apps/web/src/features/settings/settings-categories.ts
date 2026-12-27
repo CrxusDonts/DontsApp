@@ -40,6 +40,7 @@ export const settingsCategories = [
     description: '外观偏好会自动保存，并在你的其他设备上恢复。',
     icon: SlidersHorizontal,
   },
+  { slug: 'shortcuts', label: '快捷键', description: '常用的键盘操作。', icon: Keyboard },
   {
     slug: 'agent',
     label: 'Agent',
@@ -53,16 +54,16 @@ export const settingsCategories = [
     icon: Cpu,
   },
   {
-    slug: 'data',
-    label: '数据管理',
-    description: '导入或导出 Markdown 与附件。导出不包含服务器完整备份。',
-    icon: Database,
-  },
-  {
     slug: 'connections',
     label: '连接与授权',
     description: '管理 Agent 可以使用的服务连接，以及哪些对话可以写入收集箱。',
     icon: Plug,
+  },
+  {
+    slug: 'data',
+    label: '数据管理',
+    description: '导入或导出 Markdown 与附件。导出不包含服务器完整备份。',
+    icon: Database,
   },
   {
     slug: 'devices',
@@ -76,6 +77,5 @@ export const settingsCategories = [
     description: '恢复移入回收站的页面与收集卡片。',
     icon: Trash2,
   },
-  { slug: 'shortcuts', label: '快捷键', description: '常用的键盘操作。', icon: Keyboard },
 ] as const satisfies readonly SettingsCategory[];
 export type SettingsSection = (typeof settingsCategories)[number]['label'];

@@ -174,12 +174,11 @@ class AgentWaitingQueue extends StatelessWidget {
   }
 
   Widget _button(String label, IconData icon, VoidCallback? onPressed) =>
-      IconButton(
+      DaIconButton(
         tooltip: label,
-        constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-        padding: EdgeInsets.zero,
         onPressed: onPressed,
-        icon: Icon(icon, size: 15),
+        icon: icon,
+        iconSize: 15,
       );
 }
 

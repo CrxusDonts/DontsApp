@@ -127,7 +127,7 @@ function Fixture() {
           api={versions}
           onCheckpoint={async () => setResult('检查点已创建')}
           onRestore={async id => {
-            if (id !== 'v1') throw new Error('Wrong version');
+            if (id !== String(target.revision)) throw new Error('Wrong version');
             setResult('已恢复修订12');
           }}
         />

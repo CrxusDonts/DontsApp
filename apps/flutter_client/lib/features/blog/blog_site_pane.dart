@@ -3,10 +3,10 @@ import 'package:flutter/material.dart' show Tooltip;
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../app/responsive_layout.dart';
 import '../../ui/core/ui_core.dart';
 
 import 'blog_drafts.dart';
+import 'blog_pane.dart';
 import 'blog_editor_fields.dart';
 
 class BlogSitePane extends StatelessWidget {
@@ -40,7 +40,6 @@ class BlogSitePane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final compact = isCompactViewport(context);
     final (siteStatusLabel, siteStatusTone) = site == null
         ? ('尚未创建站点', DaStatusTone.neutral)
         : site!['currentVersionId'] == null
@@ -51,237 +50,202 @@ class BlogSitePane extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Expanded(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: compact ? 16 : 36,
-              vertical: compact ? 18 : 28,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Text(
-                      '站点资料',
-                      style: da.uiTextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        height: 1.25,
-                        letterSpacing: -0.35,
-                        color: da.fg,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '配置公开博客的名称、个人简介与关于页，确认预览后即可上线。',
-                      style: da.uiTextStyle(
-                        fontSize: 13,
-                        height: 1.5,
-                        color: da.fgMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    SettingsGroup(
-                      title: '发布状态',
+          child: BlogPane(
+            title: '站点资料',
+            description: '配置公开博客的名称、个人简介与关于页，确认预览后即可上线。',
+            hasFooter: true,
+            children: <Widget>[
+              SettingsGroup(
+                title: '发布状态',
+                children: <Widget>[
+                  SettingsRow(
+                    title: '站点状态',
+                    description: site == null
+                        ? '先完善基本资料并保存草稿，再预览公开发布。'
+                        : '沿“基本信息 → 关于 → 预览”流程更新公开站点。',
+                    trailing: Wrap(
+                      spacing: 6,
                       children: <Widget>[
-                        SettingsRow(
-                          title: '站点状态',
-                          description: site == null
-                              ? '先完善基本资料并保存草稿，再预览公开发布。'
-                              : '沿“基本信息 → 关于 → 预览”流程更新公开站点。',
-                          trailing: Wrap(
-                            spacing: 6,
-                            children: <Widget>[
-                              DaStatusPill(
-                                label: siteStatusLabel,
-                                tone: siteStatusTone,
-                              ),
-                              if (draft.dirty)
-                                const DaStatusPill(
-                                  label: '未保存',
-                                  tone: DaStatusTone.warning,
-                                  showDot: true,
-                                ),
-                            ],
-                          ),
-                          expandedChild: publicActions,
+                        DaStatusPill(
+                          label: siteStatusLabel,
+                          tone: siteStatusTone,
                         ),
+                        if (draft.dirty)
+                          const DaStatusPill(
+                            label: '未保存',
+                            tone: DaStatusTone.warning,
+                            showDot: true,
+                          ),
                       ],
                     ),
-                    SettingsGroup(
-                      title: '基本信息',
-                      children: <Widget>[
-                        BlogEditorField(
-                          '站点标识',
-                          draft.siteKey,
-                          helper: '小写字母、数字和连字符',
-                          placeholder: '例如 my-notes',
-                          enabled: editable,
-                          onChanged: onDraftChanged,
-                          inputKey: const ValueKey('blog-site-key'),
-                        ),
-                        BlogEditorField(
-                          '站点名称',
-                          draft.name,
-                          placeholder: '公开博客名称',
-                          enabled: editable,
-                          onChanged: onDraftChanged,
-                          inputKey: const ValueKey('blog-site-name'),
-                        ),
-                        BlogEditorField(
-                          '一句话介绍',
-                          draft.tagline,
-                          placeholder: '简短的副标题或座右铭',
-                          enabled: editable,
-                          onChanged: onDraftChanged,
-                        ),
-                        BlogEditorField(
-                          '身份',
-                          draft.role,
-                          placeholder: '例如 作者 / 研究者',
-                          enabled: editable,
-                          onChanged: onDraftChanged,
-                        ),
-                        BlogEditorField(
-                          '简介',
-                          draft.introduction,
-                          placeholder: '展示在博客首页的个人或站点介绍',
-                          maxLines: 4,
-                          enabled: editable,
-                          onChanged: onDraftChanged,
-                        ),
-                      ],
+                    expandedChild: publicActions,
+                  ),
+                ],
+              ),
+              SettingsGroup(
+                title: '基本信息',
+                children: <Widget>[
+                  BlogEditorField(
+                    '站点标识',
+                    draft.siteKey,
+                    helper: '小写字母、数字和连字符',
+                    placeholder: '例如 my-notes',
+                    enabled: editable,
+                    onChanged: onDraftChanged,
+                    inputKey: const ValueKey('blog-site-key'),
+                  ),
+                  BlogEditorField(
+                    '站点名称',
+                    draft.name,
+                    placeholder: '公开博客名称',
+                    enabled: editable,
+                    onChanged: onDraftChanged,
+                    inputKey: const ValueKey('blog-site-name'),
+                  ),
+                  BlogEditorField(
+                    '一句话介绍',
+                    draft.tagline,
+                    placeholder: '简短的副标题或座右铭',
+                    enabled: editable,
+                    onChanged: onDraftChanged,
+                  ),
+                  BlogEditorField(
+                    '身份',
+                    draft.role,
+                    placeholder: '例如 作者 / 研究者',
+                    enabled: editable,
+                    onChanged: onDraftChanged,
+                  ),
+                  BlogEditorField(
+                    '简介',
+                    draft.introduction,
+                    placeholder: '展示在博客首页的个人或站点介绍',
+                    maxLines: 4,
+                    enabled: editable,
+                    onChanged: onDraftChanged,
+                  ),
+                ],
+              ),
+              SettingsGroup(
+                title: '关于与形象',
+                children: <Widget>[
+                  SettingsRow(
+                    leading: Icon(
+                      LucideIcons.filePenLine,
+                      size: 16,
+                      color: da.fgMuted,
                     ),
-                    SettingsGroup(
-                      title: '关于与形象',
+                    title: '关于页面（About）',
+                    description: draft.about == null
+                        ? '尚未编辑关于正文。'
+                        : '已配置关于页面正文。',
+                    trailing: ShadButton.outline(
+                      size: ShadButtonSize.sm,
+                      enabled: editable,
+                      onPressed: editable ? onEditAbout : null,
+                      leading: const Icon(LucideIcons.filePenLine, size: 13),
+                      child: const Text('编辑 About'),
+                    ),
+                  ),
+                  SettingsRow(
+                    leading: Icon(
+                      LucideIcons.image,
+                      size: 16,
+                      color: da.fgMuted,
+                    ),
+                    title: '站点头像',
+                    description: draft.avatarAssetId == null
+                        ? '支持 PNG / JPEG / WebP / GIF / AVIF，不超过 6 MiB。'
+                        : '已上传头像资源。',
+                    trailing: Wrap(
+                      spacing: 6,
                       children: <Widget>[
-                        SettingsRow(
-                          leading: Icon(
-                            LucideIcons.filePenLine,
-                            size: 16,
-                            color: da.fgMuted,
+                        ShadButton.outline(
+                          size: ShadButtonSize.sm,
+                          enabled: editable,
+                          onPressed: editable ? onPickImage : null,
+                          leading: const Icon(LucideIcons.image, size: 13),
+                          child: Text(
+                            draft.avatarAssetId == null ? '上传头像' : '更换头像',
                           ),
-                          title: '关于页面（About）',
-                          description: draft.about == null
-                              ? '尚未编辑关于正文。'
-                              : '已配置关于页面正文。',
-                          trailing: ShadButton.outline(
+                        ),
+                        if (draft.avatarAssetId != null)
+                          ShadButton.ghost(
                             size: ShadButtonSize.sm,
                             enabled: editable,
-                            onPressed: editable ? onEditAbout : null,
-                            leading: const Icon(
-                              LucideIcons.filePenLine,
-                              size: 13,
-                            ),
-                            child: const Text('编辑 About'),
+                            foregroundColor: da.danger,
+                            hoverForegroundColor: da.danger,
+                            onPressed: editable
+                                ? () {
+                                    draft.avatarAssetId = null;
+                                    onDraftChanged();
+                                  }
+                                : null,
+                            child: const Text('移除头像'),
                           ),
-                        ),
-                        SettingsRow(
-                          leading: Icon(
-                            LucideIcons.image,
-                            size: 16,
-                            color: da.fgMuted,
-                          ),
-                          title: '站点头像',
-                          description: draft.avatarAssetId == null
-                              ? '支持 PNG / JPEG / WebP / GIF / AVIF，不超过 6 MiB。'
-                              : '已上传头像资源。',
-                          trailing: Wrap(
-                            spacing: 6,
-                            children: <Widget>[
-                              ShadButton.outline(
-                                size: ShadButtonSize.sm,
-                                enabled: editable,
-                                onPressed: editable ? onPickImage : null,
-                                leading: const Icon(
-                                  LucideIcons.image,
-                                  size: 13,
-                                ),
-                                child: Text(
-                                  draft.avatarAssetId == null ? '上传头像' : '更换头像',
-                                ),
-                              ),
-                              if (draft.avatarAssetId != null)
-                                ShadButton.ghost(
-                                  size: ShadButtonSize.sm,
-                                  enabled: editable,
-                                  foregroundColor: da.danger,
-                                  hoverForegroundColor: da.danger,
-                                  onPressed: editable
-                                      ? () {
-                                          draft.avatarAssetId = null;
-                                          onDraftChanged();
-                                        }
-                                      : null,
-                                  child: const Text('移除头像'),
-                                ),
-                            ],
-                          ),
-                        ),
                       ],
                     ),
-                    SettingsGroup(
-                      title: '站点链接',
-                      trailing: ShadButton.ghost(
-                        size: ShadButtonSize.sm,
-                        enabled: editable,
-                        onPressed: editable ? onAddLink : null,
-                        leading: const Icon(LucideIcons.plus, size: 13),
-                        child: const Text('添加链接'),
-                      ),
-                      children: <Widget>[
-                        if (draft.links.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 14,
-                            ),
-                            child: Text(
-                              '尚未添加站点链接。',
-                              style: da.uiTextStyle(
-                                fontSize: 12.5,
-                                color: da.fgFaint,
-                              ),
-                            ),
-                          )
-                        else
-                          for (var i = 0; i < draft.links.length; i++)
-                            SettingsRow(
-                              leading: Icon(
-                                LucideIcons.link2,
-                                size: 15,
-                                color: da.fgMuted,
-                              ),
-                              title: draft.links[i]['label']!,
-                              description: draft.links[i]['url']!,
-                              trailing: Tooltip(
-                                message: '移除链接',
-                                child: ShadButton.ghost(
-                                  height: 26,
-                                  width: 26,
-                                  padding: EdgeInsets.zero,
-                                  enabled: editable,
-                                  onPressed: editable
-                                      ? () {
-                                          draft.links.removeAt(i);
-                                          onDraftChanged();
-                                        }
-                                      : null,
-                                  child: Icon(
-                                    LucideIcons.x,
-                                    size: 14,
-                                    color: da.fgMuted,
-                                  ),
-                                ),
-                              ),
-                            ),
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ),
+              SettingsGroup(
+                title: '站点链接',
+                trailing: ShadButton.ghost(
+                  size: ShadButtonSize.sm,
+                  enabled: editable,
+                  onPressed: editable ? onAddLink : null,
+                  leading: const Icon(LucideIcons.plus, size: 13),
+                  child: const Text('添加链接'),
+                ),
+                children: <Widget>[
+                  if (draft.links.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                      child: Text(
+                        '尚未添加站点链接。',
+                        style: da.uiTextStyle(
+                          fontSize: 12.5,
+                          color: da.fgFaint,
+                        ),
+                      ),
+                    )
+                  else
+                    for (var i = 0; i < draft.links.length; i++)
+                      SettingsRow(
+                        leading: Icon(
+                          LucideIcons.link2,
+                          size: 15,
+                          color: da.fgMuted,
+                        ),
+                        title: draft.links[i]['label']!,
+                        description: draft.links[i]['url']!,
+                        trailing: Tooltip(
+                          message: '移除链接',
+                          child: ShadButton.ghost(
+                            height: 26,
+                            width: 26,
+                            padding: EdgeInsets.zero,
+                            enabled: editable,
+                            onPressed: editable
+                                ? () {
+                                    draft.links.removeAt(i);
+                                    onDraftChanged();
+                                  }
+                                : null,
+                            child: Icon(
+                              LucideIcons.x,
+                              size: 14,
+                              color: da.fgMuted,
+                            ),
+                          ),
+                        ),
+                      ),
+                ],
+              ),
+            ],
           ),
         ),
         BlogStickyFooter(

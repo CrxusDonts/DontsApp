@@ -75,7 +75,7 @@ describe('kit overlays', () => {
     expect(trigger).toHaveFocus();
   });
 
-  it('shows tooltip content with its shortcut on focus using Native float pill surface', async () => {
+  it('shows tooltip content with its shortcut on focus using Soft tooltip surface', async () => {
     render(
       <TooltipProvider delayDuration={0}>
         <Tooltip content="打开 Agent" shortcut="⌘J">
@@ -87,7 +87,7 @@ describe('kit overlays', () => {
     const tooltip = await screen.findByRole('tooltip');
     expect(tooltip).toHaveTextContent('打开 Agent');
     expect(tooltip.closest('[data-slot="tooltip-content"]')?.className).toContain('bg-da-float-bg');
-    expect(tooltip.closest('[data-slot="tooltip-content"]')?.className).toContain('rounded-full');
+    expect(tooltip.closest('[data-slot="tooltip-content"]')?.className).toContain('rounded-da-ribbon');
     expect(screen.getAllByText('⌘J').length).toBeGreaterThan(0);
   });
 

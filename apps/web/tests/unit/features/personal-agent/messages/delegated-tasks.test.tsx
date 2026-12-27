@@ -675,6 +675,7 @@ describe('On-demand SubagentInspector, incremental afterStep, abort, and Workspa
     const siblingTab = within(screen.getByRole('tablist', { name: '同批子任务' })).getByRole('tab', {
       name: /2\s*协议对照/,
     });
+    fireEvent.mouseDown(siblingTab);
     fireEvent.click(siblingTab);
     await waitFor(() =>
       expect(readDetail).toHaveBeenCalledWith('task-1', 'child-2', undefined, expect.any(AbortSignal)),

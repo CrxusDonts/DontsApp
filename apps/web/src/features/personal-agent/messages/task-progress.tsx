@@ -1,10 +1,10 @@
 import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
+import { usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { QueryClient, QueryClientContext, QueryClientProvider } from '@tanstack/react-query';
 import { ArrowUpRight, ChevronsUpDown, MessageSquare, Sparkles } from 'lucide-react';
 import { type ReactNode, useContext, useMemo, useState } from 'react';
-import { usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { ChainOfThought, ChainOfThoughtStep } from '../designme/chain-of-thought';
 import { Reasoning } from '../designme/reasoning';
 import { TextShimmer, ThinkingMark } from '../designme/text-shimmer';
@@ -276,14 +276,14 @@ export function TaskProgress({
       role="status"
       data-slot="auto-compaction-live"
       className={cn(
-        'mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full border-[0.5px] border-da-amber/30 bg-da-amber/8 px-2.5 py-0.5 text-[11.5px] font-normal text-da-ink-2',
+        'mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-da-ribbon border-[0.5px] border-da-accent-fg/30 bg-da-accent-fg/8 px-2.5 py-0.5 text-[11.5px] font-normal text-da-ink-2',
         'motion-reduce:animate-none',
       )}
     >
       <Sparkles
         aria-hidden="true"
         className={cn(
-          'size-3! shrink-0 text-da-amber',
+          'size-3! shrink-0 text-da-accent-fg',
           !reducedMotion && 'motion-safe:animate-pulse',
           'motion-reduce:animate-none',
         )}
@@ -309,22 +309,22 @@ export function TaskProgress({
             aria-label={`查看上下文压缩详情：${completedCompactionLabel}`}
             title="查看交接摘要与执行过程"
             className={cn(
-              'inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full border-[0.5px] border-da-hairline bg-da-well/55 px-2.5 text-[11.5px] font-normal text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring focus-visible:outline-none',
+              'inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-da-ribbon border-[0.5px] border-da-hairline bg-da-well/55 px-2.5 text-[11.5px] font-normal text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring focus-visible:outline-none',
               'motion-reduce:animate-none',
             )}
           >
-            <Sparkles aria-hidden="true" className="size-3! shrink-0 text-da-amber/85" />
+            <Sparkles aria-hidden="true" className="size-3! shrink-0 text-da-accent-fg/85" />
             <span className="min-w-0 truncate">{completedCompactionLabel}</span>
           </button>
         ) : (
           <span
             data-slot="auto-compaction-pill"
             className={cn(
-              'inline-flex h-6 max-w-full items-center gap-1.5 rounded-full border-[0.5px] border-da-hairline bg-da-well/55 px-2.5 text-[11.5px] font-normal text-da-ink-2',
+              'inline-flex h-6 max-w-full items-center gap-1.5 rounded-da-ribbon border-[0.5px] border-da-hairline bg-da-well/55 px-2.5 text-[11.5px] font-normal text-da-ink-2',
               'motion-reduce:animate-none',
             )}
           >
-            <Sparkles aria-hidden="true" className="size-3! shrink-0 text-da-amber/85" />
+            <Sparkles aria-hidden="true" className="size-3! shrink-0 text-da-accent-fg/85" />
             <span className="min-w-0 truncate">{completedCompactionLabel}</span>
           </span>
         )}
@@ -346,7 +346,7 @@ export function TaskProgress({
           <Sparkles
             aria-hidden="true"
             className={cn(
-              'size-3.5 shrink-0 text-da-amber',
+              'size-3.5 shrink-0 text-da-accent-fg',
               !reducedMotion && 'motion-safe:animate-pulse',
               'motion-reduce:animate-none',
             )}
@@ -430,7 +430,7 @@ export function TaskProgress({
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-7 gap-1 px-1.5 text-xs text-da-ink-2 hover:text-da-amber"
+                className="h-7 gap-1 px-1.5 text-xs text-da-ink-2 hover:text-da-accent-fg"
                 onClick={onOpenWorkspaceTrace}
               >
                 过程与耗时

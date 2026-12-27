@@ -32,7 +32,7 @@ const CALLOUT_META: Record<
   tip: {
     label: '提示',
     Icon: Lightbulb,
-    toneClass: 'border-da-amber/30 border-l-da-amber bg-da-accent-soft/65 text-da-ink',
+    toneClass: 'border-da-accent-fg/30 border-l-da-accent-fg bg-da-accent-soft/65 text-da-ink',
     badgeClass: 'text-da-accent-fg',
   },
   warning: {
@@ -312,7 +312,7 @@ function TableActionCopyButton({ text, label, ariaLabel }: { text: string; label
             setCopied(false);
           });
       }}
-      className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-amber data-[copied=true]:bg-da-success-tint data-[copied=true]:text-da-success [&_svg]:size-3"
+      className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-accent data-[copied=true]:bg-da-success-tint data-[copied=true]:text-da-success [&_svg]:size-3"
     >
       {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
       <span>{copied ? '已复制' : label}</span>
@@ -353,7 +353,7 @@ export function MarkdownTable({ children }: ComponentProps<'table'>) {
               type="button"
               aria-label="宽屏展开"
               onClick={() => setExpandedOpen(true)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-amber [&_svg]:size-3"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-accent [&_svg]:size-3"
             >
               <Maximize2 aria-hidden />
               <span>宽屏展开</span>

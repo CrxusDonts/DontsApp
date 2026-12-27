@@ -2,7 +2,7 @@ import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button } from '@dontsapp/ui/kit/button';
 import { Dialog, DialogContent, measureDialogOrigin } from '@dontsapp/ui/kit/dialog';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
-import { useGesture } from '@use-gesture/react';
+import { useDrag, usePinch } from '@use-gesture/react';
 import { Maximize2, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { type CSSProperties, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { clamp } from '../../ui/format-utils';
@@ -65,7 +65,7 @@ export function ZoomableImage({
         />
         {!onSelect && (
           <span
-            className="image-expand-hint pointer-events-none absolute right-2.5 top-2.5 grid size-8 place-items-center rounded-full da-glass-chrome text-da-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100"
+            className="image-expand-hint pointer-events-none absolute right-2.5 top-2.5 grid size-8 place-items-center rounded-da-ribbon da-glass-chrome text-da-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100"
             aria-hidden="true"
           >
             <Maximize2 size={16} />
@@ -210,38 +210,44 @@ function ImageViewer({
     return () => area.removeEventListener('wheel', wheel);
   }, [viewport]);
 
-  useGesture(
+  // The opening animation moves and clips the canvas. Its stationary dialog
+  // already covers the final frame, so a pinch can start before it settles.
+  usePinch(
+    ({ first, last, offset: [next], origin: [x, y] }) => {
+      if (first) setOrigin(undefined);
+      else if (!last) zoomAt(next, x, y);
+    },
     {
-      onPinch: ({ first, last, offset: [next], origin: [x, y] }) => {
-        if (!first && !last) zoomAt(next, x, y);
-      },
-      onDrag: ({ event, active, delta: [dx, dy], pinching }) => {
-        if (
-          !viewport ||
-          !(event instanceof MouseEvent) ||
-          ('pointerType' in event && event.pointerType !== 'mouse') ||
-          pinching ||
-          !canPan
-        )
-          return;
-        setPanning(active);
-        if (!active) return;
-        setOrigin(undefined);
-        viewport.scrollLeft -= dx;
-        viewport.scrollTop -= dy;
-      },
+      target: dialog,
+      eventOptions: { passive: false },
+      pinchOnWheel: false,
+      preventDefault: true,
+      pointer: { touch: true },
+      from: () => [scaleRef.current, 0],
+      scaleBounds: { min: MIN_ZOOM, max: MAX_ZOOM },
+    },
+  );
+
+  useDrag(
+    ({ event, active, delta: [dx, dy] }) => {
+      if (
+        !viewport ||
+        !(event instanceof MouseEvent) ||
+        ('pointerType' in event && event.pointerType !== 'mouse') ||
+        !canPan
+      )
+        return;
+      setPanning(active);
+      if (!active) return;
+      setOrigin(undefined);
+      viewport.scrollLeft -= dx;
+      viewport.scrollTop -= dy;
     },
     {
       ...(viewport && { target: viewport }),
       eventOptions: { passive: false },
-      pinch: {
-        pinchOnWheel: false,
-        preventDefault: true,
-        pointer: { touch: true },
-        from: () => [scaleRef.current, 0],
-        scaleBounds: { min: MIN_ZOOM, max: MAX_ZOOM },
-      },
-      drag: { pointer: { keys: false }, threshold: 2 },
+      pointer: { keys: false },
+      threshold: 2,
     },
   );
 
@@ -277,6 +283,7 @@ function ImageViewer({
     >
       <DialogContent
         ref={dialog}
+        style={{ touchAction: 'pan-x pan-y' }}
         inert={!open}
         sharedOrigin={zoom === null ? origin : undefined}
         aria-hidden={!open || undefined}
@@ -317,7 +324,7 @@ function ImageViewer({
         }}
       >
         <TooltipProvider>
-          <header className="image-viewer-toolbar flex shrink-0 flex-wrap items-center gap-3 border-0 border-b-[0.5px] border-solid border-white/12 bg-da-float-bg/90 px-4 py-2.5 text-da-float-fg backdrop-blur-md max-[719px]:gap-2 max-[719px]:pt-[max(12px,env(safe-area-inset-top))]">
+          <header className="image-viewer-toolbar flex shrink-0 flex-wrap items-center gap-3 border-0 border-b-[0.5px] border-solid border-white/12 bg-da-float-bg/90 px-4 py-2.5 text-da-float-fg max-[719px]:gap-2 max-[719px]:pt-[max(12px,env(safe-area-inset-top))]">
             <span
               id={titleId}
               className="image-viewer-title min-w-0 flex-1 truncate text-sm font-medium text-da-float-fg max-[719px]:basis-[calc(100%-64px)]"
@@ -366,7 +373,7 @@ function ImageViewer({
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="text-da-float-fg/75 hover:bg-da-float-fg/12 hover:text-da-float-fg aria-pressed:bg-da-glow aria-pressed:text-da-on-glow"
+                  className="text-da-float-fg/75 hover:bg-da-float-fg/12 hover:text-da-float-fg aria-pressed:bg-da-action aria-pressed:text-da-on-action"
                   type="button"
                   aria-pressed={zoom === null}
                   onClick={() => setZoom(null)}
@@ -379,7 +386,7 @@ function ImageViewer({
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="text-da-float-fg/75 hover:bg-da-float-fg/12 hover:text-da-float-fg aria-pressed:bg-da-glow aria-pressed:text-da-on-glow"
+                  className="text-da-float-fg/75 hover:bg-da-float-fg/12 hover:text-da-float-fg aria-pressed:bg-da-action aria-pressed:text-da-on-action"
                   type="button"
                   aria-pressed={zoom === 1}
                   onClick={() => {
@@ -438,7 +445,7 @@ function ImageViewer({
           </div>
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute right-4 bottom-3 hidden items-center gap-2 rounded-full border-[0.5px] border-white/15 bg-da-float-bg/90 px-3 py-1 text-[11px] text-da-float-fg backdrop-blur-md transition-opacity duration-(--da-dur-overlay) sm:flex ${panning ? 'opacity-30' : 'opacity-90'}`}
+            className={`pointer-events-none absolute right-4 bottom-3 hidden items-center gap-2 rounded-da-ribbon border-[0.5px] border-white/15 bg-da-float-bg/90 px-3 py-1 text-[11px] text-da-float-fg transition-opacity duration-(--da-dur-overlay) sm:flex ${panning ? 'opacity-30' : 'opacity-90'}`}
           >
             <span>滚轮 / 双指缩放</span>
             <span className="text-da-float-fg/45">·</span>

@@ -33,6 +33,7 @@ Future<String?> showDocumentTreeMoveDialog(
         enabled: enabled,
         button: true,
         child: DaPressFeedback(
+          focusRadius: context.da.borderRadiusRibbon,
           key: key,
           variant: DaPressVariant.row,
           enabled: enabled,

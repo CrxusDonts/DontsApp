@@ -168,7 +168,9 @@ export function CaptureDetailReader({
                   aria-label={`查看第 ${index + 1} 张图片`}
                   aria-pressed={index === activeAssetIndex}
                   className={`size-14 cursor-pointer appearance-none overflow-hidden rounded-da-ribbon border-2 border-solid bg-transparent p-0 transition ${
-                    index === activeAssetIndex ? 'border-da-amber' : 'border-da-hairline opacity-75 hover:opacity-100'
+                    index === activeAssetIndex
+                      ? 'border-da-accent-fg'
+                      : 'border-da-hairline opacity-75 hover:opacity-100'
                   }`}
                 >
                   <CaptureImage assetId={asset.assetId} alt={`缩略图 ${index + 1}`} />
@@ -199,7 +201,7 @@ export function CaptureDetailReader({
               ]}
             />
             {detail.snapshot?.status === 'pending' ? (
-              <span className="inline-flex items-center gap-1.5 text-xs text-da-amber">
+              <span className="inline-flex items-center gap-1.5 text-xs text-da-accent-fg">
                 <Spinner />
                 正在抓取快照…
               </span>
@@ -234,7 +236,7 @@ export function CaptureDetailReader({
                       rel="noopener noreferrer"
                       referrerPolicy="no-referrer"
                       aria-label="打开原网页"
-                      className="inline-flex items-center gap-1 text-da-amber hover:underline"
+                      className="inline-flex items-center gap-1 text-da-accent-fg hover:underline"
                     >
                       {snapshot?.siteName || captureHostname(detail) || '打开原网页'}
                       <ExternalLink size={12} aria-hidden />
@@ -267,7 +269,7 @@ export function CaptureDetailReader({
                         target="_blank"
                         rel="noopener noreferrer"
                         referrerPolicy="no-referrer"
-                        className="inline-flex items-center gap-1.5 text-da-amber underline-offset-2 hover:underline"
+                        className="inline-flex items-center gap-1.5 text-da-accent-fg underline-offset-2 hover:underline"
                       >
                         打开原网页
                         <ExternalLink size={13} aria-hidden />
@@ -293,7 +295,7 @@ export function CaptureDetailReader({
                       target="_blank"
                       rel="noopener noreferrer"
                       referrerPolicy="no-referrer"
-                      className="break-all text-da-amber underline underline-offset-2"
+                      className="break-all text-da-accent-fg underline underline-offset-2"
                     >
                       {detail.sourceUrl}
                     </a>
@@ -329,7 +331,7 @@ export function CaptureDetailReader({
 
       {detail.kind === 'quote' && (
         <div className={`flex flex-col gap-4 ${cardSurfaceClass}`}>
-          <blockquote className="m-0 border-l-2 border-da-amber/75 py-1 pr-3 pl-4 font-da-ui text-[15.5px] leading-[1.82] whitespace-pre-wrap text-da-ink">
+          <blockquote className="m-0 border-l-2 border-da-accent-fg/75 py-1 pr-3 pl-4 font-da-ui text-[15.5px] leading-[1.82] whitespace-pre-wrap text-da-ink">
             {detail.rawText.trim()}
           </blockquote>
           {detail.sourceUrl && (
@@ -340,7 +342,7 @@ export function CaptureDetailReader({
                 target="_blank"
                 rel="noopener noreferrer"
                 referrerPolicy="no-referrer"
-                className="inline-flex items-center gap-1 text-da-amber underline underline-offset-2"
+                className="inline-flex items-center gap-1 text-da-accent-fg underline underline-offset-2"
               >
                 <span className="break-all">{detail.sourceUrl}</span>
                 <ExternalLink size={12} aria-hidden />

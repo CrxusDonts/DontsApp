@@ -90,7 +90,7 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
             style: da.tabularTextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: da.amber,
+              color: da.accentFg,
             ),
           ),
           if (s.autoAppliedDocCount > 0)
@@ -107,7 +107,7 @@ class _AgentOverviewPanelContentState extends State<AgentOverviewPanelContent> {
         style: da.tabularTextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w500,
-          color: da.amber,
+          color: da.accentFg,
         ),
       );
     }

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:dontsapp_client/app/login_screen.dart';
+import 'package:dontsapp_client/app/responsive_layout.dart';
 import 'package:dontsapp_client/app/workspace_navigation.dart';
 import 'package:dontsapp_client/app/workspace_shell.dart';
 import 'package:dontsapp_client/app/workspace_theme.dart';
@@ -69,7 +70,7 @@ void main() {
   });
 
   testWidgets(
-    'WorkspaceNavItem selected state uses borderless subtle fill and fg ink',
+    'WorkspaceNavItem selected state pairs the selected tint with its contrasting foreground',
     (tester) async {
       await tester.pumpWidget(
         _testApp(
@@ -92,13 +93,13 @@ void main() {
         if (widget is! DaAnimatedSurface) return false;
         final decoration = widget.decoration;
         return decoration is BoxDecoration &&
-            decoration.color == DaTokens.light.subtle &&
+            decoration.color == DaTokens.light.accentSoft &&
             decoration.border == null;
       });
       expect(pillFinder, findsOneWidget);
 
       final label = tester.widget<Text>(find.text('知识库'));
-      expect(label.style?.color, DaTokens.light.fg);
+      expect(label.style?.color, DaTokens.light.accentFg);
     },
   );
 
@@ -191,15 +192,18 @@ void main() {
     },
   );
 
-  test('workspaceShadTheme and workspaceTheme enforce Native Glow primary CTA and white-on-danger contrast', () {
+  test('workspaceShadTheme and workspaceTheme enforce Soft primary CTA and white-on-danger contrast', () {
     for (final brightness in Brightness.values) {
       final da = DaTokens.forBrightness(brightness);
       final shad = workspaceShadTheme(brightness);
       final mat = workspaceTheme(brightness);
 
       expect(shad.primaryButtonTheme.backgroundColor, da.glow);
-      expect(shad.primaryButtonTheme.foregroundColor, const Color(0xFF111113));
-      expect(shad.colorScheme.primary, da.ink);
+      expect(shad.primaryButtonTheme.foregroundColor, da.onAction);
+      expect(shad.colorScheme.primary, da.action);
+      expect(shad.colorScheme.primaryForeground, da.onAction);
+      expect(shad.checkboxTheme.color, da.action);
+      expect(shad.checkboxTheme.uncheckedColor, da.surface);
       expect(shad.colorScheme.destructive, da.dangerSolid);
       expect(shad.colorScheme.destructiveForeground, const Color(0xFFFFFFFF));
       expect(shad.textTheme.h1Large.fontFamily, DaTokens.defaultFontUi);
@@ -212,13 +216,13 @@ void main() {
       );
       expect(
         mat.filledButtonTheme.style?.foregroundColor?.resolve(const {}),
-        const Color(0xFF111113),
+        da.onAction,
       );
     }
   });
 
   testWidgets(
-    'Native primitives render atmosphere, WebView-safe reading glass without BackdropFilter, figures, list rows, and floating mobile bar',
+    'Soft primitives render a canvas, WebView-safe reading surfaces without BackdropFilter, figures, list rows, and floating mobile bar',
     (tester) async {
       var trailingTapped = false;
       await tester.pumpWidget(
@@ -285,7 +289,6 @@ void main() {
                   WorkspaceMobileBottomNav(
                     currentPath: '/captures',
                     captureCount: 3,
-                    enableBlur: false,
                     onSelect: (_) {},
                     onSearch: () {},
                     trailingAction: WorkspaceMobileTrailingAction(
@@ -323,7 +326,7 @@ void main() {
       await tester.pump();
       expect(trailingTapped, isTrue);
 
-      // High-contrast mode removes BackdropFilter from glass panels cleanly.
+      // High contrast must also keep overlays free of blur.
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(highContrast: true),
@@ -349,7 +352,7 @@ void main() {
   );
 
   test(
-    'workspaceTheme and workspaceShadTheme unify all Native overlay surfaces',
+    'workspaceTheme and workspaceShadTheme unify all Soft overlay surfaces',
     () {
       for (final brightness in Brightness.values) {
         final da = DaTokens.forBrightness(brightness);
@@ -360,45 +363,60 @@ void main() {
         expect(shad.selectTheme.decoration?.color, da.glassSolid);
         expect(
           shad.selectTheme.decoration?.border?.radius,
-          da.borderRadiusFull,
+          da.borderRadiusControl,
         );
         expect(shad.optionTheme.radius, da.borderRadiusRibbon);
         expect(shad.optionTheme.hoveredBackgroundColor, da.well);
         expect(shad.optionTheme.selectedIconColor, da.amber);
 
-        // Popover & ContextMenu (WebView-safe, 26px); PopupMenu (24px tile radius)
-        expect(shad.popoverTheme.decoration?.color, da.readingSurfaceSolid);
+        // Keep the off track visible on a neutral settings row.
+        expect(shad.switchTheme.uncheckedTrackColor, da.control);
+        expect(mat.switchTheme.trackColor?.resolve({}), da.control);
+        expect(shad.switchTheme.checkedTrackColor, da.action);
+        expect(
+          mat.switchTheme.trackColor?.resolve({WidgetState.selected}),
+          da.action,
+        );
+
+        // Opaque popovers and menus remain distinct from dark reading panes.
+        expect(da.glassChrome.a, 1);
+        expect(shad.colorScheme.popover, da.glassChrome);
+        expect(
+          mat.menuButtonTheme.style?.visualDensity,
+          VisualDensity.standard,
+        );
+        expect(shad.popoverTheme.decoration?.color, da.glassChrome);
         expect(
           shad.popoverTheme.decoration?.border?.radius,
           da.borderRadiusPanel,
         );
         expect(shad.contextMenuTheme.selectedBackgroundColor, da.well);
-        expect(shad.contextMenuTheme.decoration?.color, da.readingSurfaceSolid);
-        expect(mat.popupMenuTheme.color, da.readingSurfaceSolid);
+        expect(shad.contextMenuTheme.decoration?.color, da.glassChrome);
+        expect(mat.popupMenuTheme.color, da.glassChrome);
         final popupShape = mat.popupMenuTheme.shape as RoundedRectangleBorder;
         expect(popupShape.borderRadius, da.borderRadiusTile);
         final menuBg = mat.menuTheme.style?.backgroundColor?.resolve(
           const <WidgetState>{},
         );
-        expect(menuBg, da.readingSurfaceSolid);
+        expect(menuBg, da.glassChrome);
 
         // Tooltips (Material + Shad both capsule)
         final tooltipDec = mat.tooltipTheme.decoration as BoxDecoration;
         expect(tooltipDec.color, da.floatBg);
-        expect(tooltipDec.borderRadius, da.borderRadiusFull);
+        expect(tooltipDec.borderRadius, da.borderRadiusRibbon);
         expect(shad.tooltipTheme.decoration?.color, da.floatBg);
         expect(
           shad.tooltipTheme.decoration?.border?.radius,
-          da.borderRadiusFull,
+          da.borderRadiusRibbon,
         );
 
         // Toasts & SnackBar (floating capsule)
         expect(mat.snackBarTheme.behavior, SnackBarBehavior.floating);
         expect(mat.snackBarTheme.backgroundColor, da.readingSurfaceSolid);
         final snackShape = mat.snackBarTheme.shape as RoundedRectangleBorder;
-        expect(snackShape.borderRadius, da.borderRadiusFull);
-        expect(shad.primaryToastTheme.radius, da.borderRadiusFull);
-        expect(shad.destructiveToastTheme.radius, da.borderRadiusFull);
+        expect(snackShape.borderRadius, da.borderRadiusTile);
+        expect(shad.primaryToastTheme.radius, da.borderRadiusTile);
+        expect(shad.destructiveToastTheme.radius, da.borderRadiusTile);
 
         // Dialogs, BottomSheets, Date/Time Pickers (28px readingSurfaceSolid)
         expect(mat.dialogTheme.backgroundColor, da.readingSurfaceSolid);
@@ -430,6 +448,60 @@ void main() {
       }
     },
   );
+
+  testWidgets('touch sizes cover the whole menu row, trigger and icon action', (
+    tester,
+  ) async {
+    String? selected;
+    await tester.pumpWidget(
+      WorkspaceDeviceScope(
+        isMobile: true,
+        child: _testApp(
+          Scaffold(
+            body: Column(
+              children: [
+                DaIconButton(
+                  icon: LucideIcons.plus,
+                  tooltip: '添加',
+                  onPressed: () {},
+                ),
+                DaSelect<String>(
+                  value: 'inbox',
+                  options: const [
+                    DaSelectOption(value: 'profile', label: '个人资料'),
+                    DaSelectOption(value: 'inbox', label: '收集箱'),
+                    DaSelectOption(value: 'reading', label: '订阅'),
+                    DaSelectOption(value: 'service', label: '模型服务'),
+                    DaSelectOption(value: 'data', label: '数据管理'),
+                    DaSelectOption(value: 'auth', label: '连接与授权'),
+                    DaSelectOption(value: 'sessions', label: '设备与会话'),
+                    DaSelectOption(value: 'trash', label: '回收站'),
+                  ],
+                  onChanged: (next) => selected = next,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final trigger = find.byType(DaSelect<String>);
+    expect(tester.getSize(find.byType(DaIconButton)), const Size.square(44));
+    expect(tester.getSize(trigger).height, greaterThanOrEqualTo(44));
+    await tester.tap(trigger);
+    await tester.pumpAndSettle();
+    for (final label in ['个人资料', '回收站']) {
+      final option = find.widgetWithText(ShadOption<String>, label);
+      expect(option.hitTestable(at: const Alignment(0, -0.8)), findsOneWidget);
+      expect(option.hitTestable(at: const Alignment(0, 0.8)), findsOneWidget);
+    }
+    final row = find.widgetWithText(ShadOption<String>, '订阅');
+    expect(tester.getSize(row).height, greaterThanOrEqualTo(44));
+    await tester.tapAt(tester.getTopLeft(row) + const Offset(10, 4));
+    await tester.pumpAndSettle();
+    expect(selected, 'reading');
+  });
 
   testWidgets(
     'DaSelect, showDaToast, and showDaBottomSheet work cleanly end-to-end',
@@ -514,7 +586,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(selected, 'b');
 
-      // showDaToast renders inside ShadToaster with Glow action pill.
+      // showDaToast renders inside ShadToaster with primary action.
       await tester.tap(find.text('触发提示'));
       await tester.pumpAndSettle();
       expect(find.text('已更新配置'), findsOneWidget);

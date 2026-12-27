@@ -261,7 +261,7 @@ function DelegatedTaskItem({
                 aria-busy={cancelling || undefined}
                 aria-label={`停止子任务：${displayTitle}`}
                 onClick={event => void handleCancel(event)}
-                className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-da-well/80 px-2.5 text-[11.5px] font-medium text-da-ink-2 transition-colors duration-(--da-dur-fast) hover:bg-da-well hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-amber disabled:cursor-default disabled:opacity-65 pointer-coarse:min-h-11"
+                className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-da-control border-0 bg-da-well/80 px-2.5 text-[11.5px] font-medium text-da-ink-2 transition-colors duration-(--da-dur-fast) hover:bg-da-well hover:text-da-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-accent-fg disabled:cursor-default disabled:opacity-65 pointer-coarse:min-h-11"
               >
                 {cancelling && <Spinner className="size-3" />}
                 <span>{cancelling ? '停止中' : '停止'}</span>
@@ -273,7 +273,7 @@ function DelegatedTaskItem({
                 aria-label={`重试子任务：${displayTitle}`}
                 onClick={handleRetry}
                 className={cn(
-                  'inline-flex h-6 shrink-0 cursor-pointer items-center rounded-full border-0 px-2.5 text-[11.5px] font-medium transition-colors duration-(--da-dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-amber pointer-coarse:min-h-11',
+                  'inline-flex h-6 shrink-0 cursor-pointer items-center rounded-da-control border-0 px-2.5 text-[11.5px] font-medium transition-colors duration-(--da-dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-accent-fg pointer-coarse:min-h-11',
                   failed
                     ? 'bg-da-danger-tint/75 text-da-danger hover:bg-da-danger-tint'
                     : 'bg-da-well/80 text-da-ink-2 hover:bg-da-well hover:text-da-ink',

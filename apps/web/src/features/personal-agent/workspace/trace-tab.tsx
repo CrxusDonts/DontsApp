@@ -253,7 +253,7 @@ export function TraceTab({
             )}
             {loading && (
               <span role="status" className="inline-flex items-center gap-1 text-[11.5px] text-da-ink-2">
-                <Spinner size="sm" className="text-da-amber" />
+                <Spinner size="sm" className="text-da-accent-fg" />
                 同步中
               </span>
             )}
@@ -262,7 +262,7 @@ export function TraceTab({
                 size="sm"
                 variant="ghost"
                 busy={loadingMore}
-                className="h-6 gap-1 rounded-full border-[0.5px] border-da-hairline bg-da-well/50 px-2.5 text-[11.5px] text-da-ink-2 hover:bg-da-well hover:text-da-ink"
+                className="h-6 gap-1 rounded-da-ribbon border-[0.5px] border-da-hairline bg-da-well/50 px-2.5 text-[11.5px] text-da-ink-2 hover:bg-da-well hover:text-da-ink"
                 onClick={() => void loadEarlier()}
               >
                 <ChevronsUpDown aria-hidden className="size-3" />

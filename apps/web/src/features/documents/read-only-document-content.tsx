@@ -7,6 +7,7 @@ import {
 } from '@dontsapp/editor';
 import { normalizeSyntaxLanguage, syntaxLanguageLabel } from '@dontsapp/editor/browser/syntax-languages';
 import { Button } from '@dontsapp/ui/kit/button';
+import { preferredScrollBehavior } from '@dontsapp/ui/kit/motion';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Check, Copy, FileText, Paperclip } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
@@ -14,7 +15,6 @@ import { useReadingFontPreference } from '../../app/reading-preference';
 import { getPlatform } from '../../platform/runtime';
 import { useCopyState } from '../../ui/copy-text';
 import { clamp } from '../../ui/format-utils';
-import { preferredScrollBehavior } from '@dontsapp/ui/kit/motion';
 import { MermaidPreview } from '../editor/node-views/mermaid-preview';
 import { isDontsAppRichBlockLanguage, RichBlockView, richBlockKindLabel } from '../rich-blocks';
 
@@ -262,7 +262,7 @@ function renderBlock(
           key={key}
           type="button"
           onClick={() => onNavigateInternal(targetId, targetBlock)}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-da-ribbon border-[0.5px] border-da-amber/25 bg-da-accent-soft px-1.5 py-0.5 align-baseline text-[0.9em] text-da-accent-fg transition-colors hover:border-da-amber/45"
+          className="inline-flex cursor-pointer items-center gap-1 rounded-da-ribbon border-[0.5px] border-da-accent-fg/25 bg-da-accent-soft px-1.5 py-0.5 align-baseline text-[0.9em] text-da-accent-fg transition-colors hover:border-da-accent-fg/45"
         >
           <FileText size={12} aria-hidden="true" className="shrink-0" />
           <span>{label}</span>
@@ -345,7 +345,7 @@ function renderBlock(
         <blockquote
           key={key}
           data-blockid={blockId}
-          className="my-3 rounded-r-da-ribbon border-l-[2.5px] border-da-amber/55 bg-da-well/65 py-2 pr-4 pl-4 text-da-ink-2 [&>p]:my-1"
+          className="my-3 rounded-r-da-ribbon border-l-[2.5px] border-da-accent-fg/55 bg-da-well/65 py-2 pr-4 pl-4 text-da-ink-2 [&>p]:my-1"
         >
           {children}
         </blockquote>
@@ -354,9 +354,9 @@ function renderBlock(
       const kind = node.attrs?.kind;
       const tone =
         kind === 'warning'
-          ? 'border-da-amber/25 bg-da-warning-tint'
+          ? 'border-da-warning/25 bg-da-warning-tint'
           : kind === 'tip'
-            ? 'border-da-amber/20 bg-da-accent-soft/75'
+            ? 'border-da-accent-fg/20 bg-da-accent-soft/75'
             : 'border-da-hairline/70 bg-da-well/75';
       return (
         <div

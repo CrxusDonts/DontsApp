@@ -27,7 +27,7 @@ Future<bool> showToolDiscardPendingCaptureDialog(BuildContext context) async {
         context: context,
         builder: (dialogContext) => ensureDaShadTheme(
           dialogContext,
-          child: ShadDialog.alert(
+          child: DaDialog.alert(
             title: const Text('待收集内容尚未加入'),
             description: const Text('离开会放弃待收集内容。'),
             actions: <Widget>[
@@ -87,13 +87,13 @@ class ToolWorkspaceTopbar extends StatelessWidget {
       enabled: onPressed != null,
       onPressed: onPressed,
       decoration: ShadDecoration(
-        border: ShadBorder.all(radius: da.borderRadiusFull, width: 0),
+        border: ShadBorder.all(radius: da.borderRadiusRibbon, width: 0),
       ),
       backgroundColor: active ? da.well : Colors.transparent,
       hoverBackgroundColor: active ? da.well : da.hover,
       foregroundColor: da.ink,
       hoverForegroundColor: da.ink,
-      leading: Icon(icon, size: 14, color: active ? da.amber : da.ink2),
+      leading: Icon(icon, size: 14, color: active ? da.accentFg : da.ink2),
       child: Text(
         label,
         style: da.uiTextStyle(
@@ -132,7 +132,7 @@ class ToolWorkspaceTopbar extends StatelessWidget {
         ShadButton.ghost(
           size: ShadButtonSize.sm,
           decoration: ShadDecoration(
-            border: ShadBorder.all(radius: da.borderRadiusFull, width: 0),
+            border: ShadBorder.all(radius: da.borderRadiusRibbon, width: 0),
           ),
           onPressed: onQuickCapture,
           leading: Icon(LucideIcons.sparkles, size: 14, color: da.ink2),
@@ -237,7 +237,8 @@ class ToolErrorBanner extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       trailing: showRetry
-          ? ShadButton.outline(
+          ? daButton(
+              variant: ShadButtonVariant.outline,
               size: ShadButtonSize.sm,
               onPressed: onRetry,
               child: const Text('重试'),
@@ -285,13 +286,13 @@ class ToolWorkspaceSearchView extends StatelessWidget {
                   color: da.glass,
                   shadows: da.shadowGlass,
                   border: ShadBorder.all(
-                    radius: da.borderRadiusFull,
+                    radius: da.borderRadiusControl,
                     color: da.rimFlat,
                     width: 0.5,
                   ),
                   focusedBorder: ShadBorder.all(
-                    radius: da.borderRadiusFull,
-                    color: da.amber,
+                    radius: da.borderRadiusControl,
+                    color: da.accentFg,
                     width: 1,
                   ),
                 ),

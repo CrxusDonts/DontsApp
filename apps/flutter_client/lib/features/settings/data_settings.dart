@@ -211,6 +211,14 @@ class _ImportDialogState extends State<_ImportDialog> {
     }
   }
 
+  String _importFailure(Object failure) => switch (failure) {
+    ImportOutcomeUnknown() => failure.toString(),
+    ApiException(:final message) ||
+    FormatException(:final message) ||
+    StateError(:final message) => message,
+    _ => '未能确认导入结果，请先核对导入状态。',
+  };
+
   Future<void> submit() async {
     if (busy) return;
     setState(() {
@@ -230,7 +238,7 @@ class _ImportDialogState extends State<_ImportDialog> {
       });
       widget.onImported?.call();
     } catch (e) {
-      if (mounted) setState(() => message = '$e');
+      if (mounted) setState(() => message = _importFailure(e));
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -254,7 +262,7 @@ class _ImportDialogState extends State<_ImportDialog> {
         widget.onImported?.call();
       }
     } catch (e) {
-      if (mounted) setState(() => message = '$e');
+      if (mounted) setState(() => message = _importFailure(e));
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -269,7 +277,7 @@ class _ImportDialogState extends State<_ImportDialog> {
       context,
       child: PopScope(
         canPop: !busy,
-        child: ShadDialog(
+        child: DaDialog(
           constraints: const BoxConstraints(maxWidth: 580, maxHeight: 680),
           closeIcon: const SizedBox.shrink(),
           title: const Text('导入工作区内容'),
@@ -399,7 +407,7 @@ class _ImportDialogState extends State<_ImportDialog> {
                   if (preview case final result?) _ImportPreview(data: result),
                   if (pending == null) ...<Widget>[
                     const SizedBox(height: 14),
-                    const SettingsFieldLabel('核对已有导入操作号'),
+                    const DaFieldLabel('核对已有导入操作号'),
                     Row(
                       children: <Widget>[
                         Expanded(
@@ -442,7 +450,7 @@ class _ImportDialogState extends State<_ImportDialog> {
                     ),
                   ],
                   if (message != null)
-                    SettingsNoticeBanner(
+                    DaBanner.notice(
                       message: message!,
                       tone: messageSuccess
                           ? DaStatusTone.success

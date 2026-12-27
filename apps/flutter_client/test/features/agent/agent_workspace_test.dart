@@ -290,7 +290,10 @@ void main() {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = Size(compact ? 390 : 1024, 844);
         addTearDown(tester.view.reset);
-        final api = WorkspaceApi()..files = nestedFiles;
+        const longName = '季度区域营收分析与跨部门复核后正式提交的汇总文件-summary.csv';
+        final api = WorkspaceApi()
+          ..fileName = longName
+          ..files = nestedFiles;
         final vm = await openWorkspaceOutput(tester, api);
 
         if (compact) {
@@ -305,6 +308,15 @@ void main() {
         Finder leaf(String path) =>
             find.byKey(ValueKey('agent-file-leaf-$path'));
 
+        final output = leaf('outputs/$longName');
+        expect(
+          find.descendant(of: output, matching: find.text('.csv')),
+          findsOneWidget,
+        );
+        expect(
+          tester.widget<Semantics>(output).properties.label,
+          contains('outputs/$longName'),
+        );
         expect(root, findsOneWidget);
         expect(branch('design'), findsNothing);
         if (compact) {

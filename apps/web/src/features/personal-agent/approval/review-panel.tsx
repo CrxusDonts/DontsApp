@@ -200,7 +200,7 @@ export function ReviewPanel({
         {status === 'conflicted' && (
           <p role="alert" className="text-da-warning">
             文章已更新，此次修改尚未保存。{' '}
-            <AgentInternalLink className="text-da-amber underline" href={`/documents/${proposal.targetId}`}>
+            <AgentInternalLink className="text-da-accent-fg underline" href={`/documents/${proposal.targetId}`}>
               查看当前文章
             </AgentInternalLink>
           </p>
@@ -321,7 +321,7 @@ export function ReviewPanel({
           {receiptTargetId && (
             <AgentInternalLink
               href={`/documents/${encodeURIComponent(receiptTargetId)}`}
-              className="dm-chip inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-da-ink no-underline transition-colors hover:bg-da-well/70"
+              className="dm-chip inline-flex h-8 items-center gap-1.5 rounded-da-ribbon px-3 text-xs font-medium text-da-ink no-underline transition-colors hover:bg-da-well/70"
             >
               <ExternalLink aria-hidden className="size-3.5" />
               打开文章

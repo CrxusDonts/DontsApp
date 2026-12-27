@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium, expect as playwrightExpect } from '@playwright/test';
+import { submitTestLogin } from '../tests/e2e/support/auth.ts';
 
 const [configPath] = process.argv.slice(2);
-const { webOrigin, origin, username, password, exchange } = JSON.parse(await readFile(configPath, 'utf8'));
+const { webOrigin, origin, email, password, exchange } = JSON.parse(await readFile(configPath, 'utf8'));
 for (const value of [webOrigin, origin]) {
   const url = new URL(value);
   assert.equal(url.protocol, 'http:');
@@ -78,8 +79,6 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   await page.goto(webOrigin + '/login');
-  await page.getByLabel('邮箱', { exact: true }).fill(username);
-  await page.getByLabel('密码', { exact: true }).waitFor();
   const authenticated = page.waitForRequest(request => {
     const url = new URL(request.url());
     return (
@@ -88,17 +87,7 @@ try {
       request.headers().authorization?.startsWith('Bearer ')
     );
   });
-  await page.evaluate(secret => {
-    const input = document.querySelector('#login-password');
-    try {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, secret);
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.form.requestSubmit();
-    } finally {
-      input.value = '';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-  }, password);
+  await submitTestLogin(page, email, password);
   const authorization = (await authenticated).headers().authorization;
 
   phase = 'create through Web';

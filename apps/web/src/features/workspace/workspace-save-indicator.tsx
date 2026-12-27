@@ -1,11 +1,11 @@
 import { Badge } from '@dontsapp/ui/kit/badge';
 import { Button } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
-import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
+import { DA_DURATIONS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import { Check } from 'lucide-react';
-import { AnimatePresence, motion, useIsPresent } from 'motion/react';
+import { motion } from 'motion/react';
 import type { SaveStatus } from '../documents/editing/save-controller';
 
 const SAVE_STATUS_LABELS: Record<SaveStatus, string> = {
@@ -28,21 +28,13 @@ function SaveStatusBadge({
   reduced: boolean;
   onSaveStatusClick?: (() => void) | undefined;
 }) {
-  const isPresent = useIsPresent();
   return (
     <motion.span
-      aria-label={isPresent ? '保存状态' : undefined}
-      aria-hidden={!isPresent || undefined}
-      inert={!isPresent}
+      aria-label="保存状态"
       data-save-status={saveStatus}
-      initial={reduced ? false : { opacity: 0, scale: 0.92 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={
-        reduced
-          ? { opacity: 0, transition: { duration: 0 } }
-          : { opacity: 0, scale: 0.92, transition: { duration: DA_DURATIONS.fast } }
-      }
-      transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
+      initial={reduced ? false : { opacity: 0.92 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: reduced ? 0 : DA_DURATIONS.fast, ease: 'easeOut' }}
       className="inline-flex items-center"
     >
       {saveStatus === 'offline' || saveStatus === 'conflict' || saveStatus === 'storage-error' ? (
@@ -62,16 +54,16 @@ function SaveStatusBadge({
       ) : (
         <span
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[12px] leading-none font-medium transition-colors duration-(--da-dur-fast)',
+            'inline-flex items-center gap-1.5 rounded-da-ribbon px-2 py-1 text-[12px] leading-none font-medium transition-colors duration-(--da-dur-fast)',
             saveStatus === 'saved' ? 'text-da-ink-2' : 'bg-da-accent-soft/75 text-da-accent-fg',
           )}
         >
           {saveStatus === 'saved' ? (
             <Check aria-hidden="true" className="size-3.5 shrink-0 text-da-success/85" />
           ) : saveStatus === 'saving' ? (
-            <Spinner className="size-3.5 shrink-0 text-da-amber" />
+            <Spinner className="size-3.5 shrink-0 text-da-accent-fg" />
           ) : (
-            <span aria-hidden="true" className="da-now-glow size-1.5 shrink-0 rounded-full bg-da-amber" />
+            <span aria-hidden="true" className="da-now-glow size-1.5 shrink-0 rounded-full bg-da-accent-fg" />
           )}
           <span className="max-sm:sr-only">{saveLabel}</span>
         </span>
@@ -94,15 +86,13 @@ export function WorkspaceSaveIndicator({
   return (
     <Tooltip content={saveStatusDescription ?? (saveStatus === 'saved' ? '修改已保存到服务器' : saveLabel)}>
       <span aria-live="polite" className="inline-flex items-center gap-1.5">
-        <AnimatePresence mode="popLayout" initial={false}>
-          <SaveStatusBadge
-            key={saveStatus}
-            saveStatus={saveStatus}
-            saveLabel={saveLabel}
-            reduced={reduced}
-            onSaveStatusClick={onSaveStatusClick}
-          />
-        </AnimatePresence>
+        <SaveStatusBadge
+          key={saveStatus}
+          saveStatus={saveStatus}
+          saveLabel={saveLabel}
+          reduced={reduced}
+          onSaveStatusClick={onSaveStatusClick}
+        />
         {saveStatus === 'storage-error' && onSaveStatusClick && (
           <Button size="sm" variant="ghost" onClick={onSaveStatusClick}>
             重试

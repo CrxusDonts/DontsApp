@@ -28,6 +28,7 @@ describe('Web 样式归属', () => {
       'features/editor/editor-content.css',
       'features/editor/editor-media.css',
       'features/editor/editor-prosemirror.css',
+      'features/editor/editor-typography.css',
       themePath,
       'styles/base.css',
       'styles/tailwind.css',

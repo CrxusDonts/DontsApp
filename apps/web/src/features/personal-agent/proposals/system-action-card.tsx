@@ -122,14 +122,14 @@ export function SystemActionCard({
           {riskMeta && (
             <span
               data-slot="system-action-risk-badge"
-              className={`rounded-full px-2 py-0.5 text-[11px] font-medium no-underline ${riskMeta.tone}`}
+              className={`rounded-da-ribbon px-2 py-0.5 text-[11px] font-medium no-underline ${riskMeta.tone}`}
             >
               {riskMeta.label}
             </span>
           )}
           <span
             role="status"
-            className={`rounded-full px-2 py-0.5 text-[11px] font-medium no-underline ${STATUS_TONES[status]}`}
+            className={`rounded-da-ribbon px-2 py-0.5 text-[11px] font-medium no-underline ${STATUS_TONES[status]}`}
           >
             {STATUS_LABELS[status]}
           </span>
@@ -191,7 +191,7 @@ export function SystemActionCard({
               <div>
                 <AgentInternalLink
                   href={targetLink.href}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-da-amber underline underline-offset-2"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-da-accent-fg underline underline-offset-2"
                 >
                   {systemAction?.targetLabel
                     ? `${targetLink.defaultLabel}《${systemAction.targetLabel}》`

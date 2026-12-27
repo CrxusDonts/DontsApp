@@ -21,6 +21,8 @@ export function Popover({
   );
 }
 
+export const PopoverAnchor = PopoverPrimitive.Anchor;
+
 export function PopoverTrigger({
   className,
   asChild,

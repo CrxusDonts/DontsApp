@@ -776,6 +776,7 @@ class WorkspaceReviewApi extends OutputActionApi {
 
 class UserInputApi extends QuickApi {
   var status = 'pending';
+  var summary = '向用户确认：选择范围';
   bool loseReply = false;
   bool loseFirstRequest = false;
   Map<String, dynamic>? response;
@@ -787,7 +788,7 @@ class UserInputApi extends QuickApi {
     'kind': 'user_input',
     'status': status,
     'digest': 'ask-digest',
-    'summary': '向用户确认：选择范围',
+    'summary': summary,
     'receipt': ?receipt,
   };
 
@@ -939,6 +940,39 @@ void main() {
   );
 
   testWidgets(
+    'a requeued goal keeps its input and requires a new explicit action',
+    (tester) async {
+      final api = _GoalActionApi();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: AgentScreen(api: api)),
+        ),
+      );
+      await tester.pump();
+      await tapLabel(tester, '测试会话');
+      final field = find.descendant(
+        of: find.byType(AgentComposerCard),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(field, '保留已经输入的补充');
+      await tester.pump();
+      api
+        ..reject = true
+        ..runningStatus = 'queued';
+      await tapLabel(tester, '补充到当前任务');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('补充时任务已重新排队'), findsOneWidget);
+      expect(find.text('补充到当前任务'), findsNothing);
+      expect(tester.widget<TextField>(field).controller!.text, '保留已经输入的补充');
+      expect(tester.widget<TextField>(field).readOnly, isFalse);
+      expect(api.writes.single.body['expectedGoalRevision'], 3);
+      expect(api.taskBodies, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await api.events.close();
+    },
+  );
+
+  testWidgets(
     'goal action steers explicitly and keeps target revision and input on unknown result',
     (tester) async {
       final api = _GoalActionApi()..loseReply = true;
@@ -949,8 +983,9 @@ void main() {
       );
       await tester.pump();
       await tapLabel(tester, '测试会话');
-      final field = find.byWidgetPredicate(
-        (widget) => widget is TextField && widget.focusNode != null,
+      final field = find.descendant(
+        of: find.byType(AgentComposerCard),
+        matching: find.byType(TextField),
       );
       await tester.enterText(field, '仅把当前任务改成提纲');
       await tester.pump();
@@ -980,8 +1015,9 @@ void main() {
     'goal action pending guide survives reopening only for its account',
     (tester) async {
       final api = _GoalActionApi()..loseReply = true;
-      final field = find.byWidgetPredicate(
-        (widget) => widget is TextField && widget.focusNode != null,
+      final field = find.descendant(
+        of: find.byType(AgentComposerCard),
+        matching: find.byType(TextField),
       );
       Future<void> open(String owner) async {
         await tester.pumpWidget(const SizedBox.shrink());
@@ -1035,8 +1071,9 @@ void main() {
       );
       await tester.pump();
       await tapLabel(tester, '测试会话');
-      final field = find.byWidgetPredicate(
-        (widget) => widget is TextField && widget.focusNode != null,
+      final field = find.descendant(
+        of: find.byType(AgentComposerCard),
+        matching: find.byType(TextField),
       );
       await tester.enterText(field, '@页面');
       await tester.pump(const Duration(milliseconds: 150));
@@ -1065,6 +1102,8 @@ void main() {
       final first = api.writes.single;
       expect(tester.widget<TextField>(field).readOnly, isFalse);
       expect(tester.widget<TextField>(field).controller!.text, '改用已有材料');
+      expect(find.textContaining('任务状态或目标版本已变化'), findsOneWidget);
+      expect(find.textContaining('补充时任务已重新排队'), findsNothing);
       api.reject = false;
       await tester.enterText(field, '改为更简短的提纲');
       await tapLabel(tester, '补充到当前任务');
@@ -2552,7 +2591,7 @@ void main() {
       expect(pane.hitTestable(), findsOneWidget);
       final field = tester.widget<TextField>(composer);
       expect(field.controller!.text, '保留这段要求');
-      expect(find.text('来源 · research.md · v3'), findsOneWidget);
+      expect(find.byTooltip('来源 · research.md · v3'), findsOneWidget);
       expect(find.text('目标 · 新文章草稿'), findsOneWidget);
       expect(field.focusNode!.hasFocus, isTrue);
       expect(api.taskBodies, isEmpty);
@@ -2621,7 +2660,7 @@ void main() {
       await openPicker();
       expect(find.text('选择目标文章'), findsOneWidget);
       await tapLabel(tester, '关闭');
-      expect(find.text('来源 · research.md · v3'), findsNothing);
+      expect(find.byTooltip('来源 · research.md · v3'), findsNothing);
       expect(api.taskBodies, isEmpty);
 
       await tapLabel(tester, '写入文章');
@@ -2633,7 +2672,7 @@ void main() {
       await tester.tap(find.widgetWithText(InkWell, '页面甲'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('agent-workspace-pane')), findsNothing);
-      expect(find.text('来源 · research.md · v3'), findsOneWidget);
+      expect(find.byTooltip('来源 · research.md · v3'), findsOneWidget);
       expect(find.text('目标 · 页面甲 · r7'), findsOneWidget);
       expect(api.taskBodies, isEmpty);
       expect(tester.widget<TextField>(input).focusNode!.hasFocus, isTrue);
@@ -2661,7 +2700,7 @@ void main() {
         'baseRevision': 7,
       });
       expect(body.containsKey('targetRef'), isFalse);
-      expect(find.text('来源 · research.md · v3'), findsNothing);
+      expect(find.byTooltip('来源 · research.md · v3'), findsNothing);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await api.events.close();
@@ -2702,12 +2741,12 @@ void main() {
       await tester.tap(find.byTooltip('移除文章目标'));
       await tester.pumpAndSettle();
       expect(find.text('目标 · 新文章草稿'), findsNothing);
-      expect(find.text('来源 · research.md · v3'), findsOneWidget);
+      expect(find.byTooltip('来源 · research.md · v3'), findsOneWidget);
       await attach();
       await tester.tap(find.byTooltip('移除产物来源'));
       await tester.pumpAndSettle();
       expect(find.text('目标 · 新文章草稿'), findsNothing);
-      expect(find.text('来源 · research.md · v3'), findsNothing);
+      expect(find.byTooltip('来源 · research.md · v3'), findsNothing);
 
       await attach();
       expect(api.taskBodies, isEmpty);
@@ -2800,6 +2839,16 @@ void main() {
     },
   );
 
+  testWidgets('确认卡保留标题之外的补充说明', (tester) async {
+    final api = UserInputApi()..summary = '请先选出可以公开的文章';
+    await openAskConversation(tester, api);
+    expect(find.text('选择范围'), findsOneWidget);
+    expect(find.text('请先选出可以公开的文章'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await api.events.close();
+    await tester.pump(const Duration(seconds: 31));
+  });
+
   testWidgets('ASK can be answered inline and reopened after a lost reply', (
     tester,
   ) async {
@@ -2807,6 +2856,8 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final api = UserInputApi()..loseReply = true;
     await openAskConversation(tester, api);
+    expect(find.textContaining('选择范围'), findsOneWidget);
+    expect(find.textContaining('向用户确认'), findsNothing);
     expect(find.text('第 1 / 2 题'), findsOneWidget);
     expect(find.text('推荐'), findsOneWidget);
     expect(find.text('附件'), findsNothing);
@@ -3937,7 +3988,7 @@ void main() {
 
       await tapLabel(tester, '写入文章');
       await tapLabel(tester, '生成新文章');
-      expect(find.text('来源 · research.md · v3'), findsOneWidget);
+      expect(find.byTooltip('来源 · research.md · v3'), findsOneWidget);
       expect(find.text('目标 · 新文章草稿'), findsOneWidget);
       await tester.tap(find.byTooltip('移除产物来源'));
       await tester.pumpAndSettle();
@@ -3960,7 +4011,7 @@ void main() {
       owner = 'owner-b';
       detail.complete({'id': 'd', 'title': '页面甲', 'revision': 7});
       await tester.pumpAndSettle();
-      expect(find.text('来源 · research.md · v3'), findsNothing);
+      expect(find.byTooltip('来源 · research.md · v3'), findsNothing);
       expect(find.text('目标 · 页面甲 · r7'), findsNothing);
       expect(api.taskBodies, isEmpty);
 

@@ -428,7 +428,8 @@ class _AgentProposalArtifactReportState
             const SizedBox(height: 8),
             Row(
               children: [
-                ShadButton.outline(
+                daButton(
+                  variant: ShadButtonVariant.outline,
                   size: ShadButtonSize.sm,
                   onPressed: _loadingSource ? null : _toggleSource,
                   leading: _loadingSource

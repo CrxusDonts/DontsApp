@@ -1,4 +1,5 @@
 import { DA_SPRING_CSS } from '@dontsapp/ui/kit/motion';
+import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -6,12 +7,22 @@ import { AreaNav } from '../../../../src/features/shell/area-nav';
 import { MobileNav } from '../../../../src/features/shell/mobile-nav';
 import { ReadingFrame } from '../../../../src/features/shell/reading-frame';
 import { TopBar } from '../../../../src/features/shell/top-bar';
+import { WorkspaceSaveIndicator } from '../../../../src/features/workspace/workspace-save-indicator';
 import { InlineSidePanel } from '../../../../src/ui/inline-side-panel';
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+it('never paints consecutive save status labels on top of one another', () => {
+  const { rerender, container } = render(<WorkspaceSaveIndicator saveStatus="saved" />, { wrapper: TooltipProvider });
+  for (const saveStatus of ['dirty', 'saving', 'conflict', 'offline', 'storage-error', 'saved'] as const) {
+    rerender(<WorkspaceSaveIndicator saveStatus={saveStatus} />);
+    expect(container.querySelectorAll('[data-save-status]')).toHaveLength(1);
+    expect(screen.getByLabelText('保存状态')).toHaveAttribute('data-save-status', saveStatus);
+  }
 });
 
 describe('InlineSidePanel onExitComplete & motion', () => {
@@ -118,6 +129,8 @@ describe('ReadingFrame zero-transform left compensation', () => {
       <ReadingFrame
         main={mainRef}
         identity="doc-1"
+        sidebarDocked
+        panelDocked
         sidebar
         panel={0}
         focusMode={false}
@@ -157,6 +170,8 @@ describe('ReadingFrame zero-transform left compensation', () => {
       <ReadingFrame
         main={mainRef}
         identity="doc-1"
+        sidebarDocked
+        panelDocked
         sidebar={false}
         panel={0}
         focusMode={false}

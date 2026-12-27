@@ -74,6 +74,25 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('desktop command search shows focus without moving its input', (
+    tester,
+  ) async {
+    await openSearch(tester);
+    final box = find.byKey(const ValueKey('command-palette-field'));
+    final bounds = tester.getRect(input);
+    final focus = tester.widget<TextField>(input).focusNode!;
+    BoxDecoration outline() =>
+        tester.widget<DaAnimatedSurface>(box).decoration!;
+    expect(focus.hasFocus, isTrue);
+    expect(outline().border?.top.color, DaTokens.light.accent);
+    expect(outline().boxShadow?.single.color, DaTokens.light.ring);
+    focus.unfocus();
+    await tester.pumpAndSettle();
+    expect(tester.getRect(input), bounds);
+    expect(outline().boxShadow, isNull);
+    expect(outline().border?.top.color, DaTokens.light.lineStrong);
+  });
+
   testWidgets('an empty match keeps focus so the search can be corrected', (
     tester,
   ) async {

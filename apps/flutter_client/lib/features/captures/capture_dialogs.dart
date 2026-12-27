@@ -6,23 +6,6 @@ import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/data/api_client.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 
-/// Pushes a scrim-backed dialog route and awaits full dismissal animation.
-Future<T?> showCaptureModalDialog<T>({
-  required BuildContext context,
-  required WidgetBuilder builder,
-  bool barrierDismissible = true,
-}) async {
-  final route = DialogRoute<T>(
-    context: context,
-    builder: builder,
-    barrierDismissible: barrierDismissible,
-    barrierColor: context.da.scrim,
-  );
-  final value = await Navigator.of(context).push(route);
-  await route.completed;
-  return value;
-}
-
 /// Confirms abandoning unsaved capture input before switching or leaving.
 Future<bool> showCaptureDiscardDialog(BuildContext context) async {
   final da = context.da;
@@ -76,7 +59,8 @@ Future<bool?> showCaptureDeleteDialog({
 }) {
   var deleting = false;
   String? failure;
-  return showCaptureModalDialog<bool>(
+  return showDaDialog<bool>(
+    waitForDismissal: true,
     context: context,
     barrierDismissible: false,
     builder: (dialog) => StatefulBuilder(
@@ -200,7 +184,8 @@ Future<void> showCaptureEditEntryDialog({
   final controller = TextEditingController(text: initialBody);
   var saving = false;
   String? problem;
-  await showCaptureModalDialog<void>(
+  await showDaDialog<void>(
+    waitForDismissal: true,
     context: context,
     barrierDismissible: false,
     builder: (dialogContext) => StatefulBuilder(

@@ -61,6 +61,7 @@ Future<void> showDocumentBacklinksDialog({
                 itemBuilder: (context, index) {
                   final item = links[index] as Map;
                   return DaPressFeedback(
+                    focusRadius: context.da.borderRadiusRibbon,
                     variant: DaPressVariant.row,
                     onTap: () {
                       Navigator.pop(context);

@@ -91,6 +91,36 @@ class WindowChromeController {
     return _isFullScreen.value;
   }
 
+  /// Restore a WKWebView selection only after dismissing an unchanged workspace.
+  Future<T?> withPaletteFocus<T>({
+    required bool Function() isCurrent,
+    required Future<T?> Function(bool waitForDismissal) show,
+  }) async {
+    if (!isMacOS || _disposed) return show(false);
+    final captured = await _paletteFocus('capture');
+    var cancelled = false;
+    try {
+      if (!isCurrent()) return null;
+      final choice = await show(captured);
+      cancelled = choice == null;
+      return choice;
+    } finally {
+      if (captured) {
+        await _paletteFocus(cancelled && isCurrent() ? 'restore' : 'discard');
+      }
+    }
+  }
+
+  Future<bool> _paletteFocus(String action) async {
+    try {
+      return await _channel.invokeMethod<bool>('paletteFocus', action) ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   /// Initiates a native macOS window drag from the current primary mouse event.
   Future<void> startDrag() async {
     if (!isMacOS || _disposed) {
@@ -117,6 +147,19 @@ class WindowChromeController {
       // Safe no-op in tests or non-macOS environments.
     } on PlatformException {
       // Safe no-op on transient platform channel error.
+    }
+  }
+
+  /// Keep native window chrome and panels in sync with the workspace.
+  /// "system" releases the window override and lets AppKit track macOS.
+  Future<void> setAppearance(String theme) async {
+    if (!isMacOS || _disposed) return;
+    try {
+      await _channel.invokeMethod<void>('setAppearance', theme);
+    } on MissingPluginException {
+      // Flutter can still render the selected theme without the native host.
+    } on PlatformException {
+      // A transient channel failure should not block a preference change.
     }
   }
 

@@ -60,7 +60,8 @@ List<Widget> agentWorkflowTaskRecovery(
         'proposal_rejected',
       ].contains(blocker)) {
     return [
-      ShadButton.outline(
+      daButton(
+        variant: ShadButtonVariant.outline,
         size: ShadButtonSize.sm,
         onPressed: loadingCaptureSource
             ? null
@@ -68,7 +69,8 @@ List<Widget> agentWorkflowTaskRecovery(
         child: const Text('重新读取并生成'),
       ),
       if (blocker != 'proposal_rejected')
-        ShadButton.ghost(
+        daButton(
+          variant: ShadButtonVariant.ghost,
           size: ShadButtonSize.sm,
           onPressed: loadingCaptureSource
               ? null
@@ -260,7 +262,8 @@ class AgentRunView extends StatelessWidget {
           DaBanner(
             message: issue.message,
             tone: DaStatusTone.danger,
-            trailing: ShadButton.ghost(
+            trailing: daButton(
+              variant: ShadButtonVariant.ghost,
               size: ShadButtonSize.sm,
               onPressed: issue.retry,
               child: const Text('重试'),
@@ -279,13 +282,13 @@ class AgentRunView extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: DaSpinner(
                     size: 14,
-                    color: da.amber,
+                    color: da.accentFg,
                     label: 'Agent 正在响应',
                   ),
                 ),
                 const Spacer(),
               ] else if (isRunning || isStopping) ...<Widget>[
-                DaSpinner(size: 14, color: da.amber),
+                DaSpinner(size: 14, color: da.accentFg),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -334,7 +337,8 @@ class AgentRunView extends StatelessWidget {
             ];
             final actions = <Widget>[
               if (canEditQueuedGoal)
-                ShadButton.ghost(
+                daButton(
+                  variant: ShadButtonVariant.ghost,
                   size: ShadButtonSize.sm,
                   onPressed: canChooseSendMode ? onEditQueuedGoal : null,
                   child: const Text('编辑'),

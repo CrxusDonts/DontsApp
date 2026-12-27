@@ -164,12 +164,12 @@ class _CaptureMobileFilterSheetState extends State<_CaptureMobileFilterSheet> {
     final maxSheetHeight = MediaQuery.sizeOf(context).height * 0.85;
 
     final capsuleBorder = OutlineInputBorder(
-      borderRadius: da.borderRadiusFull,
+      borderRadius: da.borderRadiusControl,
       borderSide: BorderSide(color: da.hairline, width: 0.75),
     );
     final focusedBorder = OutlineInputBorder(
-      borderRadius: da.borderRadiusFull,
-      borderSide: BorderSide(color: da.amber, width: 1.0),
+      borderRadius: da.borderRadiusControl,
+      borderSide: BorderSide(color: da.accent, width: 1.0),
     );
 
     return ConstrainedBox(
@@ -438,6 +438,7 @@ class _FilterChoiceChip extends StatelessWidget {
       selected: selected,
       label: label,
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusRibbon,
         onTap: onTap,
         child: DaAnimatedSurface(
           duration: DaMotion.fadeFastOf(context),
@@ -446,10 +447,10 @@ class _FilterChoiceChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
             color: selected ? da.accentSoft : da.well,
-            borderRadius: da.borderRadiusFull,
+            borderRadius: da.borderRadiusRibbon,
             border: Border.all(
               color: selected
-                  ? da.amber.withValues(alpha: 0.45)
+                  ? da.accentFg.withValues(alpha: 0.45)
                   : Colors.transparent,
               width: 0.75,
             ),
@@ -464,7 +465,7 @@ class _FilterChoiceChip extends StatelessWidget {
                   fontSize: 13.5,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   height: 1.25,
-                  color: selected ? da.amber : da.ink,
+                  color: selected ? da.accentFg : da.ink,
                 ),
               ),
               if (count != null) ...[
@@ -473,7 +474,7 @@ class _FilterChoiceChip extends StatelessWidget {
                   '$count',
                   style: da.tabularTextStyle(
                     fontSize: 12,
-                    color: selected ? da.amber : da.ink3,
+                    color: selected ? da.accentFg : da.ink3,
                   ),
                 ),
               ],

@@ -180,7 +180,7 @@ Widget buildAgentToolStatusMarker(
   required bool failed,
 }) {
   final (bg, fg, icon) = switch (status) {
-    'running' => (da.accentSoft, da.amber, null),
+    'running' => (da.accentSoft, da.accentFg, null),
     'completed' => (da.successTint, da.success, LucideIcons.check),
     _ when failed => (da.dangerTint, da.danger, LucideIcons.x),
     _ => (da.warning.withValues(alpha: .12), da.warning, LucideIcons.clock),

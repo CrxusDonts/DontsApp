@@ -29,7 +29,7 @@ function Path({ ancestors, onOpen }: Pick<Props, 'onOpen'> & { ancestors: readon
         {collapsed && (
           <li className="shrink-0">
             <details
-              className="breadcrumb-ancestors relative [&_summary]:cursor-pointer [&_summary]:list-none [&_summary]:rounded-full [&_summary]:px-1.5 [&_summary]:py-1 [&_summary::-webkit-details-marker]:hidden"
+              className="breadcrumb-ancestors relative [&_summary]:cursor-pointer [&_summary]:list-none [&_summary]:rounded-da-ribbon [&_summary]:px-1.5 [&_summary]:py-1 [&_summary::-webkit-details-marker]:hidden"
               onToggle={event => setMenuOpen(event.currentTarget.open)}
               onKeyDown={event => {
                 if (event.key === 'Escape' && !event.nativeEvent.isComposing) {

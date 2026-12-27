@@ -157,7 +157,8 @@ class _AgentSettingsState extends State<AgentSettings> {
           message: message,
           tone: DaStatusTone.danger,
           margin: const EdgeInsets.only(bottom: 12),
-          trailing: ShadButton.ghost(
+          trailing: daButton(
+            variant: ShadButtonVariant.ghost,
             size: ShadButtonSize.sm,
             onPressed: loading ? null : section.load,
             child: const Text('重试'),
@@ -323,7 +324,7 @@ class _AgentSettingsState extends State<AgentSettings> {
                                     ),
                                     decoration: BoxDecoration(
                                       color: da.well,
-                                      borderRadius: da.borderRadiusFull,
+                                      borderRadius: da.borderRadiusRibbon,
                                     ),
                                   ),
                                   children: <Widget>[
@@ -397,7 +398,7 @@ class _AgentSettingsNavItemState extends State<_AgentSettingsNavItem> {
       AgentSettingsTab.executionSecurity => LucideIcons.shieldCheck,
       AgentSettingsTab.capture => LucideIcons.inbox,
     };
-    final iconColor = widget.selected ? da.amber : da.fgMuted;
+    final iconColor = widget.selected ? da.accentFg : da.fgMuted;
     final fg = widget.selected ? da.fg : da.fgMuted;
     final overlayDuration = DaMotion.fadeOverlayOf(context);
     return Semantics(
@@ -405,6 +406,7 @@ class _AgentSettingsNavItemState extends State<_AgentSettingsNavItem> {
       selected: widget.selected,
       enabled: widget.enabled,
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusControl,
         variant: DaPressVariant.row,
         enabled: widget.enabled,
         onTap: widget.enabled ? widget.onTap : null,
@@ -417,7 +419,7 @@ class _AgentSettingsNavItemState extends State<_AgentSettingsNavItem> {
             color: !widget.selected && _hovered && widget.enabled
                 ? da.hover
                 : Colors.transparent,
-            borderRadius: da.borderRadiusFull,
+            borderRadius: da.borderRadiusControl,
           ),
           child: Row(
             children: <Widget>[

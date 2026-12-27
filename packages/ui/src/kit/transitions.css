@@ -38,7 +38,7 @@
   }
 }
 
-/* 图表 now marker 柔和呼吸光晕（2s），降动效静止。 */
+/* 保存进行中的状态提示，降动效静止。 */
 @utility da-now-glow {
   @media (prefers-reduced-motion: no-preference) {
     animation: da-now-breathe var(--da-dur-ambient) ease-in-out infinite;

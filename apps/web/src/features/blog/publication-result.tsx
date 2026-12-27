@@ -21,7 +21,7 @@ export function PublicationResult({
       className="flex flex-col items-center gap-4.5 text-center [&_h3]:m-0 [&_h3]:text-[22px] [&_h3]:font-semibold [&_h3]:outline-none [&>p]:m-0 [&>p]:max-w-[360px] [&>p]:text-[13px] [&>p]:leading-relaxed [&>p]:text-da-fg-muted"
       aria-label="发布结果"
     >
-      <span className="grid size-13 place-items-center rounded-full border border-transparent bg-da-accent-soft text-da-amber forced-colors:border-current">
+      <span className="grid size-13 place-items-center rounded-full border border-transparent bg-da-accent-soft text-da-accent-fg forced-colors:border-current">
         <Check size={26} aria-hidden="true" />
       </span>
       <h3 ref={headingRef} tabIndex={-1} className="font-da-ui tracking-[-0.015em] text-da-ink">
@@ -33,7 +33,7 @@ export function PublicationResult({
           查看博客页面
         </a>
       </Button>
-      <div className="flex w-full min-w-0 items-center gap-1 rounded-full border-0 bg-da-well/75 p-1 pl-3 [&_input]:min-w-0 [&_input]:flex-1 [&_input]:text-ellipsis [&_input]:border-0 [&_input]:bg-transparent [&_input]:font-da-mono [&_input]:text-xs [&_input]:shadow-none">
+      <div className="flex w-full min-w-0 items-center gap-1 rounded-da-ribbon border-0 bg-da-well/75 p-1 pl-3 [&_input]:min-w-0 [&_input]:flex-1 [&_input]:text-ellipsis [&_input]:border-0 [&_input]:bg-transparent [&_input]:font-da-mono [&_input]:text-xs [&_input]:shadow-none">
         <Input
           aria-label="博客文章网址"
           value={url}

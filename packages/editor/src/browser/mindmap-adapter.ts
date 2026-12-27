@@ -2,6 +2,7 @@
 import type MindElixir from 'mind-elixir';
 import type { Options } from 'mind-elixir';
 import type { MindMapBlockData, MindMapLayout } from '../rich-blocks';
+import { historyShortcut } from './history-shortcut';
 import {
   fromMindElixirData,
   layoutToDirection,
@@ -133,6 +134,7 @@ export async function mountMindMapWithEngine(
   let destroyed = false;
   let suppressingEmit = false;
   let selectedId: string | null = null;
+  let autoFit = true;
   let mind: MindElixir | null = null;
 
   const clampScale = (next: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number(next.toFixed(2))));
@@ -177,6 +179,7 @@ export async function mountMindMapWithEngine(
       if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
       if (!mind) return;
+      autoFit = false;
       const factor = event.deltaY < 0 ? 1 + SCALE_STEP : 1 - SCALE_STEP;
       const next = clampScale((mind.scaleVal || 1) * factor);
       mind.scale(next);
@@ -191,20 +194,41 @@ export async function mountMindMapWithEngine(
     return createNoopController();
   }
 
-  requestAnimationFrame(() => {
-    if (destroyed || !mind) return;
+  // The host can move between docked and overlay panels without a window
+  // resize. Measure the canvas itself, and keep an intentional zoom intact.
+  const fit = (initial = false) => {
+    if (destroyed || !mind || !host.clientWidth || !host.clientHeight) return;
     try {
       mind.scaleFit();
-      const minInitial = options.minInitialScale;
-      if (typeof minInitial === 'number' && Number.isFinite(minInitial) && (mind.scaleVal || 1) < minInitial) {
-        mind.scale(clampScale(minInitial));
+      const floor = initial ? options.minInitialScale : undefined;
+      if (typeof floor === 'number' && Number.isFinite(floor) && mind.scaleVal < floor) {
+        mind.scale(clampScale(floor));
         mind.toCenter();
       }
       options.onScaleChange?.(mind.scaleVal || 1);
     } catch {
-      /* jsdom or hidden containers have zero bounding rects */
+      // Detached and hidden surfaces can have no measurable nodes yet.
     }
-  });
+  };
+  let lastWidth = 0;
+  let lastHeight = 0;
+  let frame: number | undefined;
+  const scheduleFit = () => {
+    if (destroyed || !autoFit || frame !== undefined) return;
+    frame = requestAnimationFrame(() => {
+      frame = undefined;
+      if (destroyed || !autoFit) return;
+      const { clientWidth: width, clientHeight: height } = host;
+      if (!width || !height || (lastWidth === width && lastHeight === height)) return;
+      const initial = lastWidth === 0;
+      lastWidth = width;
+      lastHeight = height;
+      fit(initial);
+    });
+  };
+  const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleFit);
+  resize?.observe(host);
+  scheduleFit();
 
   mind.bus.addListener('operation', operation => {
     if (destroyed || suppressingEmit) return;
@@ -237,18 +261,12 @@ export async function mountMindMapWithEngine(
 
   const handleKeyDown = (event: KeyboardEvent) => {
     if (!currentEditable || isTextInputTarget(event.target)) return;
-    const isMod = event.metaKey || event.ctrlKey;
-    if (!isMod || event.altKey) return;
-    const key = event.key.toLowerCase();
-    if (key === 'z' && !event.shiftKey) {
-      event.preventDefault();
-      event.stopPropagation();
-      options.onUndo?.();
-    } else if ((key === 'z' && event.shiftKey) || key === 'y') {
-      event.preventDefault();
-      event.stopPropagation();
-      options.onRedo?.();
-    }
+    const key = historyShortcut(event);
+    const command = key === 'undo' ? options.onUndo : key === 'redo' ? options.onRedo : undefined;
+    if (!command) return;
+    event.preventDefault();
+    event.stopPropagation();
+    command();
   };
   host.addEventListener('keydown', handleKeyDown, true);
 
@@ -261,6 +279,7 @@ export async function mountMindMapWithEngine(
 
   const applyScale = (next: number) => {
     if (!mind || destroyed) return;
+    autoFit = false;
     const clamped = clampScale(next);
     mind.scale(clamped);
     options.onScaleChange?.(clamped);
@@ -281,12 +300,8 @@ export async function mountMindMapWithEngine(
         if (layoutChanged) {
           mind.direction = layoutToDirection(currentLayout);
           mind.refresh(nextElixir);
-          try {
-            mind.scaleFit();
-            options.onScaleChange?.(mind.scaleVal || 1);
-          } catch {
-            /* ignore zero-size container */
-          }
+          autoFit = true;
+          fit();
         } else {
           const applied = mind.diffRefresh(nextElixir);
           if (!applied) {
@@ -333,12 +348,8 @@ export async function mountMindMapWithEngine(
       try {
         mind.direction = layoutToDirection(currentLayout);
         mind.refresh(toMindElixirData(current));
-        try {
-          mind.scaleFit();
-          options.onScaleChange?.(mind.scaleVal || 1);
-        } catch {
-          /* ignore */
-        }
+        autoFit = true;
+        fit();
       } finally {
         suppressingEmit = false;
       }
@@ -359,13 +370,8 @@ export async function mountMindMapWithEngine(
     },
 
     fit() {
-      if (!mind || destroyed) return;
-      try {
-        mind.scaleFit();
-        options.onScaleChange?.(mind.scaleVal || 1);
-      } catch {
-        /* ignore */
-      }
+      autoFit = true;
+      fit();
     },
 
     getScale() {
@@ -422,6 +428,8 @@ export async function mountMindMapWithEngine(
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      resize?.disconnect();
+      if (frame !== undefined) cancelAnimationFrame(frame);
       host.removeEventListener('keydown', handleKeyDown, true);
       try {
         mind?.destroy();

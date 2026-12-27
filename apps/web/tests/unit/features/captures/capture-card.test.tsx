@@ -13,6 +13,20 @@ import { CaptureCardView, findCaptureCard } from '../../../../src/features/captu
 import { captureCardCopy } from '../../../../src/features/captures/listing/capture-copy';
 import { captureFixture } from './capture-fixture';
 
+it.each([
+  { title: null, displayTitle: '第一行', preview: '第二行' },
+  { title: '第一行', displayTitle: '第一行', preview: '第一行 第二行' },
+  { title: null, displayTitle: '第一…', preview: '第一行 第二行' },
+])(
+  'uses the full source unless the list heading takes its first line ($title, $displayTitle)',
+  ({ title, displayTitle, preview }) => {
+    const card = captureFixture({ kind: 'note', title, displayTitle, rawText: '\n 第一行 \r\n第二行' });
+    render(<CaptureCardView variant="grouped-row" capture={card} onOpen={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: displayTitle })).toBeVisible();
+    expect(screen.getByText(preview, { selector: 'p' })).toBeVisible();
+  },
+);
+
 it('renders image card with aspect-ratio media from server asset dimensions and caption', () => {
   const card = captureFixture({
     id: 'img-1',

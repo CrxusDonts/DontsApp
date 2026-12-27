@@ -211,10 +211,14 @@ Future<void> showAgentMobileComposerSheet(
                         icon: config.bypassApproval
                             ? LucideIcons.zap
                             : LucideIcons.shieldCheck,
-                        iconColor: config.bypassApproval ? da.amber : da.ink2,
+                        iconColor: config.bypassApproval
+                            ? da.accentFg
+                            : da.ink2,
                         label: '审批模式',
                         value: config.bypassApproval ? 'Bypass 免审批' : '默认审批',
-                        valueColor: config.bypassApproval ? da.amber : da.ink2,
+                        valueColor: config.bypassApproval
+                            ? da.accentFg
+                            : da.ink2,
                         onTap: () => runAfterClose(config.onOpenApprovalSheet),
                       ),
                     Divider(
@@ -231,7 +235,7 @@ Future<void> showAgentMobileComposerSheet(
                       valueColor: config.contextPct >= 0.9
                           ? da.danger
                           : config.contextPct >= 0.7
-                          ? da.amber
+                          ? da.accentFg
                           : da.ink2,
                       onTap: () => runAfterClose(config.onOpenContextSheet),
                     ),

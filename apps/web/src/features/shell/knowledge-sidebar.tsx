@@ -71,7 +71,7 @@ function SidebarTagsSection({
           if (!expanded) preloadAllDocsRoute();
           setExpanded(current => !current);
         }}
-        className="flex h-7 w-full cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 text-left text-[12px] font-semibold text-da-ink-2 transition-colors duration-(--da-dur-fast) hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
+        className="flex h-7 w-full cursor-pointer items-center gap-1 rounded-da-ribbon border-0 bg-transparent px-2.5 text-left text-[12px] font-semibold text-da-ink-2 transition-colors duration-(--da-dur-fast) hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
       >
         <motion.span
           aria-hidden="true"
@@ -112,7 +112,7 @@ function SidebarTagsSection({
                     <Hash
                       size={13}
                       aria-hidden="true"
-                      className={cn('shrink-0', current ? 'text-da-amber' : 'text-da-ink-2')}
+                      className={cn('shrink-0', current ? 'text-da-accent-fg' : 'text-da-ink-2')}
                     />
                     <span className="truncate">{tag.name}</span>
                   </a>

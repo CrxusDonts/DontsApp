@@ -176,11 +176,11 @@ export function WorkspaceHome({
   };
 
   const quickTileClass =
-    'da-glass-panel flex min-h-[68px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-da-tile px-1 py-2.5 sm:min-h-[60px] sm:flex-row sm:gap-2.5 sm:px-3 sm:py-3 text-center font-da-ui text-[13px] font-medium text-da-ink no-underline sm:text-[15px] outline-none transition-[transform,opacity,background-color] duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) hover:bg-da-surface/85 active:scale-[0.97] active:opacity-70 motion-reduce:active:scale-100 motion-reduce:active:opacity-100 focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:pointer-events-none disabled:opacity-50';
+    'group flex min-h-[68px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-da-tile border border-da-hairline bg-da-surface px-1 py-2.5 text-center font-da-ui text-[13px] font-medium text-da-ink no-underline outline-none transition-[transform,background-color,border-color] duration-(--da-dur-fast) hover:border-da-control hover:bg-da-well active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:pointer-events-none disabled:opacity-50 sm:min-h-[60px] sm:flex-row sm:justify-start sm:gap-2.5 sm:px-3 sm:py-3 sm:text-[14px]';
 
   return (
     <TooltipProvider>
-      <div className="mx-auto box-border grid w-full max-w-[1024px] gap-5 px-4 pt-4 pb-16 font-da-ui text-da-ink sm:px-6 lg:gap-6 lg:pt-6">
+      <div className="mx-auto box-border grid w-full max-w-[1024px] gap-6 px-4 pt-4 pb-16 font-da-ui text-da-ink sm:px-6 lg:gap-7 lg:pt-8">
         <header className="flex min-w-0 items-baseline justify-between gap-3 px-1">
           <h1
             className="m-0 min-w-0 truncate text-[21px] leading-snug font-semibold text-da-ink sm:text-[26px]"
@@ -198,7 +198,11 @@ export function WorkspaceHome({
           </p>
         )}
 
-        <div className="grid min-w-0 grid-cols-4 gap-2 sm:gap-3" role="group" aria-label="快捷操作">
+        <div
+          className="grid min-w-0 grid-cols-4 gap-2 max-[340px]:grid-cols-2 sm:gap-3"
+          role="group"
+          aria-label="快捷操作"
+        >
           <button
             type="button"
             aria-label={creating ? '正在创建…' : undefined}
@@ -207,7 +211,11 @@ export function WorkspaceHome({
             onClick={onCreate}
             className={quickTileClass}
           >
-            <FilePlus2 size={22} aria-hidden="true" className="text-da-amber" />
+            <FilePlus2
+              size={18}
+              aria-hidden="true"
+              className="shrink-0 sm:box-content sm:rounded-da-ribbon sm:p-2 sm:bg-da-accent-soft text-da-accent-fg max-sm:bg-transparent"
+            />
             <span>新建页面</span>
           </button>
           <button
@@ -218,7 +226,11 @@ export function WorkspaceHome({
             }}
             className={quickTileClass}
           >
-            <PenLine size={22} aria-hidden="true" className="text-da-ink-2" />
+            <PenLine
+              size={18}
+              aria-hidden="true"
+              className="shrink-0 sm:box-content sm:rounded-da-ribbon sm:p-2 sm:bg-da-well text-da-ink-2 group-hover:bg-da-surface max-sm:bg-transparent"
+            />
             <span>随手记</span>
           </button>
           <button
@@ -228,11 +240,19 @@ export function WorkspaceHome({
             onClick={onImport}
             className={quickTileClass}
           >
-            <Upload size={22} aria-hidden="true" className="text-da-ink-2" />
+            <Upload
+              size={18}
+              aria-hidden="true"
+              className="shrink-0 sm:box-content sm:rounded-da-ribbon sm:p-2 sm:bg-da-well text-da-ink-2 group-hover:bg-da-surface max-sm:bg-transparent"
+            />
             <span>导入文件</span>
           </button>
           <a href="/agent" onClick={event => navigateWithLink(event, '/agent')} className={quickTileClass}>
-            <Sparkles size={22} aria-hidden="true" className="text-da-ink-2" />
+            <Sparkles
+              size={18}
+              aria-hidden="true"
+              className="shrink-0 sm:box-content sm:rounded-da-ribbon sm:p-2 sm:bg-da-well text-da-ink-2 group-hover:bg-da-surface max-sm:bg-transparent"
+            />
             <span>问 Agent</span>
           </a>
         </div>
@@ -264,7 +284,7 @@ export function WorkspaceHome({
                 href="/all-docs"
                 title={!pending && !error ? `共 ${items.length} 篇` : undefined}
                 onClick={event => navigateWithLink(event, '/all-docs')}
-                className="inline-flex min-h-9 items-center gap-0.5 rounded-full px-1 py-0.5 text-[13px] font-medium text-da-ink-2 no-underline transition-colors hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
+                className="inline-flex min-h-9 items-center gap-0.5 rounded-da-ribbon px-1 py-0.5 text-[13px] font-medium text-da-ink-2 no-underline transition-colors hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
               >
                 全部页面
                 <ChevronRight size={14} aria-hidden="true" className="text-da-ink-3" />
@@ -371,7 +391,7 @@ export function WorkspaceHome({
                               >
                                 <span
                                   aria-hidden="true"
-                                  className={cn(previewIcon, isLatest ? 'text-da-amber' : 'text-da-ink-2')}
+                                  className={cn(previewIcon, isLatest ? 'text-da-accent-fg' : 'text-da-ink-2')}
                                 >
                                   <Icon size={18} aria-hidden="true" />
                                 </span>
@@ -382,7 +402,7 @@ export function WorkspaceHome({
                                   <span
                                     className={cn(
                                       'mt-0.5 block truncate text-[13px] leading-snug sm:text-[14px]',
-                                      isLatest ? 'text-da-amber' : 'text-da-ink-2',
+                                      isLatest ? 'text-da-accent-fg' : 'text-da-ink-2',
                                     )}
                                   >
                                     {formatDocumentAncestorPath(
@@ -469,7 +489,7 @@ export function WorkspaceHome({
               <a
                 href="/captures"
                 onClick={event => navigateWithLink(event, '/captures', onOpenCaptures)}
-                className="inline-flex min-h-9 items-center gap-0.5 rounded-full px-1 py-0.5 text-[13px] font-medium text-da-ink-2 no-underline transition-colors hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
+                className="inline-flex min-h-9 items-center gap-0.5 rounded-da-ribbon px-1 py-0.5 text-[13px] font-medium text-da-ink-2 no-underline transition-colors hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
               >
                 进入收集箱
                 <ChevronRight size={14} aria-hidden="true" className="text-da-ink-3" />
@@ -534,7 +554,7 @@ export function WorkspaceHome({
                           {card.tags.slice(0, 2).map(tag => (
                             <span
                               key={tag.name}
-                              className="truncate rounded-full border-[0.5px] border-da-hairline/70 bg-da-well px-2 py-0.5 text-[11px] font-medium text-da-ink/80"
+                              className="truncate rounded-da-ribbon border-[0.5px] border-da-hairline/70 bg-da-well px-2 py-0.5 text-[11px] font-medium text-da-ink/80"
                             >
                               #{tag.name}
                             </span>

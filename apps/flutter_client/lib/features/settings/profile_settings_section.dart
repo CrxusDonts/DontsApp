@@ -14,7 +14,6 @@ import '../../data/asset_service.dart';
 import '../../data/session.dart';
 import '../../ui/core/ui_core.dart';
 import 'profile_password_form.dart';
-import 'settings_ui_helpers.dart';
 
 class ProfileSettingsSection extends StatefulWidget {
   const ProfileSettingsSection({
@@ -358,16 +357,16 @@ class _ProfileSettingsSectionState extends State<ProfileSettingsSection> {
             child: DaLoadingStatus('正在读取个人资料…'),
           ),
         if (_loadError case final error?)
-          SettingsNoticeBanner(
+          DaBanner.notice(
             message: error,
-            action: ShadButton.outline(
+            trailing: ShadButton.outline(
               size: ShadButtonSize.sm,
               onPressed: _loadProfile,
               child: const Text('重试'),
             ),
           ),
         if (_profileMessage case final message?)
-          SettingsNoticeBanner(message: message, tone: _profileTone),
+          DaBanner.notice(message: message, tone: _profileTone),
         SettingsGroup(
           title: '个人资料',
           children: <Widget>[
@@ -456,7 +455,7 @@ class _ProfileSettingsSectionState extends State<ProfileSettingsSection> {
                       style: da.uiTextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: da.onGlow,
+                        color: da.onAction,
                       ),
                     ),
                   ),
@@ -466,7 +465,7 @@ class _ProfileSettingsSectionState extends State<ProfileSettingsSection> {
           ],
         ),
         if (_passwordMessage case final message?)
-          SettingsNoticeBanner(message: message, tone: _passwordTone),
+          DaBanner.notice(message: message, tone: _passwordTone),
         SettingsGroup(
           title: '账号与安全',
           children: <Widget>[
@@ -480,7 +479,7 @@ class _ProfileSettingsSectionState extends State<ProfileSettingsSection> {
                 ),
                 decoration: BoxDecoration(
                   color: da.well,
-                  borderRadius: da.borderRadiusFull,
+                  borderRadius: da.borderRadiusRibbon,
                 ),
                 child: Text(
                   account?.email ?? '—',

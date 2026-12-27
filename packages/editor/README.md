@@ -43,7 +43,7 @@ const { markdown } = toMarkdown(validated.editor);
 
 - 权威存储格式：正文始终以带稳定 `blockId` 的版本化 Tiptap JSON 为权威格式。本地编辑器节点模型版本为 `CURRENT_CONTENT_SCHEMA_VERSION`（当前 `10`），由消费端适配器映射到 Java HTTP 传输信封 `DocumentContent.schemaVersion`（当前 `4`）；Markdown 只负责导入导出和检索投影，不替代正文原数据。
 - 严格校验不静默吞错：节点属性、安全链接（`normalizeSafeLink`）、表格结构、分栏比例和块操作全部经过 Zod 与领域规则校验，不合法的数据会立即抛错。
-- 公开博客共享样式中立：`src/browser/rich-blocks.css` 与浏览器渲染模块会被 `backend/blog/frontend` 直接引入。本包保持样式中立，工作区的 Native 液态玻璃定制统一写在 `apps/web` 和 `apps/editor-host` 侧。
+- 公开博客共享样式中立：`src/browser/rich-blocks.css` 与浏览器渲染模块会被 `backend/blog/frontend` 直接引入。本包保持样式中立，工作区的 Soft定制统一写在 `apps/web` 和 `apps/editor-host` 侧。
 - 无网络与鉴权依赖：本包不依赖 `@dontsapp/api-client` 或任何后端传输代码，可以在浏览器、Node.js 和原生离线沙箱中独立运行。
 
 ## 相关文档

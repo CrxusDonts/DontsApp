@@ -82,17 +82,20 @@ class _ConversationTitleDialogState extends State<_ConversationTitleDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextField(
-                key: const ValueKey('agent-conversation-title-input'),
-                controller: _input,
-                autofocus: true,
-                readOnly: _saving,
-                decoration: InputDecoration(
-                  labelText: '对话标题',
-                  errorText: _tooLong ? '对话标题最多 80 个字符' : null,
+              DaLabeledField(
+                label: '对话标题',
+                child: TextField(
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  key: const ValueKey('agent-conversation-title-input'),
+                  controller: _input,
+                  autofocus: true,
+                  readOnly: _saving,
+                  decoration: InputDecoration(
+                    errorText: _tooLong ? '对话标题最多 80 个字符' : null,
+                  ),
+                  onChanged: (_) => setState(() => _failed = false),
+                  onSubmitted: (_) => _save(),
                 ),
-                onChanged: (_) => setState(() => _failed = false),
-                onSubmitted: (_) => _save(),
               ),
               if (_failed)
                 const DaBanner(

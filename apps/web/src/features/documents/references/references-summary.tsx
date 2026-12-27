@@ -38,12 +38,12 @@ function InlineDocumentTags({
         items.map(tag => (
           <span
             key={tag.normalizedName}
-            className="inline-flex h-6 max-w-44 items-center gap-0.5 rounded-full bg-da-well pl-2.5 pr-1 text-[11.5px] leading-none text-da-ink-2 transition-colors duration-(--da-dur-fast) hover:bg-da-accent-soft hover:text-da-accent-fg"
+            className="inline-flex h-6 max-w-44 items-center gap-0.5 rounded-da-ribbon bg-da-well pl-2.5 pr-1 text-[11.5px] leading-none text-da-ink-2 transition-colors duration-(--da-dur-fast) hover:bg-da-accent-soft hover:text-da-accent-fg"
           >
             {onOpenTag ? (
               <button
                 type="button"
-                className="inline-flex min-w-0 cursor-pointer items-center gap-0.5 truncate border-0 bg-transparent p-0 font-[inherit] text-[inherit] text-inherit focus-visible:outline-da-amber"
+                className="inline-flex min-w-0 cursor-pointer items-center gap-0.5 truncate border-0 bg-transparent p-0 font-[inherit] text-[inherit] text-inherit focus-visible:outline-da-accent"
                 onClick={() => onOpenTag(tag.normalizedName)}
               >
                 <Hash size={10} aria-hidden="true" className="shrink-0 opacity-75" />
@@ -72,7 +72,7 @@ function InlineDocumentTags({
           <button
             type="button"
             aria-label="添加或管理标签"
-            className="inline-flex h-6 cursor-pointer items-center gap-0.5 rounded-full border-0 bg-transparent px-2 font-[inherit] text-[11.5px] leading-none text-da-ink-3 transition-colors duration-(--da-dur-fast) hover:bg-da-well hover:text-da-ink focus-visible:outline-da-amber"
+            className="inline-flex h-6 cursor-pointer items-center gap-0.5 rounded-da-ribbon border-0 bg-transparent px-2 font-[inherit] text-[11.5px] leading-none text-da-ink-3 transition-colors duration-(--da-dur-fast) hover:bg-da-well hover:text-da-ink focus-visible:outline-da-accent"
           >
             <Plus size={11} aria-hidden="true" />
             <span>标签</span>
@@ -144,7 +144,7 @@ export function ReferencesSummary({
         {outgoingCount > 0 && (
           <button
             type="button"
-            className="cursor-pointer rounded-full border-0 bg-transparent px-2 py-0.5 font-[inherit] text-[inherit] tabular-nums text-da-accent-fg transition-colors duration-(--da-dur-fast) hover:bg-da-accent-soft focus-visible:outline-da-amber pointer-coarse:min-h-11"
+            className="cursor-pointer rounded-da-control border-0 bg-transparent px-2 py-0.5 font-[inherit] text-[inherit] tabular-nums text-da-accent-fg transition-colors duration-(--da-dur-fast) hover:bg-da-accent-soft focus-visible:outline-da-accent pointer-coarse:min-h-11"
             onClick={() => onOpen('References')}
           >
             {outgoingCount} 个引用
@@ -153,7 +153,7 @@ export function ReferencesSummary({
         {incomingCount > 0 && (
           <button
             type="button"
-            className="cursor-pointer rounded-full border-0 bg-transparent px-2 py-0.5 font-[inherit] text-[inherit] tabular-nums text-da-accent-fg transition-colors duration-(--da-dur-fast) hover:bg-da-accent-soft focus-visible:outline-da-amber pointer-coarse:min-h-11"
+            className="cursor-pointer rounded-da-control border-0 bg-transparent px-2 py-0.5 font-[inherit] text-[inherit] tabular-nums text-da-accent-fg transition-colors duration-(--da-dur-fast) hover:bg-da-accent-soft focus-visible:outline-da-accent pointer-coarse:min-h-11"
             onClick={() => onOpen('Backlinks')}
           >
             {incomingCount} 个反向链接

@@ -46,7 +46,7 @@ export function ConflictDialog({
         }}
       >
         <DialogTitle className="text-xl font-semibold text-da-ink">{title}</DialogTitle>
-        <DialogDescription className="rounded-da-tile border-[0.5px] border-da-amber/25 bg-da-warning-tint px-4 py-3 leading-7 text-da-ink">
+        <DialogDescription className="rounded-da-tile border-[0.5px] border-da-warning/25 bg-da-warning-tint px-4 py-3 leading-7 text-da-ink">
           {message}
         </DialogDescription>
         <div className="min-h-0 overflow-auto">

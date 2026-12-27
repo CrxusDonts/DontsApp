@@ -64,11 +64,11 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
     final drop = widget.keyboardDrop;
     final item = widget.item;
     final isHighlighted = widget.selected || drop == TreeDropKind.inside;
-    final mark = BorderSide(color: da.amber, width: 2);
+    final mark = BorderSide(color: da.accentFg, width: 2);
     final showActions = _hovered || _focused || widget.selected;
     final fg = widget.selected || _hovered ? da.ink : da.ink2;
     final iconColor = widget.selected
-        ? da.amber
+        ? da.accentFg
         : _hovered
         ? da.ink
         : da.ink2;
@@ -110,12 +110,12 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
                       color: isHighlighted
                           ? da.well
                           : (_hovered ? da.hover : Colors.transparent),
-                      borderRadius: da.borderRadiusFull,
+                      borderRadius: da.borderRadiusRibbon,
                       border: switch (drop) {
                         TreeDropKind.before => Border(top: mark),
                         TreeDropKind.after => Border(bottom: mark),
                         TreeDropKind.inside => Border.all(
-                          color: da.amber.withValues(alpha: 0.65),
+                          color: da.accentFg.withValues(alpha: 0.65),
                           width: 1,
                         ),
                         _ =>
@@ -237,7 +237,7 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
     final da = context.da;
     final item = widget.item;
     final indent = min(item.depth, 5) * 14.0 + 4.0;
-    final iconColor = widget.selected ? da.amber : da.ink2;
+    final iconColor = widget.selected ? da.accentFg : da.ink2;
 
     void openActionSheet(BuildContext triggerContext) {
       if (widget.onTouchMenu != null) {
@@ -268,7 +268,7 @@ class _DocumentTreeRowState extends State<DocumentTreeRow>
                 curve: DaMotion.snappyCurve,
                 decoration: BoxDecoration(
                   color: widget.selected ? da.well : Colors.transparent,
-                  borderRadius: da.borderRadiusFull,
+                  borderRadius: da.borderRadiusRibbon,
                 ),
                 constraints: const BoxConstraints(minHeight: 48),
                 child: Row(
@@ -396,7 +396,7 @@ class _TreeInlineActionState extends State<_TreeInlineAction> {
             height: 24,
             decoration: BoxDecoration(
               color: _hovered ? da.hover : Colors.transparent,
-              borderRadius: da.borderRadiusFull,
+              borderRadius: da.borderRadiusRibbon,
             ),
             alignment: Alignment.center,
             child: Icon(
@@ -433,13 +433,13 @@ class _AgentReferenceGrip extends StatelessWidget {
         color: Colors.transparent,
         child: DaGlassPanel.reading(
           constraints: const BoxConstraints(maxWidth: 220),
-          borderRadius: da.borderRadiusFull,
+          borderRadius: da.borderRadiusRibbon,
           shadows: da.shadowOverlay,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.fileText, size: 13, color: da.amber),
+              Icon(LucideIcons.fileText, size: 13, color: da.accentFg),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(

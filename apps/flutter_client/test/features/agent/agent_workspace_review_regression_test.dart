@@ -345,6 +345,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('生成后审阅确认'), findsOneWidget);
       expect(find.text('选择目标 · 生成后确认'), findsOneWidget);
+      final menuItem = find.widgetWithText(MenuItemButton, '插入到已有文章…');
+      final trigger = find.widgetWithText(ShadButton, '写入文章').last;
+      expect(
+        tester.getTopRight(menuItem).dx,
+        lessThan(tester.getTopRight(trigger).dx),
+      );
 
       // Article flow auto-submits when composer input is empty and preserves non-empty draft text.
       final api = _ReviewRegressionApi();

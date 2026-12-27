@@ -4,11 +4,29 @@
 
 检查范围包括 `apps/web/src`、`packages/ui`、共享编辑器和原生客户端中的对应入口。按用户操作查找键盘处理、焦点管理、定位、手势、拖放、表单和列表逻辑。下表记录两端已接入的能力和回归入口。独立公开博客和浏览器扩展有各自的入口。
 
+## Soft 控件的来源
+
+Web 在[共享样式](../../packages/ui/src/kit/designme-soft.css)中适配 DesignMe 的 MIT 源码，将独立示例的固定颜色、字体和阴影接到[工作区主题](../../packages/ui/src/kit/theme.css)。现有库继续处理键盘、焦点、弹层定位和拖动。Flutter 复用 Material、Shadcn 与 [ui/core](../../apps/flutter_client/lib/ui/core/ui_core.dart)，按相同的操作和视觉状态实现，不在原生壳内加载 React。运行时无需请求上游。
+
+| DesignMe 注册项 | Web 入口 | Flutter 对应实现 |
+| --- | --- | --- |
+| [Composer](https://designme.dev/r/shadcn/composer.json) | `da-soft-composer` 统一随手记和对话输入区，输入法、草稿、附件由各业务控制器管理 | `DaTokens.composerDecoration`，外框统一绘制焦点 |
+| [Search Input](https://designme.dev/r/shadcn/search-input.json) | [SearchInput](../../packages/ui/src/kit/search-input.tsx) 统一列表筛选和清空操作。侧栏 `da-soft-search` 打开命令面板，`cmdk` 接管候选导航 | [DaSearchField](../../apps/flutter_client/lib/ui/core/da_search_field.dart) 共用焦点、清空和输入法组字状态。命令面板保留独立的候选导航与快捷键提示 |
+| [Segmented Control](https://designme.dev/r/shadcn/segmented-control.json) | [Segmented](../../packages/ui/src/kit/segmented.tsx) 和 [Tabs](../../packages/ui/src/kit/tabs.tsx) 共用轨道与滑块，保留 Radix 各自的角色语义 | [DaSegmentedControl](../../apps/flutter_client/lib/ui/core/da_segmented_control.dart) 与 `DaSlidingTrack` |
+| [Toast](https://designme.dev/r/shadcn/toast.json) | `da-soft-toast` 与现有通知队列，保留撤销操作和超时策略 | [原生提示](../../apps/flutter_client/lib/ui/core/da_toast.dart) |
+
+[Agent 组件说明](../../apps/web/src/features/personal-agent/designme/UPSTREAM.md)记录对话特有的来源与适配。[Web 许可](../../apps/web/public/licenses/DesignMe-MIT.txt)和[Flutter 许可](../../apps/flutter_client/licenses/DesignMe-MIT.txt)随应用分发。
+
 ## 两端共用的行为
 
 | 操作 | Web | 客户端与验收要点 |
 | --- | --- | --- |
 | 切换视图、主题与阅读偏好 | [单选组](../../packages/ui/src/kit/radio-group.tsx) 用 [Radix Toggle Group](https://www.radix-ui.com/primitives/docs/components/toggle-group) 移动焦点。[分段控件](../../packages/ui/src/kit/segmented.tsx)和主题卡片复用同一规则 | [Flutter 单选项](../../apps/flutter_client/lib/ui/core/da_radio_choice.dart) 用 [RadioGroup](https://api.flutter.dev/flutter/widgets/RadioGroup-class.html) 和 RawRadio。方向键跳过禁用项并循环，Tab 离开整组，再点已选项保持选择。收集卡内切换阅读视图不应跳卡 |
+| 编辑多行内容和长表单 | 使用字段外的名称与关联输入框，聚焦后保留名称 | [表单字段](../../apps/flutter_client/lib/ui/core/da_labeled_field.dart)与[可滚动对话框正文](../../apps/flutter_client/lib/ui/core/da_scroll_edges.dart)保留名称、标题和操作栏。用键盘移动到附件后仍可确认所在表单 |
+| 区分前缀相同的文件 | [FileName](../../packages/ui/src/kit/file-name.tsx)用于附件、来源、预览标签和文件树。文件树保留扩展名，用完整路径区分同名文件 | [DaFileName](../../apps/flutter_client/lib/ui/core/da_file_name.dart)根据可用宽度和系统字号决定省略位置，读屏保留完整名称，见[附件测试](../../apps/flutter_client/test/ui/core/da_file_name_test.dart) |
+| 切换一批输出文件 | [ScrollableTabsList](../../packages/ui/src/kit/tabs.tsx)沿用 Radix 手动激活模式，方向键先移动焦点，Enter 或空格选中 | [横向栏](../../apps/flutter_client/lib/ui/core/da_horizontal_strip.dart)跟踪实际可用宽度，窗口变化后仍能看到当前项。用 Tab 切换焦点，回车打开 |
+| 点选区工具条的留白，再编辑链接 | [选区弹窗](../../apps/web/src/features/editor/toolbars/selection-popover-trigger.tsx)沿用 Radix，输入时保留原文高亮 | [两端共享的选区定位](../../packages/editor/src/browser/selection-target.ts)保护选中的文字。表格和段落菜单按[完整行高](../../packages/editor/src/browser/fit-menu-rows.ts)收起超出屏幕的操作，向下滚动可以继续浏览 |
+| 在文末打开编辑菜单 | [文字工具栏](../../apps/web/src/features/editor/toolbars/selection-toolbar.tsx)使用 Tiptap BubbleMenu，按工作区可用宽度折叠 | [正文和表格工具栏](../../apps/editor-host/src/toolbar-controls.ts)沿用 BubbleMenu，子菜单和[块操作](../../apps/editor-host/src/block-toolbar.ts)复用链接预览的 [Floating UI 定位](../../packages/editor/src/browser/anchored-panel.ts)。底部空间不足时向上展开，收窄窗口后仍能点到最后一项，见[选区测试](../../apps/editor-host/tests/selection-toolbar.spec.ts) |
 | 输入标签 | 文档和收集详情复用[标签输入](../../apps/web/src/ui/tag-suggestion-input.tsx)。[Floating UI 虚拟焦点](https://floating-ui.com/docs/uselistnavigation)让候选滚动时输入焦点仍在文本框，筛选、去重和保存由各自业务处理 | [收集详情](../../apps/flutter_client/lib/features/captures/capture_detail_annotations.dart)保留可点选的标签和系统输入法。用方向键选中再回车，或直接点候选。Esc 只收起候选。输入例子见[收集卡片](../capture-cards.md) |
 | 点击正文链接，预览引用页面 | [链接卡片](../../apps/web/src/features/editor/toolbars/link-hover-card.tsx)和[页面预览](../../apps/web/src/features/editor/page-preview.tsx)根据实际内容尺寸定位 | [内嵌链接卡片](../../apps/editor-host/src/link-card.ts)和[页面预览](../../apps/editor-host/src/internal-reference-preview.ts)共用[定位规则](../../packages/editor/src/browser/anchored-panel.ts)。视口变窄或校验出错后重新计算位置，空间不足时卡片内部可滚动。滚动外部正文会收起预览，编辑地址期间保留输入 |
 | 编辑一段含加粗文字的链接 | 两端用 Tiptap 的 [getMarkRange 封装](../../packages/editor/src/browser/link-range.ts)查找连续且属性相同的链接 | 修改整个链接，保留加粗格式与相邻的另一条链接。地址无效时停在编辑框，Esc 返回正文 |

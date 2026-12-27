@@ -281,7 +281,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
               size="sm"
               type="button"
               variant="ghost"
-              className="h-7 rounded-full px-2.5 text-[12px]"
+              className="h-7 rounded-da-ribbon px-2.5 text-[12px]"
               onClick={() => {
                 returnToEditButton.current = true;
                 setEditing(false);
@@ -291,7 +291,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
             >
               取消
             </Button>
-            <Button size="sm" type="submit" variant="primary" className="h-7 rounded-full px-3 text-[12px]">
+            <Button size="sm" type="submit" variant="primary" className="h-7 rounded-da-ribbon px-3 text-[12px]">
               保存
             </Button>
           </div>
@@ -316,7 +316,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
                 href={safeHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium text-da-accent-fg no-underline transition-colors hover:bg-da-accent-soft"
+                className="inline-flex h-7 items-center gap-1 rounded-da-ribbon px-2.5 text-[12px] font-medium text-da-accent-fg no-underline transition-colors hover:bg-da-accent-soft"
                 onClick={event => {
                   if (target && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
                     event.preventDefault();
@@ -333,7 +333,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
               type="button"
               size="sm"
               variant="ghost"
-              className="h-7 gap-1 rounded-full px-2.5 text-[12px] text-da-ink-2 hover:bg-da-well hover:text-da-ink"
+              className="h-7 gap-1 rounded-da-ribbon px-2.5 text-[12px] text-da-ink-2 hover:bg-da-well hover:text-da-ink"
               aria-label="复制链接"
               onMouseDown={event => event.preventDefault()}
               onClick={() => void handleCopy()}
@@ -350,7 +350,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
               type="button"
               size="sm"
               variant="ghost"
-              className="h-7 gap-1 rounded-full px-2.5 text-[12px] text-da-ink-2 hover:bg-da-well hover:text-da-ink"
+              className="h-7 gap-1 rounded-da-ribbon px-2.5 text-[12px] text-da-ink-2 hover:bg-da-well hover:text-da-ink"
               aria-label="编辑"
               onMouseDown={event => event.preventDefault()}
               onClick={() => {
@@ -366,7 +366,7 @@ export function LinkHoverCard({ editor, isComposing, appOrigin, onOpenDocument }
               type="button"
               size="sm"
               variant="ghost"
-              className="ml-auto h-7 gap-1 rounded-full px-2.5 text-[12px] text-da-ink-2 hover:bg-da-danger-tint hover:text-da-danger"
+              className="ml-auto h-7 gap-1 rounded-da-ribbon px-2.5 text-[12px] text-da-ink-2 hover:bg-da-danger-tint hover:text-da-danger"
               aria-label="取消链接"
               onMouseDown={event => event.preventDefault()}
               onClick={handleUnlink}

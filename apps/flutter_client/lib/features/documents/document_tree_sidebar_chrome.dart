@@ -57,7 +57,7 @@ class DocumentTreeSidebarHeader extends StatelessWidget {
                         height: 32,
                         decoration: BoxDecoration(
                           color: da.well,
-                          borderRadius: da.borderRadiusFull,
+                          borderRadius: da.borderRadiusControl,
                         ),
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: Row(
@@ -96,7 +96,8 @@ class DocumentTreeSidebarHeader extends StatelessWidget {
                       ),
               ),
               if (onShowAllDocuments != null)
-                ShadButton.ghost(
+                daButton(
+                  variant: ShadButtonVariant.ghost,
                   size: ShadButtonSize.sm,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   onPressed: onShowAllDocuments,
@@ -112,10 +113,7 @@ class DocumentTreeSidebarHeader extends StatelessWidget {
               DaPopupMenuButton<String>(
                 tooltip: '文档操作',
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints.tightFor(
-                  width: 28,
-                  height: 28,
-                ),
+                triggerSize: 28,
                 icon: Icon(LucideIcons.ellipsis, size: 15, color: da.ink2),
                 onSelected: (value) {
                   if (value == 'import') onImportMarkdown();
@@ -203,10 +201,10 @@ class DocumentTreeRootDropZone extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            borderRadius: da.borderRadiusFull,
+            borderRadius: da.borderRadiusRibbon,
             color: active ? da.well : da.readingSurface,
             border: Border.all(
-              color: active ? da.amber : da.rimFlat,
+              color: active ? da.accentFg : da.rimFlat,
               width: active ? 1.5 : 0.5,
             ),
             boxShadow: da.shadowGlass,
@@ -216,7 +214,7 @@ class DocumentTreeRootDropZone extends StatelessWidget {
               Icon(
                 LucideIcons.folderUp,
                 size: 14,
-                color: active ? da.amber : da.ink2,
+                color: active ? da.accentFg : da.ink2,
               ),
               const SizedBox(width: 8),
               Text(

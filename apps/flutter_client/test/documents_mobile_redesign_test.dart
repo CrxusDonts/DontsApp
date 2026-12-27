@@ -495,11 +495,15 @@ void main() {
       );
       expect(find.text('Multi-Agent 体系'), findsOneWidget);
 
-      // 36dp warm-glow '+' toolbar button creates a root document.
+      // The create action and its neighbor have separate touch targets.
       final fabFinder = find.byKey(const ValueKey('mobile-docs-create-fab'));
       expect(fabFinder, findsOneWidget);
       final fab = tester.widget<DaGlassCircleButton>(fabFinder);
-      expect(fab.size, 36.0);
+      final more = find.byKey(const ValueKey('mobile-docs-hub-more'));
+      for (final action in [fabFinder, more]) {
+        expect(tester.getSize(action), const Size.square(44));
+      }
+      expect(tester.getRect(more).overlaps(tester.getRect(fabFinder)), isFalse);
       expect(tester.getRect(fabFinder).bottom, lessThan(100));
       expect(fab.glow, isTrue);
 

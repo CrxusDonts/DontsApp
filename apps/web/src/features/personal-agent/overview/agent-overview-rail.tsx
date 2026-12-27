@@ -66,12 +66,12 @@ export function AgentOverviewRail({
           <div className="flex min-w-0 items-center gap-2">
             <span className="text-[13px] font-semibold text-da-ink-2">概览</span>
             {summary.pendingTotal > 0 ? (
-              <span className="da-tabular inline-flex shrink-0 items-center gap-1 rounded-full bg-da-accent-soft px-2 py-0.5 text-[11px] font-medium text-da-accent-fg">
-                <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-da-amber" />
+              <span className="da-tabular inline-flex shrink-0 items-center gap-1 rounded-da-ribbon bg-da-accent-soft px-2 py-0.5 text-[11px] font-medium text-da-accent-fg">
+                <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-da-accent-fg" />
                 {summary.pendingTotal} 待确认
               </span>
             ) : summary.runningCount > 0 ? (
-              <span className="da-tabular inline-flex shrink-0 items-center gap-1 rounded-full bg-da-well px-2 py-0.5 text-[11px] font-medium text-da-amber">
+              <span className="da-tabular inline-flex shrink-0 items-center gap-1 rounded-da-ribbon bg-da-well px-2 py-0.5 text-[11px] font-medium text-da-accent-fg">
                 <BreathingAmberDot />
                 {summary.runningCount} 运行中
               </span>

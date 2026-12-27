@@ -160,6 +160,11 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
     };
     final selected = !folder && path == widget.selectedPath;
     final badge = folder ? null : _badge(item!);
+    final nameStyle = da.uiTextStyle(
+      fontSize: 12.5,
+      color: da.fg,
+      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+    );
     final icon = folder
         ? (node.isExpanded ? LucideIcons.folderOpen : LucideIcons.folder)
         : widget.iconForItem(item!);
@@ -196,16 +201,14 @@ class _AgentWorkspaceFileTreeState extends State<AgentWorkspaceFileTree> {
               Icon(icon, size: 15, color: selected ? da.accentFg : da.fgMuted),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: da.uiTextStyle(
-                    fontSize: 12.5,
-                    color: da.fg,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                  ),
-                ),
+                child: folder
+                    ? Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: nameStyle,
+                      )
+                    : DaFileName(name, style: nameStyle),
               ),
               if (badge != null && badge.isNotEmpty) ...[
                 const SizedBox(width: 4),

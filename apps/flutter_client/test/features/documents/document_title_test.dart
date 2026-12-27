@@ -320,7 +320,7 @@ void main() {
       }
 
       final favorite = find.byWidgetPredicate(
-        (w) => w is DaGlassCircleButton && w.tooltip == '收藏',
+        (w) => w is DaIconButton && w.tooltip == '收藏',
       );
       await open('page');
       await tester.tap(favorite);
@@ -331,7 +331,7 @@ void main() {
       await open('other');
       api.favoriteReceipt.complete({'documentId': 'page', 'favorite': true});
       await tester.pumpAndSettle();
-      expect(tester.widget<DaGlassCircleButton>(favorite).selected, isFalse);
+      expect(tester.widget<DaIconButton>(favorite).selected, isFalse);
     },
   );
 
@@ -353,7 +353,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final favorite = find.byWidgetPredicate(
-        (w) => w is DaGlassCircleButton && w.tooltip == '收藏',
+        (w) => w is DaIconButton && w.tooltip == '收藏',
       );
       await tester.tap(favorite);
       final page = tester.state<DocumentsScreenState>(
@@ -363,11 +363,11 @@ void main() {
       await tester.pumpAndSettle();
       page.toggleFocusMode();
       await tester.pumpAndSettle();
-      expect(tester.widget<DaGlassCircleButton>(favorite).onPressed, isNull);
+      expect(tester.widget<DaIconButton>(favorite).onPressed, isNull);
       api.favoriteReceipt.complete({'documentId': 'page', 'favorite': false});
       await tester.pumpAndSettle();
-      expect(tester.widget<DaGlassCircleButton>(favorite).onPressed, isNotNull);
-      expect(tester.widget<DaGlassCircleButton>(favorite).selected, isFalse);
+      expect(tester.widget<DaIconButton>(favorite).onPressed, isNotNull);
+      expect(tester.widget<DaIconButton>(favorite).selected, isFalse);
     },
   );
 
@@ -448,6 +448,10 @@ void main() {
 
       expect(screen.session!.composing, isFalse);
       expect(screen.session!.current.title, '候选标题');
+      // Saved and dirty must never be painted on top of one another.
+      await tester.pump(const Duration(milliseconds: 45));
+      expect(find.text('未保存'), findsOneWidget);
+      expect(find.text('已保存'), findsNothing);
       expect(
         tester
             .widget<Text>(

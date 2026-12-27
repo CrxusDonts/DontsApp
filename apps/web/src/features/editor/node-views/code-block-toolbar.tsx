@@ -80,7 +80,7 @@ export function CodeBlockToolbar({
 
   return (
     <div
-      className={`code-block-toolbar flex min-w-0 flex-wrap items-center justify-end gap-1 border-b-[0.5px] px-3 py-1.5 font-da-ui text-[12px] [&_button]:h-7 [&_button]:rounded-full [&_button]:text-[12px] ${
+      className={`code-block-toolbar flex min-w-0 flex-wrap items-center justify-end gap-1 border-b-[0.5px] pl-3 pr-[var(--da-code-tools-space,0.75rem)] py-1.5 font-da-ui text-[12px] [&_button]:h-7 [&_button]:rounded-da-control [&_button]:text-[12px] ${
         isVisualBlock
           ? 'border-da-hairline bg-da-well/60 text-da-ink-2'
           : 'border-da-hairline bg-da-code-head text-da-code-muted [&_.block-options-trigger]:text-da-code-muted [&_.block-options-trigger:hover]:bg-da-hover [&_.block-options-trigger:hover]:text-da-code-fg'
@@ -88,8 +88,8 @@ export function CodeBlockToolbar({
       contentEditable={false}
     >
       {isMindMap && showDiagram ? (
-        <span className="mr-auto inline-flex min-w-0 items-center gap-1.5 rounded-full bg-da-well px-2.5 py-0.5 text-[11.5px] font-medium text-da-ink">
-          <Network size={13} aria-hidden="true" className="shrink-0 text-da-amber" />
+        <span className="mr-auto inline-flex min-w-0 items-center gap-1.5 rounded-da-ribbon bg-da-well px-2.5 py-0.5 text-[11.5px] font-medium text-da-ink">
+          <Network size={13} aria-hidden="true" className="shrink-0 text-da-accent-fg" />
           <span className="truncate">思维导图{mindMapData ? ` · ${mindMapData.nodeCount} 个节点` : ''}</span>
         </span>
       ) : null}
@@ -254,7 +254,7 @@ export function CodeBlockToolbar({
           type="button"
           className={`code-block-wrap ${
             isVisualBlock
-              ? 'text-da-ink-2 hover:bg-da-hover hover:text-da-ink aria-pressed:bg-da-well aria-pressed:text-da-amber'
+              ? 'text-da-ink-2 hover:bg-da-hover hover:text-da-ink aria-pressed:bg-da-well aria-pressed:text-da-accent-fg'
               : 'text-da-code-muted hover:bg-da-hover hover:text-da-code-fg aria-pressed:bg-da-accent-soft aria-pressed:text-da-accent-fg aria-pressed:hover:bg-da-accent-soft aria-pressed:hover:text-da-accent-fg'
           }`}
           aria-label="自动换行"

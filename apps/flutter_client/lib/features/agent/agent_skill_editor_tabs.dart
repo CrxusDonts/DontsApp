@@ -73,17 +73,18 @@ class AgentSkillMainTab extends StatelessWidget {
     bool mono = false,
   }) {
     final da = context.da;
-    return TextField(
-      controller: controller,
-      readOnly: readOnly || saving,
-      minLines: lines,
-      maxLines: lines == 1 ? 1 : null,
-      style: mono
-          ? da.monoTextStyle(fontSize: 12.5, height: 1.55, color: da.fg)
-          : da.uiTextStyle(fontSize: 13.5, height: 1.5, color: da.fg),
-      decoration: lines > 1
-          ? da.textAreaDecoration.copyWith(labelText: label)
-          : InputDecoration(labelText: label),
+    return DaLabeledField(
+      label: label,
+      child: TextField(
+        controller: controller,
+        readOnly: readOnly || saving,
+        minLines: lines,
+        maxLines: lines == 1 ? 1 : null,
+        style: mono
+            ? da.monoTextStyle(fontSize: 12.5, height: 1.55, color: da.fg)
+            : da.uiTextStyle(fontSize: 13.5, height: 1.5, color: da.fg),
+        decoration: lines > 1 ? da.textAreaDecoration : const InputDecoration(),
+      ),
     );
   }
 
@@ -193,20 +194,25 @@ class AgentSkillFilesTab extends StatelessWidget {
       children: <Widget>[
         if (!readOnly)
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
               Expanded(
-                child: TextField(
-                  controller: pathController,
-                  enabled: !saving,
-                  decoration: const InputDecoration(
-                    labelText: '文件路径',
-                    hintText: 'references/guide.md',
+                child: DaLabeledField(
+                  label: '文件路径',
+                  child: TextField(
+                    style: Theme.of(context).textTheme.bodyMedium,
+                    controller: pathController,
+                    enabled: !saving,
+                    decoration: const InputDecoration(
+                      hintText: 'references/guide.md',
+                    ),
+                    onSubmitted: (_) => onAddFile(),
                   ),
-                  onSubmitted: (_) => onAddFile(),
                 ),
               ),
               const SizedBox(width: 8),
-              ShadButton.outline(
+              daButton(
+                variant: ShadButtonVariant.outline,
                 size: ShadButtonSize.sm,
                 onPressed: saving ? null : onAddFile,
                 child: const Text('添加文件'),
@@ -218,10 +224,14 @@ class AgentSkillFilesTab extends StatelessWidget {
         else ...<Widget>[
           const SizedBox(height: 10),
           if (activePaths.length > 1) ...<Widget>[
-            TextField(
+            DaSearchField(
               controller: filterController,
+              hint: '筛选附带文件',
               onChanged: (_) => onFilterChanged(),
-              decoration: const InputDecoration(labelText: '筛选附带文件'),
+              onClear: () {
+                filterController.clear();
+                onFilterChanged();
+              },
             ),
             const SizedBox(height: 10),
           ],
@@ -256,7 +266,8 @@ class AgentSkillFilesTab extends StatelessWidget {
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,
-              child: ShadButton.ghost(
+              child: daButton(
+                variant: ShadButtonVariant.ghost,
                 size: ShadButtonSize.sm,
                 onPressed: saving ? null : onRemoveSelectedFile,
                 child: const Text('移除附带文件'),
@@ -319,7 +330,8 @@ class AgentSkillFilesTab extends StatelessWidget {
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
-            child: ShadButton.outline(
+            child: daButton(
+              variant: ShadButtonVariant.outline,
               size: ShadButtonSize.sm,
               onPressed: saving ? null : onRetryLoadFile,
               child: const Text('重试读取'),
@@ -328,14 +340,17 @@ class AgentSkillFilesTab extends StatelessWidget {
         ],
       );
     }
-    return TextField(
-      controller: contentController,
-      readOnly: readOnly || saving,
-      minLines: 6,
-      maxLines: null,
-      style: da.monoTextStyle(fontSize: 12.5, height: 1.55, color: da.fg),
-      onChanged: onContentChanged,
-      decoration: da.textAreaDecoration.copyWith(labelText: '文件内容'),
+    return DaLabeledField(
+      label: '文件内容',
+      child: TextField(
+        controller: contentController,
+        readOnly: readOnly || saving,
+        minLines: 6,
+        maxLines: null,
+        style: da.monoTextStyle(fontSize: 12.5, height: 1.55, color: da.fg),
+        onChanged: onContentChanged,
+        decoration: da.textAreaDecoration,
+      ),
     );
   }
 }

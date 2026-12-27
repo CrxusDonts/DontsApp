@@ -221,6 +221,12 @@ void main() {
       await tester.tap(find.text('再看 20 篇'));
       await tester.pumpAndSettle();
       expect(find.text('星标文档22'), findsOneWidget);
+      for (final width in [548.0, 968.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 650));
+        await tester.pumpAndSettle();
+        expect(find.text('星标文档22'), findsOneWidget);
+        expect(find.text('收起列表'), findsOneWidget);
+      }
       await tester.ensureVisible(find.text('收起列表'));
       await tester.tap(find.text('收起列表'));
       await tester.pumpAndSettle();

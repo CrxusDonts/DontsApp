@@ -140,7 +140,7 @@ export function FloatingEdgeToc({ documentId, content, editorRoot, onOpen }: Flo
               className={cn(
                 'block rounded-full transition-[width,background-color] duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile)',
                 barWidthByDepth[depth],
-                isCurrent ? 'h-[2.5px] bg-da-amber' : 'h-[2px] bg-da-ink/20',
+                isCurrent ? 'h-[2.5px] bg-da-accent-fg' : 'h-[2px] bg-da-ink/20',
               )}
             />
           );
@@ -181,7 +181,7 @@ export function FloatingEdgeToc({ documentId, content, editorRoot, onOpen }: Flo
                           aria-hidden="true"
                           className={cn(
                             'relative z-1 size-1.5 shrink-0 rounded-full transition-[opacity,transform] duration-(--da-dur-overlay) ease-(--da-spring-snappy)',
-                            isCurrent ? 'scale-100 bg-da-amber opacity-100' : 'scale-50 opacity-0',
+                            isCurrent ? 'scale-100 bg-da-accent-fg opacity-100' : 'scale-50 opacity-0',
                           )}
                         />
                         <span className="relative z-1 min-w-0 flex-1 truncate">{entry.title}</span>

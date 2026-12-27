@@ -21,7 +21,7 @@ class LoginScreen extends StatefulWidget {
   final VoidCallback? onSuccess;
 
   /// When `true`, renders cleanly inside a modal reauthentication dialog
-  /// without the outer atmospheric backdrop and titlebar drag chrome.
+  /// without the workspace canvas and titlebar drag chrome.
   final bool embedded;
 
   @override
@@ -111,7 +111,15 @@ class _LoginScreenState extends State<LoginScreen>
       children: <Widget>[
         Row(
           children: <Widget>[
-            Icon(LucideIcons.bookOpen, size: 22, color: da.amber),
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: da.accentSoft,
+                borderRadius: da.borderRadiusTile,
+              ),
+              child: Icon(LucideIcons.bookOpen, size: 22, color: da.accentFg),
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -121,7 +129,7 @@ class _LoginScreenState extends State<LoginScreen>
                     'DontsApp',
                     style: da.uiTextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       height: 1.2,
                       color: da.ink,
                     ),
@@ -145,7 +153,7 @@ class _LoginScreenState extends State<LoginScreen>
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
             color: da.well,
-            borderRadius: da.borderRadiusFull,
+            borderRadius: da.borderRadiusControl,
           ),
           child: Text(
             '连接 ${session.api.origin}',
@@ -163,7 +171,7 @@ class _LoginScreenState extends State<LoginScreen>
           '欢迎回来',
           style: da.uiTextStyle(
             fontSize: 26,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             height: 1.22,
             color: da.ink,
           ),
@@ -181,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen>
             height: 40,
             decoration: BoxDecoration(
               color: da.well,
-              borderRadius: da.borderRadiusFull,
+              borderRadius: da.borderRadiusControl,
             ),
           ),
           const SizedBox(height: 14),
@@ -191,7 +199,7 @@ class _LoginScreenState extends State<LoginScreen>
             height: 40,
             decoration: BoxDecoration(
               color: da.well,
-              borderRadius: da.borderRadiusFull,
+              borderRadius: da.borderRadiusControl,
             ),
           ),
           const SizedBox(height: 22),
@@ -199,7 +207,7 @@ class _LoginScreenState extends State<LoginScreen>
             height: 46,
             decoration: BoxDecoration(
               color: da.well,
-              borderRadius: da.borderRadiusFull,
+              borderRadius: da.borderRadiusControl,
             ),
           ),
         ] else
@@ -320,7 +328,7 @@ class _LoginScreenState extends State<LoginScreen>
                     style: da.uiTextStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w600,
-                      color: da.onGlow,
+                      color: da.onAction,
                     ),
                   ),
                 ),

@@ -23,6 +23,8 @@ import 'package:uuid/uuid.dart';
 
 import 'support/memory_session_store.dart';
 
+import 'support/agent_history.dart';
+
 const _agent = '/api/v1/agent';
 const _uuid = Uuid();
 
@@ -219,6 +221,11 @@ Future<void> _measureFirstSend(
   final origin = tester.getTopLeft(composer);
   final focus = tester.widget<TextField>(composer).focusNode;
   const first = '首次发送的安全暂存验收';
+  // Conversation titles can repeat the opening line in the sidebar.
+  final firstBubble = find.descendant(
+    of: find.byKey(const ValueKey('agent-message-stream')),
+    matching: find.text(first),
+  );
   const next = '提交期间继续写的新草稿';
   delays.armed = true;
   await _tap(tester, composer);
@@ -241,7 +248,7 @@ Future<void> _measureFirstSend(
   await _tap(tester, button);
   await tester.pump(const Duration(milliseconds: 200));
   debugPrint(
-    '首次提交阶段 ${delays.counts}，拦截请求=${delays.observed}，首条泡数量=${find.text(first).evaluate().length}，'
+    '首次提交阶段 ${delays.counts}，拦截请求=${delays.observed}，首条泡数量=${firstBubble.evaluate().length}，'
     '输入为空=${tester.widget<TextField>(composer).controller!.text.isEmpty}',
   );
   await _wait(tester, () => delays.counts['create'] == 1, '已安全暂存并开始创建');
@@ -251,7 +258,7 @@ Future<void> _measureFirstSend(
     expect(field.focusNode, same(focus));
     expect(focus?.hasFocus, isTrue);
     expect(find.bySemanticsLabel(RegExp('我附带的文章《$_article》')), findsOneWidget);
-    expect(find.text(first), findsOneWidget);
+    expect(firstBubble, findsOneWidget);
     expect(find.byTooltip('排队发送'), findsNothing);
     expect(find.byTooltip('停止当前任务'), findsNothing);
   }
@@ -273,7 +280,7 @@ Future<void> _measureFirstSend(
   delays.gates['message']!.complete();
   await _wait(
     tester,
-    () => delays.accepted == 1 && find.text(first).evaluate().length == 1,
+    () => delays.accepted == 1 && firstBubble.evaluate().length == 1,
     '服务端首次消息已受理并连续显示',
   );
   expect(tester.widget<TextField>(composer).controller!.text, next);
@@ -307,11 +314,7 @@ Future<void> _verifyOverview(
     );
     await _wait(tester, () => global.evaluate().isNotEmpty, '工作区导航已显示');
     await _tap(tester, global.first);
-    await _wait(
-      tester,
-      () => find.text('Agent 首页').evaluate().isNotEmpty,
-      '工作区已返回首页',
-    );
+    await _wait(tester, () => agentHome.evaluate().isNotEmpty, '工作区已返回首页');
   }
 
   final router = GoRouter.of(tester.element(find.byType(AgentScreen)));
@@ -327,11 +330,7 @@ Future<void> _verifyOverview(
     '首发已有独立会话地址',
   );
   await openHome();
-  await _wait(
-    tester,
-    () => find.text('Agent 首页').evaluate().isNotEmpty,
-    '全局入口进入首页',
-  );
+  await _wait(tester, () => agentHome.evaluate().isNotEmpty, '全局入口进入首页');
   expect(tester.widget<TextField>(composer).controller!.text, isEmpty);
   await _tap(tester, composer);
   await tester.enterText(composer, '单独保存的新会话草稿');
@@ -341,23 +340,13 @@ Future<void> _verifyOverview(
     '首页输入已进入新草稿',
   );
   await openHome();
-  await _wait(
-    tester,
-    () => find.text('Agent 首页').evaluate().isNotEmpty,
-    '新草稿返回首页',
-  );
+  await _wait(tester, () => agentHome.evaluate().isNotEmpty, '新草稿返回首页');
   expect(
     tester.widget<TextField>(composer).controller!.text,
     '单独保存的新会话草稿',
     reason: '再次点击全局首页保留当前输入',
   );
-  await _tap(
-    tester,
-    find.descendant(
-      of: find.byType(ListTile),
-      matching: find.text('首次发送的安全暂存验收'),
-    ),
-  );
+  await _tap(tester, agentHistoryEntry(id!));
   await _wait(
     tester,
     () => find
@@ -418,8 +407,17 @@ Future<void> _verifyOverview(
     '删除文章后，保留发送快照并说明访问状态',
   );
   await _tap(tester, find.byTooltip('关闭预览'));
-  await tester.enterText(composer, '安排一次原生定时运行');
-  await _tap(tester, find.byTooltip('发送'));
+  await _wait(
+    tester,
+    () => find.byTooltip('关闭预览').evaluate().isEmpty,
+    '预览完全关闭',
+  );
+  await _tap(tester, composer);
+  const schedule = '安排一次原生定时运行';
+  await tester.enterText(composer, schedule);
+  await tester.pump();
+  expect(tester.widget<TextField>(composer).controller!.text, schedule);
+  await _tap(tester, enabledAgentSend);
   await _wait(
     tester,
     () => find.byType(AgentScheduleReceipt).evaluate().isNotEmpty,

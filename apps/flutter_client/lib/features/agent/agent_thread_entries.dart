@@ -361,7 +361,7 @@ Widget buildAgentThreadEntry(
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     child: DaSpinner(
                       size: 14,
-                      color: da.amber,
+                      color: da.accentFg,
                       label: 'Agent 正在响应',
                     ),
                   ),

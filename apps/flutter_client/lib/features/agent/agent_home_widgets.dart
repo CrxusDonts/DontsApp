@@ -27,12 +27,12 @@ class AgentHomeMobileNewConversationPill extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             color: da.surface,
-            borderRadius: da.borderRadiusFull,
+            borderRadius: da.borderRadiusControl,
             border: Border.all(color: da.hairline),
           ),
           height: 38,
           child: InkWell(
-            borderRadius: da.borderRadiusFull,
+            borderRadius: da.borderRadiusControl,
             onTap: onPressed,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -157,13 +157,13 @@ class AgentHomeAttentionPill extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: da.surface,
-          borderRadius: da.borderRadiusFull,
+          borderRadius: da.borderRadiusControl,
           border: Border.all(color: da.hairline),
         ),
         key: const ValueKey('agent-home-attention-pill'),
         height: 44,
         child: InkWell(
-          borderRadius: da.borderRadiusFull,
+          borderRadius: da.borderRadiusControl,
           onTap: () {
             if (onLocateAttention != null &&
                 resolved.target['taskId'] is String) {

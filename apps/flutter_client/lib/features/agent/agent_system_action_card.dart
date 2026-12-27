@@ -417,33 +417,37 @@ class _AgentSystemActionCardState extends State<AgentSystemActionCard> {
                 alignment: WrapAlignment.end,
                 children: <Widget>[
                   if (!_unknown) ...[
-                    ShadButton.ghost(
+                    daButton(
+                      variant: ShadButtonVariant.ghost,
                       key: const ValueKey('agent-system-action-reject'),
                       size: ShadButtonSize.sm,
                       onPressed: _busy ? null : () => _decide('reject'),
                       child: const Text('拒绝'),
                     ),
                     if (highEmphasis)
-                      ShadButton.destructive(
+                      daButton(
+                        variant: ShadButtonVariant.destructive,
                         key: const ValueKey('agent-system-action-confirm'),
                         size: ShadButtonSize.sm,
                         onPressed: _busy ? null : () => _decide('confirm'),
                         child: Text(explicitApproval ? '确认公开执行' : '确认执行'),
                       )
                     else
-                      ShadButton(
+                      daButton(
                         key: const ValueKey('agent-system-action-confirm'),
                         size: ShadButtonSize.sm,
                         onPressed: _busy ? null : () => _decide('confirm'),
                         child: const Text('确认'),
                       ),
                   ] else ...[
-                    ShadButton.outline(
+                    daButton(
+                      variant: ShadButtonVariant.outline,
                       size: ShadButtonSize.sm,
                       onPressed: _busy ? null : () => _decide('check'),
                       child: const Text('检查结果'),
                     ),
-                    ShadButton.outline(
+                    daButton(
+                      variant: ShadButtonVariant.outline,
                       size: ShadButtonSize.sm,
                       onPressed: _busy ? null : () => _decide('retry'),
                       child: const Text('重试原决定'),

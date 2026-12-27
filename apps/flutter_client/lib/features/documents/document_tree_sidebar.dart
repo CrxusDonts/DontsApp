@@ -93,17 +93,19 @@ class _DocumentTreeSidebarState extends State<DocumentTreeSidebar> {
             child: Semantics(
               container: true,
               label: '页面树滚动区域',
-              child: _tree.loadingRows
-                  ? const SingleChildScrollView(
-                      child: DaDetailLoading(label: '正在加载页面列表…'),
-                    )
-                  : ListView(
-                      controller: _treeScroll,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      children: [
-                        DaReflowColumn(children: _treeWidgets(treeItems)),
-                      ],
-                    ),
+              child: DaScrollFade(
+                child: _tree.loadingRows
+                    ? const SingleChildScrollView(
+                        child: DaDetailLoading(label: '正在加载页面列表…'),
+                      )
+                    : ListView(
+                        controller: _treeScroll,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        children: [
+                          DaReflowColumn(children: _treeWidgets(treeItems)),
+                        ],
+                      ),
+              ),
             ),
           ),
           if (_keyboardDragId != null)

@@ -143,7 +143,14 @@ void main() {
       api.write = (_) async =>
           throw const ApiException(message: 'conflict', statusCode: 409);
       api.read = () async => doc(2, 'remote');
-      final s = DocumentSession(api, 'id', doc(1, 'a'));
+      final store = InMemoryDocumentDraftStore();
+      final s = DocumentSession(
+        api,
+        'id',
+        doc(1, 'a'),
+        draftStore: store,
+        accountId: 'acc-1',
+      );
       addTearDown(s.dispose);
       final editor = {
         'type': 'doc',
@@ -162,11 +169,14 @@ void main() {
       api.create = () async => throw const ApiException(message: 'lost reply');
       await expectLater(s.createConflictCopy(), throwsA(isA<ApiException>()));
       expect(s.hasPendingConflictCopy, isTrue);
+      expect((await store.read(s.draftKey!))?.title, 'local');
       s.change(title: 'later edit');
       api.create = () async => {'id': 'copy'};
       final earlier = await s.createConflictCopy();
       expect(earlier.id, 'copy');
       expect(earlier.includesCurrent, isFalse);
+      await s.flushPendingDraft();
+      expect((await store.read(s.draftKey!))?.title, 'later edit');
       expect(api.creates.last, api.creates.first);
       expect(api.creates.first, containsPair('title', 'local 副本'));
       expect(
@@ -177,6 +187,7 @@ void main() {
       expect(s.hasPendingConflictCopy, isFalse);
       final latest = await s.createConflictCopy();
       expect(latest.includesCurrent, isTrue);
+      expect(await store.read(s.draftKey!), isNull);
       expect(api.creates.last, containsPair('title', 'later edit 副本'));
       expect(
         api.creates.last['operationId'],
@@ -1109,6 +1120,7 @@ void main() {
       // User can resolve via conflict copy flow cleanly.
       final copy = await session.createConflictCopy();
       expect(copy.id, 'copy-from-draft');
+      expect(await store.read(key), isNull);
       expect(copy.includesCurrent, isTrue);
       expect(api.writes, isEmpty);
     });

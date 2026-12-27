@@ -122,7 +122,8 @@ class AgentMemorySettings extends AgentSettingsSection {
           tone: DaStatusTone.danger,
           margin: const EdgeInsets.only(bottom: 12),
           trailing: _memoryPending != null
-              ? ShadButton.outline(
+              ? daButton(
+                  variant: ShadButtonVariant.outline,
                   size: ShadButtonSize.sm,
                   onPressed: loading
                       ? null
@@ -130,7 +131,8 @@ class AgentMemorySettings extends AgentSettingsSection {
                   child: const Text('按原操作核实重试'),
                 )
               : (!_memoryReady || _memoryConflict)
-              ? ShadButton.outline(
+              ? daButton(
+                  variant: ShadButtonVariant.outline,
                   size: ShadButtonSize.sm,
                   onPressed: loading ? null : load,
                   child: Text(_memoryConflict ? '载入最新内容' : '重试'),
@@ -260,7 +262,8 @@ class AgentMemorySettings extends AgentSettingsSection {
             breathing: state == 'indexing',
           ),
           if (onOpenModels != null)
-            ShadButton.outline(
+            daButton(
+              variant: ShadButtonVariant.outline,
               key: const ValueKey('agent-memory-open-models'),
               size: ShadButtonSize.sm,
               onPressed: onOpenModels,
@@ -302,20 +305,23 @@ class AgentMemorySettings extends AgentSettingsSection {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        TextField(
-          controller: _memoryDraft,
-          autofocus: true,
-          enabled: !loading && _memoryPending == null,
-          minLines: 2,
-          maxLines: 5,
-          maxLength: 1024,
-          decoration: da.textAreaDecoration.copyWith(
-            labelText: '纠正内容',
-            helperText: '请勿保存密码或密钥等敏感信息。',
+        DaLabeledField(
+          label: '纠正内容',
+          child: TextField(
+            style: Theme.of(context).textTheme.bodyMedium,
+            controller: _memoryDraft,
+            autofocus: true,
+            enabled: !loading && _memoryPending == null,
+            minLines: 2,
+            maxLines: 5,
+            maxLength: 1024,
+            decoration: da.textAreaDecoration.copyWith(
+              helperText: '请勿保存密码或密钥等敏感信息。',
+            ),
+            onChanged: (_) => update(() {
+              if (_canChangeMemory) _memoryError = null;
+            }),
           ),
-          onChanged: (_) => update(() {
-            if (_canChangeMemory) _memoryError = null;
-          }),
         ),
         if (missing)
           Padding(
@@ -329,7 +335,7 @@ class AgentMemorySettings extends AgentSettingsSection {
         Wrap(
           spacing: 8,
           children: <Widget>[
-            ShadButton(
+            daButton(
               size: ShadButtonSize.sm,
               onPressed:
                   _canChangeMemory &&
@@ -339,7 +345,8 @@ class AgentMemorySettings extends AgentSettingsSection {
                   : null,
               child: const Text('确认保存记忆'),
             ),
-            ShadButton.ghost(
+            daButton(
+              variant: ShadButtonVariant.ghost,
               size: ShadButtonSize.sm,
               onPressed: loading || _memoryPending != null
                   ? null

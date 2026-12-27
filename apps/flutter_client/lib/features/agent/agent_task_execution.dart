@@ -156,6 +156,39 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
     setState(() => _anchorId = null);
   }
 
+  Widget _historyControl(BuildContext context) {
+    final da = context.da;
+    final size = ShadTheme.of(context).buttonSizesTheme.sm;
+    final paging = _paging || _history.nextCursor != null || _history.failed;
+    return Padding(
+      key: const ValueKey('agent-history-control'),
+      padding: EdgeInsets.only(left: paging ? 22 : 0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: _history.loading
+            ? Container(
+                height: paging ? size?.height : null,
+                padding: paging ? size?.padding : null,
+                child: DaLoadingStatus(
+                  '正在读取…',
+                  style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
+                ),
+              )
+            : ShadButton.ghost(
+                size: ShadButtonSize.sm,
+                onPressed: _readEarlier,
+                leading: Icon(
+                  _history.failed
+                      ? LucideIcons.rotateCw
+                      : LucideIcons.chevronsUpDown,
+                  size: 13,
+                ),
+                child: Text(_history.failed ? '重试读取步骤' : '展开更早步骤'),
+              ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ensureDaShadTheme(context, child: Builder(builder: _buildBody));
@@ -240,6 +273,10 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
       );
       return AgentExecutionHeader(
         status: widget.task['status'],
+        hasDeliveryGap:
+            widget.task['status'] == 'completed' &&
+            agentList(widget.task['deliveries'])
+                .any(agentDeliveryNeedsAttention),
         running: _active,
         moving: moving,
         stepCount: stepTotal,
@@ -292,6 +329,9 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
           },
           child: DaAnimatedDisclosure(
             expanded: _expanded,
+            // Keep the open/close spring. Prepended rows must contribute their
+            // full extent in the frame that restores the reading position.
+            duration: Duration.zero,
             child: _expanded
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -301,34 +341,10 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
                       if (widget.task['plan'] case final String plan
                           when plan.trim().isNotEmpty)
                         AgentTaskRunPlan(plan: plan),
-                      if (_history.loading)
-                        DaLoadingStatus(
-                          '正在读取…',
-                          style: da.uiTextStyle(
-                            fontSize: 12,
-                            color: da.fgMuted,
-                          ),
-                        )
-                      else if (_history.failed || _history.nextCursor != null)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 22),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: ShadButton.ghost(
-                              size: ShadButtonSize.sm,
-                              onPressed: _readEarlier,
-                              leading: Icon(
-                                _history.failed
-                                    ? LucideIcons.rotateCw
-                                    : LucideIcons.chevronsUpDown,
-                                size: 13,
-                              ),
-                              child: Text(
-                                _history.failed ? '重试读取步骤' : '展开更早步骤',
-                              ),
-                            ),
-                          ),
-                        ),
+                      if (_history.loading ||
+                          _history.failed ||
+                          _history.nextCursor != null)
+                        _historyControl(context),
                       if (rows.isEmpty &&
                           _history.loaded &&
                           !_active &&
@@ -430,7 +446,8 @@ class _AgentTaskExecutionState extends State<AgentTaskExecution> {
                                 )
                               else
                                 const Spacer(),
-                              ShadButton.ghost(
+                              daButton(
+                                variant: ShadButtonVariant.ghost,
                                 key: const ValueKey(
                                   'agent-execution-open-trace',
                                 ),

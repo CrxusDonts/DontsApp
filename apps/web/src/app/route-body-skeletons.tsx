@@ -172,7 +172,7 @@ export function SettingsBodySkeleton() {
         {[72, 88, 64, 96, 80, 72].map((width, index) => (
           <div
             key={index}
-            className={cn('flex h-9 shrink-0 items-center rounded-full px-3', index === 0 && 'bg-da-well')}
+            className={cn('flex h-9 shrink-0 items-center rounded-da-control px-3', index === 0 && 'bg-da-well')}
           >
             <Skeleton className="h-3 rounded-full" style={{ width }} />
           </div>

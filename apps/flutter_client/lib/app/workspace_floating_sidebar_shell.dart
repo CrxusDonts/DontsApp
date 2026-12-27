@@ -14,7 +14,7 @@ import 'workspace_shell.dart';
 ///
 /// On windowed macOS (`isMacOS && !isFullScreen`), reserves
 /// [kMacTrafficLightTopClearance] (`36px`) above the panel with a top
-/// [WindowDragArea] strip so system traffic lights sit over open atmospheric
+/// [WindowDragArea] strip so system traffic lights sit over the
 /// canvas without intersecting the rounded panel corner. Smoothly collapses
 /// back to [kWorkspaceFloatingMargin] (`12px`) in full-screen macOS, on
 /// non-macOS targets, or when [applyMacTopClearance] is `false`.
@@ -254,7 +254,7 @@ class WorkspaceMobileSidebarDrawerOverlay extends StatelessWidget {
               },
               child: FocusScope(
                 autofocus: true,
-                // WebView-safe 28px drawer: readingSurface (~0.92), no BackdropFilter.
+                // Keep the drawer opaque over the native editor.
                 child: DaGlassPanel.reading(
                   key: const ValueKey('mobile-sidebar-drawer'),
                   borderRadius: BorderRadius.horizontal(

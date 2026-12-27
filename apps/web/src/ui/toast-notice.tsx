@@ -34,7 +34,7 @@ export function ToastNotice({
       initial={reduced ? false : { opacity: 0, y: 4, scale: 0.985 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-      className="da-glass-chrome da-tabular [--da-elevation:var(--da-shadow-overlay)] pointer-events-auto flex max-w-full shrink-0 items-center gap-2.5 rounded-full px-4 py-2 text-[13px] leading-relaxed text-da-ink data-[tone=error]:border-da-danger/40 data-[tone=error]:text-da-danger"
+      className="da-soft-toast da-tabular pointer-events-auto flex shrink-0 items-center gap-2.5 px-4 py-2 text-[13px] leading-relaxed text-da-ink data-[tone=error]:border-da-danger/40 data-[tone=error]:text-da-danger"
       data-tone={tone}
       role={tone === 'error' ? 'alert' : 'status'}
     >
@@ -47,7 +47,7 @@ export function ToastNotice({
         {children}
       </div>
       {action && (
-        <span className="shrink-0 [&_button]:rounded-full [&_button]:border-transparent [&_button]:bg-transparent [&_button]:text-inherit [&_button]:underline [&_button]:hover:bg-da-hover">
+        <span className="shrink-0 [&_button]:rounded-da-ribbon [&_button]:border-transparent [&_button]:bg-transparent [&_button]:text-inherit [&_button]:underline [&_button]:hover:bg-da-hover">
           {action}
         </span>
       )}

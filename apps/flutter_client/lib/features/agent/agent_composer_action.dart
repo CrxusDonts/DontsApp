@@ -78,8 +78,8 @@ class AgentComposerAction extends StatelessWidget {
           fixedSize: Size.square(size),
           minimumSize: Size.square(size),
           padding: EdgeInsets.zero,
-          backgroundColor: stop ? da.dangerTint : da.glow,
-          foregroundColor: stop ? da.danger : da.onGlow,
+          backgroundColor: stop ? da.dangerTint : da.action,
+          foregroundColor: stop ? da.danger : da.onAction,
           disabledBackgroundColor: da.well,
           disabledForegroundColor: da.ink3,
           shape: const CircleBorder(),
@@ -91,7 +91,7 @@ class AgentComposerAction extends StatelessWidget {
             : null,
         icon: loading
             ? DaSpinner(
-                color: canSubmit ? da.onGlow : da.ink2,
+                color: canSubmit ? da.onAction : da.ink2,
                 label: command != null && compacting ? '正在压缩上下文' : '正在准备发送',
               )
             : Icon(

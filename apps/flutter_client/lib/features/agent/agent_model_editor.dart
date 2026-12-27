@@ -47,7 +47,7 @@ class _AgentModelEditorState extends State<AgentModelEditor> {
   String? _defaultEffort;
   Map<String, Object?>? _pending;
   String? _error;
-  bool _busy = false, _conflict = false, _closing = false;
+  bool _busy = false, _conflict = false;
   bool _enabled = true, _summary = false;
   AgentModelVisionOption _vision = AgentModelVisionOption.unknown;
 
@@ -158,36 +158,6 @@ class _AgentModelEditorState extends State<AgentModelEditor> {
         final value = _initial[entry.key];
         return entry.value.text != (value?.toString() ?? '');
       });
-
-  Future<void> _close() async {
-    if (_busy || _closing) return;
-    if (_dirty || _pending != null) {
-      _closing = true;
-      final confirmed = await showDaDialog<bool>(
-        context: context,
-        builder: (context) => ensureDaShadTheme(
-          context,
-          child: AlertDialog(
-            title: Text(_pending == null ? '放弃本次编辑？' : '保存尚未确认'),
-            content: _pending == null ? null : const Text('关闭后可在模型列表核对结果。'),
-            actions: <Widget>[
-              ShadButton.ghost(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('继续编辑'),
-              ),
-              ShadButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('关闭编辑'),
-              ),
-            ],
-          ),
-        ),
-      );
-      _closing = false;
-      if (confirmed != true) return;
-    }
-    if (mounted) Navigator.pop(context);
-  }
 
   String _text(String field) => _fields[field]!.text.trim();
 
@@ -322,19 +292,22 @@ class _AgentModelEditorState extends State<AgentModelEditor> {
         field == 'contextWindowTokens';
     return Padding(
       padding: const EdgeInsets.only(top: 10),
-      child: TextField(
-        controller: _fields[field],
-        enabled: !_locked,
-        autocorrect: field == 'name',
-        enableSuggestions: field == 'name',
-        keyboardType: numeric ? TextInputType.number : TextInputType.text,
-        maxLength: limit,
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: placeholder,
-          helperText: hint,
-          helperMaxLines: 2,
-          counterText: '',
+      child: DaLabeledField(
+        label: label,
+        child: TextField(
+          style: Theme.of(context).textTheme.bodyMedium,
+          controller: _fields[field],
+          enabled: !_locked,
+          autocorrect: field == 'name',
+          enableSuggestions: field == 'name',
+          keyboardType: numeric ? TextInputType.number : TextInputType.text,
+          maxLength: limit,
+          decoration: InputDecoration(
+            hintText: placeholder,
+            helperText: hint,
+            helperMaxLines: 2,
+            counterText: '',
+          ),
         ),
       ),
     );
@@ -347,16 +320,17 @@ class _AgentModelEditorState extends State<AgentModelEditor> {
     final thinkingSupported = _thinkingSupported;
     return ensureDaShadTheme(
       context,
-      child: PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _close();
-        },
+      child: DaDraftGuard(
+        busy: _busy,
+        changed: () => _dirty || _pending != null,
+        confirmDiscard: (context) =>
+            confirmAgentSettingsDiscard(context, pending: _pending != null),
         child: AlertDialog(
           title: Text(_profile == null ? '添加模型' : '编辑模型'),
+          contentPadding: DaDialogScrollBody.insets,
           content: SizedBox(
             width: 570,
-            child: SingleChildScrollView(
+            child: DaDialogScrollBody(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
@@ -479,15 +453,17 @@ class _AgentModelEditorState extends State<AgentModelEditor> {
           ),
           actions: <Widget>[
             if (_conflict)
-              ShadButton.outline(
+              daButton(
+                variant: ShadButtonVariant.outline,
                 onPressed: _busy ? null : _reload,
                 child: const Text('重新读取并放弃本次修改'),
               ),
-            ShadButton.ghost(
-              onPressed: _busy ? null : _close,
+            daButton(
+              variant: ShadButtonVariant.ghost,
+              onPressed: _busy ? null : () => Navigator.maybePop(context),
               child: const Text('取消'),
             ),
-            ShadButton(
+            daButton(
               onPressed: _busy || _conflict ? null : _save,
               child: Text(_pending == null ? '保存模型' : '重试原保存'),
             ),

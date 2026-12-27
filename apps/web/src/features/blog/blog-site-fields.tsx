@@ -66,7 +66,7 @@ export function BlogSiteFields({
             >
               {props => (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex h-[36px] shrink-0 items-center rounded-full border-0 bg-da-well px-3 font-da-mono text-[12px] text-da-ink-2">
+                  <span className="inline-flex h-[36px] shrink-0 items-center rounded-da-ribbon border-0 bg-da-well px-3 font-da-mono text-[12px] text-da-ink-2">
                     /blog/
                   </span>
                   <div className="min-w-[160px] flex-1">

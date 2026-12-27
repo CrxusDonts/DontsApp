@@ -1,10 +1,10 @@
 import { cn } from '@dontsapp/ui/kit/cn';
+import { usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { Activity, ChevronRight, Clock, SparklesIcon, Workflow, WrenchIcon } from 'lucide-react';
 import * as React from 'react';
 import { formatCompactTokenCount, formatStepDurationMs } from '../../../ui/format-utils';
-import { usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
-import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 
 type SpanKind = 'agent' | 'llm' | 'tool';
 
@@ -55,7 +55,7 @@ const ICON: Record<SpanKind, React.ComponentType<{ className?: string }>> = {
 
 const BAR: Record<SpanKind, string> = {
   agent: 'bg-da-ink-2',
-  llm: 'bg-da-amber',
+  llm: 'bg-da-accent-fg',
   tool: 'bg-da-success',
 };
 

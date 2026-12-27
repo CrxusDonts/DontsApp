@@ -41,6 +41,7 @@ class HtmlRuntimePreview extends StatefulWidget {
     this.autoHeight = false,
     this.minHeight = 120,
     this.maxHeight,
+    this.cornerRadius = 0,
   });
 
   final String html;
@@ -51,6 +52,7 @@ class HtmlRuntimePreview extends StatefulWidget {
   final bool autoHeight;
   final double minHeight;
   final double? maxHeight;
+  final double cornerRadius;
 
   @override
   State<HtmlRuntimePreview> createState() => _HtmlRuntimePreviewState();
@@ -164,6 +166,7 @@ class _HtmlRuntimePreviewState extends State<HtmlRuntimePreview> {
     if (widget.html != oldWidget.html ||
         widget.externalResources != oldWidget.externalResources ||
         widget.autoHeight != oldWidget.autoHeight ||
+        widget.cornerRadius != oldWidget.cornerRadius ||
         !listEquals(widget.excludedOrigins, oldWidget.excludedOrigins)) {
       _forgetView();
       _viewKey = UniqueKey();
@@ -239,6 +242,7 @@ class _HtmlRuntimePreviewState extends State<HtmlRuntimePreview> {
               'externalResources': widget.externalResources,
               'excludedOrigins': widget.excludedOrigins,
               if (widget.autoHeight) 'autoHeight': true,
+              if (widget.cornerRadius > 0) 'cornerRadius': widget.cornerRadius,
             },
             onPlatformViewCreated: (id) {
               if (mounted && identical(viewKey, _viewKey)) _created(id);

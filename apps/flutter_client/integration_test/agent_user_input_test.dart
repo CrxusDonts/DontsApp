@@ -13,7 +13,7 @@ import 'package:dontsapp_client/features/agent/agent_protocol.dart';
 import 'package:dontsapp_client/features/agent/agent_proposal_review.dart';
 import 'package:dontsapp_client/features/agent/agent_screen.dart';
 import 'package:dontsapp_client/features/agent/agent_task_execution.dart';
-import 'package:dontsapp_client/features/agent/agent_run_turn.dart';
+import 'package:dontsapp_client/features/agent/agent_execution_step.dart';
 import 'package:dontsapp_client/features/agent/agent_workflow.dart';
 import 'package:dontsapp_client/features/captures/capture_repository.dart';
 import 'package:dontsapp_client/features/settings/settings_screen.dart';
@@ -28,6 +28,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import 'support/memory_session_store.dart';
+
+import 'support/agent_history.dart';
 
 const _agentPath = '/api/v1/agent';
 const _optionsTitle = '选择材料范围';
@@ -134,8 +136,8 @@ void main() {
         ('跳过', '跳过，由助手决定', '已按默认范围继续。'),
         ('取消', '取消任务', null),
       ]) {
-        if (find.text('Agent 首页').evaluate().isEmpty) {
-          await _tap(tester, find.byTooltip('新对话'));
+        if (agentHome.evaluate().isEmpty) {
+          await _tap(tester, newAgentConversation);
         }
         await _wait(
           tester,
@@ -145,21 +147,19 @@ void main() {
         final goal = '原生确认验收：$scenario';
         await _tap(tester, composer);
         await tester.enterText(composer, goal);
-        await _tap(tester, find.byTooltip('发送'));
+        await _tap(tester, enabledAgentSend);
         await _wait(
           tester,
           () => find.text('推荐').evaluate().isNotEmpty,
           '$scenario：$_optionsTitle',
         );
         late String id;
-        late String title;
         await tester.runAsync(() async {
           final conversations = agentList(
             await session.api.get('$_agentPath/conversations'),
           );
           final conversation = conversations.first;
           id = conversation['id'] as String;
-          title = conversation['title'] as String;
           final task = await _readTask(session, id, goal);
           expect(task['status'], 'waiting_confirmation');
           final proposal = agentList(task['proposals']).single;
@@ -177,9 +177,13 @@ void main() {
         if (scenario == '取消') {
           final waiting = find.descendant(
             of: trace,
-            matching: find.byTooltip('等待确认'),
+            matching: find.text('等待回答 · 选择材料范围'),
           );
           await _wait(tester, () => waiting.evaluate().isNotEmpty, '执行轨迹显示待确认');
+          await _tap(
+            tester,
+            find.byKey(const ValueKey('agent-execution-toggle')),
+          );
           await _tap(tester, find.text('模型思考摘要'));
           await _wait(
             tester,
@@ -208,7 +212,10 @@ void main() {
           );
         }
         if (scenario == '取消') {
-          final rejected = find.byTooltip('已拒绝');
+          final rejected = find.descendant(
+            of: trace,
+            matching: find.textContaining('已拒绝'),
+          );
           await _wait(
             tester,
             () => rejected.evaluate().isNotEmpty,
@@ -244,10 +251,7 @@ void main() {
               ValueKey(Platform.isAndroid ? 'mobile-nav-agent' : 'nav-agent'),
             ),
           );
-          final history = find.descendant(
-            of: agent,
-            matching: find.widgetWithText(ListTile, title),
-          );
+          final history = agentHistoryEntry(id);
           await _tap(tester, history);
           await _wait(
             tester,
@@ -272,7 +276,7 @@ void main() {
           );
           await _wait(
             tester,
-            () => find.text('Agent 首页').evaluate().isNotEmpty,
+            () => agentHome.evaluate().isNotEmpty,
             '全局 Agent 回到首页',
           );
         }
@@ -297,7 +301,7 @@ Future<void> _exerciseWorkspaceReview(
   SessionController session,
 ) async {
   const goal = '原生验收：工作台内审阅文章提案';
-  late String proposalId, summary, conversationTitle;
+  late String proposalId, summary, conversationId;
   await tester.runAsync(() async {
     final capture = await CaptureRepository(
       request: (_, path, {data, query}) =>
@@ -306,7 +310,7 @@ Future<void> _exerciseWorkspaceReview(
     final controller = AgentController(session.api);
     try {
       await controller.create();
-      final conversationId = controller.id!;
+      conversationId = controller.id!;
       expect(
         await controller.submit(
           goal,
@@ -339,11 +343,7 @@ Future<void> _exerciseWorkspaceReview(
       final conversations = agentList(
         await session.api.get('$_agentPath/conversations'),
       );
-      conversationTitle =
-          conversations.singleWhere(
-                (item) => item['id'] == conversationId,
-              )['title']
-              as String;
+      expect(conversations.map((item) => item['id']), contains(conversationId));
     } finally {
       controller.dispose();
     }
@@ -356,13 +356,7 @@ Future<void> _exerciseWorkspaceReview(
     tester,
     find.byKey(ValueKey(Platform.isAndroid ? 'mobile-nav-agent' : 'nav-agent')),
   );
-  await _tap(
-    tester,
-    find.descendant(
-      of: find.byType(ListTile),
-      matching: find.text(conversationTitle),
-    ),
-  );
+  await _tap(tester, agentHistoryEntry(conversationId));
   final pane = find.byKey(const ValueKey('agent-workspace-pane'));
   await _wait(
     tester,
@@ -396,10 +390,7 @@ Future<void> _exerciseWorkspaceReview(
             .evaluate()
             .isNotEmpty &&
         find
-            .descendant(
-              of: review,
-              matching: find.textContaining('回执：document_create'),
-            )
+            .descendant(of: review, matching: find.text('已新建文章 · 第 1 版'))
             .evaluate()
             .isNotEmpty,
     '同一面板显示创建回执',
@@ -415,8 +406,8 @@ Future<void> _exerciseWorkspaceReview(
     );
     expect(jsonEncode(article['content']), contains('补充后的隔离卡片原文'));
   });
-  await _tap(tester, find.text('返回产物'));
-  await _wait(tester, () => pane.evaluate().isEmpty, '返回关闭无产物时的审阅面板');
+  await _tap(tester, find.byTooltip('关闭预览'));
+  await _wait(tester, () => pane.evaluate().isEmpty, '关闭无产物时的审阅面板');
 }
 
 Future<void> _exerciseWorkspaceOutput(
@@ -446,7 +437,7 @@ Future<void> _exerciseWorkspaceOutput(
   const targetTitle = '原生验收已有研究文章';
   const createdTitle = '基于产物的原生验收文章';
   late Map<String, dynamic> targetDocument;
-  late String conversationId, conversationTitle;
+  late String conversationId;
   late Map<String, dynamic> outputRef;
   final assetIds = <String, String>{};
   final outputIds = <String, String>{};
@@ -518,11 +509,7 @@ Future<void> _exerciseWorkspaceOutput(
     final conversations = agentList(
       await session.api.get('$_agentPath/conversations'),
     );
-    conversationTitle =
-        conversations.singleWhere(
-              (item) => item['id'] == conversationId,
-            )['title']
-            as String;
+    expect(conversations.map((item) => item['id']), contains(conversationId));
     final trace = agentMap(
       await session.api.get('$_agentPath/tasks/${task['id']}/execution-items'),
     );
@@ -565,22 +552,16 @@ Future<void> _exerciseWorkspaceOutput(
     tester,
     find.byKey(ValueKey(Platform.isAndroid ? 'mobile-nav-agent' : 'nav-agent')),
   );
-  await _tap(
-    tester,
-    find.descendant(
-      of: find.byType(ListTile),
-      matching: find.text(conversationTitle),
-    ),
-  );
+  await _tap(tester, agentHistoryEntry(conversationId));
   await _wait(
     tester,
-    () => find.textContaining('任务文件（').evaluate().isNotEmpty,
+    () => find.text(name).evaluate().isNotEmpty,
     '打开已完成的产物会话',
   );
 
   final pane = find.byKey(const ValueKey('agent-workspace-pane'));
   if (pane.evaluate().isEmpty) {
-    await _tap(tester, find.byKey(const ValueKey('agent-canvas-toggle')));
+    await _tap(tester, find.text(name));
   }
   await _wait(tester, () => pane.evaluate().isNotEmpty, '打开右侧产物预览面板');
   await _tap(
@@ -589,17 +570,10 @@ Future<void> _exerciseWorkspaceOutput(
   );
   await _wait(
     tester,
-    () =>
-        find.text('Agent 首页').evaluate().isNotEmpty && pane.evaluate().isEmpty,
+    () => agentHome.evaluate().isNotEmpty && pane.evaluate().isEmpty,
     '预览打开时按全局 Agent 返回首页',
   );
-  await _tap(
-    tester,
-    find.descendant(
-      of: find.byType(ListTile),
-      matching: find.text(conversationTitle),
-    ),
-  );
+  await _tap(tester, agentHistoryEntry(conversationId));
   await _wait(tester, () => pane.evaluate().isNotEmpty, '重新进入后保留产物预览');
 
   final compact =
@@ -668,10 +642,13 @@ Future<void> _exerciseWorkspaceOutput(
   await _tap(tester, find.byTooltip('关闭预览'));
   await _tap(tester, find.byKey(const ValueKey('agent-execution-toggle')));
   final sourcePath = find.text('workspace/$sourceName');
-  final sourceToggle = find
-      .bySemanticsLabel(RegExp(RegExp.escape('workspace/$sourceName')))
-      .first;
-  await _tap(tester, sourceToggle);
+  Finder fileStep(String name) => find.byWidgetPredicate(
+    (widget) =>
+        widget is AgentExecutionStep &&
+        widget.item['preview'].toString().endsWith('/$name'),
+    description: '文件操作 $name',
+  );
+  await _tap(tester, fileStep(sourceName));
   await _wait(
     tester,
     () => find.text('合成工作区文件调用').evaluate().isNotEmpty,
@@ -684,10 +661,7 @@ Future<void> _exerciseWorkspaceOutput(
     '从执行轨迹打开私有源文件',
   );
   await _tap(tester, find.byTooltip('关闭预览'));
-  await _tap(
-    tester,
-    find.bySemanticsLabel(RegExp(RegExp.escape('outputs/$codeName'))).first,
-  );
+  await _tap(tester, fileStep(codeName));
   await _tap(tester, find.text('outputs/$codeName'));
   final coloredCode = find.byWidgetPredicate(
     (widget) =>
@@ -709,8 +683,8 @@ Future<void> _exerciseWorkspaceOutput(
   final targetId = targetDocument['id'] as String;
   final revision = targetDocument['revision'] as int;
   for (final (action, articleGoal, kind, taskCount) in [
-    ('作为新文章草稿（进入审批）', '原生验收：基于研究产物起草新文章', 'document_create', 2),
-    ('插入到已有文章（进入审批）', '原生验收：把研究产物插入原有文章', 'document_edit', 3),
+    ('生成新文章', '原生验收：基于研究产物起草新文章', 'document_create', 2),
+    ('插入到已有文章…', '原生验收：把研究产物插入原有文章', 'document_edit', 3),
   ]) {
     await _wait(tester, () {
       final field = composer.evaluate().singleOrNull?.widget;
@@ -734,21 +708,6 @@ Future<void> _exerciseWorkspaceOutput(
           matching: find.byType(Scrollable),
         )
         .first;
-    if (sourceOutput.evaluate().isEmpty) {
-      final folder = find.descendant(
-        of: find.byWidgetPredicate(
-          (w) => w is AgentRunView && w.task['id'] == outputRef['sourceTaskId'],
-        ),
-        matching: find.textContaining('任务文件（'),
-      );
-      await tester.scrollUntilVisible(
-        folder,
-        -240,
-        scrollable: transcript,
-        maxScrolls: 24,
-      );
-      await _tap(tester, folder);
-    }
     await tester.scrollUntilVisible(
       sourceOutput,
       -240,
@@ -770,20 +729,18 @@ Future<void> _exerciseWorkspaceOutput(
     await _tap(tester, find.text(action));
     final inserting = kind == 'document_edit';
     if (inserting) {
-      final picker = find.widgetWithText(AlertDialog, '选择目标文章');
-      final query = find.descendant(
-        of: picker,
-        matching: find.byType(TextField),
+      await _wait(
+        tester,
+        () => find.text('选择目标文章').evaluate().isNotEmpty,
+        '打开文章选择器',
       );
+      final query = find.widgetWithText(TextField, '搜索页面标题或内容');
       await _tap(tester, query);
       await tester.enterText(query, targetTitle);
-      await _tap(
-        tester,
-        find.descendant(of: picker, matching: find.byTooltip('搜索')),
-      );
+      await tester.testTextInput.receiveAction(TextInputAction.search);
       await _tap(tester, find.widgetWithText(InkWell, targetTitle));
     }
-    final sourceChip = find.text('来源 · $name · v${outputRef['version']}');
+    final sourceChip = find.byTooltip('来源 · $name · v${outputRef['version']}');
     final targetChip = find.text(
       inserting ? '目标 · $targetTitle · r$revision' : '目标 · 新文章草稿',
     );
@@ -812,7 +769,14 @@ Future<void> _exerciseWorkspaceOutput(
       isTrue,
       reason: status.map((banner) => banner.message).join('\n'),
     );
-    await _tap(tester, find.byTooltip('发送'));
+    await _tap(tester, enabledAgentSend);
+    await _wait(
+      tester,
+      () =>
+          tester.widget<TextField>(composer).controller?.text.isEmpty == true &&
+          find.byKey(const ValueKey('agent-jump-to-latest')).evaluate().isEmpty,
+      '产物与文章目标已发出，回到最新消息',
+    );
     final applied = await tester.runAsync(() async {
       Map<String, dynamic>? submitted;
       Map<String, dynamic>? proposal;
@@ -854,7 +818,11 @@ Future<void> _exerciseWorkspaceOutput(
         if (submitted?['status'] == 'blocked') break;
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
-      expect(proposal, isNotNull, reason: '$action：${submitted?['blocker']}');
+      expect(
+        proposal,
+        isNotNull,
+        reason: '$action：${submitted?['status']} · ${submitted?['blocker']}',
+      );
       expect(submitted?['status'], 'waiting_confirmation');
       final before = agentMap(
         await session.api.get('/api/v1/documents/$targetId'),
@@ -916,8 +884,17 @@ Future<void> _exerciseMemorySettings(
   Finder composer,
 ) async {
   final settings = find.byType(SettingsScreen);
-  await _tap(tester, find.byTooltip('Agent 设置'));
-  final memoryTab = find.descendant(of: settings, matching: find.text('记忆'));
+  Future<void> openSettings() async {
+    await _tap(tester, find.byKey(const ValueKey('agent-overview-trigger')));
+    await _tap(tester, find.byKey(const ValueKey('agent-overview-row-skills')));
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('agent-overview-action-settings')),
+    );
+  }
+
+  await openSettings();
+  final memoryTab = find.descendant(of: settings, matching: find.text('长期记忆'));
   await _wait(tester, () => memoryTab.evaluate().isNotEmpty, '记忆设置分类可选择');
   await _tap(tester, memoryTab);
   final toggle = find.byKey(const ValueKey('agent-memory-enabled-switch'));
@@ -934,14 +911,14 @@ Future<void> _exerciseMemorySettings(
   for (final goal in goals) {
     await _tap(tester, composer);
     await tester.enterText(composer, goal);
-    await _tap(tester, find.byTooltip('发送'));
+    await _tap(tester, enabledAgentSend);
     await tester.runAsync(() async {
       final until = DateTime.now().add(const Duration(seconds: 30));
       while (DateTime.now().isBefore(until)) {
         final entries = agentList(
           await session.api.get('$_agentPath/memories'),
         );
-        if (entries.any((row) => goal.contains(row['content'] as String))) {
+        if (entries.any((row) => row['content'] == goal)) {
           return;
         }
         await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -950,7 +927,7 @@ Future<void> _exerciseMemorySettings(
     });
     await tester.pumpAndSettle();
   }
-  await _tap(tester, find.byTooltip('Agent 设置'));
+  await openSettings();
   await _tap(tester, memoryTab);
   await _wait(
     tester,
@@ -972,7 +949,7 @@ Future<void> _exerciseMemorySettings(
   for (final confirm in [false, true]) {
     await _tap(tester, find.byTooltip('更多记忆操作'));
     await tester.pumpAndSettle();
-    await _tap(tester, find.widgetWithText(PopupMenuItem<String>, '清空全部'));
+    await _tap(tester, find.text('清空全部'));
     await _wait(
       tester,
       () => find.text('清空全部 2 条记忆？').evaluate().isNotEmpty,

@@ -222,7 +222,7 @@ export function AgentPanel({
               {selectedSubagent.status === 'running' && (
                 <span
                   aria-label="运行中"
-                  className="inline-flex size-2 shrink-0 rounded-full bg-da-amber motion-safe:animate-pulse"
+                  className="inline-flex size-2 shrink-0 rounded-full bg-da-accent-fg motion-safe:animate-pulse"
                 />
               )}
               {selectedSubagent.status === 'failed' && (
@@ -285,7 +285,7 @@ export function AgentPanel({
                     aria-label={`${title}，会话菜单`}
                     variant="ghost"
                     size="sm"
-                    className="h-8 min-w-0 max-w-full shrink justify-start gap-1 rounded-full px-2.5 text-[14px] font-semibold text-da-ink hover:bg-da-well/70"
+                    className="h-8 min-w-0 max-w-full shrink justify-start gap-1 rounded-da-ribbon px-2.5 text-[14px] font-semibold text-da-ink hover:bg-da-well/70"
                   >
                     <span className="truncate">{title}</span>
                     <ChevronDown className="size-3.5 shrink-0 text-da-ink-2" aria-hidden />

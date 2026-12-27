@@ -4,46 +4,32 @@ import 'dart:ui' show FontFeature, lerpDouble;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-/// Stringers Native design tokens matching `DESIGN.md`,
-/// `docs/superpowers/specs/2026-12-05-native-redesign-design.md`, and
-/// `packages/ui/src/kit/theme.css`.
-///
-/// Contrast guardrail: [primary] / [onPrimary] remain high-contrast Ink so
-/// existing `primary` foreground/border call sites never lose readability.
-/// Native primary capsule CTAs bind explicitly to [glow], [glowHover], and
-/// [onGlow] (`#111113` in both light and dark appearances).
+part 'da_soft_palette.dart';
+
+/// Soft tokens shared with packages/ui. Accent, action fill and warning
+/// have distinct contrast requirements.
 @immutable
 class DaTokens extends ThemeExtension<DaTokens> {
   const DaTokens({
     required this.brightness,
-    // Native atomic palette
+    // Soft atomic palette
     required this.canvas,
     required this.well,
     required this.hairline,
     required this.ink,
     required this.ink2,
     required this.ink3,
-    required this.amber,
-    required this.glow,
-    required this.glowHover,
-    required this.onGlow,
-    required this.mist,
-    required this.dusk,
-    required this.glass,
+    required this.accent,
+    required this.action,
+    required this.actionHover,
+    required this.onAction,
+    required this.surface,
     required this.glassChrome,
-    required this.glassFallback,
-    required this.glassClear,
-    required this.glassClearSolid,
-    required this.glassSolid,
     required this.readingSurface,
-    required this.readingSurfaceSolid,
-    required this.rimTop,
-    required this.rimBottom,
-    required this.rimFlat,
     required this.dangerSolid,
     required this.onDanger,
     required this.segmentThumb,
-    // Primary Ink foreground & rationed Amber companions
+    // Interactive foreground and emphasis
     required this.onPrimary,
     required this.accentSoft,
     required this.accentFg,
@@ -70,17 +56,16 @@ class DaTokens extends ThemeExtension<DaTokens> {
     // Semantic status
     required this.danger,
     required this.dangerTint,
+    required this.warning,
     required this.warningTint,
     required this.success,
     required this.successTint,
-    // Blur & radii
-    this.blurGlass = 24,
-    this.blurChrome = 26,
+    // Shape
     this.radiusTrack = 4,
     this.radiusRibbon = 8,
-    this.radiusTile = 24,
-    this.radiusPanel = 26,
-    this.radiusHeroPanel = 28,
+    this.radiusTile = 12,
+    this.radiusPanel = 16,
+    this.radiusHeroPanel = 20,
     this.radiusFull = 9999,
     // Shadows
     required this.shadowGlass,
@@ -122,35 +107,25 @@ class DaTokens extends ThemeExtension<DaTokens> {
 
   final Brightness brightness;
 
-  // Native atomic palette
+  // Soft atomic palette
   final Color canvas;
   final Color well;
   final Color hairline;
   final Color ink;
   final Color ink2;
   final Color ink3;
-  final Color amber;
-  final Color glow;
-  final Color glowHover;
-  final Color onGlow;
-  final Color mist;
-  final Color dusk;
-  final Color glass;
+  final Color accent;
+  final Color action;
+  final Color actionHover;
+  final Color onAction;
+  final Color surface;
   final Color glassChrome;
-  final Color glassFallback;
-  final Color glassClear;
-  final Color glassClearSolid;
-  final Color glassSolid;
   final Color readingSurface;
-  final Color readingSurfaceSolid;
-  final Color rimTop;
-  final Color rimBottom;
-  final Color rimFlat;
   final Color dangerSolid;
   final Color onDanger;
   final Color segmentThumb;
 
-  // Primary Ink foreground & rationed Amber companions
+  // Interactive foreground and emphasis
   final Color onPrimary;
   final Color accentSoft;
   final Color accentFg;
@@ -181,15 +156,12 @@ class DaTokens extends ThemeExtension<DaTokens> {
   // Semantic status
   final Color danger;
   final Color dangerTint;
+  final Color warning;
   final Color warningTint;
   final Color success;
   final Color successTint;
 
-  // Blur radii
-  final double blurGlass;
-  final double blurChrome;
-
-  // Native radius scale (nothing between 8 and 24)
+  // Soft radius scale
   final double radiusTrack;
   final double radiusRibbon;
   final double radiusTile;
@@ -210,24 +182,33 @@ class DaTokens extends ThemeExtension<DaTokens> {
   final String fontMono;
   final List<String> fontMonoFallback;
 
-  // Legacy 1-to-1 semantic aliases (computed getters prevent light/dark drift)
-  Color get paper => canvas;
-  Color get sidebar => glass;
-  Color get panel => glass;
-  Color get surface => glassSolid;
+  // Existing component names resolve to the same opaque surfaces. A theme
+  // override therefore cannot leave a mismatched outline or translucent fallback.
+  Color get glass => surface;
+  Color get glassSolid => surface;
+  Color get glassClear => surface;
+  Color get readingSurfaceSolid => readingSurface;
+  Color get rimFlat => hairline;
+  Color get amber => accentFg;
+  Color get glow => action;
+  Color get glowHover => actionHover;
+  Color get onGlow => onAction;
+
+  Color get paper => readingSurface;
+  Color get sidebar => surface;
+  Color get panel => surface;
   Color get subtle => well;
   Color get fg => ink;
   Color get fgMuted => ink2;
   Color get fgFaint => ink3;
   Color get primary => ink;
-  Color get accent => amber;
   Color get tint => well;
   Color get tintFg => ink;
   Color get line => hairline;
-  Color get overlay => glass;
-  Color get warning => amber;
+  Color get overlay => surface;
   double get radiusMenuItem => radiusRibbon;
-  double get radiusControl => radiusFull;
+  double get radiusControl => 10;
+  BorderRadius get borderRadiusSegment => BorderRadius.circular(radiusTile - 3);
 
   BorderRadius get borderRadiusTrack => BorderRadius.circular(radiusTrack);
   BorderRadius get borderRadiusRibbon => BorderRadius.circular(radiusRibbon);
@@ -316,161 +297,40 @@ class DaTokens extends ThemeExtension<DaTokens> {
     );
   }
 
-  static const List<BoxShadow> _lightGlassShadow = <BoxShadow>[
-    BoxShadow(
-      color: Color.fromRGBO(17, 17, 19, 0.07),
-      offset: Offset(0, 10),
-      blurRadius: 30,
+  /// A shared focus outline for composite search controls. Keep the same
+  /// border width so entering a query never moves the text or trailing actions.
+  BoxDecoration searchDecoration({
+    required bool focused,
+    bool hovered = false,
+  }) => BoxDecoration(
+    color: surface,
+    borderRadius: borderRadiusControl,
+    border: Border.all(
+      color: focused ? accent : (hovered ? control : lineStrong),
     ),
-  ];
-
-  static const List<BoxShadow> _darkGlassShadow = <BoxShadow>[
-    BoxShadow(
-      color: Color.fromRGBO(5, 10, 17, 0.18),
-      offset: Offset(0, 8),
-      blurRadius: 24,
-    ),
-  ];
-
-  static const DaTokens light = DaTokens(
-    brightness: Brightness.light,
-    canvas: Color(0xFFF6F6F4),
-    well: Color(0xFFECECE9),
-    hairline: Color(0xFFDCDCD8),
-    ink: Color(0xFF111113),
-    ink2: Color(0xFF6E6E73),
-    ink3: Color(0xFFB4B4B9),
-    amber: Color(0xFFB4791F),
-    glow: Color(0xFFF2C97A),
-    glowHover: Color(0xFFE9BC64),
-    onGlow: Color(0xFF111113),
-    mist: Color(0xFFDCE5EB),
-    dusk: Color(0xFFF4E2C8),
-    glass: Color.fromRGBO(255, 255, 255, 0.72),
-    glassChrome: Color.fromRGBO(255, 255, 255, 0.82),
-    glassFallback: Color.fromRGBO(255, 255, 255, 0.78),
-    glassClear: Color.fromRGBO(255, 255, 255, 0.50),
-    glassClearSolid: Color(0xFFF8F8F6),
-    glassSolid: Color(0xFFFBFBFA),
-    readingSurface: Color.fromRGBO(255, 255, 255, 0.92),
-    readingSurfaceSolid: Color(0xFFFBFBFA),
-    rimTop: Color.fromRGBO(255, 255, 255, 0.95),
-    rimBottom: Color.fromRGBO(255, 255, 255, 0.25),
-    rimFlat: Color.fromRGBO(255, 255, 255, 0.80),
-    dangerSolid: Color(0xFFC2452D),
-    onDanger: Color(0xFFFFFFFF),
-    segmentThumb: Color(0xFFFFFFFF),
-    onPrimary: Color(0xFFFFFFFF),
-    accentSoft: Color.fromRGBO(242, 201, 122, 0.22),
-    accentFg: Color(0xFF8C5C14),
-    lineStrong: Color(0xFFC8C8C3),
-    control: Color(0xFFD4D4CF),
-    hover: Color.fromRGBO(17, 17, 19, 0.045),
-    ring: Color.fromRGBO(180, 121, 31, 0.28),
-    scrim: Color.fromRGBO(17, 17, 19, 0.24),
-    floatBg: Color(0xFF1C1C1E),
-    floatFg: Color(0xFFF5F5F7),
-    codeBg: Color(0xFFF3F3F0),
-    codeFg: Color(0xFF18181B),
-    codeHead: Color(0xFFECECE8),
-    codeMuted: Color(0xFF6E6E73),
-    codeKeyword: Color(0xFF793FA0),
-    codeString: Color(0xFF2B6B46),
-    codeNumber: Color(0xFF9A5D10),
-    codeFunction: Color(0xFF215896),
-    codeType: Color(0xFF6B3FA0),
-    codeProperty: Color(0xFFA13426),
-    danger: Color(0xFFC2452D),
-    dangerTint: Color.fromRGBO(194, 69, 45, 0.11),
-    warningTint: Color.fromRGBO(242, 201, 122, 0.22),
-    success: Color(0xFF3F7D58),
-    successTint: Color.fromRGBO(63, 125, 88, 0.11),
-    shadowGlass: _lightGlassShadow,
-    shadowSegment: <BoxShadow>[
-      BoxShadow(
-        color: Color.fromRGBO(0, 0, 0, 0.08),
-        offset: Offset(0, 1),
-        blurRadius: 3,
-      ),
-    ],
-    shadowOverlay: <BoxShadow>[
-      BoxShadow(
-        color: Color.fromRGBO(17, 17, 19, 0.10),
-        offset: Offset(0, 14),
-        blurRadius: 36,
-      ),
-    ],
+    boxShadow: focused ? [BoxShadow(color: ring, spreadRadius: 3)] : null,
   );
 
-  static const DaTokens dark = DaTokens(
-    brightness: Brightness.dark,
-    canvas: Color(0xFF141A22),
-    well: Color(0xFF394453),
-    hairline: Color(0xFF424C58),
-    ink: Color(0xFFEEF1F4),
-    ink2: Color(0xFFBDC6D1),
-    ink3: Color(0xFFA4B3C3),
-    amber: Color(0xFFE9B45C),
-    glow: Color(0xFFF3CB84),
-    glowHover: Color(0xFFF7D698),
-    onGlow: Color(0xFF111113),
-    mist: Color(0xFF34465C),
-    dusk: Color(0xFF493C39),
-    glass: Color.fromRGBO(49, 55, 65, 0.68),
-    glassChrome: Color.fromRGBO(55, 65, 79, 0.88),
-    glassFallback: Color.fromRGBO(49, 55, 65, 0.91),
-    glassClear: Color.fromRGBO(49, 55, 65, 0.46),
-    glassClearSolid: Color(0xFF242E39),
-    glassSolid: Color(0xFF2A323E),
-    readingSurface: Color.fromRGBO(32, 37, 45, 0.96),
-    readingSurfaceSolid: Color(0xFF20252D),
-    rimTop: Color.fromRGBO(230, 242, 255, 0.14),
-    rimBottom: Color.fromRGBO(230, 242, 255, 0.04),
-    rimFlat: Color.fromRGBO(230, 242, 255, 0.09),
-    dangerSolid: Color(0xFFB83B24),
-    onDanger: Color(0xFFFFFFFF),
-    segmentThumb: Color(0xFF4A5869),
-    onPrimary: Color(0xFF111113),
-    accentSoft: Color.fromRGBO(233, 180, 92, 0.18),
-    accentFg: Color(0xFFF3CB84),
-    lineStrong: Color(0xFF566476),
-    control: Color(0xFF4A5869),
-    hover: Color.fromRGBO(206, 226, 255, 0.085),
-    ring: Color.fromRGBO(233, 180, 92, 0.55),
-    scrim: Color.fromRGBO(7, 11, 18, 0.5),
-    floatBg: Color(0xFF394555),
-    floatFg: Color(0xFFEEF1F4),
-    codeBg: Color(0xFF171E27),
-    codeFg: Color(0xFFE2EAF4),
-    codeHead: Color(0xFF2A333F),
-    codeMuted: Color(0xFFBDC6D1),
-    codeKeyword: Color(0xFFC8A4ED),
-    codeString: Color(0xFF7CC4A0),
-    codeNumber: Color(0xFFF3CB84),
-    codeFunction: Color(0xFF91BCF5),
-    codeType: Color(0xFFD6C5F5),
-    codeProperty: Color(0xFFF28B82),
-    danger: Color(0xFFFF998A),
-    dangerTint: Color.fromRGBO(255, 153, 138, 0.14),
-    warningTint: Color.fromRGBO(233, 180, 92, 0.16),
-    success: Color(0xFF82CEA5),
-    successTint: Color.fromRGBO(130, 206, 165, 0.14),
-    shadowGlass: _darkGlassShadow,
-    shadowSegment: <BoxShadow>[
-      BoxShadow(
-        color: Color.fromRGBO(0, 0, 0, 0.3),
-        offset: Offset(0, 1),
-        blurRadius: 3,
-      ),
-    ],
-    shadowOverlay: <BoxShadow>[
-      BoxShadow(
-        color: Color.fromRGBO(5, 10, 17, 0.4),
-        offset: Offset(0, 14),
-        blurRadius: 36,
-      ),
-    ],
-  );
+  /// DesignMe Composer. Its border stays the same width when focused so
+  /// textarea layout and the position of adjacent controls remain stable.
+  BoxDecoration composerDecoration({
+    required bool focused,
+    bool dragging = false,
+  }) {
+    final active = focused || dragging;
+    return BoxDecoration(
+      color: dragging ? accentSoft : surface,
+      borderRadius: borderRadiusPanel,
+      border: Border.all(color: active ? accent : lineStrong),
+      boxShadow: [
+        ...shadowGlass,
+        if (active) BoxShadow(color: ring, spreadRadius: 3),
+      ],
+    );
+  }
+
+  static const DaTokens light = _softLight;
+  static const DaTokens dark = _softDark;
 
   static DaTokens forBrightness(Brightness brightness) =>
       brightness == Brightness.dark ? dark : light;
@@ -489,23 +349,13 @@ class DaTokens extends ThemeExtension<DaTokens> {
     Color? ink,
     Color? ink2,
     Color? ink3,
-    Color? amber,
-    Color? glow,
-    Color? glowHover,
-    Color? onGlow,
-    Color? mist,
-    Color? dusk,
-    Color? glass,
+    Color? accent,
+    Color? action,
+    Color? actionHover,
+    Color? onAction,
+    Color? surface,
     Color? glassChrome,
-    Color? glassFallback,
-    Color? glassClear,
-    Color? glassClearSolid,
-    Color? glassSolid,
     Color? readingSurface,
-    Color? readingSurfaceSolid,
-    Color? rimTop,
-    Color? rimBottom,
-    Color? rimFlat,
     Color? dangerSolid,
     Color? onDanger,
     Color? segmentThumb,
@@ -531,11 +381,10 @@ class DaTokens extends ThemeExtension<DaTokens> {
     Color? codeProperty,
     Color? danger,
     Color? dangerTint,
+    Color? warning,
     Color? warningTint,
     Color? success,
     Color? successTint,
-    double? blurGlass,
-    double? blurChrome,
     double? radiusTrack,
     double? radiusRibbon,
     double? radiusTile,
@@ -560,23 +409,13 @@ class DaTokens extends ThemeExtension<DaTokens> {
       ink: ink ?? this.ink,
       ink2: ink2 ?? this.ink2,
       ink3: ink3 ?? this.ink3,
-      amber: amber ?? this.amber,
-      glow: glow ?? this.glow,
-      glowHover: glowHover ?? this.glowHover,
-      onGlow: onGlow ?? this.onGlow,
-      mist: mist ?? this.mist,
-      dusk: dusk ?? this.dusk,
-      glass: glass ?? this.glass,
+      accent: accent ?? this.accent,
+      action: action ?? this.action,
+      actionHover: actionHover ?? this.actionHover,
+      onAction: onAction ?? this.onAction,
+      surface: surface ?? this.surface,
       glassChrome: glassChrome ?? this.glassChrome,
-      glassFallback: glassFallback ?? this.glassFallback,
-      glassClear: glassClear ?? this.glassClear,
-      glassClearSolid: glassClearSolid ?? this.glassClearSolid,
-      glassSolid: glassSolid ?? this.glassSolid,
       readingSurface: readingSurface ?? this.readingSurface,
-      readingSurfaceSolid: readingSurfaceSolid ?? this.readingSurfaceSolid,
-      rimTop: rimTop ?? this.rimTop,
-      rimBottom: rimBottom ?? this.rimBottom,
-      rimFlat: rimFlat ?? this.rimFlat,
       dangerSolid: dangerSolid ?? this.dangerSolid,
       onDanger: onDanger ?? this.onDanger,
       segmentThumb: segmentThumb ?? this.segmentThumb,
@@ -602,11 +441,10 @@ class DaTokens extends ThemeExtension<DaTokens> {
       codeProperty: codeProperty ?? this.codeProperty,
       danger: danger ?? this.danger,
       dangerTint: dangerTint ?? this.dangerTint,
+      warning: warning ?? this.warning,
       warningTint: warningTint ?? this.warningTint,
       success: success ?? this.success,
       successTint: successTint ?? this.successTint,
-      blurGlass: blurGlass ?? this.blurGlass,
-      blurChrome: blurChrome ?? this.blurChrome,
       radiusTrack: radiusTrack ?? this.radiusTrack,
       radiusRibbon: radiusRibbon ?? this.radiusRibbon,
       radiusTile: radiusTile ?? this.radiusTile,
@@ -636,27 +474,13 @@ class DaTokens extends ThemeExtension<DaTokens> {
       ink: Color.lerp(ink, other.ink, t)!,
       ink2: Color.lerp(ink2, other.ink2, t)!,
       ink3: Color.lerp(ink3, other.ink3, t)!,
-      amber: Color.lerp(amber, other.amber, t)!,
-      glow: Color.lerp(glow, other.glow, t)!,
-      glowHover: Color.lerp(glowHover, other.glowHover, t)!,
-      onGlow: Color.lerp(onGlow, other.onGlow, t)!,
-      mist: Color.lerp(mist, other.mist, t)!,
-      dusk: Color.lerp(dusk, other.dusk, t)!,
-      glass: Color.lerp(glass, other.glass, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
+      action: Color.lerp(action, other.action, t)!,
+      actionHover: Color.lerp(actionHover, other.actionHover, t)!,
+      onAction: Color.lerp(onAction, other.onAction, t)!,
+      surface: Color.lerp(surface, other.surface, t)!,
       glassChrome: Color.lerp(glassChrome, other.glassChrome, t)!,
-      glassFallback: Color.lerp(glassFallback, other.glassFallback, t)!,
-      glassClear: Color.lerp(glassClear, other.glassClear, t)!,
-      glassClearSolid: Color.lerp(glassClearSolid, other.glassClearSolid, t)!,
-      glassSolid: Color.lerp(glassSolid, other.glassSolid, t)!,
       readingSurface: Color.lerp(readingSurface, other.readingSurface, t)!,
-      readingSurfaceSolid: Color.lerp(
-        readingSurfaceSolid,
-        other.readingSurfaceSolid,
-        t,
-      )!,
-      rimTop: Color.lerp(rimTop, other.rimTop, t)!,
-      rimBottom: Color.lerp(rimBottom, other.rimBottom, t)!,
-      rimFlat: Color.lerp(rimFlat, other.rimFlat, t)!,
       dangerSolid: Color.lerp(dangerSolid, other.dangerSolid, t)!,
       onDanger: Color.lerp(onDanger, other.onDanger, t)!,
       segmentThumb: Color.lerp(segmentThumb, other.segmentThumb, t)!,
@@ -682,11 +506,10 @@ class DaTokens extends ThemeExtension<DaTokens> {
       codeProperty: Color.lerp(codeProperty, other.codeProperty, t)!,
       danger: Color.lerp(danger, other.danger, t)!,
       dangerTint: Color.lerp(dangerTint, other.dangerTint, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
       warningTint: Color.lerp(warningTint, other.warningTint, t)!,
       success: Color.lerp(success, other.success, t)!,
       successTint: Color.lerp(successTint, other.successTint, t)!,
-      blurGlass: lerpDouble(blurGlass, other.blurGlass, t)!,
-      blurChrome: lerpDouble(blurChrome, other.blurChrome, t)!,
       radiusTrack: lerpDouble(radiusTrack, other.radiusTrack, t)!,
       radiusRibbon: lerpDouble(radiusRibbon, other.radiusRibbon, t)!,
       radiusTile: lerpDouble(radiusTile, other.radiusTile, t)!,

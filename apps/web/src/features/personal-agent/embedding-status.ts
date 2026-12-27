@@ -43,15 +43,14 @@ export function formatEmbeddingIndexSummary(settings: AgentEmbeddingSettings): s
   const progress = `记忆 ${status.indexedMemories}/${status.totalMemories} · 历史任务 ${status.indexedEpisodes}/${status.totalEpisodes}`;
   switch (status.state) {
     case 'ready':
-      return `已就绪 · ${progress}${dimSuffix}`;
     case 'indexing':
-      return `后台索引中 · ${progress}${dimSuffix}`;
+      return `${progress}${dimSuffix}`;
     case 'provider_unavailable':
-      return '服务商不可用 · 请重新选择下方服务商或关闭语义检索';
+      return '请重新选择下方服务商或关闭语义检索';
     case 'error':
-      return `后台索引异常 · ${formatEmbeddingErrorCode(status.lastErrorCode)}（${progress}）`;
+      return `${formatEmbeddingErrorCode(status.lastErrorCode)}（${progress}）`;
     default:
-      return '未启用 · 开启后为长期记忆与历史任务提供语义召回，复用下方服务商凭据。';
+      return '开启后，可以按语义查找长期记忆和历史任务。';
   }
 }
 
@@ -65,12 +64,12 @@ export function formatMemoryEmbeddingSummary(settings: AgentEmbeddingSettings): 
     case 'ready':
       return `已启用 · ${provider} · ${model} · ${memoryProgress}${episodeSuffix}`;
     case 'indexing':
-      return `后台索引中 · ${provider} · ${model} · ${memoryProgress}${episodeSuffix}`;
+      return `${provider} · ${model} · ${memoryProgress}${episodeSuffix}`;
     case 'provider_unavailable':
-      return '服务商不可用 · 请前往模型服务重新选择服务商';
+      return '请前往模型服务重新选择服务商';
     case 'error':
-      return `索引异常 · ${formatEmbeddingErrorCode(status.lastErrorCode)}`;
+      return `${formatEmbeddingErrorCode(status.lastErrorCode)}`;
     default:
-      return '未启用 · 开启后可按语义召回长期记忆与历史任务';
+      return '开启后，可以按语义查找长期记忆和历史任务。';
   }
 }

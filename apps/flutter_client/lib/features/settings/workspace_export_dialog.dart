@@ -294,7 +294,7 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
 
     return ensureDaShadTheme(
       context,
-      child: ShadDialog(
+      child: DaDialog(
         constraints: const BoxConstraints(maxWidth: 580),
         closeIcon: const SizedBox.shrink(),
         title: const Text('导出页面'),
@@ -425,19 +425,19 @@ class _WorkspaceExportDialogState extends State<WorkspaceExportDialog> {
                   ),
                 ),
                 if (!_loading && !_treeFailed && missing)
-                  const SettingsNoticeBanner(
+                  const DaBanner.notice(
                     message: '所选页面已不在工作区。',
                     tone: DaStatusTone.warning,
                     margin: EdgeInsets.only(top: 10),
                   )
                 else if (effective.length > _maxPages)
-                  const SettingsNoticeBanner(
+                  const DaBanner.notice(
                     message: '每次最多导出 100 个页面。',
                     tone: DaStatusTone.warning,
                     margin: EdgeInsets.only(top: 10),
                   ),
                 if (_message case final message?)
-                  SettingsNoticeBanner(
+                  DaBanner.notice(
                     message: message,
                     tone: DaStatusTone.danger,
                     margin: const EdgeInsets.only(top: 10),

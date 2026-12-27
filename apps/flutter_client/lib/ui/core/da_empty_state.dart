@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'da_tokens.dart';
 
 /// Quiet Native empty state with a bare glyph, system-UI title, description,
-/// and optional capsule actions.
+/// and optional actions.
 class DaEmptyState extends StatelessWidget {
   const DaEmptyState({
     super.key,

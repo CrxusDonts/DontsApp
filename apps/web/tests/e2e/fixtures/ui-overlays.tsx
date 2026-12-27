@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { DocumentSearchApi } from '../../../src/features/search/use-document-search';
 import { CommandPalette } from '../../../src/features/shell/command-palette';
+import { openFromButton } from '../../../src/ui/modal-focus';
 import { ChoiceSelect as Select } from '../../support/choice-select';
 import '../../../src/styles/tailwind.css';
 import '../../../src/styles/base.css';
@@ -56,7 +57,9 @@ function Fixture() {
   const [value, setValue] = useState('');
   return (
     <>
-      <button onClick={() => setSearchOpen(true)}>打开搜索检查</button>
+      <button aria-haspopup="dialog" onClick={openFromButton(() => setSearchOpen(true))}>
+        打开搜索检查
+      </button>
       <output aria-label="已打开页面">{opened}</output>
       <CommandPalette
         open={searchOpen}

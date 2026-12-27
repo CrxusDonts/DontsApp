@@ -151,7 +151,7 @@ class AgentDockedOverviewRail extends StatelessWidget {
                                   ),
                                   decoration: BoxDecoration(
                                     color: da.accentSoft,
-                                    borderRadius: da.borderRadiusFull,
+                                    borderRadius: da.borderRadiusRibbon,
                                   ),
                                   child: Text(
                                     '${summary.totalPendingCount} 待确认',
@@ -172,14 +172,14 @@ class AgentDockedOverviewRail extends StatelessWidget {
                                   ),
                                   decoration: BoxDecoration(
                                     color: da.well,
-                                    borderRadius: da.borderRadiusFull,
+                                    borderRadius: da.borderRadiusRibbon,
                                   ),
                                   child: Text(
                                     '${summary.runningActivityCount} 运行中',
                                     style: da.uiTextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w500,
-                                      color: da.amber,
+                                      color: da.accentFg,
                                     ),
                                   ),
                                 ),

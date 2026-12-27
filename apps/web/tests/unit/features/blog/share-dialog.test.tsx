@@ -175,6 +175,9 @@ describe('ShareManager', () => {
     expect(await screen.findByText('设计评审记录')).toBeInTheDocument();
     expect(screen.getByText('已过期')).toBeInTheDocument();
     expect(screen.getByText('原文档在回收站')).toBeInTheDocument();
+    expect(screen.getByText('恢复原文后可管理分享')).toBeVisible();
+    expect(screen.getByText(/2026.*已过期/)).toBeVisible();
+    expect(screen.getAllByRole('button', { name: '复制分享链接' })).toHaveLength(1);
 
     // 快捷关闭 live 条目
     fireEvent.click(screen.getByRole('button', { name: '关闭' }));
@@ -188,5 +191,7 @@ describe('ShareManager', () => {
 
     // 过期条目按钮引导打开设置弹窗而不是盲目开启
     expect(screen.getByRole('button', { name: '重新设置' })).toBeInTheDocument();
+    expect(await screen.findByText('未设置到期时间')).toBeVisible();
+    expect(screen.queryByText('永久有效')).toBeNull();
   });
 });

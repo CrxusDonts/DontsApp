@@ -48,7 +48,8 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
       saving = false,
       dragging = false,
       externalResources = true;
-  String? error, previewSource;
+  String? error, previewSource, heightError;
+  final heightFocus = FocusNode();
   bool previewExternal = false;
   bool titleEdited = false;
   int previewRevision = 0;
@@ -89,7 +90,7 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
           title.text = suggestHtmlTitle(source.text, session.filename);
         }
       } catch (e) {
-        error = '$e';
+        error = _problem(e, '无法读取 HTML，请重新选择文件。');
       }
     } else if (attrs?['assetId'] is String) {
       _loadOriginal(attrs!['assetId'] as String);
@@ -101,6 +102,7 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
     source.dispose();
     title.dispose();
     caption.dispose();
+    heightFocus.dispose();
     height.dispose();
     super.dispose();
   }
@@ -116,8 +118,8 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
       if (!mounted || !current) return;
       session.loadOriginal(bytes);
       source.text = session.source ?? '';
-    } catch (e) {
-      if (mounted) error = '无法读取原 HTML；可重试或仅修改元数据：$e';
+    } catch (_) {
+      if (mounted) error = '无法读取原 HTML。请重试，或仅修改标题、说明和高度。';
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -157,7 +159,7 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
         error = null;
       });
     } catch (e) {
-      if (mounted) setState(() => error = '$e');
+      if (mounted) setState(() => error = _problem(e, '无法读取文件，请重新选择。'));
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -180,7 +182,7 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
       }
       await _acceptFile(file);
     } catch (e) {
-      if (mounted) setState(() => error = '$e');
+      if (mounted) setState(() => error = _problem(e, '无法访问拖入的文件，请改用文件选择器。'));
     } finally {
       if (accessed && bookmark != null) {
         try {
@@ -192,8 +194,23 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
     }
   }
 
+  String _problem(Object cause, String fallback) {
+    if (!current) return '编辑会话已变化，请重新打开。';
+    if (cause is FormatException && cause.source == null) return cause.message;
+    return fallback;
+  }
+
   Future<void> _submit() async {
     if (saving || loading) return;
+    final value = int.tryParse(height.text.trim(), radix: 10);
+    if (pendingSubmission == null) {
+      final problem = htmlHeightError(value);
+      if (problem != null) {
+        setState(() => heightError = problem);
+        heightFocus.requestFocus();
+        return;
+      }
+    }
     setState(() {
       saving = true;
       error = null;
@@ -206,7 +223,7 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
           await session.save(
             title: title.text,
             caption: caption.text,
-            height: int.tryParse(height.text.trim()) ?? 0,
+            height: value!,
             externalResources: externalResources,
             isCurrent: widget.isCurrent,
           );
@@ -231,8 +248,8 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
             error = e.message;
           } else {
             error = pendingSubmission == null
-                ? '保存失败，请重试：$e'
-                : '提交结果未确认，请重试同一次操作：$e';
+                ? _problem(e, '保存失败，请检查连接后重试。')
+                : '提交结果未确认，请重试同一次操作。';
           }
         });
       }
@@ -284,7 +301,7 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
         error = null;
       });
     } catch (e) {
-      setState(() => error = '$e');
+      setState(() => error = _problem(e, '无法更新预览，请检查 HTML 源码。'));
     }
   }
 
@@ -327,6 +344,14 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
     titleController: title,
     captionController: caption,
     heightController: height,
+    heightFocus: heightFocus,
+    heightError: heightError,
+    onHeightChanged: (text) {
+      if (heightError != null &&
+          htmlHeightError(int.tryParse(text.trim(), radix: 10)) == null) {
+        setState(() => heightError = null);
+      }
+    },
     previewSource: previewSource,
     previewExternal: previewExternal,
     previewRevision: previewRevision,
@@ -359,7 +384,11 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
   Widget build(BuildContext context) {
     final da = context.da;
     final viewport = MediaQuery.sizeOf(context);
-    final compact = isCompactViewport(context);
+    final compact =
+        isCompactViewport(context) ||
+        viewport.height < 510 ||
+        (MediaQuery.textScalerOf(context).scale(14) > 17 &&
+            viewport.height < 680);
     final dialogTitle = widget.initialAttributes == null
         ? '添加 HTML'
         : '编辑 HTML';
@@ -397,7 +426,8 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
                             ),
                           ),
                         ),
-                        ShadButton.ghost(
+                        daButton(
+                          variant: ShadButtonVariant.ghost,
                           size: ShadButtonSize.sm,
                           width: 32,
                           height: 32,
@@ -438,25 +468,20 @@ class _HtmlEditorDialogState extends State<HtmlEditorDialog> {
         ),
       );
     }
-    final maxWidth = math.min(math.max(0.0, viewport.width - 24), 900.0);
-    final maxHeight = math.min(math.max(0.0, viewport.height * 0.65), 650.0);
+    final width = math.min(viewport.width - 48, 948.0);
+    final height = math.min(viewport.height - 48, 760.0);
     return ensureDaShadTheme(
       context,
       child: PopScope<Map<String, dynamic>>(
         canPop: !locked,
         child: AlertDialog(
+          constraints: BoxConstraints.tightFor(width: width, height: height),
+          insetPadding: const EdgeInsets.all(24),
           title: Text(dialogTitle),
-          content: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: maxWidth,
-              maxHeight: maxHeight,
-            ),
-            child: SizedBox(
-              width: maxWidth,
-              height: maxHeight,
-              child: _buildBody(false),
-            ),
-          ),
+          titlePadding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
+          contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+          actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          content: _buildBody(false),
           actions: _buildActions(),
         ),
       ),

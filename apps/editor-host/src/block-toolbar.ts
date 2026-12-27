@@ -1,3 +1,7 @@
+import { trackEditorPanel } from '@dontsapp/editor/browser/anchored-panel';
+import { blockMenuIndex } from '@dontsapp/editor/browser/block-menu-keyboard';
+import { Sparkles, Trash2 } from 'lucide';
+import { editorIcon } from './toolbar-controls';
 import { isNodeRangeSelection } from '@dontsapp/editor';
 import { type Editor, isNodeSelection } from '@tiptap/core';
 import { EDITOR_AI_INTENTS } from '@dontsapp/editor/browser/editor-ai-intents';
@@ -68,8 +72,12 @@ export function bindBlockToolbar(
   const menu = document.querySelector<HTMLElement>('#block-menu');
   if (!toggle || !menu) throw new Error('Missing block controls.');
 
+  let stopPositioning: (() => void) | undefined;
+
   function close(restoreFocus = false) {
     if (!menu || !toggle || menu.inert) return;
+    stopPositioning?.();
+    stopPositioning = undefined;
     menu.inert = true;
     toggle.setAttribute('aria-expanded', 'false');
     if (restoreFocus) toggle.focus();
@@ -79,7 +87,10 @@ export function bindBlockToolbar(
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = text;
-    if (text === '删除块') button.classList.add('danger');
+    if (text === '删除块') {
+      button.classList.add('danger');
+      button.prepend(editorIcon(Trash2, 15));
+    }
     button.addEventListener('pointerdown', event => event.preventDefault());
     button.addEventListener('click', () => {
       const current = editor();
@@ -91,6 +102,15 @@ export function bindBlockToolbar(
     menu.append(button);
     return button;
   });
+  const conversion = document.createElement('div');
+  conversion.className = 'block-section';
+  conversion.textContent = '转换为';
+  buttons[actions.findIndex(([label]) => label === '正文')]!.before(conversion);
+
+  const agent = document.createElement('div');
+  agent.className = 'block-section';
+  agent.append(editorIcon(Sparkles, 14), '让 AI 处理此块');
+  menu.append(agent);
   const agentButtons = [
     { label: '附加此块' },
     ...EDITOR_AI_INTENTS.map(({ label, blockLabel, prompt }) => ({ label: blockLabel ?? label, prompt })),
@@ -136,13 +156,6 @@ export function bindBlockToolbar(
   buttons[1].after(link);
   const orderedButtons = [...menu.querySelectorAll('button')];
 
-  function place() {
-    if (!menu || !toggle || menu.inert) return;
-    const { left, bottom } = toggle.getBoundingClientRect();
-    menu.style.left = `${Math.max(8, Math.min(left, window.innerWidth - menu.offsetWidth - 8))}px`;
-    menu.style.top = `${Math.max(8, Math.min(bottom + 6, window.innerHeight - menu.offsetHeight - 8))}px`;
-  }
-
   toggle.addEventListener('click', () => {
     const current = editor();
     if (!current?.isEditable || isComposing()) return;
@@ -155,11 +168,14 @@ export function bindBlockToolbar(
     const hasText = agentEnabled() && Boolean(blockExcerpt(current)?.text);
     const id = blockExcerpt(current)?.node.attrs.blockId;
     link.hidden = !canCopyLink() || typeof id !== 'string' || !id.trim();
+    agent.hidden = !hasText;
     for (const button of agentButtons) button.hidden = !hasText;
     draw.hidden = !agentEnabled() || !diagramBlockId(current);
     menu.inert = false;
     toggle.setAttribute('aria-expanded', 'true');
-    place();
+    menu.style.removeProperty('height');
+    menu.scrollTop = 0;
+    stopPositioning = trackEditorPanel(toggle, menu);
     orderedButtons.find(button => !button.disabled && !button.hidden)?.focus({ preventScroll: true });
   });
   menu.addEventListener('keydown', event => {
@@ -167,19 +183,23 @@ export function bindBlockToolbar(
     if (event.key === 'Escape') {
       event.preventDefault();
       close(true);
-    } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-      const enabled = orderedButtons.filter(button => !button.disabled && !button.hidden);
-      const index = enabled.findIndex(button => button === document.activeElement);
-      if (enabled.length === 0) return;
-      const delta = event.key === 'ArrowUp' ? -1 : 1;
-      event.preventDefault();
-      enabled[(index + delta + enabled.length) % enabled.length]?.focus();
+      return;
     }
+    const enabled = orderedButtons.filter(button => !button.disabled && !button.hidden);
+    const next = blockMenuIndex(
+      event.key,
+      enabled.indexOf(document.activeElement as HTMLButtonElement),
+      enabled.length,
+    );
+    if (next === null) return;
+    event.preventDefault();
+    enabled[next]?.focus();
+  });
+  document.addEventListener('focusin', event => {
+    if (event.target instanceof Node && !menu.contains(event.target) && event.target !== toggle) close();
   });
   document.addEventListener('pointerdown', event => {
     if (event.target instanceof Node && !menu.contains(event.target) && !toggle.contains(event.target)) close();
   });
-  window.addEventListener('resize', place);
-  window.addEventListener('scroll', place);
   return { close };
 }

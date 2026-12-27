@@ -165,7 +165,7 @@ export function MemoryUpdatePill({ events, revokeMemory, onRevoked, className }:
             type="button"
             aria-label={`长期记忆更新：${label}`}
             className={cn(
-              'inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full border-[0.5px] border-da-hairline bg-da-well/55 px-2.5 text-[11.5px] font-normal text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring focus-visible:outline-none',
+              'inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-da-ribbon border-[0.5px] border-da-hairline bg-da-well/55 px-2.5 text-[11.5px] font-normal text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:ring-[3px] focus-visible:ring-da-ring focus-visible:outline-none',
               allRevoked && 'text-da-fg-muted line-through opacity-65 decoration-da-ink-3/70',
             )}
           >

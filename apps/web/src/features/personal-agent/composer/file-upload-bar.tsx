@@ -1,4 +1,5 @@
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { FileName } from '@dontsapp/ui/kit/file-name';
 import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { AlertCircle, File, FileSpreadsheet, FileText, Image as ImageIcon, RotateCw, Upload, X } from 'lucide-react';
@@ -42,12 +43,12 @@ export function ComposerDropOverlay({
       initial={reduced ? false : { opacity: 0, scale: 0.985 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-      className="dm-panel pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 rounded-da-hero-panel border-2 border-dashed border-da-amber/55 px-4 text-center"
+      className="dm-panel pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 rounded-da-hero-panel border-2 border-dashed border-da-accent-fg/55 px-4 text-center"
     >
       {isDocument ? (
-        <FileText aria-hidden className="size-5 text-da-amber" />
+        <FileText aria-hidden className="size-5 text-da-accent-fg" />
       ) : (
-        <Upload aria-hidden className="size-5 text-da-amber" />
+        <Upload aria-hidden className="size-5 text-da-accent-fg" />
       )}
       <p className="m-0 text-xs font-semibold text-da-ink">
         {isDocument ? '松开以挂载页面为上下文' : '松开上传文件到本次任务'}
@@ -85,12 +86,10 @@ export function ComposerFileChips({
           <span
             key={`file:${item.id}`}
             data-uploaded-file-chip={item.id}
-            className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink"
+            className="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-da-ribbon bg-da-well pl-2.5 pr-1 text-xs text-da-ink"
           >
             <Icon aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
-            <span className="min-w-0 max-w-40 truncate" title={item.fileName}>
-              {item.fileName}
-            </span>
+            <FileName name={item.fileName} className="max-w-40" />
             <span className="da-tabular shrink-0 text-[11px] text-da-ink-3">{formatAssetSize(item.size)}</span>
             <IconButton
               title="移除文件"
@@ -110,15 +109,13 @@ export function ComposerFileChips({
           key={`pending:${upload.id}`}
           role="status"
           data-upload-status={upload.status}
-          className={`inline-flex h-7 max-w-full items-center gap-1.5 rounded-full pl-2.5 pr-1 text-xs ${
+          className={`inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-da-ribbon pl-2.5 pr-1 text-xs ${
             upload.status === 'failed' ? 'bg-da-danger-tint text-da-danger' : 'bg-da-well text-da-ink-2'
           }`}
         >
           {upload.status === 'uploading' ? <Spinner /> : <AlertCircle aria-hidden className="size-3.5 shrink-0" />}
-          <span className="min-w-0 max-w-36 truncate" title={upload.file.name}>
-            {upload.file.name}
-          </span>
-          <span className="shrink-0 text-[11px]">
+          <FileName name={upload.file.name} className="max-w-36" />
+          <span className="min-w-0 max-w-32 truncate text-[11px]" title={upload.error ?? undefined}>
             {upload.status === 'uploading' ? '上传中…' : upload.error || '上传失败'}
           </span>
           {upload.status === 'failed' && (

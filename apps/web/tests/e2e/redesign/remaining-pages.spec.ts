@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { loginAsOwner } from '../support/auth';
+import { captureRedesign } from './capture';
 
-const shots = 'test-results/redesign';
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -18,7 +18,8 @@ test('login fits both widths and ignores composing Enter before ordinary Enter s
     await page.setViewportSize({ width, height: 812 });
     const card = emailInput.locator('xpath=ancestor::section');
     const box = await card.boundingBox();
-    expect(box!.width).toBeLessThanOrEqual(360);
+    expect(box!.width).toBeLessThanOrEqual(Math.min(384, width - 32));
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width - 16);
     expect(box!.x).toBeGreaterThanOrEqual(16);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
@@ -44,11 +45,8 @@ for (const theme of ['light', 'dark']) {
     const action = notice.getByRole('button', { name: '撤销移入回收站' });
     await expect(notice).toBeVisible();
     await expect(page.getByLabel('写作焦点')).toBeFocused();
-    await expect(notice).toHaveCSS(
-      'background-color',
-      theme === 'light' ? 'rgba(255, 255, 255, 0.82)' : 'rgba(55, 65, 79, 0.88)',
-    );
-    await expect(action).toHaveCSS('color', theme === 'light' ? 'rgb(17, 17, 19)' : 'rgb(238, 241, 244)');
+    await expect(notice).toHaveCSS('background-color', theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(30, 30, 30)');
+    await expect(action).toHaveCSS('color', theme === 'light' ? 'rgb(18, 18, 18)' : 'rgb(237, 237, 237)');
     await action.click();
     await expect(notice).toContainText('已恢复');
     await notice.getByRole('button', { name: '关闭通知' }).click();
@@ -65,9 +63,9 @@ test('remaining pages preserve dialog focus, step edits and reference navigation
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'light';
   });
-  await page.screenshot({ animations: 'disabled', path: `${shots}/login-1280-light.png` });
+  await captureRedesign(page, 'login-1280-light.png');
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.screenshot({ animations: 'disabled', path: `${shots}/login-375-light.png` });
+  await captureRedesign(page, 'login-375-light.png');
   await page.setViewportSize({ width: 1280, height: 800 });
   await loginAsOwner(page);
   const created: string[] = [];
@@ -126,7 +124,7 @@ test('remaining pages preserve dialog focus, step edits and reference navigation
     const details = page.getByRole('complementary', { name: '页面详情', exact: true });
     await expect(details.getByRole('button', { name: `${prefix} 引用目标`, exact: true })).toBeVisible();
     await expect.poll(async () => Math.round((await details.boundingBox())!.width)).toBe(340);
-    await page.screenshot({ animations: 'disabled', path: `${shots}/details-references-1280-light.png` });
+    await captureRedesign(page, 'details-references-1280-light.png');
     // 截图使用本地草稿响应，不修改账号设置或发布公开文章。
     await page.route('**/api/v1/publishing/site', route =>
       route.fulfill({ json: { code: 'success', desc: '成功', data: { draft: { siteKey: 'remaining-pages' } } } }),
@@ -150,13 +148,13 @@ test('remaining pages preserve dialog focus, step edits and reference navigation
     await expect(title).toBeFocused();
     await title.fill('阅读笔记：保留想法与引用');
     await dialog.getByLabel('摘要', { exact: true }).fill('在发布前检查标题、摘要与公开范围。');
-    await page.screenshot({ animations: 'disabled', path: `${shots}/publish-dialog-1280-light.png` });
+    await captureRedesign(page, 'publish-dialog-1280-light.png');
     await page.evaluate(() => {
       document.documentElement.dataset.theme = 'dark';
     });
-    await expect(title).toHaveCSS('color', 'rgb(238, 241, 244)');
-    await expect(dialog).toHaveCSS('background-color', 'rgba(32, 37, 45, 0.96)');
-    await page.screenshot({ animations: 'disabled', path: `${shots}/publish-dialog-1280-dark.png` });
+    await expect(title).toHaveCSS('color', 'rgb(237, 237, 237)');
+    await expect(dialog.locator('[data-slot="dialog-surface"]')).toHaveCSS('background-color', 'rgb(19, 19, 19)');
+    await captureRedesign(page, 'publish-dialog-1280-dark.png');
     await title.dispatchEvent('keydown', { key: 'Escape', isComposing: true });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: '下一步', exact: true }).click();

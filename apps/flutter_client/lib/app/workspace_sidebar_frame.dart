@@ -12,24 +12,12 @@ import 'responsive_layout.dart';
 import 'workspace_floating_sidebar_shell.dart';
 import 'workspace_shell.dart';
 
-/// Shared Native floating glass workspace layout frame:
-/// - Desktop (`>= 680px`): floats the user-resizable left sidebar inside a 12px
-///   outer margin (with [kMacTrafficLightTopClearance] `36px` top clearance and
-///   a top [WindowDragArea] strip on windowed macOS, collapsing back to 12px in
-///   full-screen macOS or non-macOS) as a 26px frosted [DaGlassPanel] over
-///   [DaAtmosphereBackdrop], separated from [content] by a transparent
-///   resizable air gutter (revealing a subtle 2px amber indicator only while
-///   hovered/dragged).
-/// - Collapsed (`hidden == true`): smoothly slides the floating sidebar out and
-///   floats a circular [DaGlassCircleButton] (`'展开侧栏'`) after
-///   [MacTrafficLightSpacer].
-/// - Compact mobile (`< 680px`): presents a slide-over drawer with 28px exposed
-///   right corners using WebView-safe [DaGlassPanel.reading] (no
-///   [BackdropFilter] over `EditorView`).
+/// Places the resizable sidebar beside [content]. On macOS it leaves space
+/// for traffic lights and a drag region above the panel. The collapsed
+/// layout offers a reveal button. Compact layouts use an opaque drawer.
 ///
-/// Guardrail: [content] is never wrapped in opacity, scale, or dynamic clip
-/// animations, and sidebar [BackdropFilter] stays strictly beside [content]
-/// (never overlapping embedded `WKWebView` / `AppKitView` / `AndroidViewSurface`).
+/// Keep [content] out of opacity, scale and dynamic clip animations to
+/// preserve embedded WebView input and composition.
 class WorkspaceSidebarFrame extends StatefulWidget {
   const WorkspaceSidebarFrame({
     super.key,
@@ -400,9 +388,9 @@ class WorkspaceSidebarFrameState extends State<WorkspaceSidebarFrame> {
                                     : 0,
                                 decoration: BoxDecoration(
                                   color: dragging
-                                      ? da.amber
+                                      ? da.accentFg
                                       : highlighted
-                                      ? da.amber.withValues(alpha: 0.45)
+                                      ? da.accentFg.withValues(alpha: 0.45)
                                       : Colors.transparent,
                                   borderRadius: da.borderRadiusFull,
                                 ),

@@ -68,6 +68,7 @@ export function CaptureDetailDialog({
     detailQuery,
     detail,
     copy,
+    suggestedTitle,
     hostname,
     trashed,
     currentIndex,
@@ -84,16 +85,13 @@ export function CaptureDetailDialog({
     narrowAgentTab,
     setNarrowAgentTab,
     titleFocusedRef,
+    titleEditor,
     agentHandler,
     handleCopyMarkdown,
     mutations,
   } = controller;
 
   const {
-    titleDraft,
-    setTitleDraft,
-    titleStatus,
-    setTitleStatus,
     newTagInput,
     setNewTagInput,
     tagBusy,
@@ -109,7 +107,6 @@ export function CaptureDetailDialog({
     actionError,
     confirmPermanentDelete,
     setConfirmPermanentDelete,
-    saveTitleIfDirty,
     afterTitleSave,
     requestClose,
     requestSelectId,
@@ -156,6 +153,7 @@ export function CaptureDetailDialog({
           onEscapeKeyDown={event => {
             if (
               isImeComposing(event) ||
+              titleFocusedRef.current ||
               confirmPermanentDelete ||
               document.querySelector(
                 '[role="menu"]:not([inert]), [role="listbox"]:not([inert]), [role="dialog"]:not([inert]) .image-viewer',
@@ -256,16 +254,7 @@ export function CaptureDetailDialog({
                       trashed={trashed}
                       copyTitle={copy?.title ?? ''}
                       createdAt={detail.createdAt}
-                      titleDraft={titleDraft}
-                      titleStatus={titleStatus}
-                      onTitleChange={value => {
-                        setTitleDraft(value);
-                        if (titleStatus !== 'idle') setTitleStatus('idle');
-                      }}
-                      onTitleBlur={() => void saveTitleIfDirty()}
-                      onTitleFocusChange={focused => {
-                        titleFocusedRef.current = focused;
-                      }}
+                      {...titleEditor}
                       prominent
                     />
                   )
@@ -282,19 +271,10 @@ export function CaptureDetailDialog({
               <CaptureDetailTimeline
                 promoting={promoting}
                 detail={detail}
-                copyTitle={copy?.title ?? ''}
+                copyTitle={suggestedTitle}
                 trashed={trashed}
                 existingTags={existingTags}
-                titleDraft={titleDraft}
-                titleStatus={titleStatus}
-                onTitleChange={value => {
-                  setTitleDraft(value);
-                  if (titleStatus !== 'idle') setTitleStatus('idle');
-                }}
-                onTitleBlur={() => void saveTitleIfDirty()}
-                onTitleFocusChange={focused => {
-                  titleFocusedRef.current = focused;
-                }}
+                titleEditor={titleEditor}
                 newTagInput={newTagInput}
                 onNewTagInputChange={setNewTagInput}
                 tagBusy={tagBusy}

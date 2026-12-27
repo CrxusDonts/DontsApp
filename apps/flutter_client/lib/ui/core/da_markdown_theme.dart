@@ -5,8 +5,7 @@ import 'package:gpt_markdown/gpt_markdown.dart';
 
 import 'da_tokens.dart';
 
-/// Native typography, Light/Dark adaptive code styling & rationed amber accent
-/// theme for `GptMarkdown`.
+/// Shared typography, links and syntax colors for GptMarkdown.
 GptMarkdownThemeData daGptMarkdownTheme(DaTokens tokens) =>
     GptMarkdownThemeData(
       brightness: tokens.brightness,
@@ -76,6 +75,6 @@ GptMarkdownThemeData daGptMarkdownTheme(DaTokens tokens) =>
       autoAddDividerLineAfterH1: false,
       hrLineThickness: 0.5,
       hrLineColor: tokens.hairline,
-      linkColor: tokens.amber,
+      linkColor: tokens.accentFg,
       linkHoverColor: tokens.accentFg,
     );

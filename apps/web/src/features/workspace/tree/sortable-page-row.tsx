@@ -3,7 +3,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import type { ItemInstance } from '@headless-tree/core';
 import { ChevronRight, Ellipsis, Folder, FolderOpen, GripVertical } from 'lucide-react';
-import { motion, type MotionStyle, useIsPresent } from 'motion/react';
+import { type MotionStyle, motion, useIsPresent } from 'motion/react';
 import { useRef } from 'react';
 import type { DocumentTreeItem } from '../../documents/document-contract';
 import { isUnnamedDocument } from '../../navigation/document-display-title';
@@ -102,7 +102,7 @@ export function SortablePageRow({
       data-page-id={item.id}
       data-folder={hasChildren}
       data-drop-target={dropTarget}
-      className={`sortable-page-row group relative my-px min-w-0 rounded-full! border-0! bg-transparent! text-da-ink-2! hover:bg-da-hover! hover:text-da-ink! aria-selected:bg-da-well! aria-selected:font-semibold aria-selected:text-da-ink! transition-colors duration-(--da-dur-fast) focus-visible:outline-2 focus-visible:outline-da-amber focus-visible:outline-offset-[-2px] [&.is-dragging]:relative [&.is-dragging]:z-4 [&.is-dragging]:opacity-70 data-[drop-target=inside]:bg-da-well!${isUnnamedDocument(item.title) ? ' [&_.page-link]:italic' : ''}${isDragging ? ' is-dragging' : ''}${item.id === currentDocumentId ? ' is-current' : ''}${!isPresent ? ' overflow-hidden' : ''}`}
+      className={`sortable-page-row group relative my-px min-w-0 rounded-da-ribbon! border-0! bg-transparent! text-da-ink-2! hover:bg-da-hover! hover:text-da-ink! aria-selected:bg-da-well! aria-selected:font-semibold aria-selected:text-da-ink! transition-colors duration-(--da-dur-fast) focus-visible:outline-2 focus-visible:outline-da-accent focus-visible:outline-offset-[-2px] [&.is-dragging]:relative [&.is-dragging]:z-4 [&.is-dragging]:opacity-70 data-[drop-target=inside]:bg-da-well!${isUnnamedDocument(item.title) ? ' [&_.page-link]:italic' : ''}${isDragging ? ' is-dragging' : ''}${item.id === currentDocumentId ? ' is-current' : ''}${!isPresent ? ' overflow-hidden' : ''}`}
       style={
         {
           transform: CSS.Transform.toString(transform === null ? null : { ...transform, x: 0 }),
@@ -114,7 +114,7 @@ export function SortablePageRow({
       {dropTarget && (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 h-0.5 bg-da-amber ${dropTarget === 'before' ? 'top-0' : 'bottom-0'}`}
+          className={`pointer-events-none absolute inset-x-0 h-0.5 bg-da-accent-fg ${dropTarget === 'before' ? 'top-0' : 'bottom-0'}`}
         />
       )}
       <div className="sortable-page-row-content flex min-h-8 w-full min-w-0 items-center pointer-coarse:min-h-11">
@@ -147,7 +147,7 @@ export function SortablePageRow({
             collapsed ? (
               <Folder
                 className={
-                  item.id === currentDocumentId ? 'mr-1 shrink-0 text-da-amber' : 'mr-1 shrink-0 text-da-ink-2'
+                  item.id === currentDocumentId ? 'mr-1 shrink-0 text-da-accent-fg' : 'mr-1 shrink-0 text-da-ink-2'
                 }
                 aria-hidden="true"
                 size={15}
@@ -155,7 +155,7 @@ export function SortablePageRow({
             ) : (
               <FolderOpen
                 className={
-                  item.id === currentDocumentId ? 'mr-1 shrink-0 text-da-amber' : 'mr-1 shrink-0 text-da-ink-2'
+                  item.id === currentDocumentId ? 'mr-1 shrink-0 text-da-accent-fg' : 'mr-1 shrink-0 text-da-ink-2'
                 }
                 aria-hidden="true"
                 size={15}

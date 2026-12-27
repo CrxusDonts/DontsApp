@@ -139,14 +139,16 @@ export function SubscriptionExcerptDialog({
                 className={cn(
                   'flex w-full focus-visible:ring-2 focus-visible:ring-da-ring pointer-coarse:min-h-11 cursor-pointer items-start gap-2 rounded-da-ribbon border-[0.5px] px-2.5 py-2 text-start text-xs leading-relaxed transition-colors',
                   selected
-                    ? 'border-da-amber/60 bg-da-amber/12 text-da-ink'
+                    ? 'border-da-accent-fg/60 bg-da-accent-fg/12 text-da-ink'
                     : 'border-transparent bg-transparent text-da-ink-2 hover:bg-da-well/70 hover:text-da-ink',
                 )}
               >
                 <span
                   className={cn(
                     'mt-0.5 inline-grid size-4 shrink-0 place-items-center rounded-full border-[0.5px]',
-                    selected ? 'border-da-amber bg-da-amber text-da-on-glow' : 'border-da-hairline bg-transparent',
+                    selected
+                      ? 'border-da-accent-fg bg-da-action text-da-on-action'
+                      : 'border-da-hairline bg-transparent',
                   )}
                   aria-hidden="true"
                 >

@@ -128,7 +128,11 @@ for (const viewport of [
     await grip.click();
     const menu = page.getByRole('menu', { name: '块操作菜单' });
     await expect(menu).toBeVisible();
-    await expect(menu.getByRole('menuitem', { name: '在上方插入块', exact: true })).toBeFocused();
+    const firstItem = menu.getByRole('menuitem', { name: '在上方插入块', exact: true });
+    await expect(firstItem).toBeFocused();
+    const secondItem = menu.getByRole('menuitem', { name: '在下方插入块', exact: true });
+    await expect(secondItem).toHaveCSS('border-top-width', '0px');
+    await expect(secondItem).toHaveCSS('box-shadow', 'none');
     if (viewport.width < 720) {
       expect(
         Math.round(
@@ -147,6 +151,14 @@ for (const viewport of [
         );
       })
       .toBe(true);
+    const splitRows = await menu.evaluate(element => {
+      const { bottom } = element.getBoundingClientRect();
+      return [...element.querySelectorAll('[role="menuitem"]')].filter(item => {
+        const row = item.getBoundingClientRect();
+        return row.top < bottom - 2 && row.bottom > bottom + 2;
+      }).length;
+    });
+    expect(splitRows).toBe(0);
     await page.keyboard.press('End');
     const remove = menu.getByRole('menuitem', { name: '删除块', exact: true });
     await expect(remove).toBeFocused();

@@ -112,7 +112,7 @@ export function ScheduleDirectory({
               <article key={run.taskId} aria-label={run.instruction} className="dm-panel mb-3 rounded-da-panel p-5">
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="m-0 text-[15px] font-semibold text-da-ink">{run.instruction}</h2>
-                  <span className="shrink-0 rounded-full bg-da-well px-2.5 py-0.5 text-xs font-medium text-da-ink-2">
+                  <span className="shrink-0 rounded-da-ribbon bg-da-well px-2.5 py-0.5 text-xs font-medium text-da-ink-2">
                     {scheduleRunStatus[run.status]}
                   </span>
                 </div>

@@ -39,7 +39,7 @@ Future<bool> confirmDeleteAgentConversationDialog(
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: da.dangerSolid,
-              foregroundColor: Colors.white,
+              foregroundColor: da.onDanger,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('删除对话'),
@@ -255,6 +255,7 @@ class AgentConversationList extends StatelessWidget {
         children: <Widget>[
           if (isTouch)
             DaPressFeedback(
+              focusRadius: context.da.borderRadiusRibbon,
               key: const ValueKey('agent-touch-new-conversation'),
               variant: DaPressVariant.capsule,
               onTap: () {
@@ -419,7 +420,10 @@ class AgentConversationList extends StatelessWidget {
     ];
 
     return Material(
-      color: da.glass,
+      // The desktop shell paints a continuous panel, including its outline.
+      color: !isTouch && WorkspaceSidebarSlotScope.maybeOf(context) != null
+          ? Colors.transparent
+          : da.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -442,7 +446,8 @@ class AgentConversationList extends StatelessWidget {
                     ...rows,
                   ],
                 );
-                if (scrollControls) return history;
+                final list = isTouch ? history : DaScrollFade(child: history);
+                if (scrollControls) return list;
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -453,10 +458,13 @@ class AgentConversationList extends StatelessWidget {
                         switchInCurve: DaMotion.snappyCurve,
                         switchOutCurve: DaMotion.tactileCurve,
                         child: placeholder == null
-                            ? history
-                            : SingleChildScrollView(
-                                primary: false,
-                                child: placeholder,
+                            ? list
+                            : SizedBox.expand(
+                                key: ValueKey(loading),
+                                child: SingleChildScrollView(
+                                  primary: false,
+                                  child: placeholder,
+                                ),
                               ),
                       ),
                     ),
@@ -540,6 +548,7 @@ class _TouchDrawerFooterButton extends StatelessWidget {
       selected: selected,
       label: label,
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusRibbon,
         variant: DaPressVariant.capsule,
         onTap: onTap,
         child: DaAnimatedSurface(
@@ -548,7 +557,7 @@ class _TouchDrawerFooterButton extends StatelessWidget {
           height: 44,
           decoration: BoxDecoration(
             color: selected ? da.well : Colors.transparent,
-            borderRadius: da.borderRadiusFull,
+            borderRadius: da.borderRadiusRibbon,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,

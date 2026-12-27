@@ -19,7 +19,7 @@ Future<Map<String, String>?> showBlogSiteLinkDialog(
     builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, setDialogState) => ensureDaShadTheme(
         dialogContext,
-        child: ShadDialog(
+        child: DaDialog(
           constraints: const BoxConstraints(maxWidth: 420),
           title: const Text('添加站点链接'),
           actions: <Widget>[
@@ -110,7 +110,7 @@ Future<Map<String, String>?> showExistingBlogTagDialog(
     context: context,
     builder: (dialogContext) => ensureDaShadTheme(
       dialogContext,
-      child: ShadDialog(
+      child: DaDialog(
         constraints: const BoxConstraints(maxWidth: 400, maxHeight: 460),
         title: const Text('选择已有标签'),
         actions: <Widget>[
@@ -201,7 +201,7 @@ Future<Map<String, String>?> showNewBlogTagDialog(
 
         return ensureDaShadTheme(
           dialogContext,
-          child: ShadDialog(
+          child: DaDialog(
             constraints: const BoxConstraints(maxWidth: 420),
             title: const Text('添加文章标签'),
             actions: <Widget>[

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:dontsapp_client/app/donts_app.dart';
 import 'package:dontsapp_client/app/responsive_layout.dart';
@@ -194,6 +196,249 @@ void main() {
     WorkspaceSidebarFrame.resetSharedWidthsForTesting();
   });
 
+  group('Desktop workspace window', () {
+    Future<void> open(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(820, 540);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final fixture = _createSession();
+      addTearDown(fixture.session.dispose);
+      await tester.runAsync(fixture.session.restore);
+      await tester.pumpWidget(
+        DontsApp(session: fixture.session, isMobile: false),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('settings keeps one navigation and the filter across resizes', (
+      tester,
+    ) async {
+      await open(tester);
+      Finder byKey(String key) => find.byKey(ValueKey(key));
+      Finder inSidebar(String key) => find.descendant(
+        of: byKey('workspace-sidebar-panel'),
+        matching: byKey(key),
+      );
+      await tester.tap(byKey('nav-settings'));
+      await tester.pumpAndSettle();
+      final picker = inSidebar('settings-category-select');
+      final order = tester.widget<DaSelect<SettingsCategory>>(picker).options;
+      expect(order.map((option) => option.value), [
+        for (final group in settingsCategoryGroups.values) ...group,
+      ]);
+      expect(order.map((option) => option.value).toSet(), {
+        ...SettingsCategory.values,
+      });
+      expect(byKey('settings-filter-input'), findsNothing);
+      tester.view.physicalSize = const Size(1240, 820);
+      await tester.pumpAndSettle();
+      const search = 'settings-filter-input';
+      expect(byKey('settings-category-select'), findsNothing);
+      expect(inSidebar(search), findsOneWidget);
+      expect(byKey(search), findsOneWidget);
+      await tester.enterText(byKey(search), '导入');
+      await tester.pumpAndSettle();
+      expect(inSidebar('settings-nav-general'), findsNothing);
+      await tester.tap(inSidebar('settings-nav-data'));
+      await tester.pumpAndSettle();
+
+      void expectData() {
+        expect(byKey(search), findsOneWidget);
+        expect(find.text('导入'), findsOneWidget);
+        expect(
+          tester
+              .widget<SettingsLeftNavigation>(
+                find.byType(SettingsLeftNavigation),
+              )
+              .selectedCategory,
+          SettingsCategory.data,
+        );
+        expect(tester.takeException(), isNull);
+      }
+
+      expectData();
+      await tester.tap(byKey('sidebar-collapse-button'));
+      await tester.pumpAndSettle();
+      expect(inSidebar(search), findsNothing);
+      expectData();
+      await tester.tap(byKey('collapsed-sidebar-expand-control'));
+      await tester.pumpAndSettle();
+      expect(inSidebar(search), findsOneWidget);
+      expectData();
+      await tester.tap(find.byTooltip('清空设置筛选'));
+      await tester.pumpAndSettle();
+      expect(inSidebar('settings-nav-general'), findsOneWidget);
+      await tester.tap(byKey('nav-documents'));
+      await tester.pumpAndSettle();
+      expect(byKey(search), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('macOS workspace commands cannot navigate behind a dialog', (
+      tester,
+    ) async {
+      await open(tester);
+      PlatformMenuItem command(String title) {
+        final bar = tester.widget<PlatformMenuBar>(
+          find.byType(PlatformMenuBar),
+        );
+        return bar.menus
+            .whereType<PlatformMenu>()
+            .expand((menu) => menu.menus)
+            .singleWhere((item) => item.label == title);
+      }
+
+      final staleSettings = command('设置…').onSelected!;
+      command('键盘快捷键').onSelected!();
+      await tester.pumpAndSettle();
+      expect(find.text('关闭'), findsOneWidget);
+      for (final title in [
+        '设置…',
+        '退出登录',
+        '搜索或执行命令',
+        '切换侧栏',
+        '新建页面…',
+        '快速收集',
+        '博客管理',
+      ]) {
+        expect(command(title).onSelected, isNull, reason: title);
+      }
+      staleSettings();
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsHeader), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('关闭'), findsNothing);
+      command('设置…').onSelected!();
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsHeader), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }, skip: !Platform.isMacOS);
+
+    testWidgets('account menu handles keyboard selection and Escape', (
+      tester,
+    ) async {
+      await open(tester);
+      final account = find.byTooltip('账户');
+      await tester.tap(account);
+      await tester.pumpAndSettle();
+      expect(find.text('个人资料').hitTestable(), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('个人资料'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('个人资料'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsHeader), findsOneWidget);
+      expect(find.text('外观与阅读'), findsWidgets);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('the small document action button opens a full menu', (
+      tester,
+    ) async {
+      await open(tester);
+      final trigger = find.byTooltip('文档操作');
+      expect(tester.getSize(trigger), const Size.square(28));
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+      for (final label in ['导入 Markdown', '导入 HTML', '回收站']) {
+        expect(find.text(label).hitTestable(), findsOneWidget);
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('导入 Markdown'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets(
+      'one sidebar at minimum width and no subscription resize loop',
+      (tester) async {
+        await open(tester);
+        final sidebar = find.byKey(const ValueKey('workspace-sidebar-panel'));
+        void checkFrame() {
+          expect(sidebar, findsOneWidget);
+          expect(
+            tester.getTopLeft(sidebar).dx,
+            closeTo(kWorkspaceFloatingMargin, 1),
+          );
+          expect(find.byType(WorkspaceMobileTopBar), findsNothing);
+          expect(tester.takeException(), isNull);
+        }
+
+        checkFrame();
+        expect(find.text('随手记'), findsOneWidget);
+        for (final tab in ['nav-captures', 'nav-agent', 'nav-subscriptions']) {
+          await tester.tap(find.byKey(ValueKey(tab)));
+          await tester.pumpAndSettle();
+          checkFrame();
+        }
+        final menu = find.byTooltip('订阅列表菜单');
+        // The sidebar already clears the traffic lights. The single-pane
+        // toolbar occupies the title row without a second blank strip.
+        expect(tester.getCenter(menu).dy, lessThan(32));
+        final panel = find.byKey(const ValueKey('subscription-list-pane'));
+        for (final width in [1240.0, 1060.0, 940.0, 820.0, 1280.0]) {
+          tester.view.physicalSize = Size(width, 540);
+          await tester.pumpAndSettle(
+            const Duration(milliseconds: 30),
+            EnginePhase.sendSemanticsUpdate,
+            const Duration(seconds: 3),
+          );
+          checkFrame();
+          final before = tester.getRect(panel);
+          expect(before.left, greaterThan(tester.getRect(sidebar).right));
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(tester.getRect(panel), before);
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+
+    testWidgets(
+      'quick capture opens as a keyboard-accessible dialog and guards a draft',
+      (tester) async {
+        await open(tester);
+        await tester.tap(find.text('随手记'));
+        await tester.pumpAndSettle();
+        final field = find.byKey(const ValueKey('quick-capture-input'));
+        expect(find.byType(DaSheetGrabber), findsNothing);
+        expect(
+          find.ancestor(of: field, matching: find.byType(Dialog)),
+          findsOneWidget,
+        );
+        expect(tester.getCenter(field).dx, closeTo(410, 1));
+        await tester.enterText(field, '桌面笔记 #工作区');
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        final paste = find.byKey(const ValueKey('quick-capture-paste'));
+        expect(
+          find.descendant(
+            of: paste,
+            matching: find.byElementPredicate(
+              (element) =>
+                  element == FocusManager.instance.primaryFocus?.context,
+            ),
+          ),
+          findsOneWidget,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('继续编辑'));
+        await tester.pumpAndSettle();
+        expect(tester.widget<TextField>(field).controller!.text, '桌面笔记 #工作区');
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  });
+
   group('responsive_layout.dart viewport tiers', () {
     Future<
       ({
@@ -303,7 +548,7 @@ void main() {
 
   group('WorkspaceMobileTopBar & WorkspaceMobileFab', () {
     testWidgets(
-      'renders 48dp top bar with 3-segment capsule (Agent | 收集 | 文档), well pill, dots, swipe switch, avatar, and 52dp glow FAB',
+      'renders 48dp top bar with 3-segment capsule (Agent | 收集 | 文档), tinted selection, dots, swipe switch, avatar, and 52dp glow FAB',
       (tester) async {
         tester.view.physicalSize = const Size(424, 622);
         tester.view.devicePixelRatio = 1.0;
@@ -372,12 +617,12 @@ void main() {
           lessThan(tester.getTopLeft(docsTab).dx),
         );
 
-        // Active pill strictly uses `well` fill (not glow).
+        // Selection is distinct from a primary action.
         final pill = tester.widget<DecoratedBox>(
           find.byKey(const ValueKey('mobile-top-nav-active-pill')),
         );
         final decoration = pill.decoration as BoxDecoration;
-        expect(decoration.color, DaTokens.light.well);
+        expect(decoration.color, DaTokens.light.accentSoft);
         expect(decoration.color, isNot(DaTokens.light.glow));
 
         // Attention & capture dots visible.
@@ -537,7 +782,131 @@ void main() {
     );
   });
 
+  testWidgets('the wide rail stays reachable above the keyboard', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(840, 590);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    var opened = false;
+    await tester.pumpWidget(
+      _wrapApp(
+        Scaffold(
+          body: Row(
+            children: [
+              WorkspaceFoldableRail(
+                currentPath: '/documents',
+                onNavigate: (_) {},
+                onPrimaryAction: () {},
+                onSearch: () {},
+                onOpenAccountSheet: () => opened = true,
+              ),
+            ],
+          ),
+        ),
+        isMobile: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final account = find.byKey(const ValueKey('foldable-rail-avatar'));
+    final first = find.byKey(const ValueKey('foldable-rail-agent'));
+    expect(first.hitTestable(), findsOneWidget);
+    expect(account.hitTestable(), findsOneWidget);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(first.hitTestable(), findsOneWidget);
+    await tester.drag(
+      find.byKey(const ValueKey('foldable-nav-rail')),
+      const Offset(0, -190),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getRect(account).bottom, lessThanOrEqualTo(310));
+    await tester.tap(account);
+    expect(opened, isTrue);
+
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(first.hitTestable(), findsOneWidget);
+    expect(account.hitTestable(), findsOneWidget);
+  });
+
   group('WorkspaceQuickCaptureSheet', () {
+    testWidgets('opening the tag field directs typing away from the note', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(840, 590);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      final fixture = _createSession();
+      addTearDown(fixture.session.dispose);
+      final api = fixture.session.api;
+      await tester.pumpWidget(
+        _wrapApp(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showWorkspaceQuickCaptureSheet(
+                context: context,
+                api: api,
+                assets: AssetService(api),
+                authenticatedScope: () => 'user-1',
+                initialText: '工程笔记',
+              ),
+              child: const Text('open-capture'),
+            ),
+          ),
+          isMobile: true,
+        ),
+      );
+      await tester.tap(find.text('open-capture'));
+      await tester.pumpAndSettle();
+      final input = find.byKey(const ValueKey('quick-capture-input'));
+      final toggle = find.byKey(const ValueKey('quick-capture-tag-toggle'));
+      final tag = find.byKey(const ValueKey('quick-capture-tag-input'));
+      bool focused(Finder field) =>
+          tester.widget<TextField>(field).focusNode?.hasFocus ?? false;
+      expect(focused(input), isTrue);
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 266);
+      await tester.pumpAndSettle();
+      final save = find.byKey(const ValueKey('quick-capture-save'));
+      final close = find.byKey(const ValueKey('quick-capture-close'));
+      void checkActions() {
+        expect(tester.getRect(save).bottom, lessThanOrEqualTo(590 - 266));
+        expect(save.hitTestable(), findsOneWidget);
+        expect(close.hitTestable(), findsOneWidget);
+      }
+
+      checkActions();
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(focused(input), isFalse);
+      expect(focused(tag), isTrue);
+      checkActions();
+      expect(tag.hitTestable(), findsOneWidget);
+      tester.testTextInput.enterText('折叠屏');
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('移除标签：折叠屏'), findsOneWidget);
+      expect(tester.widget<TextField>(input).controller!.text, '工程笔记');
+      expect(focused(input), isTrue);
+      expect(tag, findsNothing);
+      checkActions();
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(focused(tag), isTrue);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(focused(input), isTrue);
+    });
+
     testWidgets(
       'supports plain save, secondary save-and-open-agent, tags, and file picking',
       (tester) async {

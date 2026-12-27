@@ -241,7 +241,7 @@ class _AndroidUpdateCardState extends State<AndroidUpdateCard> {
                     child: LinearProgressIndicator(
                       value: progressValue,
                       minHeight: 4,
-                      color: da.amber,
+                      color: da.accentFg,
                       backgroundColor: da.well,
                     ),
                   ),

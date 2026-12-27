@@ -44,7 +44,7 @@ sha256sum -c dontsapp-browser-extension-v0.1.10.zip.sha256
 - 地址与同源要求：正式环境要求 API 与设备授权页位于同一 HTTPS origin；本地开发允许 `localhost` 或 loopback HTTP，其余明文 HTTP 地址会被直接拒绝。
 - 会话与离线队列：后台 Service Worker 独占 `@dontsapp/sdk` 客户端，并将 `storage.local` 限制为 `TRUSTED_CONTEXTS`。30 天滑动续期的 opaque 设备会话（无独立刷新凭据、不写入 `storage.sync`）与待发队列都存在 `dontsapp.java.v1.*` 命名空间下，且队列严格绑定服务器与账号。所有状态读写与发送由 Chrome Web Locks 串行化；队列最多保留 200 条记录，遇到未知网络结果最多自动重试 3 次，退出登录时会撤销服务端会话并保留尚未发送的收集内容。
 - 网页快照边界：只有在你主动打开弹窗或触发右键选区菜单时，扩展才读取当前页面公开可见 DOM 的元信息与主文 Markdown（上限 100,000 字符），连同作者、封面 URL、初始追记和标签一并提交给后端收集箱。导航栏、页眉页脚、侧栏、表单输入、脚本、SVG、Cookie 与页面存储都不会被采集。
-- 图标与测试边界：16/32/48/128 PNG 图标与工作区 Native 品牌图标保持一致。Playwright E2E 在受控内存 HTTP fixture 下覆盖弹窗、Service Worker 和快照队列，工具栏点击与系统右键手势仍需在桌面浏览器人工核验。
+- 图标与测试边界：16/32/48/128 PNG 图标与工作区品牌图标保持一致。Playwright E2E 在受控内存 HTTP fixture 下覆盖弹窗、Service Worker 和快照队列，工具栏点击与系统右键手势仍需在桌面浏览器人工核验。
 
 ## 相关文档
 

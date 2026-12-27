@@ -24,7 +24,7 @@ function emptyCopyFor(filters: CaptureFilters) {
     return {
       icon: Sparkles,
       title: '没有匹配的收集',
-      description: '尝试调整关键词、类型或标签筛选。',
+      description: '试试其他关键词、类型或标签。',
     };
   }
   switch (filters.view) {
@@ -32,31 +32,31 @@ function emptyCopyFor(filters: CaptureFilters) {
       return {
         icon: Star,
         title: '还没有星标置顶',
-        description: '悬停任意卡片点亮星标，随时快速置顶常用参考。',
+        description: '在卡片菜单中选择「星标置顶」即可。',
       };
     case 'random':
       return {
         icon: Shuffle,
-        title: '暂无可供漫步的收集',
-        description: '先随手收集几条想法或网页，再来随机回顾。',
+        title: '暂无可供回顾的收集',
+        description: '先收集几条想法或网页，再来随机回顾。',
       };
     case 'archived':
       return {
         icon: Archive,
         title: '归档列表是空的',
-        description: '已经消化完的网页和灵感可以一键归档，留出专注视野。',
+        description: '在卡片菜单中选择「归档」即可移到这里。',
       };
     case 'trashed':
       return {
         icon: Trash2,
         title: '收集回收站是空的',
-        description: '移入回收站的卡片会在这里暂存，可随时恢复或永久删除。',
+        description: '可以在这里恢复或永久删除卡片。',
       };
     default:
       return {
         icon: Inbox,
         title: '收集箱还是空的',
-        description: '随时在上方输入想法、粘贴网页链接或拖入截图，Enter 即刻入库。',
+        description: '记录文字、链接或文件，稍后再整理。',
       };
   }
 }

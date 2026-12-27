@@ -107,12 +107,9 @@ void main() {
       expect(createdViewId, isNotNull);
 
       final skeletonFinder = find.byType(DaSkeleton);
-      final opacityFinder = find.descendant(
-        of: find.byType(EditorView),
-        matching: find.byType(AnimatedOpacity),
-      );
+      expect(find.bySemanticsLabel('正在打开正文'), findsOneWidget);
       expect(tester.widget<DaSkeleton>(skeletonFinder).enabled, isTrue);
-      expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 1.0);
+      expect(tester.getSize(skeletonFinder).width, lessThanOrEqualTo(680));
 
       // Drive ready -> open -> opened without triggering any parent rebuild.
       EditorView.dispatchTestMessage(createdViewId!, {
@@ -134,18 +131,20 @@ void main() {
         'content': const {'type': 'doc', 'content': <Object>[]},
       });
 
-      // Would time out if setState were missing and DaSkeleton PulseEffect stayed active.
+      // No outgoing placeholders are allowed to blend over readable content.
+      await tester.pump();
+      expect(skeletonFinder, findsNothing);
       await tester.pumpAndSettle();
 
       expect(controller.isOpen, isTrue);
-      expect(tester.widget<DaSkeleton>(skeletonFinder).enabled, isFalse);
-      expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 0.0);
+      expect(skeletonFinder, findsNothing);
+      expect(find.bySemanticsLabel('正在打开正文'), findsNothing);
 
       // Switching documentId re-shows the skeleton until the new session opens.
       await pumpEditor('doc-2');
       await tester.pump();
       expect(tester.widget<DaSkeleton>(skeletonFinder).enabled, isTrue);
-      expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 1.0);
+      expect(tester.getSize(skeletonFinder).width, lessThanOrEqualTo(680));
 
       final secondOpen = hostApi.sent.lastWhere(
         (entry) =>
@@ -161,8 +160,8 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(controller.isOpen, isTrue);
-      expect(tester.widget<DaSkeleton>(skeletonFinder).enabled, isFalse);
-      expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 0.0);
+      expect(skeletonFinder, findsNothing);
+      expect(find.bySemanticsLabel('正在打开正文'), findsNothing);
     },
     skip: !(Platform.isMacOS || Platform.isAndroid),
   );

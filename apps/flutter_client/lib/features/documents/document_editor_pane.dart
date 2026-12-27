@@ -168,7 +168,7 @@ class DocumentEditorPane extends StatelessWidget {
   final bool outlineOpen;
   final bool compact;
   final DocumentFavorite favorite;
-  final ShadPopoverController moreMenuController;
+  final MenuController moreMenuController;
   final bool canFindReplace;
   final ValueChanged<bool> onToggleFocusMode;
   final VoidCallback onToggleOutline;
@@ -280,7 +280,6 @@ class DocumentEditorPane extends StatelessWidget {
             // Approach A static non-blurred reading sheet (zero BackdropFilter
             // or opacity/scale/clip animations over EditorView).
             child: DaReadingSheet(
-              solid: true,
               radius: compact
                   ? context.da.radiusTile
                   : context.da.radiusHeroPanel,

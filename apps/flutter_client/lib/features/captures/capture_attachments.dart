@@ -119,7 +119,7 @@ class CaptureImageGallery extends StatelessWidget {
                           decoration: BoxDecoration(
                             borderRadius: da.borderRadiusRibbon,
                             border: Border.all(
-                              color: i == index ? da.amber : da.hairline,
+                              color: i == index ? da.accentFg : da.hairline,
                               width: i == index ? 2 : 0.5,
                             ),
                           ),

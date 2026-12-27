@@ -29,6 +29,17 @@ Widget _wrapTheme(Brightness brightness, Widget child) {
   );
 }
 
+// The keyboard outline is foreground-only. Keep the animated background
+// count and sample every painted fill independently of keyboard focus.
+Finder _backgroundBoxes(Finder root) => find.descendant(
+  of: root,
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is DecoratedBox &&
+        widget.position == DecorationPosition.background,
+  ),
+);
+
 Color _compositePaintedBackgrounds(
   WidgetTester tester,
   Finder root,
@@ -88,10 +99,7 @@ void main() {
         find.descendant(of: item, matching: find.byType(DaAnimatedSurface)),
         findsOneWidget,
       );
-      expect(
-        find.descendant(of: item, matching: find.byType(DecoratedBox)),
-        findsOneWidget,
-      );
+      expect(_backgroundBoxes(item), findsOneWidget);
 
       await tester.pumpWidget(
         _wrapTheme(
@@ -255,7 +263,6 @@ void main() {
           height: 560,
           child: WorkspaceFoldableRail(
             currentPath: currentPath,
-            enableBlur: false,
             onNavigate: (_) {},
             onPrimaryAction: _noop,
             onSearch: _noop,
@@ -277,10 +284,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(
-        find.descendant(of: agentTile, matching: find.byType(DecoratedBox)),
-        findsOneWidget,
-      );
+      expect(_backgroundBoxes(agentTile), findsOneWidget);
 
       await tester.pumpWidget(buildRail('/captures'));
       await _sampleCurveAndVerify(tester, (elapsedMs) {

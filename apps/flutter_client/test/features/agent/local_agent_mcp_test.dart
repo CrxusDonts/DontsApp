@@ -334,8 +334,9 @@ void main() {
     );
     Finder field(String name) => find.byKey(ValueKey('local-mcp-$name'));
     Future<void> tap(Finder finder) async {
-      await tester.ensureVisible(finder);
-      await tester.tap(finder);
+      await Scrollable.ensureVisible(tester.element(finder), alignment: .5);
+      await tester.pumpAndSettle();
+      await tester.tap(finder.hitTestable());
       await tester.pumpAndSettle();
     }
 
@@ -367,6 +368,7 @@ void main() {
     expect(dns().value, isFalse);
     expect(dns().enabled, isTrue);
     await tap(field('public-dns'));
+    expect(dns().value, isTrue);
     await tester.enterText(field('endpoint'), 'https://1.1.1.1/mcp');
     await tester.pumpAndSettle();
     expect(dns().value, isFalse);

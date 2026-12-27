@@ -45,28 +45,24 @@ Widget buildWorkspaceShadApp({
   };
 }
 
-/// Builds the Stringers Native [ShadThemeData] mapped 1:1 from [DaTokens].
-///
-/// Primary [ShadButton] uses Glow (`#F2C97A`/`#F3CB84`) + constant Ink
-/// (`#111113`), while [ShadColorScheme.primary] stays Ink to keep foreground,
-/// border, and indicator usages WCAG-readable across all screens.
+/// Soft form controls use the same shapes and colors as Material.
 ShadThemeData workspaceShadTheme(Brightness brightness, {DaTokens? palette}) {
   final tokens = palette ?? DaTokens.forBrightness(brightness);
   final scheme = ShadColorScheme(
     background: tokens.canvas,
     foreground: tokens.ink,
-    card: tokens.glassSolid,
+    card: tokens.surface,
     cardForeground: tokens.ink,
-    popover: tokens.readingSurfaceSolid,
+    popover: tokens.glassChrome,
     popoverForeground: tokens.ink,
-    primary: tokens.primary,
-    primaryForeground: tokens.onPrimary,
+    primary: tokens.action,
+    primaryForeground: tokens.onAction,
     secondary: tokens.well,
     secondaryForeground: tokens.ink,
     muted: tokens.well,
     mutedForeground: tokens.ink2,
-    accent: tokens.well,
-    accentForeground: tokens.ink,
+    accent: tokens.accentSoft,
+    accentForeground: tokens.accentFg,
     destructive: tokens.dangerSolid,
     destructiveForeground: tokens.onDanger,
     border: tokens.hairline,
@@ -158,7 +154,7 @@ ShadThemeData workspaceShadTheme(Brightness brightness, {DaTokens? palette}) {
   );
 
   final badgeShape = RoundedRectangleBorder(
-    borderRadius: tokens.borderRadiusFull,
+    borderRadius: tokens.borderRadiusRibbon,
   );
   final buttonTextStyle = tokens.uiTextStyle(
     fontSize: 13,
@@ -170,7 +166,7 @@ ShadThemeData workspaceShadTheme(Brightness brightness, {DaTokens? palette}) {
     fontWeight: FontWeight.w600,
     height: 1.25,
   );
-  final secondaryHover = Color.alphaBlend(tokens.hover, tokens.glassSolid);
+  final secondaryHover = Color.alphaBlend(tokens.hover, tokens.surface);
   final overlays = buildWorkspaceShadOverlayThemes(
     brightness: brightness,
     tokens: tokens,
@@ -180,57 +176,68 @@ ShadThemeData workspaceShadTheme(Brightness brightness, {DaTokens? palette}) {
   return ShadThemeData(
     brightness: brightness,
     colorScheme: scheme,
-    radius: tokens.borderRadiusFull,
+    radius: tokens.borderRadiusControl,
     textTheme: textTheme,
     decoration: ShadDecoration(
       secondaryBorder: ShadBorder.all(width: 0),
       secondaryFocusedBorder: ShadBorder.all(
         width: 2,
         color: tokens.ring,
-        radius: tokens.borderRadiusFull,
+        radius: tokens.borderRadiusControl,
         offset: 2,
       ),
     ),
+    checkboxTheme: ShadCheckboxTheme(
+      color: tokens.action,
+      uncheckedColor: tokens.surface,
+      decoration: ShadDecoration(
+        border: ShadBorder.all(
+          width: 1,
+          color: tokens.control,
+          radius: BorderRadius.circular(6),
+        ),
+      ),
+    ),
     primaryButtonTheme: ShadButtonTheme(
-      backgroundColor: tokens.glow,
-      hoverBackgroundColor: tokens.glowHover,
-      foregroundColor: tokens.onGlow,
-      hoverForegroundColor: tokens.onGlow,
+      backgroundColor: tokens.action,
+      hoverBackgroundColor: tokens.actionHover,
+      foregroundColor: tokens.onAction,
+      hoverForegroundColor: tokens.onAction,
       textStyle: primaryButtonTextStyle,
       decoration: ShadDecoration(
-        shadows: tokens.shadowGlass,
+        shadows: tokens.shadowSegment,
         border: ShadBorder.all(
-          radius: tokens.borderRadiusFull,
-          color: tokens.rimFlat,
-          width: 0.5,
+          radius: tokens.borderRadiusControl,
+          color: tokens.action,
+          width: 1,
         ),
       ),
     ),
     secondaryButtonTheme: ShadButtonTheme(
-      backgroundColor: tokens.glassSolid,
+      backgroundColor: tokens.surface,
       hoverBackgroundColor: secondaryHover,
       foregroundColor: tokens.ink,
       hoverForegroundColor: tokens.ink,
       textStyle: buttonTextStyle,
       decoration: ShadDecoration(
-        shadows: tokens.shadowGlass,
+        shadows: tokens.shadowSegment,
         border: ShadBorder.all(
-          radius: tokens.borderRadiusFull,
-          color: tokens.rimFlat,
+          radius: tokens.borderRadiusControl,
+          color: tokens.hairline,
           width: 0.5,
         ),
       ),
     ),
     outlineButtonTheme: ShadButtonTheme(
-      backgroundColor: tokens.glassSolid,
+      backgroundColor: tokens.surface,
       hoverBackgroundColor: secondaryHover,
       foregroundColor: tokens.ink,
       hoverForegroundColor: tokens.ink,
       textStyle: buttonTextStyle,
       decoration: ShadDecoration(
-        shadows: tokens.shadowGlass,
+        shadows: tokens.shadowSegment,
         border: ShadBorder.all(
-          radius: tokens.borderRadiusFull,
+          radius: tokens.borderRadiusControl,
           color: tokens.hairline,
           width: 0.5,
         ),
@@ -242,7 +249,7 @@ ShadThemeData workspaceShadTheme(Brightness brightness, {DaTokens? palette}) {
       hoverForegroundColor: tokens.ink,
       textStyle: buttonTextStyle,
       decoration: ShadDecoration(
-        border: ShadBorder.all(radius: tokens.borderRadiusFull, width: 0),
+        border: ShadBorder.all(radius: tokens.borderRadiusControl, width: 0),
       ),
     ),
     destructiveButtonTheme: ShadButtonTheme(
@@ -252,7 +259,7 @@ ShadThemeData workspaceShadTheme(Brightness brightness, {DaTokens? palette}) {
       hoverForegroundColor: tokens.onDanger,
       textStyle: primaryButtonTextStyle,
       decoration: ShadDecoration(
-        border: ShadBorder.all(radius: tokens.borderRadiusFull, width: 0),
+        border: ShadBorder.all(radius: tokens.borderRadiusControl, width: 0),
       ),
     ),
     buttonSizesTheme: const ShadButtonSizesTheme(
@@ -303,9 +310,9 @@ ShadThemeData workspaceShadTheme(Brightness brightness, {DaTokens? palette}) {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
     ),
     cardTheme: ShadCardTheme(
-      backgroundColor: tokens.glassSolid,
+      backgroundColor: tokens.surface,
       padding: const EdgeInsets.all(18),
-      border: ShadBorder.all(color: tokens.rimFlat, width: 0.5),
+      border: ShadBorder.all(color: tokens.hairline, width: 0.5),
       radius: tokens.borderRadiusPanel,
       shadows: tokens.shadowGlass,
     ),
@@ -318,23 +325,23 @@ ShadThemeData workspaceShadTheme(Brightness brightness, {DaTokens? palette}) {
         fontWeight: FontWeight.w400,
         color: tokens.ink3,
       ),
-      cursorColor: tokens.amber,
+      cursorColor: tokens.accent,
       decoration: ShadDecoration(
-        color: tokens.glassSolid,
+        color: tokens.surface,
         border: ShadBorder.all(
-          width: 0.5,
-          color: tokens.hairline,
-          radius: tokens.borderRadiusFull,
+          width: 1,
+          color: tokens.lineStrong,
+          radius: tokens.borderRadiusControl,
         ),
         focusedBorder: ShadBorder.all(
           width: 1,
-          color: tokens.amber,
-          radius: tokens.borderRadiusFull,
+          color: tokens.accent,
+          radius: tokens.borderRadiusControl,
         ),
         secondaryFocusedBorder: ShadBorder.all(
           width: 2,
           color: tokens.ring,
-          radius: tokens.borderRadiusFull,
+          radius: tokens.borderRadiusControl,
           offset: 1,
         ),
       ),
@@ -351,15 +358,15 @@ ShadThemeData workspaceShadTheme(Brightness brightness, {DaTokens? palette}) {
         color: tokens.ink3,
       ),
       decoration: ShadDecoration(
-        color: tokens.glassSolid,
+        color: tokens.surface,
         border: ShadBorder.all(
-          width: 0.5,
-          color: tokens.hairline,
+          width: 1,
+          color: tokens.lineStrong,
           radius: tokens.borderRadiusTile,
         ),
         focusedBorder: ShadBorder.all(
           width: 1,
-          color: tokens.amber,
+          color: tokens.accent,
           radius: tokens.borderRadiusTile,
         ),
         secondaryFocusedBorder: ShadBorder.all(

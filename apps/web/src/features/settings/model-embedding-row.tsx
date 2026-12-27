@@ -2,6 +2,7 @@ import { BackendApiError } from '@dontsapp/api-client';
 import { Badge } from '@dontsapp/ui/kit/badge';
 import { Button } from '@dontsapp/ui/kit/button';
 import { Input } from '@dontsapp/ui/kit/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
 import { Switch } from '@dontsapp/ui/kit/switch';
 import { QueryClientContext } from '@tanstack/react-query';
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -17,6 +18,7 @@ import type {
   AgentEmbeddingSettings,
   AgentEmbeddingSettingsMutation,
 } from '../personal-agent/personal-agent-api';
+import { useSelectImeGuard } from './model-profile-form-utils';
 import type { AgentModelProvider } from './model-profiles-api';
 import { SettingsRow } from './settings-layout';
 
@@ -52,6 +54,7 @@ export interface ModelEmbeddingRowProps {
 export function ModelEmbeddingRow({ api, providers, onActiveProviderChange, onAddProvider }: ModelEmbeddingRowProps) {
   const queryClient = useContext(QueryClientContext);
   const providerSelectId = useId();
+  const selectGuard = useSelectImeGuard();
   const modelInputId = useId();
   const dimensionsInputId = useId();
   const dimensionsErrorId = useId();
@@ -144,8 +147,15 @@ export function ModelEmbeddingRow({ api, providers, onActiveProviderChange, onAd
   const busy = loading || saving || testing;
 
   const canTest = Boolean(selectedProvider && trimmedModel && !parsedDimensions.error && !busy);
+  const savedProviderId = activeProviders.find(item => item.id === saved?.providerId)?.id;
+  const changed =
+    saved &&
+    (enabled !== saved.enabled ||
+      selectedProvider?.id !== savedProviderId ||
+      trimmedModel !== (saved.modelName ?? '') ||
+      parsedDimensions.value !== saved.dimensions);
   const canSave = Boolean(
-    saved && !busy && !conflict && !parsedDimensions.error && (!enabled || (selectedProvider && trimmedModel)),
+    changed && !busy && !conflict && !parsedDimensions.error && (!enabled || (selectedProvider && trimmedModel)),
   );
 
   function markDraftEdited() {
@@ -308,23 +318,26 @@ export function ModelEmbeddingRow({ api, providers, onActiveProviderChange, onAd
               <label htmlFor={providerSelectId} className="block text-[12px] font-medium text-da-ink-2">
                 服务商
               </label>
-              <select
-                id={providerSelectId}
-                value={providerId}
+              <Select
+                value={selectedProvider?.id ?? ''}
                 disabled={busy}
-                onChange={event => {
-                  setProviderId(event.target.value);
+                onValueChange={value => {
+                  setProviderId(value === providerSelectId ? '' : value);
                   markDraftEdited();
                 }}
-                className="box-border h-9 w-full min-w-0 rounded-full border border-da-field-border bg-da-field-bg px-3.5 text-[13px] text-da-ink outline-none transition-[color,background-color,box-shadow,border-color] duration-(--da-dur-fast) hover:border-da-line-strong focus-visible:border-da-amber focus-visible:bg-da-glass-solid focus-visible:ring-[3px] focus-visible:ring-da-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <option value="">请选择服务商</option>
-                {activeProviders.map(item => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} · {item.apiStyle === 'gemini' ? 'Gemini' : 'Responses'}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id={providerSelectId} className="w-full min-w-0" {...selectGuard.triggerProps}>
+                  <SelectValue placeholder="请选择服务商" />
+                </SelectTrigger>
+                <SelectContent {...selectGuard.contentProps}>
+                  <SelectItem value={providerSelectId}>请选择服务商</SelectItem>
+                  {activeProviders.map(item => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {item.name} · {item.apiStyle === 'gemini' ? 'Gemini' : 'Responses'}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="min-w-0 space-y-1">
               <label htmlFor={modelInputId} className="block text-[12px] font-medium text-da-ink-2">

@@ -21,64 +21,16 @@ class AgentConversationSearchField extends StatelessWidget {
   final bool touch;
 
   @override
-  Widget build(BuildContext context) {
-    final da = context.da;
-    return TextField(
-      controller: controller,
-      onChanged: onChanged,
-      style: da.uiTextStyle(fontSize: touch ? 13.5 : 12.5, color: da.fg),
-      decoration: InputDecoration(
-        isDense: true,
-        filled: true,
-        fillColor: da.surface,
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: touch ? 10 : 8,
-          vertical: touch ? 10 : 7.5,
-        ),
-        prefixIcon: Icon(
-          LucideIcons.search,
-          size: touch ? 15 : 14,
-          color: da.fgFaint,
-        ),
-        prefixIconConstraints: BoxConstraints(
-          minWidth: touch ? 34 : 30,
-          minHeight: touch ? 36 : 28,
-        ),
-        suffixIcon: controller.text.isEmpty
-            ? null
-            : IconButton(
-                tooltip: '清空搜索',
-                padding: EdgeInsets.zero,
-                constraints: BoxConstraints(
-                  minWidth: touch ? 36 : 26,
-                  minHeight: touch ? 36 : 26,
-                ),
-                onPressed: () {
-                  controller.clear();
-                  onChanged('');
-                },
-                icon: Icon(LucideIcons.x, size: 13, color: da.fgFaint),
-              ),
-        hintText: touch ? '搜索历史对话…' : '搜索会话',
-        hintStyle: da.uiTextStyle(
-          fontSize: touch ? 13.5 : 12.5,
-          color: da.fgFaint,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: da.borderRadiusRibbon,
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: da.borderRadiusRibbon,
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: da.borderRadiusRibbon,
-          borderSide: BorderSide.none,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => DaSearchField(
+    controller: controller,
+    hint: touch ? '搜索历史对话…' : '搜索会话',
+    onChanged: onChanged,
+    touch: touch,
+    onClear: () {
+      controller.clear();
+      onChanged('');
+    },
+  );
 }
 
 class AgentConversationDateGroupHeader extends StatefulWidget {
@@ -110,6 +62,7 @@ class _AgentConversationDateGroupHeaderState
     return Padding(
       padding: const EdgeInsets.only(top: 6, bottom: 2),
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusRibbon,
         variant: DaPressVariant.row,
         onTap: widget.onTap,
         onHoverChanged: (v) => setState(() => _hovered = v),
@@ -173,7 +126,6 @@ class AgentConversationTile extends StatefulWidget {
 }
 
 class _AgentConversationTileState extends State<AgentConversationTile> {
-  bool _menuFocused = false;
   bool _hovered = false;
 
   @override
@@ -231,6 +183,7 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
           message: tooltip,
           child: canLocate
               ? DaPressFeedback(
+                  focusRadius: context.da.borderRadiusRibbon,
                   variant: DaPressVariant.capsule,
                   onTap: () => widget.onLocateAttention(singleItem),
                   child: Container(
@@ -292,6 +245,7 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 DaPressFeedback(
+                  focusRadius: context.da.borderRadiusRibbon,
                   variant: DaPressVariant.row,
                   onTap: widget.onSelect,
                   child: ConstrainedBox(
@@ -330,55 +284,55 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                           ],
                           if (widget.onDelete case final onDelete?) ...<Widget>[
                             const SizedBox(width: 2),
-                            Focus(
-                              canRequestFocus: false,
-                              onFocusChange: (v) =>
-                                  setState(() => _menuFocused = v),
-                              child: AnimatedOpacity(
-                                opacity:
-                                    (_menuFocused ||
-                                        _hovered ||
-                                        selected ||
-                                        widget.touch)
-                                    ? 1.0
-                                    : 0.0,
-                                duration: _menuFocused
-                                    ? Duration.zero
-                                    : DaMotion.fadeFastOf(context),
-                                curve: DaMotion.snappyCurve,
-                                child: DaPopupMenuButton<String>(
-                                  key: ValueKey(
-                                    'agent-conversation-menu-${widget.conversation['id']}',
-                                  ),
-                                  tooltip: '对话操作',
-                                  padding: EdgeInsets.zero,
-                                  borderRadius: da.borderRadiusRibbon,
-                                  onSelected: (value) {
-                                    if (value == 'delete') onDelete();
-                                  },
-                                  itemBuilder: (menuContext) =>
-                                      <PopupMenuEntry<String>>[
-                                        daPopupMenuItem<String>(
-                                          menuContext,
-                                          value: 'delete',
-                                          icon: LucideIcons.trash2,
-                                          label: '删除对话',
-                                          destructive: true,
+                            Builder(
+                              builder: (context) {
+                                final focused = Focus.of(context).hasFocus;
+                                return AnimatedOpacity(
+                                  opacity:
+                                      (focused ||
+                                          _hovered ||
+                                          selected ||
+                                          widget.touch)
+                                      ? 1.0
+                                      : 0.0,
+                                  duration: focused
+                                      ? Duration.zero
+                                      : DaMotion.fadeFastOf(context),
+                                  curve: DaMotion.snappyCurve,
+                                  child: DaPopupMenuButton<String>(
+                                    key: ValueKey(
+                                      'agent-conversation-menu-${widget.conversation['id']}',
+                                    ),
+                                    tooltip: '对话操作',
+                                    padding: EdgeInsets.zero,
+                                    borderRadius: da.borderRadiusRibbon,
+                                    onSelected: (value) {
+                                      if (value == 'delete') onDelete();
+                                    },
+                                    itemBuilder: (menuContext) =>
+                                        <PopupMenuEntry<String>>[
+                                          daPopupMenuItem<String>(
+                                            menuContext,
+                                            value: 'delete',
+                                            icon: LucideIcons.trash2,
+                                            label: '删除对话',
+                                            destructive: true,
+                                          ),
+                                        ],
+                                    child: SizedBox(
+                                      width: widget.touch ? 32 : 24,
+                                      height: widget.touch ? 32 : 24,
+                                      child: Center(
+                                        child: Icon(
+                                          LucideIcons.ellipsis,
+                                          size: widget.touch ? 16 : 14,
+                                          color: da.ink2,
                                         ),
-                                      ],
-                                  child: SizedBox(
-                                    width: widget.touch ? 32 : 24,
-                                    height: widget.touch ? 32 : 24,
-                                    child: Center(
-                                      child: Icon(
-                                        LucideIcons.ellipsis,
-                                        size: widget.touch ? 16 : 14,
-                                        color: da.ink2,
                                       ),
                                     ),
                                   ),
-                                ),
-                              ),
+                                );
+                              },
                             ),
                           ],
                         ],
@@ -391,6 +345,7 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
                       child: DaPressFeedback(
+                        focusRadius: context.da.borderRadiusRibbon,
                         variant: DaPressVariant.row,
                         onTap: () => widget.onLocateAttention(target),
                         child: Container(
@@ -478,7 +433,7 @@ class _AgentSidebarActionRowState extends State<AgentSidebarActionRow> {
         : _hovered
         ? da.hover
         : Colors.transparent;
-    final iconColor = widget.selected ? da.amber : da.ink2;
+    final iconColor = widget.selected ? da.accentFg : da.ink2;
     final labelColor = widget.selected || _hovered ? da.ink : da.ink2;
     final overlayDuration = DaMotion.fadeOverlayOf(context);
     return Semantics(
@@ -486,6 +441,7 @@ class _AgentSidebarActionRowState extends State<AgentSidebarActionRow> {
       selected: widget.selected,
       label: widget.label,
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusRibbon,
         variant: DaPressVariant.row,
         onTap: widget.onTap,
         onHoverChanged: (v) => setState(() => _hovered = v),

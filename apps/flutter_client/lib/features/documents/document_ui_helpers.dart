@@ -9,173 +9,19 @@ import '../../ui/core/ui_core.dart';
 
 export '../../app/workspace_theme.dart' show ensureDaShadTheme;
 
-/// Quiet Native circular icon button with `well` active pill, amber active
-/// tint, `scale 0.97 + opacity 0.7` press feedback, and accessible [Tooltip].
-class DocumentIconButton extends StatefulWidget {
+class DocumentIconButton extends DaIconButton {
   const DocumentIconButton({
     super.key,
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-    this.active = false,
-    this.iconColor,
-    this.busy = false,
-    this.activeColor,
-    this.size = 30,
-    this.iconSize = 16,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onPressed;
-  final bool active;
-  final Color? iconColor;
-  final bool busy;
-  final Color? activeColor;
-  final double size;
-  final double iconSize;
-
-  @override
-  State<DocumentIconButton> createState() => _DocumentIconButtonState();
-}
-
-class _DocumentIconButtonState extends State<DocumentIconButton> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final da = context.da;
-    final enabled = widget.onPressed != null;
-    final bg = widget.active
-        ? da.well
-        : (_hovered && enabled ? da.hover : Colors.transparent);
-    final fg = !enabled
-        ? da.ink3
-        : widget.active
-        ? (widget.activeColor ?? da.amber)
-        : (widget.iconColor ?? (_hovered ? da.ink : da.ink2));
-
-    final button = DaAnimatedSurface(
-      duration: DaMotion.fadeFastOf(context),
-      curve: DaMotion.snappyCurve,
-      width: widget.size,
-      height: widget.size,
-      decoration: BoxDecoration(color: bg, borderRadius: da.borderRadiusFull),
-      alignment: Alignment.center,
-      child: widget.busy
-          ? DaSpinner(color: fg)
-          : Icon(widget.icon, size: widget.iconSize, color: fg),
-    );
-
-    return Tooltip(
-      message: widget.tooltip,
-      child: Semantics(
-        button: true,
-        enabled: enabled,
-        selected: widget.active,
-        label: widget.tooltip,
-        child: DaPressFeedback(
-          variant: DaPressVariant.capsule,
-          enabled: enabled,
-          cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-          onTap: widget.onPressed,
-          onHoverChanged: (hovered) => setState(() => _hovered = hovered),
-          child: button,
-        ),
-      ),
-    );
-  }
-}
-
-/// Native popover/dropdown menu item with 8px ribbon highlight, bare ink2 icon,
-/// and optional shortcut keycap or danger tone.
-class DocumentMenuItem extends StatefulWidget {
-  const DocumentMenuItem({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.icon,
-    this.shortcut,
-    this.danger = false,
-    this.enabled = true,
-  });
-
-  final String label;
-  final VoidCallback onPressed;
-  final IconData? icon;
-  final String? shortcut;
-  final bool danger;
-  final bool enabled;
-
-  @override
-  State<DocumentMenuItem> createState() => _DocumentMenuItemState();
-}
-
-class _DocumentMenuItemState extends State<DocumentMenuItem> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final da = context.da;
-    final fg = !widget.enabled
-        ? da.ink3
-        : widget.danger
-        ? da.danger
-        : da.ink;
-    final iconFg = !widget.enabled
-        ? da.ink3
-        : widget.danger
-        ? da.danger
-        : da.ink2;
-    final bg = !widget.enabled || !_hovered
-        ? Colors.transparent
-        : widget.danger
-        ? da.dangerTint
-        : da.well;
-
-    return DaPressFeedback(
-      variant: DaPressVariant.row,
-      enabled: widget.enabled,
-      cursor: widget.enabled
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic,
-      onTap: widget.enabled ? widget.onPressed : null,
-      onHoverChanged: (hovered) => setState(() => _hovered = hovered),
-      child: DaAnimatedSurface(
-        duration: DaMotion.fadeFastOf(context),
-        curve: DaMotion.snappyCurve,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: da.borderRadiusRibbon,
-        ),
-        child: Row(
-          children: [
-            if (widget.icon != null) ...[
-              Icon(widget.icon, size: 15, color: iconFg),
-              const SizedBox(width: 9),
-            ],
-            Expanded(
-              child: Text(
-                widget.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: da.uiTextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w400,
-                  color: fg,
-                ),
-              ),
-            ),
-            if (widget.shortcut case final shortcut?) ...[
-              const SizedBox(width: 12),
-              DaKbd(shortcut),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+    required super.icon,
+    required super.tooltip,
+    required super.onPressed,
+    bool active = false,
+    Color? iconColor,
+    super.busy,
+    Color? activeColor,
+    super.size = 30,
+    super.iconSize,
+  }) : super(selected: active, color: iconColor, selectedColor: activeColor);
 }
 
 Future<R?> showDocumentListDialog<R>({
@@ -209,8 +55,7 @@ Future<R?> showDocumentListDialog<R>({
   ),
 );
 
-/// Native 28px WebView-safe modal dialog frame (`DaGlassPanel.reading`, zero
-/// `BackdropFilter`, 0.5px top-lit white rim, `0.5px` hairline dividers).
+/// Static dialog surface suitable for platform views.
 class DocumentDialogFrame extends StatelessWidget {
   const DocumentDialogFrame({
     super.key,
@@ -317,7 +162,7 @@ class DocumentDialogFrame extends StatelessWidget {
   }
 }
 
-/// Native capsule segmented toggle (`well` track + gliding `segmentThumb` pill).
+/// Single-choice track with a sliding thumb.
 class DocumentSegmentedToggle<T> extends StatelessWidget {
   const DocumentSegmentedToggle({
     super.key,

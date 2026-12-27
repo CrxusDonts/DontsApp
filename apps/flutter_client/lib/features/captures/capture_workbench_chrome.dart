@@ -18,11 +18,10 @@ class CaptureTopbar extends StatelessWidget {
     super.key,
     required this.inbox,
     required this.viewportMode,
-    required this.masonry,
+    required this.sidebarVisible,
     required this.hideSidebar,
     required this.hasSidebarHeader,
     required this.onSearchWorkspace,
-    required this.onChangeLayout,
     required this.onRefresh,
     required this.onCreate,
     this.mobileTopBar,
@@ -31,11 +30,10 @@ class CaptureTopbar extends StatelessWidget {
 
   final CaptureInboxController inbox;
   final CaptureViewportMode viewportMode;
-  final bool masonry;
+  final bool sidebarVisible;
   final bool hideSidebar;
   final bool hasSidebarHeader;
   final VoidCallback? onSearchWorkspace;
-  final ValueChanged<bool> onChangeLayout;
   final VoidCallback onRefresh;
   final VoidCallback onCreate;
   final Widget? mobileTopBar;
@@ -81,7 +79,7 @@ class CaptureTopbar extends StatelessWidget {
               ],
               const Spacer(),
               if (onSearchWorkspace != null)
-                DaGlassCircleButton(
+                DaIconButton(
                   key: const ValueKey('mobile-nav-search'),
                   icon: LucideIcons.search,
                   tooltip: '搜索',
@@ -127,34 +125,25 @@ class CaptureTopbar extends StatelessWidget {
                 ),
               ],
               const Spacer(),
-              IconButton(
+              DaIconButton(
                 onPressed: onRefresh,
-                style: IconButton.styleFrom(
-                  backgroundColor: da.glassChrome,
-                  shape: CircleBorder(
-                    side: BorderSide(color: da.rimFlat, width: 0.5),
-                  ),
-                  minimumSize: const Size(34, 34),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  padding: EdgeInsets.zero,
-                ),
-                icon: inbox.loading && inbox.items.isNotEmpty
-                    ? DaSpinner(color: da.ink2, label: '正在读取收集卡片')
-                    : Icon(LucideIcons.refreshCw, size: 15, color: da.ink2),
                 tooltip: '刷新',
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-                padding: EdgeInsets.zero,
-              ),
-              const SizedBox(width: 6),
-              DaGlassCircleButton(
-                key: const ValueKey('capture-foldable-wide-create'),
-                icon: LucideIcons.plus,
-                tooltip: '随手记',
+                icon: LucideIcons.refreshCw,
+                busy: inbox.loading && inbox.items.isNotEmpty,
                 size: 34,
-                iconSize: 16,
-                onPressed: onCreate,
+                iconSize: 15,
               ),
+              if (inbox.showsQuickCapture) ...[
+                const SizedBox(width: 6),
+                DaIconButton(
+                  key: const ValueKey('capture-foldable-wide-create'),
+                  icon: LucideIcons.plus,
+                  tooltip: '随手记',
+                  size: 34,
+                  iconSize: 16,
+                  onPressed: onCreate,
+                ),
+              ],
             ],
           ),
         ),
@@ -173,7 +162,7 @@ class CaptureTopbar extends StatelessWidget {
     return WindowDragArea(
       child: Container(
         height: kMacTitlebarHeight + 6,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final compact = constraints.maxWidth < 580;
@@ -205,9 +194,14 @@ class CaptureTopbar extends StatelessWidget {
                       if (activeFilterLabels.isNotEmpty && !compact) ...[
                         const SizedBox(width: 10),
                         for (final label in activeFilterLabels) ...[
-                          DaStatusPill(
-                            label: label,
-                            tone: DaStatusTone.primary,
+                          Flexible(
+                            child: Tooltip(
+                              message: label,
+                              child: DaStatusPill(
+                                label: label,
+                                tone: DaStatusTone.primary,
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 6),
                         ],
@@ -225,7 +219,7 @@ class CaptureTopbar extends StatelessWidget {
                         ? null
                         : () => inbox.applySearch(refresh: true),
                   ),
-                ] else if (!compact) ...[
+                ] else if (!compact && !sidebarVisible) ...[
                   const SizedBox(width: 8),
                   CaptureActionButton(
                     label: '随便看看',
@@ -237,57 +231,23 @@ class CaptureTopbar extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(width: 8),
-                SizedBox(
-                  height: 32,
-                  child: DaSegmentedControl<bool>(
-                    compact: true,
-                    value: masonry,
-                    semanticLabel: '布局视图',
-                    options: [
-                      DaSegmentedOption(
-                        value: true,
-                        label: '瀑布流',
-                        icon: compact ? null : LucideIcons.layoutGrid,
-                      ),
-                      DaSegmentedOption(
-                        value: false,
-                        label: '时间流',
-                        icon: compact ? null : LucideIcons.list,
-                      ),
-                    ],
-                    onChanged: onChangeLayout,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton(
+                DaIconButton(
                   onPressed: onRefresh,
-                  style: IconButton.styleFrom(
-                    backgroundColor: da.glassChrome,
-                    shape: CircleBorder(
-                      side: BorderSide(color: da.rimFlat, width: 0.5),
-                    ),
-                    minimumSize: const Size(32, 32),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    padding: EdgeInsets.zero,
-                  ),
-                  icon: inbox.loading && inbox.items.isNotEmpty
-                      ? DaSpinner(color: da.ink2, label: '正在读取收集卡片')
-                      : Icon(LucideIcons.refreshCw, size: 15, color: da.ink2),
                   tooltip: '刷新',
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
+                  icon: LucideIcons.refreshCw,
+                  busy: inbox.loading && inbox.items.isNotEmpty,
+                  size: 32,
+                  iconSize: 15,
+                ),
+                if (inbox.showsQuickCapture) ...[
+                  const SizedBox(width: 8),
+                  CaptureActionButton(
+                    label: '收集',
+                    icon: LucideIcons.plus,
+                    compact: true,
+                    onPressed: onCreate,
                   ),
-                  padding: EdgeInsets.zero,
-                ),
-                const SizedBox(width: 8),
-                CaptureActionButton(
-                  label: '收集',
-                  icon: LucideIcons.plus,
-                  compact: true,
-                  onPressed: onCreate,
-                ),
+                ],
               ],
             );
           },

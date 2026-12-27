@@ -13,12 +13,12 @@ export function Input({ className, type, variant = 'default', ...props }: InputP
       data-variant={variant}
       className={cn(
         variant === 'inline'
-          ? 'box-border h-9 w-full min-w-0 rounded-none border-0 bg-transparent px-0 py-1 text-right text-[15px] max-md:text-base text-da-ink caret-da-amber outline-none placeholder:text-da-ink-3 selection:bg-da-accent-soft selection:text-da-ink aria-invalid:text-da-danger disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50'
+          ? 'box-border h-9 w-full min-w-0 rounded-none border-0 bg-transparent px-0 py-1 text-right text-[15px] max-md:text-base text-da-ink caret-da-accent outline-none placeholder:text-da-ink-3 selection:bg-da-accent-soft selection:text-da-ink aria-invalid:text-da-danger disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50'
           : [
-              'box-border h-9 w-full min-w-0 rounded-full border border-da-field-border bg-da-field-bg px-3.5 py-1 text-[13px] max-md:text-base text-da-ink caret-da-amber outline-none focus-visible:outline-hidden',
-              'transition-[color,background-color,box-shadow,border-color] duration-(--da-dur-fast) hover:border-da-line-strong selection:bg-da-accent-soft selection:text-da-ink',
+              'box-border h-9 w-full min-w-0 rounded-da-control border border-da-field-border bg-da-field-bg px-3.5 py-1 text-[13px] max-md:text-base text-da-ink caret-da-accent outline-none focus-visible:outline-hidden',
+              'transition-[color,background-color,box-shadow,border-color] duration-(--da-dur-fast) hover:border-da-control selection:bg-da-accent-soft selection:text-da-ink',
               'file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-[13px] file:font-medium file:text-da-ink placeholder:text-da-ink-3',
-              'focus-visible:border-da-amber focus-visible:bg-da-glass-solid focus-visible:ring-[3px] focus-visible:ring-da-ring aria-invalid:border-da-danger',
+              'focus-visible:border-da-accent focus-visible:bg-da-surface focus-visible:ring-[3px] focus-visible:ring-da-ring aria-invalid:border-da-danger aria-invalid:ring-da-danger/20',
               'disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11',
             ],
         className,

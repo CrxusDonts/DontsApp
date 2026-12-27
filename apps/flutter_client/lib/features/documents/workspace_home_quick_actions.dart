@@ -34,7 +34,7 @@ class WorkspaceHomeQuickActions extends StatelessWidget {
       _QuickActionTile(
         icon: LucideIcons.filePlus2,
         label: '新建页面',
-        amber: true,
+        emphasized: true,
         compact: compact,
         onTap: onCreate,
       ),
@@ -121,14 +121,14 @@ class _QuickActionTile extends StatefulWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.amber = false,
+    this.emphasized = false,
     this.compact = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final bool amber;
+  final bool emphasized;
   final bool compact;
 
   @override
@@ -141,49 +141,19 @@ class _QuickActionTileState extends State<_QuickActionTile> {
 
   @override
   Widget build(BuildContext context) {
-    final da = context.da;
-    final tile = DaGlassPanel(
-      radius: da.radiusTile,
-      height: widget.compact ? 68 : 76,
-      child: DaAnimatedSurface(
-        duration: DaMotion.fadeOverlayOf(context),
-        curve: DaMotion.snappyCurve,
-        decoration: BoxDecoration(
-          color: _hovered || _pressed ? da.hover : Colors.transparent,
-          borderRadius: da.borderRadiusTile,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                widget.icon,
-                size: 21,
-                color: widget.amber ? da.amber : da.ink2,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                widget.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: da.uiTextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
-                  height: 1.2,
-                  color: da.ink,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final tile = _ActionSurface(
+      icon: widget.icon,
+      label: widget.label,
+      compact: widget.compact,
+      active: _hovered || _pressed,
+      emphasized: widget.emphasized,
     );
 
     return Semantics(
       button: true,
       label: widget.label,
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusTile,
         variant: DaPressVariant.capsule,
         onTap: widget.onTap,
         onHoverChanged: (hovered) => setState(() => _hovered = hovered),
@@ -217,41 +187,13 @@ class _ImportQuickActionTileState extends State<_ImportQuickActionTile> {
 
   @override
   Widget build(BuildContext context) {
-    final da = context.da;
     final reduced = DaMotion.isReduced(context);
     final engaged = _pressed && !reduced;
-    Widget tile = DaGlassPanel(
-      radius: da.radiusTile,
-      height: widget.compact ? 68 : 76,
-      child: DaAnimatedSurface(
-        duration: DaMotion.fadeOverlayOf(context),
-        curve: DaMotion.snappyCurve,
-        decoration: BoxDecoration(
-          color: _hovered || _pressed ? da.hover : Colors.transparent,
-          borderRadius: da.borderRadiusTile,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(LucideIcons.upload, size: 21, color: da.ink2),
-              const SizedBox(height: 6),
-              Text(
-                '导入',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: da.uiTextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
-                  height: 1.2,
-                  color: da.ink,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    Widget tile = _ActionSurface(
+      icon: LucideIcons.upload,
+      label: '导入',
+      compact: widget.compact,
+      active: _hovered || _pressed,
     );
     if (!reduced) {
       tile = AnimatedScale(
@@ -279,6 +221,7 @@ class _ImportQuickActionTileState extends State<_ImportQuickActionTile> {
         onPointerCancel: (_) => setState(() => _pressed = false),
         child: DaPopupMenuButton<bool>(
           tooltip: '导入',
+          borderRadius: context.da.borderRadiusTile,
           padding: EdgeInsets.zero,
           onSelected: (html) =>
               html ? widget.onImportHtml() : widget.onImportMarkdown(),
@@ -300,6 +243,89 @@ class _ImportQuickActionTileState extends State<_ImportQuickActionTile> {
           child: tile,
         ),
       ),
+    );
+  }
+}
+
+/// Import and direct actions use one layout. Switch to a stacked label when
+/// the available tile width cannot fit a scaled label beside its icon.
+class _ActionSurface extends StatelessWidget {
+  const _ActionSurface({
+    required this.label,
+    required this.icon,
+    required this.compact,
+    required this.active,
+    this.emphasized = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool compact;
+  final bool active;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final da = context.da;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scaled = MediaQuery.textScalerOf(context).scale(14);
+        final stacked = compact || constraints.maxWidth < 70 + scaled * 4;
+        final glyph = Icon(
+          icon,
+          size: 18,
+          color: emphasized ? da.accentFg : da.ink2,
+        );
+        final title = Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: da.uiTextStyle(
+            fontSize: stacked ? 13 : 14,
+            fontWeight: FontWeight.w500,
+            height: 1.25,
+          ),
+        );
+        return DaAnimatedSurface(
+          duration: DaMotion.fadeOverlayOf(context),
+          curve: DaMotion.snappyCurve,
+          padding: EdgeInsets.symmetric(
+            horizontal: stacked ? 4 : 12,
+            vertical: 10,
+          ),
+          decoration: BoxDecoration(
+            color: active ? da.well : da.surface,
+            border: Border.all(color: active ? da.control : da.hairline),
+            borderRadius: da.borderRadiusTile,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: stacked ? 46 : 38),
+            child: stacked
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [glyph, const SizedBox(height: 6), title],
+                  )
+                : Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: emphasized
+                              ? da.accentSoft
+                              : (active ? da.surface : da.well),
+                          borderRadius: da.borderRadiusRibbon,
+                        ),
+                        child: glyph,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(child: title),
+                    ],
+                  ),
+          ),
+        );
+      },
     );
   }
 }

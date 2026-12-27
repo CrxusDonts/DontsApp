@@ -97,7 +97,7 @@ class _MobileDocumentsHubState extends State<MobileDocumentsHub> {
       children: [
         widget.mobileTopBar ?? _buildFallbackTopBar(da),
         SizedBox(
-          height: 48,
+          height: 56,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 2, 10, 4),
             child: Row(
@@ -140,35 +140,20 @@ class _MobileDocumentsHubState extends State<MobileDocumentsHub> {
                   tooltip: '新建文档',
                   semanticLabel: '新建文档',
                   icon: LucideIcons.plus,
-                  size: 36,
+                  size: 44,
                   iconSize: 18,
                   glow: true,
                   onPressed: widget.creating
                       ? null
                       : () => unawaited(widget.onCreate(null)),
                 ),
-                SizedBox(
-                  width: 40,
-                  height: 36,
-                  child: Tooltip(
-                    message: '文档工具',
-                    child: Semantics(
-                      button: true,
-                      label: '文档工具',
-                      child: GestureDetector(
-                        key: const ValueKey('mobile-docs-hub-more'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _openOverflowMenu,
-                        child: Center(
-                          child: Icon(
-                            LucideIcons.ellipsis,
-                            size: 18,
-                            color: da.ink2,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                DaIconButton(
+                  key: const ValueKey('mobile-docs-hub-more'),
+                  tooltip: '文档工具',
+                  icon: LucideIcons.ellipsis,
+                  iconSize: 18,
+                  size: 44,
+                  onPressed: _openOverflowMenu,
                 ),
               ],
             ),
@@ -232,7 +217,7 @@ class _MobileDocumentsHubState extends State<MobileDocumentsHub> {
             ),
             const Spacer(),
             if (widget.onSearchWorkspace != null) ...[
-              DaGlassCircleButton(
+              DaIconButton(
                 key: const ValueKey('mobile-docs-fallback-search'),
                 tooltip: '搜索工作区',
                 icon: LucideIcons.search,
@@ -242,7 +227,7 @@ class _MobileDocumentsHubState extends State<MobileDocumentsHub> {
               ),
               const SizedBox(width: 8),
             ],
-            DaGlassCircleButton(
+            DaIconButton(
               key: const ValueKey('mobile-docs-fallback-more'),
               tooltip: '文档工具',
               icon: LucideIcons.ellipsis,

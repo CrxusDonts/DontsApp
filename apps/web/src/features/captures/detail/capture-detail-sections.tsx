@@ -41,6 +41,15 @@ export function CaptureActionStatus({ error, promoting }: { error: string | null
   );
 }
 
+export type CaptureTitleEditor = {
+  titleDraft: string;
+  titleStatus: TitleSaveStatus;
+  onTitleChange: (value: string) => void;
+  onTitleBlur: () => void;
+  onTitleCancel: () => void;
+  onTitleFocusChange?: ((focused: boolean) => void) | undefined;
+};
+
 export function CaptureInlineTitleField({
   trashed,
   copyTitle,
@@ -52,19 +61,15 @@ export function CaptureInlineTitleField({
   prominent = compact,
   onTitleChange,
   onTitleBlur,
+  onTitleCancel,
   onTitleFocusChange,
-}: {
+}: CaptureTitleEditor & {
   trashed: boolean;
   copyTitle: string;
   createdAt: string;
-  titleDraft: string;
-  titleStatus: TitleSaveStatus;
   readOnly?: boolean;
   compact?: boolean;
   prominent?: boolean;
-  onTitleChange: (value: string) => void;
-  onTitleBlur: () => void;
-  onTitleFocusChange?: ((focused: boolean) => void) | undefined;
 }) {
   const titleComposing = useRef(false);
   const titleRef = useRef<HTMLTextAreaElement>(null);
@@ -137,13 +142,20 @@ export function CaptureInlineTitleField({
           onTitleBlur();
         }}
         onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
-          if (event.key === 'Enter' && !titleComposing.current && !isImeComposing(event)) {
+          if (titleComposing.current || isImeComposing(event)) return;
+          if (event.key === 'Escape' && !event.currentTarget.readOnly) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (titleStatus === 'saving') return;
+            onTitleCancel();
+            event.currentTarget.blur();
+          } else if (event.key === 'Enter') {
             event.preventDefault();
             event.currentTarget.blur();
           }
         }}
         className={cn(
-          'w-full min-w-0 resize-none overflow-hidden rounded-da-ribbon border border-transparent bg-transparent px-1.5 py-0.5 font-da-ui break-words outline-none transition-colors hover:border-da-hairline focus-visible:border-da-amber focus-visible:bg-da-reading-surface-solid',
+          'w-full min-w-0 resize-none overflow-hidden rounded-da-ribbon border border-transparent bg-transparent px-1.5 py-0.5 font-da-ui break-words outline-none transition-colors hover:border-da-hairline focus-visible:border-da-accent focus-visible:bg-da-reading-surface-solid',
           prominent
             ? `text-[22px] leading-[1.3] font-bold tracking-[-0.02em] text-da-ink ${compactPlaceholderClass}`
             : 'text-[16px] leading-[1.4] font-semibold text-da-ink',
@@ -186,12 +198,12 @@ export function CaptureTagEditor({
         {detail.tags.map(tag => (
           <span
             key={`${tag.origin}:${tag.name}`}
-            className={`inline-flex h-7 items-center gap-1 rounded-full border-0 px-2.5 text-[12px] ${
+            className={`inline-flex h-7 items-center gap-1 rounded-da-ribbon border-0 px-2.5 text-[12px] ${
               tag.origin === 'ai' ? 'bg-da-accent-soft text-da-accent-fg' : 'bg-da-well text-da-ink-2'
             }`}
           >
             {tag.origin === 'ai' && (
-              <Sparkles size={11} className="shrink-0 text-da-amber" role="img" aria-label="AI 自动标签" />
+              <Sparkles size={11} className="shrink-0 text-da-accent-fg" role="img" aria-label="AI 自动标签" />
             )}
             <span>#{tag.name}</span>
             {!trashed && (
@@ -262,7 +274,7 @@ export function CaptureAiSummaryCard({
         className="flex items-center justify-between gap-2 rounded-da-tile border-[0.5px] border-da-hairline bg-da-reading-surface-solid/85 p-4"
       >
         <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-da-ink">
-          <Sparkles size={13} className="shrink-0 text-da-amber" aria-hidden />
+          <Sparkles size={13} className="shrink-0 text-da-accent-fg" aria-hidden />
           AI 摘要
         </span>
         <div className="flex items-center gap-1.5">
@@ -297,7 +309,7 @@ export function CaptureAiSummaryCard({
           aria-expanded={expanded}
           className="inline-flex cursor-pointer appearance-none items-center gap-1.5 border-0 bg-transparent p-0 text-[12.5px] font-semibold text-da-ink"
         >
-          <Sparkles size={13} className="shrink-0 text-da-amber" aria-hidden />
+          <Sparkles size={13} className="shrink-0 text-da-accent-fg" aria-hidden />
           <span>AI 摘要</span>
           <motion.span
             aria-hidden
@@ -331,7 +343,7 @@ export function CaptureAiSummaryCard({
       <DisclosureBody open={expanded}>
         <div className="mt-2.5 grid gap-2 text-[13px] leading-[1.65] text-da-ink">
           {enrichmentStatus === 'pending' && (
-            <div className="flex items-center gap-1.5 text-[12.5px] text-da-amber">
+            <div className="flex items-center gap-1.5 text-[12.5px] text-da-accent-fg">
               <Spinner />
               <span>正在分析内容并生成摘要与标签…</span>
             </div>

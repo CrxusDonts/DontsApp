@@ -1,6 +1,7 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { Input } from '@dontsapp/ui/kit/input';
+import { SearchInput } from '@dontsapp/ui/kit/search-input';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { Textarea } from '@dontsapp/ui/kit/textarea';
 import { Tooltip } from '@dontsapp/ui/kit/tooltip';
@@ -244,13 +245,12 @@ export function SkillFilesTab({
         <div className="grid gap-3 md:grid-cols-[220px_1fr]">
           <div className="flex min-w-0 flex-col gap-1.5">
             {files.length > 8 && (
-              <Input
-                type="search"
+              <SearchInput
                 aria-label="筛选附带文件"
+                clearLabel="清空附带文件筛选"
                 placeholder={`筛选 ${files.length} 个文件…`}
                 value={fileFilter}
-                className="h-8 text-xs"
-                onChange={event => onFileFilterChange(event.target.value)}
+                onValueChange={onFileFilterChange}
               />
             )}
             <ul
@@ -268,7 +268,7 @@ export function SkillFilesTab({
                         type="button"
                         aria-current={active ? 'true' : undefined}
                         onClick={() => onSelectFile(file.path)}
-                        className={`flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-full border-0 px-2.5 py-1.5 text-left text-xs transition-colors pointer-coarse:min-h-11 ${
+                        className={`flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-da-control border-0 px-2.5 py-1.5 text-left text-xs transition-colors pointer-coarse:min-h-11 ${
                           active
                             ? 'bg-da-well font-semibold text-da-ink'
                             : 'bg-transparent text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink'
@@ -276,7 +276,7 @@ export function SkillFilesTab({
                       >
                         <FileCode2
                           aria-hidden
-                          className={`size-3.5 shrink-0 ${active ? 'text-da-amber' : 'text-da-ink-2'}`}
+                          className={`size-3.5 shrink-0 ${active ? 'text-da-accent-fg' : 'text-da-ink-2'}`}
                         />
                         <span className="min-w-0 flex-1 truncate font-mono" title={file.path}>
                           {file.path}

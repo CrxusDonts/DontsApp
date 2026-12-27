@@ -11,10 +11,8 @@ import 'capture_models.dart';
 import 'capture_repository.dart';
 import 'capture_widgets.dart';
 
-/// Full-width Native frosted-glass quick capture composer panel (`radiusPanel`
-/// 26px `DaGlassPanel`, focus/drop ring, auto-growing input up to 132px, inline
-/// image thumbnail strip, extracted `#tag` chips, and bottom action bar with
-/// Glow primary capsule save).
+/// Quick capture composer with one outline for focus and drop states.
+/// Images, hashtags and the save action sit inside the same surface.
 class CaptureQuickBar extends StatefulWidget {
   const CaptureQuickBar({
     super.key,
@@ -120,7 +118,7 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
         .toList();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: DropTarget(
         enable: widget.dropEnabled && !_locked,
         onDragEntered: (_) => widget.onDragChanged(true),
@@ -129,39 +127,19 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
         child: DaAnimatedSurface(
           duration: DaMotion.fadeOverlayOf(context),
           curve: DaMotion.snappyCurve,
-          decoration: BoxDecoration(
-            borderRadius: da.borderRadiusPanel,
-            boxShadow: _hasFocus || widget.dragging
-                ? <BoxShadow>[
-                    BoxShadow(
-                      color: da.amber.withValues(alpha: 0.32),
-                      blurRadius: 0,
-                      spreadRadius: 1.5,
-                    ),
-                  ]
-                : const <BoxShadow>[],
+          decoration: da.composerDecoration(
+            focused: _hasFocus,
+            dragging: widget.dragging,
           ),
-          child: DaGlassPanel(
-            radius: da.radiusPanel,
-            material: widget.dragging
-                ? DaGlassMaterial.chrome
-                : DaGlassMaterial.glass,
-            padding: const EdgeInsets.fromLTRB(20, 14, 16, 10),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Focus(
+                  canRequestFocus: false,
                   onKeyEvent: (_, event) {
                     final keyboard = HardwareKeyboard.instance;
-                    if (event is KeyDownEvent &&
-                        event.logicalKey == LogicalKeyboardKey.keyV &&
-                        (keyboard.isMetaPressed || keyboard.isControlPressed) &&
-                        !keyboard.isAltPressed &&
-                        !keyboard.isShiftPressed) {
-                      if (_isTextComposing) return KeyEventResult.ignored;
-                      widget.onPaste();
-                      return KeyEventResult.handled;
-                    }
                     if (event is! KeyDownEvent ||
                         event.logicalKey != LogicalKeyboardKey.enter ||
                         keyboard.isShiftPressed) {
@@ -171,32 +149,39 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                     widget.onSubmit();
                     return KeyEventResult.handled;
                   },
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 132),
-                    child: TextField(
-                      controller: widget.textController,
-                      focusNode: widget.focusNode,
-                      readOnly: _locked,
-                      minLines: 2,
-                      maxLines: null,
-                      style: da.uiTextStyle(
-                        fontSize: 14.5,
-                        height: 1.65,
-                        color: da.ink,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: '粘贴链接、留下摘录，或写下一个念头…',
-                        hintStyle: da.uiTextStyle(
+                  child: DaPasteTarget(
+                    onPaste: () {
+                      if (!_locked && !_isTextComposing) widget.onPaste();
+                    },
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 132),
+                      child: TextField(
+                        controller: widget.textController,
+                        focusNode: widget.focusNode,
+                        readOnly: _locked,
+                        minLines: 2,
+                        maxLines: null,
+                        style: da.uiTextStyle(
                           fontSize: 14.5,
                           height: 1.65,
-                          color: da.ink2,
+                          color: da.ink,
                         ),
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        filled: false,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                        decoration: InputDecoration(
+                          hintText: '粘贴链接、留下摘录，或写下一个念头…',
+                          hintStyle: da.uiTextStyle(
+                            fontSize: 14.5,
+                            height: 1.65,
+                            color: da.ink2,
+                          ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 4,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -249,12 +234,11 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                           color: da.ink,
                         ),
                         decoration: InputDecoration(
-                          labelText: '添加收集标签',
-                          labelStyle: da.uiTextStyle(
+                          hintText: '添加收集标签',
+                          hintStyle: da.uiTextStyle(
                             fontSize: 12,
                             color: da.ink2,
                           ),
-                          floatingLabelBehavior: FloatingLabelBehavior.never,
                           isDense: true,
                           filled: false,
                           border: InputBorder.none,
@@ -266,16 +250,12 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                         ),
                       ),
                     ),
-                    IconButton(
-                      onPressed: _locked ? null : widget.onAddTag,
-                      icon: Icon(LucideIcons.plus, size: 15, color: da.ink2),
+                    DaIconButton(
                       tooltip: '添加收集标签',
-                      visualDensity: VisualDensity.compact,
-                      constraints: const BoxConstraints(
-                        minWidth: 28,
-                        minHeight: 28,
-                      ),
-                      padding: EdgeInsets.zero,
+                      onPressed: _locked ? null : widget.onAddTag,
+                      icon: LucideIcons.plus,
+                      size: 26,
+                      iconSize: 15,
                     ),
                   ],
                 ),
@@ -307,24 +287,17 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                           final showShortcutHint = constraints.maxWidth >= 460;
                           return Row(
                             children: [
-                              IconButton(
-                                onPressed: _locked ? null : widget.onPickFiles,
-                                icon: Icon(
-                                  LucideIcons.paperclip,
-                                  size: 16,
-                                  color: da.ink2,
-                                ),
+                              DaIconButton(
                                 tooltip: '添加文件',
-                                visualDensity: VisualDensity.compact,
-                                constraints: const BoxConstraints(
-                                  minWidth: 30,
-                                  minHeight: 30,
-                                ),
-                                padding: EdgeInsets.zero,
+                                onPressed: _locked ? null : widget.onPickFiles,
+                                icon: LucideIcons.paperclip,
+                                size: 30,
+                                iconSize: 16,
                               ),
                               if (pickableTags.isNotEmpty)
                                 DaPopupMenuButton<String>(
                                   tooltip: '选择标签',
+                                  triggerSize: 30,
                                   enabled: !_locked,
                                   icon: Icon(
                                     LucideIcons.hash,
@@ -351,22 +324,14 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
                                       ),
                                   ],
                                 ),
-                              IconButton(
+                              DaIconButton(
+                                tooltip: '标题、追记与图片',
                                 onPressed: _locked
                                     ? null
                                     : widget.onExpandFullForm,
-                                icon: Icon(
-                                  LucideIcons.slidersHorizontal,
-                                  size: 15,
-                                  color: da.ink2,
-                                ),
-                                tooltip: '标题、追记与图片',
-                                visualDensity: VisualDensity.compact,
-                                constraints: const BoxConstraints(
-                                  minWidth: 30,
-                                  minHeight: 30,
-                                ),
-                                padding: EdgeInsets.zero,
+                                icon: LucideIcons.slidersHorizontal,
+                                size: 30,
+                                iconSize: 15,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -496,11 +461,13 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
               Container(
                 color: da.readingSurface.withValues(alpha: 0.94),
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                child: Text(
-                  file.file.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: da.uiTextStyle(fontSize: 11, color: da.ink2),
+                child: Tooltip(
+                  message: file.file.name,
+                  excludeFromSemantics: true,
+                  child: DaFileName(
+                    file.file.name,
+                    style: da.uiTextStyle(fontSize: 11, color: da.ink2),
+                  ),
                 ),
               ),
             ],
@@ -508,26 +475,19 @@ class _CaptureQuickBarState extends State<CaptureQuickBar> {
           Positioned(
             right: 4,
             top: 4,
-            child: Tooltip(
-              message: '移除附件 ${file.file.name}',
-              child: MouseRegion(
-                cursor: _locked
-                    ? SystemMouseCursors.basic
-                    : SystemMouseCursors.click,
-                child: GestureDetector(
-                  onTap: _locked ? null : () => widget.onRemoveFile(file),
-                  child: Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: da.glassChrome,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: da.rimFlat, width: 0.5),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(LucideIcons.x, size: 12, color: da.ink),
-                  ),
-                ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: da.readingSurfaceSolid,
+                borderRadius: da.borderRadiusRibbon,
+                border: Border.all(color: da.rimFlat, width: 0.5),
+              ),
+              child: DaIconButton(
+                tooltip: '移除附件 ${file.file.name}',
+                icon: LucideIcons.x,
+                color: da.ink,
+                size: 24,
+                iconSize: 12,
+                onPressed: _locked ? null : () => widget.onRemoveFile(file),
               ),
             ),
           ),

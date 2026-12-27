@@ -70,7 +70,6 @@ class AgentWorkspaceFiles extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             SettingsGroup(
-              enableBlur: false,
               title: '参考来源',
               children: <Widget>[
                 for (final material in view.materials)
@@ -279,6 +278,7 @@ class AgentWorkspaceItemPill extends StatefulWidget {
     required this.icon,
     required this.label,
     this.badge,
+    this.isFile = false,
     required this.selected,
     required this.onTap,
   });
@@ -286,6 +286,7 @@ class AgentWorkspaceItemPill extends StatefulWidget {
   final IconData icon;
   final String label;
   final String? badge;
+  final bool isFile;
   final bool selected;
   final VoidCallback onTap;
 
@@ -294,69 +295,92 @@ class AgentWorkspaceItemPill extends StatefulWidget {
 }
 
 class _AgentWorkspaceItemPillState extends State<AgentWorkspaceItemPill> {
-  bool _hovered = false;
+  double? _stripWidth;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final width = DaHorizontalStrip.widthOf(context);
+    if (widget.selected && width != _stripWidth) _reveal();
+    _stripWidth = width;
+  }
+
+  @override
+  void didUpdateWidget(AgentWorkspaceItemPill oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selected &&
+        (!oldWidget.selected ||
+            oldWidget.label != widget.label ||
+            oldWidget.badge != widget.badge)) {
+      _reveal();
+    }
+  }
+
+  void _reveal() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.selected) return;
+      final strip = Scrollable.maybeOf(context, axis: Axis.horizontal);
+      final target = context.findRenderObject();
+      if (strip != null && target != null) {
+        strip.position.ensureVisible(target, alignment: 0.5);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final bg = widget.selected
-        ? da.segmentThumb
-        : _hovered
-        ? da.hover
-        : da.well;
-    final fg = widget.selected ? da.fg : da.fgMuted;
-
-    return Semantics(
-      button: true,
-      selected: widget.selected,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 196),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: da.borderRadiusFull,
-              boxShadow: widget.selected ? da.shadowSegment : null,
+    final style = da.uiTextStyle(
+      fontSize: 11.5,
+      fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w400,
+      color: widget.selected ? da.fg : da.ink2,
+    );
+    return Tooltip(
+      message: widget.label,
+      excludeFromSemantics: true,
+      child: Semantics(
+        selected: widget.selected,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 196),
+          child: TextButton(
+            onPressed: widget.onTap,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              minimumSize: const Size(0, 27),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                borderRadius: da.borderRadiusControl,
+              ),
+              backgroundColor: widget.selected ? da.segmentThumb : da.well,
+              overlayColor: da.accentFg,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
+              spacing: 5,
+              children: [
                 Icon(
                   widget.icon,
                   size: 12.5,
-                  color: widget.selected ? da.accentFg : da.fgMuted,
+                  color: widget.selected ? da.accentFg : da.ink2,
                 ),
-                const SizedBox(width: 5),
                 Flexible(
-                  child: Text(
-                    widget.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: da.uiTextStyle(
-                      fontSize: 11.5,
-                      fontWeight: widget.selected
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      color: fg,
-                    ),
-                  ),
+                  child: widget.isFile
+                      ? DaFileName(widget.label, style: style)
+                      : Text(
+                          widget.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: style,
+                        ),
                 ),
-                if (widget.badge case final badge?) ...<Widget>[
-                  const SizedBox(width: 4),
+                if (widget.badge case final badge?)
                   Text(
                     badge,
                     style: da.monoTextStyle(
                       fontSize: 10,
-                      color: widget.selected ? da.tintFg : da.fgFaint,
+                      color: widget.selected ? da.tintFg : da.ink2,
                     ),
                   ),
-                ],
               ],
             ),
           ),

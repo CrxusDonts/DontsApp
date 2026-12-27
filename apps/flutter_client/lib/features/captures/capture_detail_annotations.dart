@@ -195,7 +195,7 @@ class _TagFieldState extends State<_TagField> {
                   readOnly: widget.busy,
                   style: da.uiTextStyle(fontSize: 13),
                   decoration: InputDecoration(
-                    labelText: '添加标签',
+                    hintText: '添加标签',
                     isDense: true,
                     filled: true,
                     fillColor: da.well,
@@ -301,6 +301,7 @@ class CaptureDetailEntriesSection extends StatelessWidget {
               children: [
                 Expanded(
                   child: Focus(
+                    canRequestFocus: false,
                     onKeyEvent: (_, event) {
                       if (event is! KeyDownEvent ||
                           event.logicalKey != LogicalKeyboardKey.enter ||
@@ -323,8 +324,7 @@ class CaptureDetailEntriesSection extends StatelessWidget {
                         color: da.ink,
                       ),
                       decoration: InputDecoration(
-                        labelText: '添加追记',
-                        floatingLabelBehavior: FloatingLabelBehavior.never,
+                        hintText: '添加追记',
                         isDense: true,
                         filled: false,
                         border: InputBorder.none,
@@ -337,7 +337,7 @@ class CaptureDetailEntriesSection extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: busy ? null : onAddEntry,
-                  icon: Icon(LucideIcons.send, size: 15, color: da.amber),
+                  icon: Icon(LucideIcons.send, size: 15, color: da.accentFg),
                   tooltip: '保存追记',
                   visualDensity: VisualDensity.compact,
                   constraints: const BoxConstraints(
@@ -388,7 +388,7 @@ class _CaptureTimelineEntry extends StatelessWidget {
                   width: 7,
                   height: 7,
                   decoration: BoxDecoration(
-                    color: da.amber,
+                    color: da.accentFg,
                     shape: BoxShape.circle,
                   ),
                 ),

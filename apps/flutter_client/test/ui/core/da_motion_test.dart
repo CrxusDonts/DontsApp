@@ -1,5 +1,6 @@
 import 'package:dontsapp_client/app/workspace_navigation.dart';
 import 'package:dontsapp_client/app/workspace_theme.dart';
+import 'package:dontsapp_client/platform/window_chrome.dart';
 import 'package:dontsapp_client/ui/core/da_responsive.dart'
     show WorkspaceDeviceScope;
 import 'package:dontsapp_client/ui/core/ui_core.dart';
@@ -535,7 +536,6 @@ void main() {
                 setHostState = setState;
                 return WorkspaceMobileBottomNav(
                   currentPath: currentPath,
-                  enableBlur: false,
                   onSelect: (route) => setState(() => currentPath = route),
                   onSearch: () {},
                 );
@@ -549,6 +549,10 @@ void main() {
       final pillFinder = find.byKey(const ValueKey('mobile-nav-active-pill'));
       final homeTabRect = tester.getRect(
         find.byKey(const ValueKey('mobile-nav-documents')),
+      );
+      expect(
+        find.byKey(const ValueKey('mobile-nav-subscriptions')),
+        findsOneWidget,
       );
       final agentTabRect = tester.getRect(
         find.byKey(const ValueKey('mobile-nav-agent')),
@@ -703,6 +707,50 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 4));
     },
   );
+
+  testWidgets('Feedback keeps desktop actions and mobile navigation clear', (
+    tester,
+  ) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.devicePixelRatio = 1;
+    for (final mobile in [false, true]) {
+      final size = mobile ? const Size(390, 844) : const Size(820, 540);
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(
+        _motionTestApp(
+          WorkspaceDeviceScope(
+            isMobile: mobile,
+            child: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showDaToast(context, '已附带文章'),
+                child: const Text('添加'),
+              ),
+            ),
+          ),
+          disableAnimations: true,
+        ),
+      );
+      await tester.tap(find.text('添加'));
+      await tester.pumpAndSettle();
+      final toast = find.byType(ShadToast);
+      final box = tester.getRect(toast);
+      expect(tester.widget<ShadToast>(toast).animateIn, isEmpty);
+      expect(tester.widget<ShadToast>(toast).animateOut, isEmpty);
+      expect(box.center.dx, closeTo(size.width / 2, 1));
+      if (mobile) {
+        expect(
+          box.bottom,
+          lessThanOrEqualTo(size.height - kWorkspaceMobileBottomNavClearance),
+        );
+        expect(box.top, greaterThan(size.height / 2));
+      } else {
+        expect(box.top, greaterThan(kMacTitlebarHeight));
+        expect(box.bottom, lessThan(size.height / 2));
+      }
+      await tester.pumpAndSettle(const Duration(seconds: 4));
+    }
+  });
 
   testWidgets(
     'DaSlidingTrack(axis: Axis.vertical) glides vertically and follows dragOffset',

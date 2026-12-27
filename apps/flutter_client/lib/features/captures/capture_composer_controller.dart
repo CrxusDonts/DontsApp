@@ -356,13 +356,14 @@ class CaptureComposerController extends ChangeNotifier {
       );
       return;
     }
-    final route = DialogRoute<void>(
+    await showDaDialog<void>(
       context: context,
       barrierDismissible: false,
-      barrierColor: context.da.scrim,
-      builder: (_) => buildForm(asBottomSheet: false),
+      waitForDismissal: true,
+      builder: (dialogContext) => ensureDaShadTheme(
+        dialogContext,
+        child: buildForm(asBottomSheet: false),
+      ),
     );
-    await Navigator.of(context).push(route);
-    await route.completed;
   }
 }

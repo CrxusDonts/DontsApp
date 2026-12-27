@@ -5,6 +5,7 @@ import 'package:dontsapp_client/app/donts_app.dart';
 import 'package:dontsapp_client/data/session.dart';
 import 'package:dontsapp_client/features/agent/agent_protocol.dart';
 import 'package:dontsapp_client/features/settings/settings_screen.dart';
+import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import 'support/agent_history.dart';
 import 'support/memory_session_store.dart';
 
 void main() {
@@ -129,15 +131,21 @@ void main() {
     final dialog = find.byType(AlertDialog);
     Finder inDialog(Finder child) =>
         find.descendant(of: dialog, matching: child);
-    await tap(inDialog(find.byType(DropdownButton<String>)).first);
-    await tap(find.text('contract').last);
-    await tap(inDialog(find.byType(DropdownButton<String>)).last);
-    await tap(find.text('访问令牌').last);
+    await tap(inDialog(find.byKey(const ValueKey('agent-mcp-service-select'))));
+    await tap(find.widgetWithText(ShadOption<String>, 'contract'));
+    await tap(
+      inDialog(
+        find.byWidgetPredicate(
+          (widget) => widget is DaSelect<String> && widget.label == '认证方式',
+        ),
+      ),
+    );
+    await tap(find.widgetWithText(ShadOption<String>, '访问令牌'));
     final token = inDialog(find.byType(TextField));
     await wait(token);
     await tester.enterText(token, 'synthetic-mcp-only');
     await tap(inDialog(find.text('连接')));
-    await wait(find.text('contract · 已连接'));
+    await wait(find.text('已连接'));
 
     late String connectionId;
     await tester.runAsync(() async {
@@ -159,7 +167,17 @@ void main() {
       );
     });
 
-    await tap(find.descendant(of: settings, matching: find.byTooltip('返回工作区')));
+    final connection = find.byKey(ValueKey('agent-connection-$connectionId'));
+    await wait(
+      find.descendant(of: connection, matching: find.text('contract')),
+    );
+    await wait(find.descendant(of: connection, matching: find.text('已连接')));
+    await tap(
+      find.descendant(
+        of: settings,
+        matching: find.byTooltip(Platform.isAndroid ? '返回' : '返回工作区'),
+      ),
+    );
     final composer = find.byWidgetPredicate(
       (widget) =>
           widget is TextField &&
@@ -167,7 +185,7 @@ void main() {
     );
     await wait(composer);
     await tester.enterText(composer, goal);
-    await tap(find.byTooltip('发送'));
+    await tap(enabledAgentSend);
     await wait(find.text('授权并继续'));
     await wait(find.text('授权范围：整个连接'));
 

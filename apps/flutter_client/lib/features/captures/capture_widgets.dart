@@ -6,8 +6,7 @@ import 'package:dontsapp_client/ui/core/ui_core.dart';
 
 import 'capture_models.dart';
 
-/// Native capsule button with Glow primary CTA, frosted glass secondary,
-/// quiet hover state, and zero Material ripple.
+/// Primary and secondary capture actions with quiet hover feedback.
 class CaptureActionButton extends StatefulWidget {
   const CaptureActionButton({
     super.key,
@@ -48,11 +47,11 @@ class _CaptureActionButtonState extends State<CaptureActionButton> {
     final List<BoxShadow>? shadows;
     if (widget.primary) {
       bg = !enabled
-          ? da.glow.withValues(alpha: 0.45)
+          ? da.action.withValues(alpha: 0.45)
           : _hovered
-          ? da.glowHover
-          : da.glow;
-      fg = enabled ? da.onGlow : da.onGlow.withValues(alpha: 0.55);
+          ? da.actionHover
+          : da.action;
+      fg = enabled ? da.onAction : da.onAction.withValues(alpha: 0.55);
       border = da.rimFlat;
       shadows = enabled ? da.shadowGlass : null;
     } else if (widget.danger) {
@@ -75,6 +74,8 @@ class _CaptureActionButtonState extends State<CaptureActionButton> {
       excludeSemantics: true,
       liveRegion: widget.busy,
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusControl,
+        focusColor: widget.primary ? da.onAction : null,
         enabled: enabled,
         onHoverChanged: (v) => setState(() => _hovered = v),
         onTap: enabled ? widget.onPressed : null,
@@ -85,7 +86,7 @@ class _CaptureActionButtonState extends State<CaptureActionButton> {
           padding: EdgeInsets.symmetric(horizontal: widget.compact ? 12 : 14),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: da.borderRadiusFull,
+            borderRadius: da.borderRadiusControl,
             border: Border.all(color: border, width: 0.5),
             boxShadow: shadows,
           ),
@@ -113,12 +114,13 @@ class _CaptureActionButtonState extends State<CaptureActionButton> {
   }
 }
 
-/// Native capsule tag chip with optional filter click, AI badge, and delete button.
+/// Tag with optional filter, attribution and removal actions.
 class CaptureTagChip extends StatefulWidget {
   const CaptureTagChip({
     super.key,
     required this.label,
     this.prefix = '#',
+    this.isFile = false,
     this.suggested = false,
     this.active = false,
     this.onTap,
@@ -128,6 +130,7 @@ class CaptureTagChip extends StatefulWidget {
 
   final String label;
   final String prefix;
+  final bool isFile;
   final bool suggested;
   final bool active;
   final VoidCallback? onTap;
@@ -157,6 +160,12 @@ class _CaptureTagChipState extends State<CaptureTagChip> {
         ? da.ink
         : da.ink2;
 
+    final style = da.uiTextStyle(
+      fontSize: 12,
+      fontWeight: widget.active ? FontWeight.w600 : FontWeight.w500,
+      height: 1.25,
+      color: fg,
+    );
     return MouseRegion(
       cursor: widget.onTap != null
           ? SystemMouseCursors.click
@@ -168,7 +177,7 @@ class _CaptureTagChipState extends State<CaptureTagChip> {
         curve: DaMotion.snappyCurve,
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: da.borderRadiusFull,
+          borderRadius: da.borderRadiusRibbon,
           border: widget.active
               ? Border.all(color: da.rimFlat, width: 0.5)
               : null,
@@ -177,52 +186,58 @@ class _CaptureTagChipState extends State<CaptureTagChip> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: widget.onTap,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  10,
-                  4.5,
-                  widget.onDelete == null ? 10 : 4,
-                  4.5,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (widget.suggested) ...[
-                      Icon(LucideIcons.sparkles, size: 11, color: da.amber),
-                      const SizedBox(width: 4),
-                    ],
-                    Text(
-                      '${widget.prefix}${widget.label}',
-                      style: da.uiTextStyle(
-                        fontSize: 12,
-                        fontWeight: widget.active
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                        height: 1.25,
-                        color: fg,
-                      ),
+            Flexible(
+              child: DaControlFocus(
+                radius: da.borderRadiusRibbon,
+                child: InkWell(
+                  borderRadius: da.borderRadiusRibbon,
+                  onTap: widget.onTap,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      10,
+                      4.5,
+                      widget.onDelete == null ? 10 : 4,
+                      4.5,
                     ),
-                  ],
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (widget.suggested) ...[
+                          Icon(
+                            LucideIcons.sparkles,
+                            size: 11,
+                            color: da.accentFg,
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        Flexible(
+                          child: widget.isFile
+                              ? Tooltip(
+                                  message: widget.label,
+                                  excludeFromSemantics: true,
+                                  child: DaFileName(widget.label, style: style),
+                                )
+                              : Text(
+                                  '${widget.prefix}${widget.label}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: style,
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
             if (widget.onDelete != null)
-              Tooltip(
-                message: widget.deleteTooltip ?? '移除标签 ${widget.label}',
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: widget.onDelete,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(2, 4, 7, 4),
-                      child: Icon(LucideIcons.x, size: 11, color: da.ink3),
-                    ),
-                  ),
-                ),
+              DaIconButton(
+                tooltip: widget.deleteTooltip ?? '移除标签 ${widget.label}',
+                size: 24,
+                iconSize: 11,
+                color: da.ink2,
+                icon: LucideIcons.x,
+                onPressed: widget.onDelete,
               ),
           ],
         ),
@@ -231,9 +246,7 @@ class _CaptureTagChipState extends State<CaptureTagChip> {
   }
 }
 
-/// Controlled floating frosted-glass capsule toast (undo receipts & quick confirmations).
-///
-/// Works identically inside [ShadApp] and standalone [MaterialApp] widget tests.
+/// Undo receipts and quick confirmations in ShadApp and MaterialApp.
 class CaptureFloatingToast extends StatelessWidget {
   const CaptureFloatingToast({
     super.key,
@@ -281,8 +294,8 @@ class CaptureFloatingToast extends StatelessWidget {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: da.glow,
-                        borderRadius: da.borderRadiusFull,
+                        color: da.action,
+                        borderRadius: da.borderRadiusRibbon,
                       ),
                       child: Text(
                         notice.actionLabel!,
@@ -290,7 +303,7 @@ class CaptureFloatingToast extends StatelessWidget {
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           height: 1.2,
-                          color: da.onGlow,
+                          color: da.onAction,
                         ),
                       ),
                     ),
@@ -319,7 +332,7 @@ class CaptureFloatingToast extends StatelessWidget {
   }
 }
 
-/// Native glass skeleton card list used during initial inbox loading.
+/// Loading placeholders for the first page of captures.
 class CaptureLoadingSkeleton extends StatelessWidget {
   const CaptureLoadingSkeleton({
     super.key,

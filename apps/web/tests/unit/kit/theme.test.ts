@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cn } from '@dontsapp/ui/kit/cn';
 import { DA_SPRINGS } from '@dontsapp/ui/kit/motion';
@@ -53,8 +53,9 @@ const nativeTokens = [
   'glow',
   'glow-hover',
   'on-glow',
-  'mist',
-  'dusk',
+  'action',
+  'action-hover',
+  'on-action',
   'glass',
   'glass-chrome',
   'glass-fallback',
@@ -62,7 +63,6 @@ const nativeTokens = [
   'glass-clear',
   'glass-clear-solid',
   'rim-top',
-  'rim-bottom',
   'rim-flat',
   'reading-surface',
   'reading-surface-solid',
@@ -112,109 +112,92 @@ function block(css: string, selector: string) {
 }
 
 describe('kit theme', () => {
-  it('defines every Native and compatible token for light and dark', () => {
+  it('defines every Soft and compatible token for light and dark', () => {
     for (const selector of [':root', '[data-theme="dark"]']) {
       const body = block(theme, selector);
       for (const name of allTokens) expect(body, `${selector} --da-${name}`).toContain(`--da-${name}:`);
     }
   });
 
-  it('keeps the dark native editor and workspace on the same reading and code surfaces', () => {
+  it.each(['light', 'dark'])('keeps %s surfaces, syntax, actions and feedback aligned across hosts', appearance => {
     const host = readFileSync(
       fileURLToPath(new URL('../../../../editor-host/public/editor.css', import.meta.url)),
       'utf8',
     );
-    const dark = block(theme, '[data-theme="dark"]');
-    const editor = block(host, ':root[data-theme="dark"]');
-    for (const name of [
-      'reading-surface-solid',
-      'ink',
-      'ink-2',
-      'ink-3',
-      'glass-chrome',
-      'hairline',
-      'well',
-      'code-bg',
-      'code-fg',
-      'code-head',
-      'code-muted',
-    ]) {
-      const token = dark.split(`--da-${name}: `)[1]?.split(';')[0];
-      expect(token, name).toBeTruthy();
-      expect(editor).toContain(`--da-${name}: ${token};`);
+    const palette = readFileSync(
+      fileURLToPath(new URL('../../../../flutter_client/lib/ui/core/da_soft_palette.dart', import.meta.url)),
+      'utf8',
+    );
+    const light = appearance === 'light';
+    const css = block(theme, light ? ':root' : '[data-theme="dark"]');
+    const editor = block(host, ':root[data-theme="' + appearance + '"]');
+    const dart = palette.split(light ? 'const _softLight =' : 'const _softDark =')[1]!.split('shadowGlass:')[0]!;
+    const colors = [...dart.matchAll(/(\w+): Color\(0x([0-9A-F]{2})([0-9A-F]{6})\)/g)];
+    expect(colors.length).toBeGreaterThan(35);
+    for (const [, field, alpha, hex] of colors) {
+      const name =
+        field === 'readingSurface'
+          ? 'reading-surface-solid'
+          : field!.replace(/[A-Z0-9]/g, letter => '-' + letter.toLowerCase());
+      const value = '#' + (hex! + (alpha === 'FF' ? '' : alpha)).toLowerCase();
+      expect(css, name).toContain('--da-' + name + ': ' + value + ';');
+      if (editor.includes('--da-' + name + ':')) {
+        expect(editor, name).toContain('--da-' + name + ': ' + value + ';');
+      }
+    }
+    expect(css).toContain('--da-canvas: ' + (light ? '#fafafa' : '#0c0c0c'));
+    expect(css).toContain('--da-accent: ' + (light ? '#116ff8' : '#2f80ff'));
+    expect(css).toContain('--da-on-action: #ffffff');
+    expect(css).toContain('--da-primary: var(--da-ink)');
+    expect(editor).toContain('--da-paper: ' + (light ? '#ffffff' : '#131313'));
+  });
+
+  it('matches the initial native window and WebView backgrounds before the first frame', () => {
+    function native(path: string) {
+      return readFileSync(new URL('../../../../flutter_client/' + path, import.meta.url), 'utf8');
+    }
+    const window = native('macos/Runner/MainFlutterWindow.swift');
+    const android = 'android/app/src/main/';
+    const editor = native(android + 'kotlin/com/ddonts/dontsapp/mobile/EditorHost.kt');
+    expect(window).toContain('gray(dark ? 0x0C : 0xFA)');
+    expect(window).toContain('gray(dark ? 0x13 : 0xFF)');
+    expect(editor).toContain('if (dark) Color.rgb(0x13, 0x13, 0x13) else Color.WHITE');
+    for (const [suffix, canvas] of [
+      ['', '#FAFAFA'],
+      ['-night', '#0C0C0C'],
+    ] as const) {
+      const xml = native(android + 'res/values' + suffix + '/styles.xml');
+      expect(xml).toContain('<color name="da_paper">' + canvas + '</color>');
+      expect(xml).toContain('<item name="android:windowBackground">@color/da_paper</item>');
     }
   });
 
-  it('implements the Stringers Native palette, glow contrast guardrail, and radius scale', () => {
+  it('resolves editor and mind map colors without the outer Web app stylesheet', () => {
+    const host = new URL('../../../../editor-host/', import.meta.url);
+    const styles = readdirSync(new URL('public/', host))
+      .filter(name => name.endsWith('.css'))
+      .map(name => readFileSync(new URL('public/' + name, host), 'utf8'));
+    styles.push(readFileSync(new URL('src/mindmap-chrome-css.ts', host), 'utf8'));
+    const css = styles.join('\n');
+    const defined = new Set([...css.matchAll(/(--da-[\w-]+)\s*:/g)].map(match => match[1]));
+    const used = new Set([...css.matchAll(/var\((--da-[\w-]+)\)/g)].map(match => match[1]));
+    expect(used.size).toBeGreaterThan(25);
+    expect([...used].filter(name => !defined.has(name))).toEqual([]);
+  });
+
+  it('uses one Soft radius scale and opaque surfaces without backdrop filtering', () => {
     const light = block(theme, ':root');
-    expect(light).toContain('--da-canvas: #f6f6f4');
-    expect(light).toContain('--da-well: #ecece9');
-    expect(light).toContain('--da-hairline: #dcdcd8');
-    expect(light).toContain('--da-ink: #111113');
-    expect(light).toContain('--da-ink-2: #6e6e73');
-    expect(light).toContain('--da-ink-3: #b4b4b9');
-    expect(light).toContain('--da-amber: #b4791f');
-    expect(light).toContain('--da-glow: #f2c97a');
-    expect(light).toContain('--da-on-glow: #111113');
-    expect(light).toContain('--da-mist: #dce5eb');
-    expect(light).toContain('--da-surface: var(--da-glass-solid)');
-    expect(light).toContain('--da-primary: var(--da-ink)');
-    expect(light).toContain('--da-accent: var(--da-amber)');
-    expect(light).toContain('--da-danger-solid: #c2452d');
-    expect(light).toContain('--da-on-danger: #ffffff');
-    expect(light).toContain('--da-code-bg: #f3f3f0');
-    expect(light).toContain('--da-code-fg: #18181b');
-    expect(light).toContain('--da-code-head: #ecece8');
-    expect(light).toContain('--da-code-muted: #6e6e73');
-    expect(light).toContain('--da-code-keyword: #793fa0');
-    expect(light).toContain('--da-code-string: #2b6b46');
-    expect(light).toContain('--da-code-number: #9a5d10');
-    expect(light).toContain('--da-code-function: #215896');
-    expect(light).toContain('--da-code-type: #6b3fa0');
-    expect(light).toContain('--da-code-property: #a13426');
-    expect(light).toContain('--da-radius-track: 4px');
-    expect(light).toContain('--da-radius-ribbon: 8px');
-    expect(light).toContain('--da-radius-tile: 24px');
-    expect(light).toContain('--da-radius-panel: 26px');
-    expect(light).toContain('--da-radius-hero-panel: 28px');
-    expect(light).toContain('--da-radius-full: 9999px');
-    expect(light).toContain('--da-shadow-glass: 0 10px 30px rgb(17 17 19 / 0.07)');
-
-    const dark = block(theme, '[data-theme="dark"]');
-    expect(dark).toContain('--da-canvas: #141a22');
-    expect(dark).toContain('--da-well: #394453');
-    expect(dark).toContain('--da-hairline: #424c58');
-    expect(dark).toContain('--da-ink: #eef1f4');
-    expect(dark).toContain('--da-ink-2: #bdc6d1');
-    expect(dark).toContain('--da-ink-3: #a4b3c3');
-    expect(dark).toContain('--da-amber: #e9b45c');
-    expect(dark).toContain('--da-glow: #f3cb84');
-    expect(dark).toContain('--da-on-glow: #111113');
-    expect(dark).toContain('--da-mist: #34465c');
-    expect(dark).toContain('--da-glass-solid: #2a323e');
-    expect(dark).toContain('--da-surface: var(--da-glass-solid)');
-    expect(dark).toContain('--da-primary: var(--da-ink)');
-    expect(dark).toContain('--da-accent: var(--da-amber)');
-    expect(dark).toContain('--da-danger-solid: #b83b24');
-    expect(dark).toContain('--da-on-danger: #ffffff');
-    expect(dark).toContain('--da-code-bg: #171e27');
-    expect(dark).toContain('--da-code-fg: #e2eaf4');
-    expect(dark).toContain('--da-code-head: #2a333f');
-    expect(dark).toContain('--da-code-muted: #bdc6d1');
-    expect(dark).toContain('--da-code-keyword: #c8a4ed');
-    expect(dark).toContain('--da-code-string: #7cc4a0');
-    expect(dark).toContain('--da-code-number: #f3cb84');
-    expect(dark).toContain('--da-code-function: #91bcf5');
-    expect(dark).toContain('--da-code-type: #d6c5f5');
-    expect(dark).toContain('--da-code-property: #f28b82');
-    expect(dark).toContain('--da-shadow-glass: 0 8px 24px rgb(5 10 17 / 0.18)');
+    const scale = { track: 4, ribbon: 8, segment: 9, control: 10, tile: 12, panel: 16, 'hero-panel': 20, full: 9999 };
+    for (const [name, radius] of Object.entries(scale)) {
+      expect(light).toContain('--da-radius-' + name + ': ' + radius + 'px;');
+      expect(theme).toContain('--radius-da-' + name + ': var(--da-radius-' + name + ')');
+    }
+    expect(theme).not.toMatch(/backdrop-filter:\s*blur|radial-gradient/);
+    expect(theme).toContain('--da-shadow-glass: 0 1px 2px');
   });
 
-  it('exports Native utilities and maps every token into the da- Tailwind namespace', () => {
+  it('exports Soft utilities and maps every token into the da- Tailwind namespace', () => {
     for (const name of allTokens) expect(theme).toContain(`--color-da-${name}: var(--da-${name})`);
-    for (const radius of ['track', 'ribbon', 'tile', 'panel', 'hero-panel', 'full']) {
-      expect(theme).toContain(`--radius-da-${radius}: var(--da-radius-${radius})`);
-    }
     for (const shadow of ['glass', 'segment', 'overlay']) {
       expect(theme).toContain(`--shadow-da-${shadow}: var(--da-shadow-${shadow})`);
     }

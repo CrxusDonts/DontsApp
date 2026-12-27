@@ -15,6 +15,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'support/memory_session_store.dart';
 
+import 'support/agent_history.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   const configPath = String.fromEnvironment('DONTS_TEST_CONFIG');
@@ -154,18 +156,13 @@ void main() {
         await temporary.rename(result.path);
       });
 
-      await _tap(tester, find.byTooltip('新对话').first);
+      await _tap(tester, newAgentConversation);
       await _wait(tester, () => _rename.evaluate().isEmpty, '仅有本地空草稿');
       expect(createRequests, 0);
       final composer = _fieldWithHint('向 Agent 提问');
       await _wait(tester, () => composer.evaluate().isNotEmpty, '输入框可用');
       await tester.enterText(composer, '原生验收：新对话重命名');
-      await _tap(
-        tester,
-        find.byWidgetPredicate(
-          (widget) => widget is IconButton && widget.tooltip == '发送',
-        ),
-      );
+      await _tap(tester, enabledAgentSend);
       await _wait(tester, () => _rename.evaluate().isNotEmpty, '首发后可以改名');
       expect(createRequests, 1);
       await _tap(tester, _rename);

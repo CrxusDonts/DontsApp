@@ -1,8 +1,10 @@
 import 'package:flutter/gestures.dart' show kPrimaryButton, kTouchSlop;
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'da_motion_tokens.dart';
 import 'da_spring.dart';
+import 'da_tokens.dart';
 
 /// Tactile press-feedback proportions unified across capsules and list rows.
 enum DaPressVariant {
@@ -24,6 +26,9 @@ class DaPressFeedback extends StatefulWidget {
     required this.child,
     this.onTap,
     this.onLongPress,
+    this.focusRadius,
+    this.focusNode,
+    this.focusColor,
     this.variant = DaPressVariant.capsule,
     this.enabled = true,
     this.cursor,
@@ -35,6 +40,12 @@ class DaPressFeedback extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
+
+  /// Supply the surface radius for keyboard activation. Leave this null if a
+  /// parent or child already owns traversal (for example a roving tree row).
+  final BorderRadius? focusRadius;
+  final FocusNode? focusNode;
+  final Color? focusColor;
   final DaPressVariant variant;
   final bool enabled;
   final MouseCursor? cursor;
@@ -101,6 +112,17 @@ class _DaPressFeedbackState extends State<DaPressFeedback> {
       );
     }
 
+    if (widget.focusRadius case final radius?
+        when active && widget.onTap != null) {
+      content = DaControlFocus(
+        radius: radius,
+        onActivate: widget.onTap,
+        focusNode: widget.focusNode,
+        color: widget.focusColor,
+        child: content,
+      );
+    }
+
     if (!active && widget.cursor == null && widget.onHoverChanged == null) {
       return content;
     }
@@ -117,7 +139,7 @@ class _DaPressFeedbackState extends State<DaPressFeedback> {
       child: active
           ? Listener(
               // Start visual feedback before the tap vs. scroll arena resolves.
-              // Only GestureDetector can actually commit the action.
+              // Only GestureDetector can commit a pointer action.
               onPointerDown: (e) {
                 if (_pointer != null || e.buttons != kPrimaryButton) return;
                 _pointer = e.pointer;
@@ -143,4 +165,92 @@ class _DaPressFeedbackState extends State<DaPressFeedback> {
           : content,
     );
   }
+}
+
+/// An inset focus ring never changes layout. For a trigger with its own
+/// keyboard handler, observe descendant focus without adding another stop.
+class DaControlFocus extends StatelessWidget {
+  const DaControlFocus({
+    super.key,
+    required this.radius,
+    required this.child,
+    this.onActivate,
+    this.focusNode,
+    this.color,
+  });
+
+  final BorderRadius radius;
+  final Widget child;
+  final VoidCallback? onActivate;
+  final FocusNode? focusNode;
+  final Color? color;
+
+  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
+    final keyboard = HardwareKeyboard.instance;
+    if (!node.hasPrimaryFocus ||
+        onActivate == null ||
+        event is! KeyDownEvent ||
+        keyboard.isMetaPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isShiftPressed) {
+      return KeyEventResult.ignored;
+    }
+    if (event.logicalKey != LogicalKeyboardKey.space &&
+        event.logicalKey != LogicalKeyboardKey.enter &&
+        event.logicalKey != LogicalKeyboardKey.numpadEnter) {
+      return KeyEventResult.ignored;
+    }
+    onActivate!();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    focusNode: focusNode,
+    canRequestFocus: onActivate != null,
+    onKeyEvent: _handleKey,
+    child: Builder(
+      builder: (context) {
+        final node = Focus.of(context);
+        final focused = onActivate == null
+            ? node.hasFocus
+            : node.hasPrimaryFocus;
+        return DaFocusRing(
+          radius: radius,
+          focused: focused,
+          color: color,
+          child: child,
+        );
+      },
+    ),
+  );
+}
+
+/// Paint over the surface so showing focus never moves or rebuilds its content.
+class DaFocusRing extends StatelessWidget {
+  const DaFocusRing({
+    super.key,
+    required this.radius,
+    required this.focused,
+    required this.child,
+    this.color,
+  });
+
+  final BorderRadius radius;
+  final bool focused;
+  final Widget child;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    position: DecorationPosition.foreground,
+    decoration: BoxDecoration(
+      borderRadius: radius,
+      border: focused
+          ? Border.all(color: color ?? context.da.accentFg, width: 1.5)
+          : null,
+    ),
+    child: child,
+  );
 }

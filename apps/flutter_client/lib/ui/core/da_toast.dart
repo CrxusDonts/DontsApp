@@ -5,19 +5,20 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../platform/window_chrome.dart';
 import 'da_motion.dart';
 import 'da_overlay.dart';
 import 'da_responsive.dart';
 import 'da_status.dart';
 import 'da_tokens.dart';
 
-/// Shows a lightweight Native floating capsule toast notification using
+/// Shows a lightweight floating toast notification using
 /// [ShadToaster] when available, falling back to an identically styled
-/// floating capsule [SnackBar] inside isolated tests.
+/// floating [SnackBar] inside isolated tests.
 ///
 /// Uses [DaTokens.readingSurfaceSolid] (zero `BackdropFilter`) so toasts stay
-/// crisp over embedded `EditorView`s, and automatically clears the `62px`
-/// mobile floating bottom navigation bar on compact viewports.
+/// crisp over embedded `EditorView`s. Keep desktop composer actions clear and
+/// leave room for the bottom navigation on phones.
 void showDaToast(
   BuildContext context,
   String message, {
@@ -28,6 +29,8 @@ void showDaToast(
   bool? showCloseIcon,
 }) {
   final da = context.da;
+  final desktop =
+      workspaceViewportModeOf(context) == WorkspaceViewportMode.desktop;
   final compact = isCompactViewport(context);
   final bottomPadding = MediaQuery.maybePaddingOf(context)?.bottom ?? 0.0;
   final bottomOffset =
@@ -59,7 +62,7 @@ void showDaToast(
       da.ink,
       daOverlayRimColor(da),
       LucideIcons.triangleAlert,
-      da.amber,
+      da.warning,
     ),
     DaStatusTone.success => (
       da.readingSurfaceSolid,
@@ -73,7 +76,7 @@ void showDaToast(
       da.ink,
       daOverlayRimColor(da),
       LucideIcons.sparkles,
-      da.amber,
+      da.accentFg,
     ),
     DaStatusTone.neutral => (
       da.readingSurfaceSolid,
@@ -126,23 +129,23 @@ void showDaToast(
     final horizontalEnd = displayClose ? 10.0 : (hasAction ? 10.0 : 16.0);
     toaster.show(
       ShadToast(
-        alignment: Alignment.bottomCenter,
-        offset: Offset(16, bottomOffset),
+        alignment: desktop ? Alignment.topCenter : Alignment.bottomCenter,
+        offset: Offset(16, desktop ? kMacTitlebarHeight + 12 : bottomOffset),
         duration: effectiveDuration,
         backgroundColor: bg,
-        radius: da.borderRadiusFull,
-        shadows: da.shadowGlass,
+        radius: da.borderRadiusTile,
+        shadows: da.shadowOverlay,
         constraints: const BoxConstraints(maxWidth: 440),
         border: ShadBorder.all(
           color: borderColor,
-          radius: da.borderRadiusFull,
+          radius: da.borderRadiusTile,
           width: 0.5,
         ),
         padding: EdgeInsets.fromLTRB(16, 9, horizontalEnd, 9),
         mainAxisSize: MainAxisSize.min,
         closeIcon: const SizedBox.shrink(),
-        animateIn: DaMotion.toastInEffects(context),
-        animateOut: DaMotion.toastOutEffects(context),
+        animateIn: DaMotion.toastInEffects(context, fromTop: desktop),
+        animateOut: DaMotion.toastOutEffects(context, fromTop: desktop),
         description: buildContent(onDismiss: () => toaster.hide()),
       ),
     );
@@ -173,7 +176,7 @@ void showDaToast(
         ),
         margin: snackMargin,
         shape: RoundedRectangleBorder(
-          borderRadius: da.borderRadiusFull,
+          borderRadius: da.borderRadiusTile,
           side: BorderSide(color: borderColor, width: 0.5),
         ),
       ),
@@ -200,6 +203,7 @@ class _DaToastActionPillState extends State<_DaToastActionPill> {
       button: true,
       label: widget.label,
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusControl,
         variant: DaPressVariant.capsule,
         onTap: widget.onPressed,
         onHoverChanged: (hovered) => setState(() => _hovered = hovered),
@@ -207,8 +211,8 @@ class _DaToastActionPillState extends State<_DaToastActionPill> {
           duration: DaMotion.fadeOverlayOf(context),
           curve: DaMotion.snappyCurve,
           decoration: BoxDecoration(
-            color: _hovered ? da.glowHover : da.glow,
-            borderRadius: da.borderRadiusFull,
+            color: _hovered ? da.actionHover : da.action,
+            borderRadius: da.borderRadiusControl,
             border: Border.all(color: da.rimFlat, width: 0.5),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
@@ -218,7 +222,7 @@ class _DaToastActionPillState extends State<_DaToastActionPill> {
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
               height: 1.2,
-              color: da.onGlow,
+              color: da.onAction,
             ),
           ),
         ),
@@ -246,6 +250,7 @@ class _DaToastCloseButtonState extends State<_DaToastCloseButton> {
       button: true,
       label: '关闭提示',
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusFull,
         variant: DaPressVariant.capsule,
         onTap: widget.onPressed,
         onHoverChanged: (hovered) => setState(() => _hovered = hovered),

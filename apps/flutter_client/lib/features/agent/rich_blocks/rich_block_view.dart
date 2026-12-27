@@ -37,7 +37,7 @@ class RichBlockView extends StatelessWidget {
       RichBlockParsedMindMap(:final data) => RichMindMapBlock(data: data),
       RichBlockParseFailure() when streaming => Row(
         children: <Widget>[
-          DaSpinner(color: da.amber),
+          DaSpinner(color: da.accentFg),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

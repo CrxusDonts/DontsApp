@@ -4,12 +4,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
 import 'document_session.dart';
-import 'document_ui_helpers.dart';
 
-/// Overflow popover menu for document actions inside `DocumentTopBar`.
-///
-/// Uses WebView-safe `da.readingSurface` (zero `BackdropFilter`) because this
-/// popover floats directly above the embedded `EditorView`.
+/// Flutter positions the menu within the window and scrolls lengthy menus.
 class DocumentMoreMenu extends StatelessWidget {
   const DocumentMoreMenu({
     super.key,
@@ -35,7 +31,7 @@ class DocumentMoreMenu extends StatelessWidget {
   });
 
   final DocumentSession session;
-  final ShadPopoverController controller;
+  final MenuController controller;
   final double buttonSize;
   final double iconSize;
   final bool canFindReplace;
@@ -57,113 +53,95 @@ class DocumentMoreMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    void runAction(VoidCallback action) {
-      controller.hide();
-      action();
-    }
-
-    return ShadPopover(
+    return DaIconMenu(
       controller: controller,
-      effects: DaMotion.popoverEffectsOf(context),
-      reverseDuration: DaMotion.fadeFastOf(context),
-      padding: const EdgeInsets.all(8),
-      popover: (_) => SizedBox(
-        width: 224,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (onToggleOutline != null)
-              DocumentMenuItem(
-                icon: LucideIcons.listTree,
-                label: '页面目录',
-                onPressed: () => runAction(onToggleOutline!),
-              ),
-            DocumentMenuItem(
-              icon: LucideIcons.history,
-              label: '历史版本',
-              onPressed: () => runAction(onHistory),
-            ),
-            DocumentMenuItem(
-              icon: LucideIcons.download,
-              label: '导出此页',
-              onPressed: () => runAction(onExportPage),
-            ),
-            DocumentMenuItem(
-              icon: LucideIcons.fileCode,
-              label: '导出 Markdown',
-              onPressed: () => runAction(onExportMarkdown),
-            ),
-            DocumentMenuItem(
-              icon: LucideIcons.folderInput,
-              label: '移动页面',
-              onPressed: () => runAction(onMove),
-            ),
-            DocumentMenuItem(
-              icon: LucideIcons.link2,
-              label: '复制页面链接',
-              onPressed: () => runAction(onCopyPageLink),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),
-            ),
-            DocumentMenuItem(
-              icon: LucideIcons.search,
-              label: '查找与替换',
-              shortcut: hideDesktopShortcuts ? null : '⌘F',
-              enabled: canFindReplace,
-              onPressed: () => runAction(onOpenFindReplace),
-            ),
-            if (!hideDesktopShortcuts)
-              DocumentMenuItem(
-                icon: LucideIcons.keyboard,
-                label: '键盘快捷键',
-                enabled: !session.composing,
-                onPressed: () => runAction(onShowShortcuts),
-              ),
-            DocumentMenuItem(
-              icon: LucideIcons.paperclip,
-              label: '文档附件',
-              onPressed: () => runAction(onAttachments),
-            ),
-            DocumentMenuItem(
-              icon: LucideIcons.arrowLeftRight,
-              label: '反向链接',
-              onPressed: () => runAction(onBacklinks),
-            ),
-            if (onShareDocument != null)
-              DocumentMenuItem(
-                icon: LucideIcons.share2,
-                label: '分享链接',
-                onPressed: () => runAction(onShareDocument!),
-              ),
-            if (onOpenBlog != null)
-              DocumentMenuItem(
-                icon: LucideIcons.globe,
-                label: '发布到博客',
-                onPressed: () => runAction(onOpenBlog!),
-              ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),
-            ),
-            DocumentMenuItem(
-              icon: LucideIcons.trash2,
-              label: '移入回收站',
-              danger: true,
-              onPressed: () => runAction(onTrashCurrent),
-            ),
-          ],
+      tooltip: '更多操作',
+      icon: LucideIcons.ellipsis,
+      size: buttonSize,
+      iconSize: iconSize,
+      items: [
+        if (onToggleOutline != null)
+          DaMenuItem(
+            icon: LucideIcons.listTree,
+            label: '页面目录',
+            autofocus: true,
+            onPressed: onToggleOutline,
+          ),
+        DaMenuItem(
+          icon: LucideIcons.history,
+          label: '历史版本',
+          autofocus: onToggleOutline == null,
+          onPressed: onHistory,
         ),
-      ),
-      child: DaGlassCircleButton(
-        tooltip: '更多操作',
-        icon: LucideIcons.ellipsis,
-        size: buttonSize,
-        iconSize: iconSize,
-        onPressed: controller.toggle,
-      ),
+        DaMenuItem(
+          icon: LucideIcons.download,
+          label: '导出此页',
+          onPressed: onExportPage,
+        ),
+        DaMenuItem(
+          icon: LucideIcons.fileCode,
+          label: '导出 Markdown',
+          onPressed: onExportMarkdown,
+        ),
+        DaMenuItem(
+          icon: LucideIcons.folderInput,
+          label: '移动页面',
+          onPressed: onMove,
+        ),
+        DaMenuItem(
+          icon: LucideIcons.link2,
+          label: '复制页面链接',
+          onPressed: onCopyPageLink,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),
+        ),
+        DaMenuItem(
+          icon: LucideIcons.search,
+          label: '查找与替换',
+          shortcut: hideDesktopShortcuts ? null : '⌘F',
+          onPressed: canFindReplace ? onOpenFindReplace : null,
+        ),
+        if (!hideDesktopShortcuts)
+          DaMenuItem(
+            icon: LucideIcons.keyboard,
+            label: '键盘快捷键',
+            onPressed: !session.composing ? onShowShortcuts : null,
+          ),
+        DaMenuItem(
+          icon: LucideIcons.paperclip,
+          label: '文档附件',
+          onPressed: onAttachments,
+        ),
+        DaMenuItem(
+          icon: LucideIcons.arrowLeftRight,
+          label: '反向链接',
+          onPressed: onBacklinks,
+        ),
+        if (onShareDocument != null)
+          DaMenuItem(
+            icon: LucideIcons.share2,
+            label: '分享链接',
+            onPressed: onShareDocument,
+          ),
+        if (onOpenBlog != null)
+          DaMenuItem(
+            icon: LucideIcons.globe,
+            label: '发布到博客',
+            onPressed: onOpenBlog,
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Divider(height: 0.5, thickness: 0.5, color: da.hairline),
+        ),
+        DaMenuItem(
+          icon: LucideIcons.trash2,
+          label: '移入回收站',
+          danger: true,
+          onPressed: onTrashCurrent,
+        ),
+      ],
     );
   }
 }

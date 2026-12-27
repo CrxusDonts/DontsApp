@@ -233,21 +233,24 @@ class _McpFormState extends State<_McpForm> {
             style: help,
           ),
           const SizedBox(height: 16),
-          TextField(
-            key: const ValueKey('local-mcp-endpoint'),
-            controller: endpoint,
-            enabled: editable,
-            autocorrect: false,
-            enableSuggestions: false,
-            enableIMEPersonalizedLearning: false,
-            decoration: da.textAreaDecoration.copyWith(
-              labelText: '公网 HTTPS 地址',
-              hintText: 'https://mcp.example.org/mcp',
+          DaLabeledField(
+            label: '公网 HTTPS 地址',
+            child: TextField(
+              style: Theme.of(context).textTheme.bodyMedium,
+              key: const ValueKey('local-mcp-endpoint'),
+              controller: endpoint,
+              enabled: editable,
+              autocorrect: false,
+              enableSuggestions: false,
+              enableIMEPersonalizedLearning: false,
+              decoration: const InputDecoration(
+                hintText: 'https://mcp.example.org/mcp',
+              ),
+              onChanged: (_) => setState(() {
+                secret.clear();
+                publicDns = false;
+              }),
             ),
-            onChanged: (_) => setState(() {
-              secret.clear();
-              publicDns = false;
-            }),
           ),
           const SizedBox(height: 10),
           Row(
@@ -274,18 +277,21 @@ class _McpFormState extends State<_McpForm> {
             style: help,
           ),
           const SizedBox(height: 14),
-          TextField(
-            key: const ValueKey('local-mcp-tools'),
-            controller: tools,
-            enabled: editable,
-            autocorrect: false,
-            enableSuggestions: false,
-            minLines: 2,
-            maxLines: 6,
-            onChanged: (_) => setState(() {}),
-            decoration: da.textAreaDecoration.copyWith(
-              labelText: '允许查询的工具（$count / 16）',
-              hintText: 'search_docs\nlist_issues',
+          DaLabeledField(
+            label: '允许查询的工具（$count / 16）',
+            child: TextField(
+              style: Theme.of(context).textTheme.bodyMedium,
+              key: const ValueKey('local-mcp-tools'),
+              controller: tools,
+              enabled: editable,
+              autocorrect: false,
+              enableSuggestions: false,
+              minLines: 2,
+              maxLines: 6,
+              onChanged: (_) => setState(() {}),
+              decoration: da.textAreaDecoration.copyWith(
+                hintText: 'search_docs\nlist_issues',
+              ),
             ),
           ),
           const SizedBox(height: 5),
@@ -307,16 +313,17 @@ class _McpFormState extends State<_McpForm> {
           ),
           if (authenticated) ...[
             const SizedBox(height: 10),
-            TextField(
-              key: const ValueKey('local-mcp-token'),
-              controller: secret,
-              enabled: editable,
-              obscureText: true,
-              autocorrect: false,
-              enableSuggestions: false,
-              enableIMEPersonalizedLearning: false,
-              decoration: da.textAreaDecoration.copyWith(
-                labelText: canKeep ? '令牌已保存，留空保留' : '令牌（不含 Bearer 前缀）',
+            DaLabeledField(
+              label: canKeep ? '令牌已保存，留空保留' : '令牌（不含 Bearer 前缀）',
+              child: TextField(
+                style: Theme.of(context).textTheme.bodyMedium,
+                key: const ValueKey('local-mcp-token'),
+                controller: secret,
+                enabled: editable,
+                obscureText: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                enableIMEPersonalizedLearning: false,
               ),
             ),
           ],

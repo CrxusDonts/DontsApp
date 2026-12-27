@@ -184,8 +184,10 @@ class BlogScreenState extends State<BlogScreen> {
       if (!mounted || _service != request) return;
       _site = values.$1;
       _siteDraft.load(_site);
-    } catch (e) {
-      if (mounted && _service == request) _error = '加载博客失败：$e';
+    } catch (_) {
+      // The parallel fetch can wrap several exceptions in a ParallelWaitError.
+      // Neither the exception nor a partial draft is useful to the author.
+      if (mounted && _service == request) _error = '暂时无法加载博客，请重新加载。';
     } finally {
       if (mounted && _service == request) setState(() => _loading = false);
     }

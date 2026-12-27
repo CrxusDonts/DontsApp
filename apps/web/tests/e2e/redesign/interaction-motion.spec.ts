@@ -101,6 +101,28 @@ test('right sheet enters and leaves through the same edge, returning focus to th
   await expect(trigger).toBeFocused();
 });
 
+for (const [label, name] of [
+  ['打开历史版本', '历史版本'],
+  ['打开侧边抽屉', '页面详情'],
+  ['打开底部 Sheet', '快速操作'],
+] as const) {
+  test(name + '在退出时重开会保留焦点，最终关闭时回到入口', async ({ page }) => {
+    await page.goto('/dev/design-system');
+    const trigger = page.getByRole('button', { name: label, exact: true, includeHidden: true });
+    const dialog = page.getByRole('dialog', { name, exact: true });
+    await trigger.click();
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await trigger.click();
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    await page.keyboard.press('Tab');
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+}
+
 test('Escape reverses a partly opened drawer without snapping it fully open', async ({ page }) => {
   await page.goto('/dev/design-system');
   const trigger = page.getByRole('button', { name: '打开侧边抽屉' });

@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@dontsapp/ui/kit/dropdown-menu';
+import { FileName } from '@dontsapp/ui/kit/file-name';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import {
   Activity,
@@ -249,7 +250,7 @@ export function WorkspacePaneTitle({
         className={cn(
           'size-3.5 shrink-0',
           showingReview
-            ? 'text-da-amber'
+            ? 'text-da-accent-fg'
             : effectiveTab === 'subagents' && selectedSubagent?.status === 'failed'
               ? 'text-da-danger'
               : effectiveTab === 'subagents' && selectedSubagent?.status === 'succeeded'
@@ -257,12 +258,20 @@ export function WorkspacePaneTitle({
                 : 'text-da-ink-2',
         )}
       />
-      <span
-        className="min-w-0 truncate text-[13.5px] font-semibold tracking-[-0.005em] text-da-ink"
-        title={headerTitleTooltip}
-      >
-        {headerTitle}
-      </span>
+      {!showingReview && (effectiveTab === 'outputs' || effectiveTab === 'files') ? (
+        <FileName
+          name={headerTitle}
+          title={headerTitleTooltip}
+          className="text-[13.5px] font-semibold tracking-[-0.005em] text-da-ink"
+        />
+      ) : (
+        <span
+          className="min-w-0 truncate text-[13.5px] font-semibold tracking-[-0.005em] text-da-ink"
+          title={headerTitleTooltip}
+        >
+          {headerTitle}
+        </span>
+      )}
       {!showingReview && effectiveTab === 'subagents' && selectedSubagent?.status === 'running' && (
         <Badge tone="success" className="h-5 shrink-0 rounded-da-ribbon border-0 px-2 text-[11px]">
           执行中
@@ -273,7 +282,7 @@ export function WorkspacePaneTitle({
         selectedOutput &&
         typeof selectedOutput.version === 'number' &&
         selectedOutput.version >= 1 && (
-          <span className="da-tabular inline-flex h-5 shrink-0 items-center rounded-full bg-da-well px-2 text-[11px] font-medium text-da-ink-2">
+          <span className="da-tabular inline-flex h-5 shrink-0 items-center rounded-da-ribbon bg-da-well px-2 text-[11px] font-medium text-da-ink-2">
             v{selectedOutput.version}
           </span>
         )}
@@ -308,7 +317,7 @@ export function WorkspacePaneTitle({
         <span
           role="status"
           aria-label="执行中"
-          className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-da-amber"
+          className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-da-accent-fg"
         >
           <Spinner />
           <span className="hidden @[600px]:inline">执行中</span>

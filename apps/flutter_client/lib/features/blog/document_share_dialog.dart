@@ -237,7 +237,7 @@ class _DocumentShareDialogState extends State<_DocumentShareDialog> {
         ? DaStatusTone.success
         : DaStatusTone.neutral;
 
-    return ShadDialog(
+    return DaDialog(
       constraints: const BoxConstraints(maxWidth: 468),
       title: Row(
         children: [

@@ -6,7 +6,7 @@ import {
 import { Button } from '@dontsapp/ui/kit/button';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import { closeHistory } from '@tiptap/pm/history';
-import { NodeSelection } from '@tiptap/pm/state';
+import { NodeSelection, Plugin } from '@tiptap/pm/state';
 import { NodeViewContent, type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import { ChevronRight as CaretRightIcon } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -166,7 +166,14 @@ export function CodeBlockNodeView({ node, updateAttributes, editor, getPos }: No
     const position = getPos();
     if (editor.isEditable && typeof position === 'number') {
       // Never leave a text cursor in a hidden contentDOM.
-      if (next === 'diagram') editor.commands.setNodeSelection(position);
+      if (next === 'diagram') {
+        editor.commands.setNodeSelection(position);
+        // When a toolbar button owns focus, WebKit leaves the native caret
+        // in the old source. Don't let the next click restore that hidden caret.
+        const pre = preRef.current;
+        const range = pre?.ownerDocument.getSelection();
+        if (pre && range?.isCollapsed && pre.contains(range.anchorNode)) range.removeAllRanges();
+      }
     }
   };
 
@@ -391,6 +398,30 @@ const CodeBlockWithNodeView = CodeBlockLowlight.configure({
       Escape: () => this.editor.commands.exitCode(),
       'Mod-Enter': () => this.editor.commands.exitCode(),
     };
+  },
+
+  addProseMirrorPlugins() {
+    return [
+      ...(this.parent?.() ?? []),
+      new Plugin({
+        props: {
+          createSelectionBetween(view, anchor, head) {
+            // WebKit can report a selected visual block as the full text of
+            // its hidden code. Keep the node selection until the source is
+            // visible or the user actually moves the caret.
+            const selection = view.state.selection;
+            if (!(selection instanceof NodeSelection) || selection.node.type.name !== 'codeBlock') return null;
+            const [start, end] = anchor.pos <= head.pos ? [anchor, head] : [head, anchor];
+            if (start.pos !== selection.from + 1) return null;
+            // Safari may normalize the far edge to offset 0 in the next paragraph.
+            const nextStart = end.pos === selection.to + 1 && end.parentOffset === 0;
+            if (end.pos !== selection.to - 1 && !nextStart) return null;
+            const node = view.nodeDOM(selection.from);
+            return node instanceof HTMLElement && node.querySelector('.mermaid-block > pre[hidden]') ? selection : null;
+          },
+        },
+      }),
+    ];
   },
 
   addNodeView() {

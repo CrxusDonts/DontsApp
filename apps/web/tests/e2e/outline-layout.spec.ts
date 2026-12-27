@@ -1,5 +1,5 @@
-import { openDetails } from './support/shell';
 import { expect, test } from '@playwright/test';
+import { openDetails } from './support/shell';
 
 test.skip(process.env.E2E_LAYOUT_FIXTURE !== 'true', 'Requires the Vite in-memory router fixture.');
 
@@ -34,7 +34,7 @@ for (const width of [1600, 1280, 1024, 390, 280]) {
     expect(
       await section.evaluate(element => {
         const range = document.createRange();
-        range.selectNodeContents(element.querySelector('span')!);
+        range.selectNodeContents(element.querySelector('[data-slot="outline-title"]')!);
         return range.getClientRects().length;
       }),
     ).toBe(1);

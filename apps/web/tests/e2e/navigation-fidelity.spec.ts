@@ -58,7 +58,7 @@ test('outline shows real counts, normalized heading levels and reveals the readi
   await expect(first.locator('..')).toHaveAttribute('data-outline-level', '0');
   await expect(third.locator('..')).toHaveAttribute('data-outline-level', '2');
   expect(
-    await first.locator('span').evaluate(element => {
+    await first.locator('[data-slot="outline-title"]').evaluate(element => {
       return (
         element.scrollWidth > element.clientWidth &&
         element.getBoundingClientRect().right <=

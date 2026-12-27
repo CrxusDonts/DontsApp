@@ -173,6 +173,7 @@ describe('WorkspacePane v2 canvas and external ReviewHost', () => {
       />,
     );
     expect(screen.getByRole('tab', { name: /已拒绝 · 修改文章/ })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /待确认 · 修改文章/ }));
     fireEvent.click(screen.getByRole('tab', { name: /待确认 · 修改文章/ }));
     expect(open).toHaveBeenCalledWith(pending.id);
   });

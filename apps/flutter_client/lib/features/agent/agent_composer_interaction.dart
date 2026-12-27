@@ -312,9 +312,7 @@ class AgentComposerInteraction {
           ? null
           : '修改《${_draft.target!.title}》${_draft.target!.versionLabel ?? ''}',
       onRemoveTargetRef: () => _change(() => _draft.target = null),
-      articleSourceLabel: article == null
-          ? null
-          : '来源 · ${article.source.fileName} · v${article.source.version}',
+      articleSource: article?.source,
       articleTargetLabel: articleTarget == null
           ? null
           : articleTarget.documentId == null

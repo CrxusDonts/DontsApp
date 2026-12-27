@@ -80,7 +80,7 @@ class CaptureDetailHeader extends StatelessWidget {
                   ),
                   if (pinned && !trashed) ...[
                     const SizedBox(width: 6),
-                    Icon(LucideIcons.pin, size: 13, color: da.amber),
+                    Icon(LucideIcons.pin, size: 13, color: da.accentFg),
                   ],
                 ],
               ),
@@ -176,6 +176,9 @@ class CaptureDetailTitleSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final da = context.da;
     final display = captureDisplayTitle(card);
+    // The body remains selectable, including any markdown or inline tags.
+    final repeatsNote =
+        card['kind'] == 'note' && captureAutomaticTitleEnd(card) != null;
     final created = captureFormatTimestamp(card['createdAt']);
     final host = captureSourceHost(card);
     final metaParts = [
@@ -196,55 +199,100 @@ class CaptureDetailTitleSection extends StatelessWidget {
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextField(
-                      controller: titleController,
-                      focusNode: titleFocus,
-                      style: da.uiTextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        height: 1.45,
-                        color: da.ink,
-                      ),
-                      readOnly: busy,
-                      maxLength: 300,
-                      maxLengthEnforcement:
-                          MaxLengthEnforcement.truncateAfterCompositionEnds,
-                      decoration: InputDecoration(
-                        isDense: true,
-                        labelText: '卡片标题',
-                        hintText: display,
-                        counterText: '',
-                        filled: true,
-                        fillColor: da.well,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
+                    Focus(
+                      canRequestFocus: false,
+                      onKeyEvent: (_, event) {
+                        const escape = SingleActivator(
+                          LogicalKeyboardKey.escape,
+                          includeRepeats: false,
+                        );
+                        final value = titleController.value;
+                        if (!escape.accepts(event, HardwareKeyboard.instance) ||
+                            (value.isComposingRangeValid &&
+                                !value.composing.isCollapsed)) {
+                          return KeyEventResult.ignored;
+                        }
+                        if (!busy && !titleSaving) onCancelTitleEdit();
+                        return KeyEventResult.handled;
+                      },
+                      child: TextField(
+                        controller: titleController,
+                        focusNode: titleFocus,
+                        style: da.uiTextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          height: 1.45,
+                          color: da.ink,
                         ),
+                        readOnly: busy,
+                        maxLength: 300,
+                        maxLengthEnforcement:
+                            MaxLengthEnforcement.truncateAfterCompositionEnds,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText: '卡片标题',
+                          counterText: '',
+                          filled: true,
+                          fillColor: da.well,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                        ),
+                        onChanged: (_) => onTitleChanged(),
+                        onEditingComplete: onCommitTitle,
                       ),
-                      onChanged: (_) => onTitleChanged(),
-                      onEditingComplete: onCommitTitle,
                     ),
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        CaptureActionButton(
-                          label: '取消',
-                          compact: true,
-                          onPressed: busy ? null : onCancelTitleEdit,
-                        ),
-                        const SizedBox(width: 6),
-                        CaptureActionButton(
-                          label: '保存标题',
-                          busyLabel: '正在保存标题',
-                          primary: true,
-                          compact: true,
-                          busy: titleSaving,
-                          onPressed: busy ? null : onCommitTitle,
-                        ),
-                      ],
+                    TextFieldTapRegion(
+                      child: Row(
+                        children: [
+                          CaptureActionButton(
+                            label: '取消',
+                            compact: true,
+                            onPressed: busy || titleSaving
+                                ? null
+                                : onCancelTitleEdit,
+                          ),
+                          const SizedBox(width: 6),
+                          CaptureActionButton(
+                            label: '保存标题',
+                            busyLabel: '正在保存标题',
+                            primary: true,
+                            compact: true,
+                            busy: titleSaving,
+                            onPressed: busy ? null : onCommitTitle,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 )
+              : repeatsNote
+              ? trashed
+                    ? const SizedBox.shrink()
+                    : Tooltip(
+                        message: '编辑标题',
+                        child: daButton(
+                          variant: ShadButtonVariant.ghost,
+                          size: ShadButtonSize.sm,
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          onPressed: busy ? null : onEnterTitleEdit,
+                          leading: Icon(
+                            LucideIcons.pencil,
+                            size: 13,
+                            color: da.ink2,
+                          ),
+                          child: Text(
+                            '添加标题',
+                            style: da.uiTextStyle(
+                              fontSize: 13,
+                              color: da.ink2,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      )
               : Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -280,13 +328,34 @@ class CaptureDetailTitleSection extends StatelessWidget {
                 ),
         ),
         const SizedBox(height: 6),
-        Text(
-          metaParts.join(' · '),
-          style: da.tabularTextStyle(
-            fontSize: 12,
-            height: 1.4,
-            color: da.fgMuted,
-          ),
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                metaParts.join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: da.tabularTextStyle(
+                  fontSize: 12,
+                  height: 1.4,
+                  color: da.fgMuted,
+                ),
+              ),
+            ),
+            if (titleProblem == null && (titleSaved || titleSaving)) ...[
+              const SizedBox(width: 6),
+              Semantics(
+                liveRegion: true,
+                label: titleSaved ? '标题已保存' : '正在保存标题',
+                child: Tooltip(
+                  message: titleSaved ? '标题已保存' : '正在保存标题…',
+                  child: titleSaved
+                      ? Icon(LucideIcons.check, size: 13, color: da.success)
+                      : DaSpinner(size: 13, color: da.fgMuted),
+                ),
+              ),
+            ],
+          ],
         ),
         if (titleProblem case final problem?) ...[
           const SizedBox(height: 8),
@@ -307,18 +376,6 @@ class CaptureDetailTitleSection extends StatelessWidget {
             rounded: true,
             bordered: true,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          ),
-        ] else if (titleSaved || titleSaving) ...[
-          const SizedBox(height: 4),
-          Semantics(
-            liveRegion: true,
-            label: titleSaved ? '标题已保存' : '正在保存标题',
-            child: Tooltip(
-              message: titleSaved ? '标题已保存' : '正在保存标题…',
-              child: titleSaved
-                  ? Icon(LucideIcons.check, size: 13, color: da.success)
-                  : DaSpinner(color: da.fgMuted),
-            ),
           ),
         ],
       ],

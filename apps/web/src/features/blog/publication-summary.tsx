@@ -31,14 +31,14 @@ export function PublicationSummary({
           <h4>{metadata.title || '尚未填写公开标题'}</h4>
           {!confirmation && <p>{metadata.summary || '未填写摘要'}</p>}
           {!confirmation && metadata.tags.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-1.5 [&>span]:rounded-full [&>span]:border-0 [&>span]:bg-da-well [&>span]:px-2.5 [&>span]:py-0.5 [&>span]:text-[11px] [&>span]:text-da-ink-2 [&>span]:break-words">
+            <div className="mt-4 flex flex-wrap gap-1.5 [&>span]:rounded-da-ribbon [&>span]:border-0 [&>span]:bg-da-well [&>span]:px-2.5 [&>span]:py-0.5 [&>span]:text-[11px] [&>span]:text-da-ink-2 [&>span]:break-words">
               {metadata.tags.map(tag => (
                 <span key={tag.slug}>#{tag.name}</span>
               ))}
             </div>
           )}
         </div>
-        <div className="flex items-center justify-between gap-3 border-t-[0.5px] border-da-hairline px-4 py-3 text-[11px] text-da-ink-2 [&>span]:flex [&>span]:min-w-0 [&>span]:items-center [&>span]:gap-1 [&>span]:break-all [&>span:last-child]:text-da-amber">
+        <div className="flex items-center justify-between gap-3 border-t-[0.5px] border-da-hairline px-4 py-3 text-[11px] text-da-ink-2 [&>span]:flex [&>span]:min-w-0 [&>span]:items-center [&>span]:gap-1 [&>span]:break-all [&>span:last-child]:text-da-accent-fg">
           <span>
             <Globe size={14} aria-hidden="true" />
             发布到博客

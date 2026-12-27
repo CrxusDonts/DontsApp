@@ -5,8 +5,11 @@ import 'package:dontsapp_client/features/agent/agent_model_profiles.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+
+import '../../support/labeled_field.dart';
 
 const modelsPath = '/api/v1/agent/model-profiles';
 
@@ -162,9 +165,7 @@ class ModelSettingsApi extends ApiClient {
   }
 }
 
-Finder field(String label) => find.byWidgetPredicate(
-  (widget) => widget is TextField && widget.decoration?.labelText == label,
-);
+Finder field(String label) => labeledTextField(label);
 
 Future<void> modelSettings(WidgetTester tester, ModelSettingsApi api) async {
   tester.view.devicePixelRatio = 1;
@@ -188,6 +189,54 @@ Future<void> press(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  testWidgets('Escape respects composition and guards both model forms', (
+    tester,
+  ) async {
+    final api = ModelSettingsApi();
+    await modelSettings(tester, api);
+    Future<void> escape() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }
+
+    await press(tester, find.text('添加服务商'));
+    await escape();
+    expect(field('服务商名称'), findsNothing);
+    await press(tester, find.text('添加服务商'));
+    await tester.showKeyboard(field('服务商名称'));
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'ceshi',
+        composing: TextRange(start: 0, end: 5),
+        selection: TextSelection.collapsed(offset: 5),
+      ),
+    );
+    await tester.pump();
+    await escape();
+    expect(find.text('放弃本次编辑？'), findsNothing);
+    expect(field('服务商名称'), findsOneWidget);
+    await tester.enterText(field('服务商名称'), '测试服务');
+    await escape();
+    expect(find.text('放弃本次编辑？'), findsOneWidget);
+    await press(tester, find.text('继续编辑'));
+    expect(find.text('测试服务'), findsOneWidget);
+    await escape();
+    await press(tester, find.text('关闭编辑'));
+    expect(field('服务商名称'), findsNothing);
+
+    await press(tester, find.text('替代配置'));
+    await tester.enterText(field('名称'), '自定义模型');
+    await escape();
+    await press(tester, find.text('继续编辑'));
+    expect(find.text('自定义模型'), findsOneWidget);
+    await escape();
+    await press(tester, find.text('关闭编辑'));
+    expect(find.text('替代配置'), findsOneWidget);
+    expect(api.savedProviders, isEmpty);
+    expect(api.mutations, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   test('editing a model preserves automatic and historical output caps', () {
     final profile = ModelSettingsApi.profile('a', '模型', true);
     expect(agentModelProfileBody(null)['maxOutputTokens'], isNull);
@@ -281,34 +330,22 @@ void main() {
       await tester.enterText(field('服务商名称'), 'OpenAI Official');
 
       // OpenAI-compatible third-party host does not show the outbound proxy toggle.
-      await tester.enterText(
-        field('API 基础地址'),
-        'https://openrouter.ai/api/v1',
-      );
+      await tester.enterText(field('API 基础地址'), 'https://openrouter.ai/api/v1');
       await tester.pumpAndSettle();
       expect(find.text('通过 Cloudflare 出站代理'), findsNothing);
 
       // Official api.openai.com unlocks the toggle.
-      await tester.enterText(
-        field('API 基础地址'),
-        'https://api.openai.com/v1',
-      );
+      await tester.enterText(field('API 基础地址'), 'https://api.openai.com/v1');
       await tester.pumpAndSettle();
       expect(find.text('通过 Cloudflare 出站代理'), findsOneWidget);
       await press(tester, find.text('通过 Cloudflare 出站代理'));
 
       // Switching away resets useProxy so stale state cannot leak.
-      await tester.enterText(
-        field('API 基础地址'),
-        'https://api.deepseek.com/v1',
-      );
+      await tester.enterText(field('API 基础地址'), 'https://api.deepseek.com/v1');
       await tester.pumpAndSettle();
       expect(find.text('通过 Cloudflare 出站代理'), findsNothing);
 
-      await tester.enterText(
-        field('API 基础地址'),
-        'https://api.openai.com/v1',
-      );
+      await tester.enterText(field('API 基础地址'), 'https://api.openai.com/v1');
       await tester.pumpAndSettle();
       expect(
         tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,

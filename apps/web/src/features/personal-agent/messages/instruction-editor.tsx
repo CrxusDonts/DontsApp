@@ -141,7 +141,7 @@ export function DelegatedInstructionButton({
           event.stopPropagation();
           setOperationId(crypto.randomUUID());
         }}
-        className="h-6 shrink-0 rounded-full bg-da-well/80 px-2.5 text-[11.5px] text-da-ink-2 hover:bg-da-well hover:text-da-ink pointer-coarse:min-h-11"
+        className="h-6 shrink-0 rounded-da-control bg-da-well/80 px-2.5 text-[11.5px] text-da-ink-2 hover:bg-da-well hover:text-da-ink pointer-coarse:min-h-11"
       >
         追加指令
       </Button>

@@ -23,8 +23,10 @@ class AgentWorkspaceArticleMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final da = context.da;
     final bypass = approvalMode == 'bypass';
-    return MenuAnchor(
-      builder: (context, controller, _) => ShadButton(
+    return DaMenuAnchor(
+      width: 224,
+      builder: (context, controller, focus) => daButton(
+        focusNode: focus,
         size: ShadButtonSize.sm,
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 8 : 10,
@@ -36,13 +38,13 @@ class AgentWorkspaceArticleMenu extends StatelessWidget {
             ? controller.close
             : controller.open,
         leading: busy
-            ? DaSpinner(size: 12, color: da.onGlow)
+            ? DaSpinner(size: 12, color: da.onAction)
             : compact
             ? null
             : const Icon(LucideIcons.filePlus2, size: 13),
         child: Text(busy ? '处理中…' : '写入文章'),
       ),
-      menuChildren: <Widget>[
+      items: <Widget>[
         MenuItemButton(
           leadingIcon: Icon(LucideIcons.filePlus2, size: 16, color: da.ink2),
           onPressed: busy
@@ -109,7 +111,7 @@ class AgentWorkspaceOutputMenu extends StatelessWidget {
     return DaPopupMenuButton<_OutputAction>(
       tooltip: '更多产物操作',
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+      triggerSize: 26,
       iconSize: 15,
       icon: Icon(LucideIcons.ellipsis, size: 15, color: da.fgMuted),
       onSelected: (value) => switch (value) {

@@ -4,6 +4,22 @@ import BubbleMenu from '@tiptap/extension-bubble-menu';
 import type { SelectionBookmark, Transaction } from '@tiptap/pm/state';
 import { EDITOR_AI_INTENTS } from '@dontsapp/editor/browser/editor-ai-intents';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
+import {
+  Bold,
+  ChevronDown,
+  Code,
+  Ellipsis,
+  type IconNode,
+  Italic,
+  Link,
+  Palette,
+  Quote,
+  Sparkles,
+  Strikethrough,
+  Underline,
+  X,
+} from 'lucide';
+import { editorIcon, toolbarPanels, toolbarPlacement } from './toolbar-controls';
 
 type EditorAction = (editor: Editor) => void;
 const textTypes: readonly [string, BlockConversion, number?][] = [
@@ -17,6 +33,9 @@ const textTypes: readonly [string, BlockConversion, number?][] = [
   ['引用', 'blockquote'],
 ];
 
+// Nested list items also contain paragraphs. Match their outer structure first.
+const activeTypes = [...textTypes].reverse();
+
 export function bindSelectionToolbar(
   editor: () => Editor | undefined,
   isComposing: () => boolean,
@@ -27,7 +46,7 @@ export function bindSelectionToolbar(
   group.className = 'selection-toolbar';
   group.setAttribute('role', 'group');
   group.setAttribute('aria-label', '文字格式');
-  const details: HTMLDetailsElement[] = [];
+  const panels = toolbarPanels(group, currentEditor);
   const activeStyles: [HTMLButtonElement, (editor: Editor) => boolean][] = [];
   let bookmark: SelectionBookmark | null = null;
   let linkComposing = false;
@@ -46,10 +65,10 @@ export function bindSelectionToolbar(
       : undefined;
   }
 
-  function button(label: string, text: string, run: EditorAction, pressed?: (editor: Editor) => boolean) {
+  function button(label: string, text: string | IconNode, run: EditorAction, pressed?: (editor: Editor) => boolean) {
     const element = document.createElement('button');
     element.type = 'button';
-    element.textContent = text;
+    element.append(typeof text === 'string' ? text : editorIcon(text));
     element.title = label;
     element.setAttribute('aria-label', label);
     element.addEventListener('pointerdown', event => event.preventDefault());
@@ -61,27 +80,27 @@ export function bindSelectionToolbar(
     return element;
   }
 
-  function menu(label: string, text: string) {
+  function menu(label: string, icon: IconNode, caption?: HTMLElement) {
     const dropdown = document.createElement('details');
     const toggle = document.createElement('summary');
-    toggle.textContent = text;
+    toggle.title = label;
     toggle.setAttribute('aria-label', label);
-    toggle.addEventListener('pointerdown', event => event.preventDefault());
+    toggle.append(editorIcon(icon, icon === ChevronDown ? 14 : 16));
+    if (caption) {
+      toggle.className = 'has-caption';
+      if (icon === ChevronDown) toggle.prepend(caption);
+      else toggle.append(caption);
+    }
     const panel = document.createElement('div');
     panel.className = 'selection-panel';
     dropdown.append(toggle, panel);
-    dropdown.addEventListener('toggle', () => {
-      if (dropdown.open) {
-        for (const other of details) if (other !== dropdown) other.open = false;
-        closeLink();
-      }
-    });
-    details.push(dropdown);
+    panels.bind(dropdown, toggle, panel);
     group.append(dropdown);
     return panel;
   }
 
-  const kind = menu('段落类型', '正文 ＋');
+  const blockLabel = document.createElement('span');
+  const kind = menu('段落类型', ChevronDown, blockLabel);
   for (const [label, type, level] of textTypes) {
     kind.append(
       button(label, label, current => {
@@ -99,37 +118,40 @@ export function bindSelectionToolbar(
   group.append(
     button(
       '加粗',
-      'B',
+      Bold,
       e => e.chain().focus().toggleBold().run(),
       e => e.isActive('bold'),
     ),
     button(
       '斜体',
-      'I',
+      Italic,
       e => e.chain().focus().toggleItalic().run(),
       e => e.isActive('italic'),
     ),
     button(
       '下划线',
-      'U',
+      Underline,
       e => e.chain().focus().toggleUnderline().run(),
       e => e.isActive('underline'),
     ),
     button(
       '删除线',
-      'S',
+      Strikethrough,
       e => e.chain().focus().toggleStrike().run(),
       e => e.isActive('strike'),
     ),
     button(
       '行内代码',
-      '< >',
+      Code,
       e => e.chain().focus().toggleCode().run(),
       e => e.isActive('code'),
     ),
   );
 
-  const agent = menu('选区询问 Agent', 'Agent');
+  const agentLabel = document.createElement('span');
+  agentLabel.textContent = 'Agent';
+  agentLabel.className = 'selection-agent-label';
+  const agent = menu('选区询问 Agent', Sparkles, agentLabel);
   agent.classList.add('selection-agent');
   const agentMenu = agent.closest('details')!;
   const prompt = document.createElement('input');
@@ -157,22 +179,6 @@ export function bindSelectionToolbar(
     agentComposing = false;
   }
 
-  function placeAgentPanel() {
-    if (!agentMenu.open) return;
-    const margin = 8;
-    const gap = 4;
-    const { left, top, bottom } = group.getBoundingClientRect();
-    agent.style.maxHeight = '';
-    const height = agent.offsetHeight;
-    const above = top - gap - margin;
-    const below = window.innerHeight - bottom - gap - margin;
-    const flip = height > below && above > below;
-    const usedHeight = Math.max(0, Math.min(height, flip ? above : below));
-    agent.style.maxHeight = `${usedHeight}px`;
-    agent.style.left = `${Math.max(margin, Math.min(left, window.innerWidth - agent.offsetWidth - margin))}px`;
-    agent.style.top = `${Math.max(margin, flip ? top - gap - usedHeight : bottom + gap)}px`;
-  }
-
   agentMenu.addEventListener('toggle', () => {
     clearAgentPrompt();
     const current = currentEditor();
@@ -182,7 +188,6 @@ export function bindSelectionToolbar(
       bookmark: selection.getBookmark(),
       text: doc.textBetween(selection.from, selection.to, '\n'),
     };
-    placeAgentPanel();
     prompt.focus({ preventScroll: true });
   });
   prompt.addEventListener('input', () => {
@@ -208,7 +213,6 @@ export function bindSelectionToolbar(
       current.state.doc.textBetween(selected.from, selected.to, '\n') !== agentRange.text
     ) {
       status.textContent = '选区已变化，请重新选择后再试。';
-      placeAgentPanel();
       return;
     }
     askAgent(agentRange.text, selected.from, selected.to, text);
@@ -236,7 +240,7 @@ export function bindSelectionToolbar(
     items[(index + offset + items.length) % items.length].focus();
   });
 
-  const colors = menu('文字色与高亮', '颜色');
+  const colors = menu('文字色与高亮', Palette);
   const colorRow = document.createElement('div');
   const highlightRow = document.createElement('div');
   colorRow.className = highlightRow.className = 'selection-swatches';
@@ -251,7 +255,7 @@ export function bindSelectionToolbar(
   highlightRow.append(
     button(
       '无背景高亮',
-      '×',
+      X,
       e => e.chain().focus().unsetHighlight().run(),
       e => !e.isActive('highlight'),
     ),
@@ -269,13 +273,23 @@ export function bindSelectionToolbar(
       e => e.chain().focus().toggleHighlight({ color: color.background }).run(),
       e => e.isActive('highlight', { color: color.background }),
     );
+    textColor.dataset.textColor = color.text;
     textColor.style.color = color.text;
+    highlight.dataset.color = color.background;
     highlight.style.backgroundColor = color.background;
     colorRow.append(textColor);
     highlightRow.append(highlight);
   }
+  function colorLabel(label: string) {
+    const caption = document.createElement('div');
+    caption.className = 'selection-palette-label';
+    caption.textContent = label;
+    return caption;
+  }
   colors.append(
+    colorLabel('文字颜色'),
     colorRow,
+    colorLabel('背景高亮'),
     highlightRow,
     button(
       '默认高亮',
@@ -295,12 +309,18 @@ export function bindSelectionToolbar(
   address.maxLength = 2048;
   const error = document.createElement('div');
   error.setAttribute('role', 'status');
-  const linkButton = button('添加链接', '链接', current => {
-    for (const dropdown of details) dropdown.open = false;
+  const linkButton = button('添加链接', Link, current => {
+    if (!linkPanel.hidden) {
+      panels.close();
+      current.view.focus();
+      return;
+    }
+    panels.close();
     bookmark = current.state.selection.getBookmark();
     address.value = current.getAttributes('link').href ?? '';
     error.textContent = '';
     linkPanel.hidden = false;
+    panels.open(linkButton, linkPanel, closeLink);
     address.focus({ preventScroll: true });
     address.select();
   });
@@ -308,12 +328,12 @@ export function bindSelectionToolbar(
   group.append(
     button(
       '引用',
-      '引用',
+      Quote,
       e => e.chain().focus().toggleBlockquote().run(),
       e => e.isActive('blockquote'),
     ),
   );
-  const more = menu('更多格式', '•••');
+  const more = menu('更多格式', Ellipsis);
   const alignments = [
     ['左对齐', 'left'],
     ['居中对齐', 'center'],
@@ -346,9 +366,8 @@ export function bindSelectionToolbar(
   }
 
   function close() {
-    closeLink();
+    panels.close();
     clearAgentPrompt();
-    for (const dropdown of details) dropdown.open = false;
   }
 
   function applyLink(current: Editor, remove = false) {
@@ -360,14 +379,14 @@ export function bindSelectionToolbar(
     }
     const saved = bookmark.resolve(current.state.doc);
     if (!isTextSelection(saved) || saved.empty) {
-      closeLink();
+      panels.close();
       current.view.focus();
       return;
     }
-    const chain = current.chain().setTextSelection({ from: saved.from, to: saved.to }).focus();
+    const chain = current.chain().setTextSelection({ from: saved.from, to: saved.to });
     if (href) chain.setLink({ href }).run();
     else chain.unsetLink().run();
-    closeLink();
+    panels.close();
     current.view.focus();
   }
 
@@ -386,20 +405,21 @@ export function bindSelectionToolbar(
     button('移除链接', '移除', current => applyLink(current, true)),
   );
   group.append(linkPanel);
-  group.addEventListener('keydown', event => {
-    const current = currentEditor();
-    if (!current || isImeComposing(event) || event.key !== 'Escape') return;
-    event.preventDefault();
-    event.stopPropagation();
-    close();
-    current.view.focus();
-  });
 
   function refresh(transaction?: Transaction) {
     if (transaction && bookmark) bookmark = bookmark.map(transaction.mapping);
     if (transaction && agentRange) agentRange.bookmark = agentRange.bookmark.map(transaction.mapping);
     const current = editor();
-    if (!current) return;
+    if (!current || !group.isConnected) return;
+    const type = current.isActive('codeBlock')
+      ? '代码块'
+      : (activeTypes.find(([, type, level]) => current.isActive(type, level ? { level } : {}))?.[0] ?? '正文');
+    if (blockLabel.textContent !== type) {
+      blockLabel.textContent = type;
+      for (const option of kind.querySelectorAll('button')) {
+        option.setAttribute('aria-pressed', String(option.textContent === type));
+      }
+    }
     if (agent.parentElement) agent.parentElement.hidden = !agentEnabled();
     for (const [element, pressed] of activeStyles) element.setAttribute('aria-pressed', `${pressed(current)}`);
     const label = current.isActive('link') ? '编辑链接' : '添加链接';
@@ -419,7 +439,7 @@ export function bindSelectionToolbar(
         state.doc.textBetween(from, to).trim().length > 0 &&
         !isComposing() &&
         (view.hasFocus() || group.contains(document.activeElement) || !linkPanel.hidden),
-      options: { placement: 'top', offset: 8, onShow: () => refresh(), onUpdate: placeAgentPanel, onHide: close },
+      options: { ...toolbarPlacement('top'), onShow: () => refresh(), onHide: close, onDestroy: close },
     }),
     refresh,
     close,

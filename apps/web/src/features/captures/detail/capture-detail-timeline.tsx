@@ -5,19 +5,15 @@ import {
   CaptureEntryTimeline,
   CaptureInlineTitleField,
   CaptureTagEditor,
+  type CaptureTitleEditor,
 } from './capture-detail-sections';
-import type { TitleSaveStatus } from './use-capture-detail-mutations';
 
 export function CaptureDetailTimeline({
   detail,
   copyTitle,
   trashed,
   existingTags,
-  titleDraft,
-  titleStatus,
-  onTitleChange,
-  onTitleBlur,
-  onTitleFocusChange,
+  titleEditor,
   newTagInput,
   onNewTagInputChange,
   tagBusy,
@@ -45,11 +41,7 @@ export function CaptureDetailTimeline({
   copyTitle: string;
   trashed: boolean;
   existingTags: readonly string[];
-  titleDraft: string;
-  titleStatus: TitleSaveStatus;
-  onTitleChange: (value: string) => void;
-  onTitleBlur: () => void;
-  onTitleFocusChange?: (focused: boolean) => void;
+  titleEditor: CaptureTitleEditor;
   newTagInput: string;
   onNewTagInputChange: (value: string) => void;
   tagBusy: boolean;
@@ -85,11 +77,7 @@ export function CaptureDetailTimeline({
             trashed={trashed}
             copyTitle={copyTitle}
             createdAt={detail.createdAt}
-            titleDraft={titleDraft}
-            titleStatus={titleStatus}
-            onTitleChange={onTitleChange}
-            onTitleBlur={onTitleBlur}
-            onTitleFocusChange={onTitleFocusChange}
+            {...titleEditor}
           />
         )}
 

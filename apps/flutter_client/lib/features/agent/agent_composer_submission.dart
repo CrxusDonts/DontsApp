@@ -25,6 +25,7 @@ class AgentComposerSubmission extends ChangeNotifier {
     required this.uploads,
     required this.onNotice,
     required this.onReadyForInput,
+    this.onMessageQueued,
     this.onSuccessNotice,
     this.onErrorNotice,
   });
@@ -36,6 +37,7 @@ class AgentComposerSubmission extends ChangeNotifier {
   final ValueChanged<String>? onSuccessNotice;
   final ValueChanged<String>? onErrorNotice;
   final VoidCallback onReadyForInput;
+  final VoidCallback? onMessageQueued;
 
   bool _disposed = false;
   bool _preparing = false;
@@ -478,6 +480,7 @@ class AgentComposerSubmission extends ChangeNotifier {
             uploads.consume(sentUploads);
           }
           _setPreparing(false);
+          onMessageQueued?.call();
           onReadyForInput();
         },
         onAcceptedTask: excerpt?.id == null

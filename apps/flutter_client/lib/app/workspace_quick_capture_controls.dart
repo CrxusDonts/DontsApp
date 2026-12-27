@@ -2,9 +2,10 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../ui/core/da_responsive.dart';
 import '../ui/core/ui_core.dart';
 
-/// Compact capsule chip used in the [WorkspaceQuickCaptureSheet] toolbar strip.
+/// An action in the quick capture toolbar with a separate touch target.
 class QuickCaptureToolChip extends StatelessWidget {
   const QuickCaptureToolChip({
     super.key,
@@ -22,49 +23,33 @@ class QuickCaptureToolChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final enabled = onTap != null;
-    final fg = !enabled
-        ? da.ink3
-        : active
-        ? da.amber
-        : da.ink2;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          height: 32,
-          padding: const EdgeInsets.symmetric(horizontal: 11),
-          decoration: BoxDecoration(
-            color: da.well,
-            borderRadius: da.borderRadiusFull,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(icon, size: 14, color: fg),
-              const SizedBox(width: 5),
-              Text(
-                label,
-                style: da.uiTextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
-                  color: fg,
-                ),
-              ),
-            ],
-          ),
-        ),
+    final fg = active ? da.accentFg : da.ink2;
+    return TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: fg,
+        backgroundColor: active ? da.accentSoft : da.well,
+        disabledForegroundColor: da.ink3,
+        visualDensity: VisualDensity.standard,
+        minimumSize: Size(0, daControlExtent(context, 32)),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        shape: RoundedRectangleBorder(borderRadius: da.borderRadiusRibbon),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        textStyle: da.uiTextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14),
+          const SizedBox(width: 5),
+          Flexible(child: Text(label)),
+        ],
       ),
     );
   }
 }
 
-/// Primary (warm-glow) or secondary (well) capsule submit button in
-/// [WorkspaceQuickCaptureSheet].
+/// Save or open the new capture in Agent.
 class QuickCaptureActionButton extends StatelessWidget {
   const QuickCaptureActionButton({
     super.key,
@@ -86,59 +71,33 @@ class QuickCaptureActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final bg = primary
-        ? (enabled ? da.glow : da.well)
-        : (enabled ? da.well : da.well.withValues(alpha: 0.55));
-    final fg = !enabled
-        ? da.ink3
-        : primary
-        ? da.onGlow
-        : da.ink;
-
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: enabled ? onTap : null,
-        child: Container(
-          constraints: BoxConstraints(minWidth: minWidth, minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: da.borderRadiusFull,
-            border: Border.all(
-              color: primary ? da.rimFlat : da.hairline,
-              width: 0.5,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              if (icon != null) ...<Widget>[
-                Icon(icon, size: 15, color: enabled ? da.amber : da.ink3),
-                const SizedBox(width: 6),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: da.uiTextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: fg,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+    final style = ButtonStyle(
+      visualDensity: VisualDensity.standard,
+      minimumSize: WidgetStatePropertyAll(
+        Size(minWidth, daControlExtent(context, 36)),
       ),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      ),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 15, color: enabled ? da.accentFg : da.ink3),
+          const SizedBox(width: 6),
+        ],
+        Flexible(
+          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      ],
+    );
+    final onPressed = enabled ? onTap : null;
+    return primary
+        ? FilledButton(style: style, onPressed: onPressed, child: content)
+        : OutlinedButton(style: style, onPressed: onPressed, child: content);
   }
 }
 
@@ -148,11 +107,13 @@ class QuickCaptureTagInputRow extends StatelessWidget {
   const QuickCaptureTagInputRow({
     super.key,
     required this.controller,
+    required this.focusNode,
     required this.enabled,
     required this.onSubmit,
   });
 
   final TextEditingController controller;
+  final FocusNode focusNode;
   final bool enabled;
   final VoidCallback onSubmit;
 
@@ -160,7 +121,7 @@ class QuickCaptureTagInputRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final da = context.da;
     final border = OutlineInputBorder(
-      borderRadius: da.borderRadiusFull,
+      borderRadius: da.borderRadiusControl,
       borderSide: BorderSide(color: da.hairline, width: 0.5),
     );
     return Row(
@@ -169,6 +130,7 @@ class QuickCaptureTagInputRow extends StatelessWidget {
           child: TextField(
             key: const ValueKey('quick-capture-tag-input'),
             controller: controller,
+            focusNode: focusNode,
             enabled: enabled,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => onSubmit(),
@@ -182,21 +144,19 @@ class QuickCaptureTagInputRow extends StatelessWidget {
                 vertical: 9,
               ),
               filled: true,
-              fillColor: da.well.withValues(alpha: 0.5),
+              fillColor: da.surface,
               border: border,
               enabledBorder: border,
             ),
           ),
         ),
         const SizedBox(width: 8),
-        DaGlassCircleButton(
+        DaIconButton(
           key: const ValueKey('quick-capture-tag-add'),
           tooltip: '添加标签',
           icon: LucideIcons.plus,
           size: 36,
           iconSize: 16,
-          enableBlur: false,
-          showShadow: false,
           onPressed: enabled ? onSubmit : null,
         ),
       ],

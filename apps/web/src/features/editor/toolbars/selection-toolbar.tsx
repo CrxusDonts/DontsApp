@@ -1,3 +1,5 @@
+import { editorOverlayPadding } from './editor-overlay-padding';
+import { keepToolbarSelection, showSelectionTarget } from '@dontsapp/editor/browser/selection-target';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button } from '@dontsapp/ui/kit/button';
 import {
@@ -27,7 +29,7 @@ interface SelectionToolbarProps {
   documentId?: string | undefined;
 }
 export const selectionButtonClass =
-  'h-7 min-w-7 shrink-0 rounded-full px-2 text-[12.5px] text-da-ink-2 hover:bg-da-hover hover:text-da-ink aria-pressed:bg-da-well aria-pressed:text-da-amber';
+  'h-7 min-w-7 shrink-0 rounded-da-ribbon px-2 text-[12.5px] text-da-ink-2 hover:bg-da-hover hover:text-da-ink aria-pressed:bg-da-well aria-pressed:text-da-accent-fg';
 const toolbarDividerClass = 'mx-0.5 h-3.5 w-[0.5px] shrink-0 bg-da-hairline';
 const paragraphTypes = [
   ['正文', 'paragraph'],
@@ -48,9 +50,7 @@ export function selectionToolbarOptions(
   coarsePointer: boolean,
   onHide?: () => void,
 ): BubbleMenuOptions {
-  const topbarHeight =
-    boundary?.querySelector<HTMLElement>('[data-shell-top-bar]')?.getBoundingClientRect().height ?? 0;
-  const padding = { top: Math.ceil(topbarHeight) + 8, right: 8, bottom: 8, left: 8 };
+  const padding = editorOverlayPadding(boundary);
   const boundaryOption = boundary === null ? {} : { boundary };
   const scrollTarget = boundary?.querySelector<HTMLElement>('main') ?? window;
   return {
@@ -102,6 +102,9 @@ export function SelectionToolbar({ editor, isComposing }: SelectionToolbarProps)
   const externalComposingRef = useRef(isComposing);
   externalComposingRef.current = isComposing;
   const dismissedSelectionRef = useRef('');
+  useLayoutEffect(() => {
+    if (linkOpen || aiOpen) return showSelectionTarget(editor);
+  }, [aiOpen, editor, linkOpen]);
   const anySubmenuOpen = menuOpen || moreOpen || linkOpen || colorOpen || aiOpen;
   const anySubmenuOpenRef = useRef(false);
   anySubmenuOpenRef.current = anySubmenuOpen;
@@ -297,11 +300,12 @@ export function SelectionToolbar({ editor, isComposing }: SelectionToolbarProps)
   return (
     <TooltipProvider>
       <BubbleMenu
+        onPointerDown={keepToolbarSelection}
         ref={toolbarRef}
         editor={editor}
         pluginKey={selectionToolbarPluginKey}
         {...(workspaceMain === null ? {} : { appendTo: workspaceMain })}
-        className="selection-toolbar fixed! z-[26] flex w-max max-w-[min(var(--selection-toolbar-available-width,calc(100vw-1rem)),calc(100vw-1rem))] items-center gap-0.5 rounded-full da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-1 font-da-ui text-da-ink transition-none max-sm:max-w-[calc(100vw-1rem)] max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:justify-center"
+        className="selection-toolbar fixed! z-[26] flex w-max max-w-[min(var(--selection-toolbar-available-width,calc(100vw-1rem)),calc(100vw-1rem))] items-center gap-0.5 rounded-da-tile da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-1 font-da-ui text-da-ink transition-none max-sm:max-w-[calc(100vw-1rem)] max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:justify-center"
         role="toolbar"
         aria-label={editor.isEditable ? '文字格式' : '引用选区'}
         updateDelay={120}
@@ -322,6 +326,7 @@ export function SelectionToolbar({ editor, isComposing }: SelectionToolbarProps)
       >
         <motion.div
           data-slot="selection-toolbar-surface"
+          onPointerDown={keepToolbarSelection}
           initial={reduced ? false : { opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
@@ -357,7 +362,7 @@ export function SelectionToolbar({ editor, isComposing }: SelectionToolbarProps)
                   {paragraphTypes.map(([label, type, level]) => (
                     <DropdownMenuItem
                       key={label}
-                      className={state.paragraph === label ? 'bg-da-well font-medium text-da-amber' : undefined}
+                      className={state.paragraph === label ? 'bg-da-well font-medium text-da-accent-fg' : undefined}
                       onSelect={() =>
                         run(() => {
                           return type === 'codeBlock'
@@ -458,7 +463,7 @@ export function SelectionToolbar({ editor, isComposing }: SelectionToolbarProps)
                     <Button
                       size="sm"
                       variant="ghost"
-                      className={`${selectionButtonClass} bg-da-accent-soft text-da-amber hover:bg-da-glow/40 hover:text-da-ink`}
+                      className={`${selectionButtonClass} bg-da-accent-soft text-da-accent-fg hover:bg-da-action/40 hover:text-da-ink`}
                       aria-label="问 Agent"
                       aria-expanded={aiOpen}
                       onPointerDown={event => event.preventDefault()}

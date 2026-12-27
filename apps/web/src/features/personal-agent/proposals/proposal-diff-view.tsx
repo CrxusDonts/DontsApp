@@ -20,7 +20,7 @@ export function DiffStatPills({ stats }: { stats: ProposalDiffStats | null | und
       {stats.removed > 0 && (
         <span
           aria-label={`删除 ${stats.removed} 行`}
-          className="rounded-full bg-da-danger-tint px-2 py-0.5 leading-none text-da-danger"
+          className="rounded-da-ribbon bg-da-danger-tint px-2 py-0.5 leading-none text-da-danger"
         >
           -{stats.removed}
         </span>

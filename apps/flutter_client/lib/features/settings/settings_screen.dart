@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app/responsive_layout.dart';
+import '../../app/workspace_shell.dart';
 import '../../data/account_preferences.dart';
 import '../../data/api_client.dart';
 import '../../data/session.dart';
@@ -68,8 +69,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   late SettingsCategory _category = widget.initialCategory;
   late final _visited = {_category};
   final _filter = TextEditingController();
-  late final ShadSelectController<SettingsCategory> _categorySelectController =
-      ShadSelectController<SettingsCategory>(initialValue: {_category});
+  WorkspaceSidebarSlotController? _sidebar;
 
   final _tools = GlobalKey();
   final _mcp = GlobalKey();
@@ -88,9 +88,19 @@ class SettingsScreenState extends State<SettingsScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final slot = WorkspaceSidebarSlotScope.maybeOf(context);
+    if (_sidebar != slot) {
+      _sidebar?.unbind('/settings', this);
+      _sidebar = slot;
+    }
+  }
+
+  @override
   void dispose() {
+    _sidebar?.unbind('/settings', this);
     _filter.dispose();
-    _categorySelectController.dispose();
     if (widget.accountPreferences == null) _preferences.dispose();
     super.dispose();
   }
@@ -118,12 +128,15 @@ class SettingsScreenState extends State<SettingsScreen> {
   void showCategory(SettingsCategory next) {
     if (next == _category) return;
     setState(() => _category = next);
-    _categorySelectController.value = {next};
     if (_visited.add(next)) _loadCategory(next);
   }
 
   void _loadCategory(SettingsCategory category) {
-    if (category == SettingsCategory.general) _preferences.load(refresh: true);
+    if (category != SettingsCategory.general) return;
+    // Preferences also notify the reader that stays mounted behind settings.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_preferences.load(refresh: true));
+    });
   }
 
   void _reveal(GlobalKey key) {
@@ -248,8 +261,9 @@ class SettingsScreenState extends State<SettingsScreen> {
           if (_visited.contains(entry))
             ExcludeFocus(
               excluding: _category != entry,
-              child: SingleChildScrollView(
+              child: DaFormScrollView(
                 key: PageStorageKey(entry),
+                fadeEdges: true,
                 padding: EdgeInsets.fromLTRB(
                   compact ? 16 : 36,
                   compact ? 12 : 16,
@@ -275,8 +289,31 @@ class SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _navigation({double? width}) => SettingsLeftNavigation(
+    width: width,
+    selectedCategory: _category,
+    filterController: _filter,
+    onSelectCategory: showCategory,
+    onFilterChanged: () => setState(() {}),
+    onClearFilter: () => setState(_filter.clear),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final inSidebar =
+        _sidebar != null &&
+        workspaceViewportModeOf(context) == WorkspaceViewportMode.desktop &&
+        !WorkspaceSidebarChromeScope.isCollapsedOf(context);
+    if (inSidebar) {
+      _sidebar!.bind(
+        '/settings',
+        this,
+        signature: (_category, _filter.text),
+        builder: (_) => _navigation(),
+      );
+    } else {
+      _sidebar?.unbind('/settings', this);
+    }
     return ensureDaShadTheme(
       context,
       child: ColoredBox(
@@ -288,19 +325,18 @@ class SettingsScreenState extends State<SettingsScreen> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final panels = Expanded(
-                    child: KeyedSubtree(
-                      key: _panelsKey,
-                      child: _panels(context),
-                    ),
+                  final content = KeyedSubtree(
+                    key: _panelsKey,
+                    child: _panels(context),
                   );
+                  if (inSidebar) return content;
+                  final panels = Expanded(child: content);
                   if (constraints.maxWidth <= _narrowBreakpoint) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
                         SettingsNarrowCategoryPicker(
                           selectedCategory: _category,
-                          controller: _categorySelectController,
                           onSelected: showCategory,
                         ),
                         panels,
@@ -310,14 +346,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      SettingsLeftNavigation(
-                        width: _navWidth,
-                        selectedCategory: _category,
-                        filterController: _filter,
-                        onSelectCategory: showCategory,
-                        onFilterChanged: () => setState(() {}),
-                        onClearFilter: () => setState(_filter.clear),
-                      ),
+                      _navigation(width: _navWidth),
                       panels,
                     ],
                   );

@@ -114,8 +114,8 @@ export function useRightPanelResize({
       }}
       className={
         className +
-        ' z-10 w-2 cursor-col-resize touch-none select-none after:absolute after:inset-y-0 after:inset-x-[3px] after:transition-colors hover:after:bg-da-amber focus-visible:outline-none focus-visible:after:bg-da-amber' +
-        (preview !== null ? ' after:bg-da-amber' : '')
+        ' z-10 w-2 cursor-col-resize touch-none select-none after:absolute after:inset-y-0 after:inset-x-[3px] after:transition-colors hover:after:bg-da-accent-fg focus-visible:outline-none focus-visible:after:bg-da-accent-fg' +
+        (preview !== null ? ' after:bg-da-accent-fg' : '')
       }
     />
   );

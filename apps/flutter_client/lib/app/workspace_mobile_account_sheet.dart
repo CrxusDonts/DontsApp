@@ -158,14 +158,12 @@ class _WorkspaceMobileAccountSheetState
                         ],
                       ),
                     ),
-                    DaGlassCircleButton(
+                    DaIconButton(
                       key: const ValueKey('account-sheet-close'),
                       tooltip: '关闭',
                       icon: LucideIcons.x,
                       size: 36,
                       iconSize: 16,
-                      enableBlur: false,
-                      showShadow: false,
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],
@@ -332,6 +330,7 @@ class _AccountSheetActionRowState extends State<_AccountSheetActionRow> {
       button: true,
       label: widget.label,
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusRibbon,
         variant: DaPressVariant.row,
         onTap: widget.onTap,
         onPressedChanged: (pressed) => setState(() => _pressed = pressed),

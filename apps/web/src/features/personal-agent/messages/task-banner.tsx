@@ -249,7 +249,7 @@ export function TaskBanner({
             return (
               <li key={item.deliveryId} className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-5">
                 <span className="break-words [overflow-wrap:anywhere] font-medium text-da-ink">{item.label}</span>
-                <span className="dm-chip shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-medium text-da-ink-2">
+                <span className="dm-chip shrink-0 rounded-da-ribbon px-2 py-0.5 text-[10.5px] font-medium text-da-ink-2">
                   {stopped && item.status === 'pending' ? '未完成' : deliveryStatusLabels[item.status]}
                 </span>
                 {itemReason && itemReason !== headline && (

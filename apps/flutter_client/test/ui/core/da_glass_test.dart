@@ -16,7 +16,6 @@ void main() {
               width: 400,
               height: 300,
               child: DaReadingSheet(
-                solid: true,
                 child: SizedBox.expand(key: ValueKey('embedded-host')),
               ),
             ),
@@ -25,18 +24,33 @@ void main() {
       );
 
       final sheetFinder = find.byType(DaReadingSheet);
-      final paints = tester
-          .widgetList<CustomPaint>(
-            find.descendant(of: sheetFinder, matching: find.byType(CustomPaint)),
-          )
-          .toList();
-      expect(paints, hasLength(1));
-      expect(paints.single.painter, isNotNull);
+      final backgrounds = tester.widgetList<DecoratedBox>(
+        find.descendant(of: sheetFinder, matching: find.byType(DecoratedBox)),
+      );
       expect(
-        paints.single.foregroundPainter,
-        isNull,
-        reason:
-            'A foregroundPainter over PlatformView triggers macOS FlutterMutatorView hit-test blocking.',
+        backgrounds.where(
+          (box) => box.position == DecorationPosition.foreground,
+        ),
+        isEmpty,
+      );
+      expect(
+        backgrounds
+            .map((box) => box.decoration)
+            .whereType<BoxDecoration>()
+            .any((decoration) => decoration.border != null),
+        isTrue,
+      );
+      expect(
+        tester
+            .widgetList<CustomPaint>(
+              find.descendant(
+                of: sheetFinder,
+                matching: find.byType(CustomPaint),
+              ),
+            )
+            .where((paint) => paint.foregroundPainter != null),
+        isEmpty,
+        reason: 'Painting over a platform view prevents WKWebView from receiving clicks.',
       );
       expect(
         find.descendant(of: sheetFinder, matching: find.byType(BackdropFilter)),

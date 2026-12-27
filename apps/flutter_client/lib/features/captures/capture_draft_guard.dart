@@ -4,45 +4,68 @@ import 'package:flutter/material.dart';
 import '../../ui/core/ui_core.dart';
 import 'capture_dialogs.dart';
 
-/// Check live controller values at dismissal, including fields that do not
-/// rebuild the form. Successful submissions still pop with their own result.
-class CaptureDraftGuard extends StatefulWidget {
+class CaptureDraftGuard extends DaDraftGuard {
   const CaptureDraftGuard({
     super.key,
-    required this.busy,
-    required this.changed,
-    required this.child,
-  });
-
-  final bool busy;
-  final bool Function() changed;
-  final Widget child;
-
-  @override
-  State<CaptureDraftGuard> createState() => _CaptureDraftGuardState();
+    required super.busy,
+    required super.changed,
+    required super.isComposing,
+    required super.child,
+  }) : super(confirmDiscard: showCaptureDiscardDialog);
 }
 
-class _CaptureDraftGuardState extends State<CaptureDraftGuard> {
-  bool _confirming = false;
+/// Reserve the save actions above the keyboard and scroll only the form.
+/// With an unusually short viewport even the header and actions must scroll.
+class CaptureSheetLayout extends StatelessWidget {
+  const CaptureSheetLayout({
+    super.key,
+    required this.header,
+    required this.body,
+    this.footer,
+  });
 
-  Future<void> _dismiss(bool didPop, Object? result) async {
-    if (didPop || widget.busy || _confirming) return;
-    _confirming = true;
-    try {
-      if (widget.changed() && !await showCaptureDiscardDialog(context)) return;
-      if (mounted && !widget.busy && ModalRoute.isCurrentOf(context) == true) {
-        Navigator.of(context).pop();
-      }
-    } finally {
-      _confirming = false;
-    }
-  }
+  final Widget header;
+  final Widget body;
+  final Widget? footer;
+
+  static double availableHeight(BuildContext context) =>
+      (MediaQuery.sizeOf(context).height -
+              MediaQuery.viewInsetsOf(context).bottom)
+          .clamp(0.0, double.infinity);
 
   @override
-  Widget build(BuildContext context) => PopScope<Object?>(
-    canPop: false,
-    onPopInvokedWithResult: _dismiss,
-    child: widget.child,
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: availableHeight(context) * 0.9),
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final pinActions = bounds.maxHeight >= 196;
+            final content = Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (ModalRoute.of(context) is ModalBottomSheetRoute)
+                  CaptureSheetGrabber(header: header)
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: header,
+                  ),
+                if (pinActions)
+                  Flexible(child: SingleChildScrollView(child: body))
+                else
+                  body,
+                ?footer,
+              ],
+            );
+            return pinActions ? content : SingleChildScrollView(child: content);
+          },
+        ),
+      ),
+    ),
   );
 }
 

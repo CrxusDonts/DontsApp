@@ -24,29 +24,26 @@ WorkspaceMaterialOverlayThemes buildWorkspaceMaterialOverlayThemes({
   required TextStyle controlTextStyle,
 }) {
   final overlayRim = brightness == Brightness.dark
-      ? tokens.rimFlat
+      ? tokens.hairline
       : Color.alphaBlend(
           tokens.hairline.withValues(alpha: 0.65),
-          tokens.rimFlat,
+          tokens.hairline,
         );
   final tooltipRim = brightness == Brightness.dark
-      ? tokens.rimFlat
+      ? tokens.hairline
       : const Color(0x24FFFFFF);
   final lightOverlayShadow = brightness == Brightness.light
       ? const Color(0x14111113)
       : Colors.transparent;
   final overlayElevation = brightness == Brightness.light ? 10.0 : 0.0;
   final pickerConfirmStyle = FilledButton.styleFrom(
-    shape: RoundedRectangleBorder(
-      borderRadius: tokens.borderRadiusFull,
-      side: BorderSide(color: tokens.rimFlat, width: 0.5),
-    ),
+    shape: RoundedRectangleBorder(borderRadius: tokens.borderRadiusControl),
     minimumSize: const Size(0, 34),
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
     textStyle: controlTextStyle.copyWith(fontWeight: FontWeight.w600),
     splashFactory: NoSplash.splashFactory,
-    backgroundColor: tokens.glow,
-    foregroundColor: tokens.onGlow,
+    backgroundColor: tokens.action,
+    foregroundColor: tokens.onAction,
   );
   final pickerCancelStyle = TextButton.styleFrom(
     shape: buttonShape,
@@ -101,7 +98,7 @@ WorkspaceMaterialOverlayThemes buildWorkspaceMaterialOverlayThemes({
       dragHandleSize: const Size(36, 5),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: tokens.readingSurfaceSolid,
+      color: tokens.glassChrome,
       surfaceTintColor: Colors.transparent,
       elevation: overlayElevation,
       shadowColor: lightOverlayShadow,
@@ -130,9 +127,7 @@ WorkspaceMaterialOverlayThemes buildWorkspaceMaterialOverlayThemes({
     ),
     menuTheme: MenuThemeData(
       style: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll<Color>(
-          tokens.readingSurfaceSolid,
-        ),
+        backgroundColor: WidgetStatePropertyAll<Color>(tokens.glassChrome),
         surfaceTintColor: const WidgetStatePropertyAll<Color>(
           Colors.transparent,
         ),
@@ -151,6 +146,7 @@ WorkspaceMaterialOverlayThemes buildWorkspaceMaterialOverlayThemes({
     ),
     menuButtonTheme: MenuButtonThemeData(
       style: ButtonStyle(
+        visualDensity: VisualDensity.standard,
         shape: WidgetStatePropertyAll<OutlinedBorder>(
           RoundedRectangleBorder(borderRadius: tokens.borderRadiusRibbon),
         ),
@@ -183,9 +179,7 @@ WorkspaceMaterialOverlayThemes buildWorkspaceMaterialOverlayThemes({
     dropdownMenuTheme: DropdownMenuThemeData(
       textStyle: tokens.uiTextStyle(fontSize: 13.5, color: tokens.ink),
       menuStyle: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll<Color>(
-          tokens.readingSurfaceSolid,
-        ),
+        backgroundColor: WidgetStatePropertyAll<Color>(tokens.glassChrome),
         surfaceTintColor: const WidgetStatePropertyAll<Color>(
           Colors.transparent,
         ),
@@ -208,7 +202,7 @@ WorkspaceMaterialOverlayThemes buildWorkspaceMaterialOverlayThemes({
       elevation: brightness == Brightness.light ? 8 : 0,
       insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
       shape: RoundedRectangleBorder(
-        borderRadius: tokens.borderRadiusFull,
+        borderRadius: tokens.borderRadiusTile,
         side: BorderSide(color: overlayRim, width: 0.5),
       ),
       contentTextStyle: tokens.uiTextStyle(
@@ -217,8 +211,8 @@ WorkspaceMaterialOverlayThemes buildWorkspaceMaterialOverlayThemes({
         height: 1.35,
         color: tokens.ink,
       ),
-      actionTextColor: tokens.onGlow,
-      actionBackgroundColor: tokens.glow,
+      actionTextColor: tokens.onAction,
+      actionBackgroundColor: tokens.action,
       disabledActionTextColor: tokens.ink3,
       disabledActionBackgroundColor: tokens.well,
       closeIconColor: tokens.ink2,
@@ -228,7 +222,7 @@ WorkspaceMaterialOverlayThemes buildWorkspaceMaterialOverlayThemes({
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
       decoration: BoxDecoration(
         color: tokens.floatBg,
-        borderRadius: tokens.borderRadiusFull,
+        borderRadius: tokens.borderRadiusRibbon,
         border: Border.all(color: tooltipRim, width: 0.5),
         boxShadow: tokens.shadowOverlay,
       ),
@@ -267,12 +261,12 @@ WorkspaceMaterialOverlayThemes buildWorkspaceMaterialOverlayThemes({
       ),
       dayStyle: tokens.tabularTextStyle(fontSize: 13.5, color: tokens.ink),
       dayForegroundColor: WidgetStateProperty.resolveWith<Color>((states) {
-        if (states.contains(WidgetState.selected)) return tokens.onGlow;
+        if (states.contains(WidgetState.selected)) return tokens.onAction;
         if (states.contains(WidgetState.disabled)) return tokens.ink3;
         return tokens.ink;
       }),
       dayBackgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
-        if (states.contains(WidgetState.selected)) return tokens.glow;
+        if (states.contains(WidgetState.selected)) return tokens.action;
         return null;
       }),
       dayOverlayColor: WidgetStateProperty.resolveWith<Color?>((states) {
@@ -283,22 +277,22 @@ WorkspaceMaterialOverlayThemes buildWorkspaceMaterialOverlayThemes({
         return Colors.transparent;
       }),
       todayForegroundColor: WidgetStateProperty.resolveWith<Color>((states) {
-        if (states.contains(WidgetState.selected)) return tokens.onGlow;
-        return tokens.amber;
+        if (states.contains(WidgetState.selected)) return tokens.onAction;
+        return tokens.accent;
       }),
       todayBackgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
-        if (states.contains(WidgetState.selected)) return tokens.glow;
+        if (states.contains(WidgetState.selected)) return tokens.action;
         return Colors.transparent;
       }),
-      todayBorder: BorderSide(color: tokens.amber, width: 1.2),
+      todayBorder: BorderSide(color: tokens.accent, width: 1.2),
       yearStyle: tokens.tabularTextStyle(fontSize: 14, color: tokens.ink),
       yearForegroundColor: WidgetStateProperty.resolveWith<Color>((states) {
-        if (states.contains(WidgetState.selected)) return tokens.onGlow;
+        if (states.contains(WidgetState.selected)) return tokens.onAction;
         if (states.contains(WidgetState.disabled)) return tokens.ink3;
         return tokens.ink;
       }),
       yearBackgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
-        if (states.contains(WidgetState.selected)) return tokens.glow;
+        if (states.contains(WidgetState.selected)) return tokens.action;
         return null;
       }),
       dividerColor: tokens.hairline,
@@ -313,9 +307,9 @@ WorkspaceMaterialOverlayThemes buildWorkspaceMaterialOverlayThemes({
         side: BorderSide(color: overlayRim, width: 0.5),
       ),
       dialBackgroundColor: tokens.well,
-      dialHandColor: tokens.glow,
+      dialHandColor: tokens.action,
       dialTextColor: WidgetStateColor.resolveWith((states) {
-        if (states.contains(WidgetState.selected)) return tokens.onGlow;
+        if (states.contains(WidgetState.selected)) return tokens.onAction;
         return tokens.ink;
       }),
       dialTextStyle: tokens.tabularTextStyle(
@@ -347,7 +341,7 @@ WorkspaceMaterialOverlayThemes buildWorkspaceMaterialOverlayThemes({
       }),
       dayPeriodBorderSide: BorderSide(color: tokens.hairline, width: 0.5),
       dayPeriodShape: RoundedRectangleBorder(
-        borderRadius: tokens.borderRadiusFull,
+        borderRadius: tokens.borderRadiusControl,
       ),
       entryModeIconColor: tokens.ink2,
       helpTextStyle: tokens.uiTextStyle(

@@ -181,7 +181,7 @@ class _WorkspaceMobileActivityCardState
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(
                 children: <Widget>[
-                  Icon(LucideIcons.flame, size: 18, color: da.amber),
+                  Icon(LucideIcons.flame, size: 18, color: da.accentFg),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(

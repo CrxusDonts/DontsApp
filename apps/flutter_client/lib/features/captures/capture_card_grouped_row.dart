@@ -55,6 +55,7 @@ class CaptureCardGroupedRow extends StatelessWidget {
     final da = context.da;
     final showCheckbox = selectionMode || multiSelected;
     return DaPressFeedback(
+      focusRadius: context.da.borderRadiusRibbon,
       variant: DaPressVariant.row,
       onHoverChanged: onHoverChanged,
       onPressedChanged: onPressedChanged,
@@ -95,7 +96,7 @@ class CaptureCardGroupedRow extends StatelessWidget {
                         : Icon(
                             captureKindIcon(data.kind),
                             size: 18,
-                            color: data.pinned ? da.amber : da.ink2,
+                            color: data.pinned ? da.accentFg : da.ink2,
                           ),
                   ),
                 ),
@@ -143,7 +144,7 @@ class CaptureCardGroupedRow extends StatelessWidget {
                                     decoration: BoxDecoration(
                                       border: Border(
                                         left: BorderSide(
-                                          color: da.amber,
+                                          color: da.accentFg,
                                           width: 2,
                                         ),
                                       ),
@@ -186,7 +187,7 @@ class CaptureCardGroupedRow extends StatelessWidget {
                                   width: 7,
                                   height: 7,
                                   decoration: BoxDecoration(
-                                    color: da.amber,
+                                    color: da.accentFg,
                                     shape: BoxShape.circle,
                                   ),
                                 ),

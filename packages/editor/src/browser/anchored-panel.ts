@@ -1,4 +1,5 @@
-import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
+import { autoUpdate, computePosition, flip, offset, shift, size, type VirtualElement } from '@floating-ui/dom';
+import { fitMenuRows } from './fit-menu-rows';
 
 const padding = 8;
 export const panelMiddleware = [
@@ -12,13 +13,14 @@ export const panelMiddleware = [
       const style = elements.floating.style;
       style.setProperty('--available-height', `${Math.max(0, availableHeight)}px`);
       style.maxWidth = `${Math.max(0, availableWidth)}px`;
+      if (elements.floating.hasAttribute('data-menu-rows')) fitMenuRows(elements.floating, ':scope > button');
     },
   }),
   // Keep an open edit form reachable when the keyboard scrolls the anchor offscreen.
   shift({ padding, mainAxis: false, crossAxis: true }),
 ];
 
-export function trackEditorPanel(anchor: HTMLElement, panel: HTMLElement) {
+export function trackEditorPanel(anchor: HTMLElement | VirtualElement, panel: HTMLElement) {
   let revision = 0;
   const stop = autoUpdate(anchor, panel, () => {
     const current = ++revision;

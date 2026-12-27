@@ -5,7 +5,22 @@ import 'da_motion.dart';
 import 'da_tokens.dart';
 
 /// Semantic tones for [DaStatusPill] and status indicators.
-enum DaStatusTone { neutral, primary, success, warning, danger }
+enum DaStatusTone {
+  neutral,
+  primary,
+  success,
+  warning,
+  danger;
+
+  /// Keep foregrounds paired with their tint for both banners and labels.
+  ({Color bg, Color fg}) colors(DaTokens da) => switch (this) {
+    neutral => (bg: da.well, fg: da.ink2),
+    primary => (bg: da.accentSoft, fg: da.accentFg),
+    success => (bg: da.successTint, fg: da.success),
+    warning => (bg: da.warningTint, fg: da.warning),
+    danger => (bg: da.dangerTint, fg: da.danger),
+  };
+}
 
 /// Small status dot that gently breathes when [breathing] is true and ambient
 /// animations are allowed by [DaMotion.shouldAnimateAmbient].
@@ -111,8 +126,7 @@ class _DaBreathingDotState extends State<DaBreathingDot>
   }
 }
 
-/// Native capsule status pill (`9999px` radius + soft tinted fill) that always
-/// pairs semantic color with visible [label] text.
+/// Combines a visible status label with its semantic color.
 class DaStatusPill extends StatelessWidget {
   const DaStatusPill({
     super.key,
@@ -131,59 +145,41 @@ class DaStatusPill extends StatelessWidget {
   final IconData? icon;
   final EdgeInsetsGeometry padding;
 
-  ({Color bg, Color fg, Color dot}) _palette(DaTokens da) {
-    return switch (tone) {
-      DaStatusTone.neutral => (bg: da.well, fg: da.ink2, dot: da.ink2),
-      DaStatusTone.primary => (
-        bg: da.accentSoft,
-        fg: da.accentFg,
-        dot: da.amber,
-      ),
-      DaStatusTone.success => (
-        bg: da.successTint,
-        fg: da.success,
-        dot: da.success,
-      ),
-      DaStatusTone.warning => (
-        bg: da.warningTint,
-        fg: da.accentFg,
-        dot: da.amber,
-      ),
-      DaStatusTone.danger => (bg: da.dangerTint, fg: da.danger, dot: da.danger),
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final palette = _palette(da);
+    final palette = tone.colors(da);
 
     return Container(
       padding: padding,
       decoration: BoxDecoration(
         color: palette.bg,
-        borderRadius: da.borderRadiusFull,
+        borderRadius: da.borderRadiusControl,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (showDot || breathing) ...<Widget>[
             if (breathing)
-              DaSpinner(color: palette.dot)
+              DaSpinner(color: palette.fg)
             else
-              DaBreathingDot(color: palette.dot),
+              DaBreathingDot(color: palette.fg),
             const SizedBox(width: 6),
           ] else if (icon != null) ...<Widget>[
             Icon(icon, size: 12, color: palette.fg),
             const SizedBox(width: 5),
           ],
-          Text(
-            label,
-            style: da.uiTextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              height: 1.2,
-              color: palette.fg,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: da.uiTextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                height: 1.2,
+                color: palette.fg,
+              ),
             ),
           ),
         ],

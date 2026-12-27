@@ -2,13 +2,13 @@ import { extractPlainText } from '@dontsapp/editor';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button } from '@dontsapp/ui/kit/button';
 import { CommandDialog, CommandGroup, CommandInput, CommandItem, CommandList } from '@dontsapp/ui/kit/command';
+import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { QueryClientContext, useQuery } from '@tanstack/react-query';
 import { Check, FileText, Inbox, Plus } from 'lucide-react';
 import { useContext, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
 import { queryKeys } from '../../app/query-keys';
-import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 import {
   countDocumentCharacters,
   type DocumentSnapshot,
@@ -443,7 +443,7 @@ export function CommandPalette({
                       }}
                     >
                       {command.label}
-                      {command.checked && <Check aria-label="当前外观" className="ml-auto text-da-amber" />}
+                      {command.checked && <Check aria-label="当前外观" className="ml-auto text-da-accent-fg" />}
                     </CommandItem>
                   );
                 })}

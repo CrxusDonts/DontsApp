@@ -287,7 +287,11 @@ class _DrawioDialogState extends State<DrawioDialog> {
                     child: Row(
                       children: [
                         const MacTrafficLightSpacer(),
-                        Icon(LucideIcons.workflow, size: 15, color: da.amber),
+                        Icon(
+                          LucideIcons.workflow,
+                          size: 15,
+                          color: da.accentFg,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           '图表编辑器',
@@ -311,7 +315,8 @@ class _DrawioDialogState extends State<DrawioDialog> {
                                   ),
                                 ),
                         ),
-                        ShadButton.outline(
+                        daButton(
+                          variant: ShadButtonVariant.outline,
                           size: ShadButtonSize.sm,
                           onPressed: _working ? null : _close,
                           child: const Text('关闭'),

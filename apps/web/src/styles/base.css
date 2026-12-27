@@ -14,7 +14,7 @@
     color: var(--da-ink);
     font-family: var(--da-font-ui);
     font-optical-sizing: auto;
-    caret-color: var(--da-amber);
+    caret-color: var(--da-accent-fg);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -33,7 +33,7 @@
     .document-editor-content,
     .document-title-input
   ):focus-visible {
-    outline: 2px solid var(--da-amber);
+    outline: 2px solid var(--da-accent-fg);
     outline-offset: 2px;
   }
   /* Native bridge geometry is supplied at runtime; it is not a theme token. */

@@ -389,6 +389,7 @@ class _AgentCheckpointPillButtonState extends State<AgentCheckpointPillButton> {
     final enabled = widget.onTap != null;
     final fg = enabled && (_hovered || _pressed) ? da.fg : widget.fgColor;
     return DaPressFeedback(
+      focusRadius: context.da.borderRadiusFull,
       variant: DaPressVariant.capsule,
       enabled: enabled,
       cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,

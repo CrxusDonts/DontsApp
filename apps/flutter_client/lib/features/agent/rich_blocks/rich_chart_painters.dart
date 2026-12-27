@@ -8,12 +8,12 @@ import '../../../ui/core/ui_core.dart';
 import 'rich_block_schema.dart';
 
 List<Color> richChartPaletteFor(DaTokens da) => <Color>[
-  da.amber,
+  da.accentFg,
   da.ink,
   da.ink2,
-  da.glow,
+  da.action,
   da.ink3,
-  da.amber.withValues(alpha: 0.55),
+  da.accentFg.withValues(alpha: 0.55),
 ];
 
 class RichBarChartPainter extends CustomPainter {

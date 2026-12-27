@@ -89,7 +89,7 @@ class DaAnimatedDisclosure extends StatefulWidget {
     required this.child,
     this.duration = DaMotion.fluidDuration,
     this.curve = DaMotion.fluidCurve,
-    this.alignment = Alignment.topCenter,
+    this.alignment = AlignmentDirectional.topStart,
     this.fade = true,
     this.maintainState = false,
   });

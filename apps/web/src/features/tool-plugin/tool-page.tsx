@@ -348,18 +348,18 @@ function AuthenticatedToolPage({
               <a
                 href={workspaceHref}
                 onClick={navigateToWorkspace}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-da-ink-2 no-underline transition-colors hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
+                className="inline-flex h-8 items-center gap-1.5 rounded-da-ribbon px-3 text-xs font-medium text-da-ink-2 no-underline transition-colors hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
               >
                 <ArrowLeft size={14} aria-hidden="true" />
                 <span>返回工作区</span>
               </a>
               <span aria-hidden="true" className="h-4 w-[0.5px] bg-da-hairline" />
-              <Button variant="glass" size="sm" type="button" onClick={() => void returnToSearch()}>
+              <Button variant="secondary" size="sm" type="button" onClick={() => void returnToSearch()}>
                 返回搜索
               </Button>
             </div>
             <Button
-              variant="glass"
+              variant="secondary"
               size="sm"
               type="button"
               disabled={!search.documentId}
@@ -378,7 +378,7 @@ function AuthenticatedToolPage({
             <a
               href={workspaceHref}
               onClick={navigateToWorkspace}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-da-ink-2 no-underline transition-colors hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-da-ribbon px-3 text-xs font-medium text-da-ink-2 no-underline transition-colors hover:bg-da-hover hover:text-da-ink focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-da-ring"
             >
               <ArrowLeft size={14} aria-hidden="true" />
               <span>返回工作区</span>
@@ -460,7 +460,7 @@ function AuthenticatedToolPage({
               value={search.q ?? ''}
               placeholder="搜索文章…"
               autoFocus
-              className="da-glass-chrome h-10 rounded-full border-0 px-4"
+              className="da-glass-chrome h-10 rounded-da-control border-0 px-4"
               onChange={event => void onNavigate({ mode: 'search', q: event.target.value })}
             />
             {(search.q?.trim() ? results.isPending : tree.isPending) ? (

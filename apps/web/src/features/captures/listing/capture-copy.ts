@@ -47,6 +47,16 @@ export function readableCaptureMarkdown(detail: CaptureDetail): string {
   return detail.snapshot?.hasReadableContent ? (detail.snapshot.readableMarkdown?.trim() ?? '') : '';
 }
 
+// Only list rows omit the first line. The detail reader keeps all source text
+// and suppresses the duplicate title instead. An empty string is a one-line note.
+export function noteAfterAutomaticTitle(capture: CaptureCard | CaptureDetail, title: string): string | null {
+  if (capture.kind !== 'note' || capture.title?.trim()) return null;
+  const text = capture.rawText.trim();
+  const lineBreak = text.search(/[\r\n]/);
+  const end = lineBreak < 0 ? text.length : lineBreak;
+  return text.slice(0, end).trim() === title ? text.slice(end).trimStart() : null;
+}
+
 export function captureCardCopy(capture: CaptureCard | CaptureDetail): { title: string; summary: string } {
   const parsedSource = parseUrl(capture.sourceUrl);
   const displayUrl = parseUrl(capture.displayTitle);

@@ -440,7 +440,6 @@ class _EditorViewState extends State<EditorView> {
     }
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final da = context.da;
-    final showSkeleton = !_opened && _error == null;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -456,7 +455,7 @@ class _EditorViewState extends State<EditorView> {
             interactive: true,
           ),
         ),
-        EditorLoadingSkeleton(visible: showSkeleton),
+        if (!_opened) const EditorLoadingSkeleton(),
       ],
     );
   }

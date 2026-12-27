@@ -44,7 +44,7 @@ export function FavoritePages({
               <Button
                 variant="ghost"
                 size="sm"
-                className="relative h-8 w-full justify-start gap-2 rounded-full bg-transparent px-3 text-left text-[13px] font-normal text-da-ink-2 hover:bg-da-hover hover:text-da-ink aria-[current=page]:bg-da-well aria-[current=page]:font-semibold aria-[current=page]:text-da-ink"
+                className="relative h-8 w-full justify-start gap-2 rounded-da-ribbon bg-transparent px-3 text-left text-[13px] font-normal text-da-ink-2 hover:bg-da-hover hover:text-da-ink aria-[current=page]:bg-da-accent-soft aria-[current=page]:font-semibold aria-[current=page]:text-da-ink"
                 type="button"
                 aria-current={isCurrent ? 'page' : undefined}
                 onMouseEnter={() => {
@@ -61,7 +61,7 @@ export function FavoritePages({
               >
                 <Star
                   size={15}
-                  className={isCurrent ? 'shrink-0 text-da-amber' : 'shrink-0 text-da-ink-2'}
+                  className={isCurrent ? 'shrink-0 text-da-accent-fg' : 'shrink-0 text-da-ink-2'}
                   aria-hidden="true"
                 />
                 <span className="truncate">
@@ -92,9 +92,9 @@ export function FavoriteButton({
   return (
     <div className="favorite-action relative flex shrink-0">
       <IconButton
-        variant="glass"
+        variant="ghost"
         size="lg"
-        className="icon-button size-9 max-md:size-11 p-0 aria-pressed:text-da-amber pointer-coarse:size-11"
+        className="icon-button size-9 max-md:size-11 p-0 aria-pressed:text-da-accent-fg pointer-coarse:size-11"
         type="button"
         label={favorite ? '取消收藏页面' : '收藏页面'}
         icon={

@@ -101,8 +101,8 @@ export function BlogSettingsHeader({
       className="da-glass-panel mb-5 flex flex-col gap-4 rounded-da-panel p-5 @2xl:flex-row @2xl:items-center @2xl:justify-between"
       aria-label="站点状态"
     >
-      <div className="flex min-w-0 items-start gap-4">
-        <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-0 bg-da-well text-da-ink-3">
+      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-2">
+        <div className="flex size-14 items-center @lg:row-span-2 justify-center overflow-hidden rounded-full border-0 bg-da-well text-da-ink-3">
           {loaded && draft.avatarAssetId ? (
             <BlogAvatar assetId={draft.avatarAssetId} iconSize={28} />
           ) : (
@@ -111,7 +111,7 @@ export function BlogSettingsHeader({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="m-0 font-da-ui text-[19px] font-semibold tracking-[-0.015em] text-da-ink">
+            <p className="m-0 min-w-0 wrap-anywhere font-da-ui text-[19px] font-semibold tracking-[-0.015em] text-da-ink">
               {loaded ? draft.name || '个人博客' : '个人博客'}
             </p>
             {loaded && draft.role.trim() && <Badge tone="neutral">{draft.role.trim()}</Badge>}
@@ -119,37 +119,40 @@ export function BlogSettingsHeader({
           {loaded && draft.tagline.trim() && (
             <p className="mt-1 mb-0 break-words text-[13px] text-da-ink-2">{draft.tagline.trim()}</p>
           )}
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="break-all rounded-full border-0 bg-da-well px-2.5 py-0.5 font-da-mono text-[11.5px] text-da-amber">
-              {!loaded ? '读取站点配置后显示访问地址' : publicBlogUrl || origin || '博客地址尚未配置'}
-            </span>
-            {publicBlogUrl && (
-              <>
-                <Tooltip content={copiedUrl ? '已复制' : '复制博客地址'}>
-                  <IconButton
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    label="复制博客地址"
-                    icon={copiedUrl ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
-                    onClick={onCopyUrl}
-                  />
-                </Tooltip>
-                <Tooltip content="在新标签页打开公开博客">
-                  <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-[11.5px] text-da-ink-2">
-                    <a href={publicBlogUrl} target="_blank" rel="noopener noreferrer">
-                      访问博客
-                      <ExternalLink size={12} aria-hidden="true" />
-                    </a>
-                  </Button>
-                </Tooltip>
-              </>
-            )}
-          </div>
+        </div>
+        <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 @lg:col-span-1">
+          <span
+            title={publicBlogUrl || origin || undefined}
+            className="min-w-0 max-w-full truncate rounded-da-ribbon border-0 bg-da-well px-2.5 py-0.5 font-da-mono text-[11.5px] text-da-accent-fg"
+          >
+            {!loaded ? '读取站点配置后显示访问地址' : publicBlogUrl || origin || '博客地址尚未配置'}
+          </span>
+          {publicBlogUrl && (
+            <div className="flex shrink-0 items-center gap-1.5">
+              <Tooltip content={copiedUrl ? '已复制' : '复制博客地址'}>
+                <IconButton
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  label="复制博客地址"
+                  icon={copiedUrl ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                  onClick={onCopyUrl}
+                />
+              </Tooltip>
+              <Tooltip content="在新标签页打开公开博客">
+                <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-[11.5px] text-da-ink-2">
+                  <a href={publicBlogUrl} target="_blank" rel="noopener noreferrer">
+                    访问博客
+                    <ExternalLink size={12} aria-hidden="true" />
+                  </a>
+                </Button>
+              </Tooltip>
+            </div>
+          )}
         </div>
       </div>
       <div className="flex shrink-0 flex-col items-start gap-2.5 border-0 border-t-[0.5px] border-solid border-da-hairline pt-3 @2xl:items-end @2xl:border-t-0 @2xl:pt-0">
-        <div className="inline-flex items-center gap-1.5 rounded-full border-0 bg-da-well px-3 py-1 text-[12px] text-da-ink-2">
+        <div className="inline-flex items-center gap-1.5 rounded-da-ribbon border-0 bg-da-well px-3 py-1 text-[12px] text-da-ink-2">
           {loading ? (
             <Spinner />
           ) : (
@@ -200,7 +203,7 @@ export function BlogSiteStepper({
                 variant="ghost"
                 size="sm"
                 className={cn(
-                  'relative h-8.5 gap-1.5 rounded-full border-0 px-3 text-[12.5px] transition-colors duration-(--da-dur-fast) sm:gap-2 sm:px-3.5',
+                  'relative h-8.5 gap-1.5 rounded-da-ribbon border-0 px-3 text-[12.5px] transition-colors duration-(--da-dur-fast) sm:gap-2 sm:px-3.5',
                   isActive
                     ? 'bg-transparent font-semibold text-da-ink hover:bg-transparent'
                     : isDone
@@ -229,7 +232,7 @@ export function BlogSiteStepper({
                   className={cn(
                     'relative z-1 inline-flex size-5 items-center justify-center rounded-full text-[11px] font-semibold',
                     isActive
-                      ? 'bg-da-amber text-da-on-solid'
+                      ? 'bg-da-accent-fg text-da-on-solid'
                       : isDone
                         ? 'bg-da-well text-da-ink'
                         : 'bg-da-well text-da-ink-3',

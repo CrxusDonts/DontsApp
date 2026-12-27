@@ -134,7 +134,7 @@ export function PeekDocumentDialog({
                 在当前页打开
               </Button>
             )}
-            <IconButton variant="glass" label="关闭预览" icon={<X aria-hidden="true" />} onClick={onClose} />
+            <IconButton variant="ghost" label="关闭预览" icon={<X aria-hidden="true" />} onClick={onClose} />
           </div>
         </div>
 

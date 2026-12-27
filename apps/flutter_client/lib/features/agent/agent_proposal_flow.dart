@@ -91,7 +91,7 @@ class AgentProposalFlow {
           },
           loadingLabel: '正在加载提案…',
           errorLabel: '无法加载提案',
-          pendingFrame: (context, body) => ShadDialog(
+          pendingFrame: (context, body) => DaDialog(
             constraints: const BoxConstraints(maxWidth: 640, maxHeight: 500),
             title: const Text('提案'),
             actions: [

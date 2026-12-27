@@ -82,7 +82,7 @@ function WidgetCopyButton({ text }: { text: string }) {
             setCopied(false);
           });
       }}
-      className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-amber data-[copied=true]:bg-da-success-tint data-[copied=true]:text-da-success [&_svg]:size-3"
+      className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-accent data-[copied=true]:bg-da-success-tint data-[copied=true]:text-da-success [&_svg]:size-3"
     >
       {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
       <span>{copied ? '已复制' : '复制'}</span>
@@ -143,7 +143,7 @@ export function InlineWidgetBlock({
                 aria-pressed={wrapped}
                 title="超长行按代码块宽度折行，不改变内容"
                 onClick={() => setWrapped(value => !value)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-amber aria-pressed:bg-da-well aria-pressed:text-da-ink [&_svg]:size-3"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-accent aria-pressed:bg-da-well aria-pressed:text-da-ink [&_svg]:size-3"
               >
                 <WrapText aria-hidden />
                 <span>自动换行</span>
@@ -155,7 +155,7 @@ export function InlineWidgetBlock({
               aria-label="全屏查看自定义演示"
               disabled={!canExpand}
               onClick={() => setExpanded(true)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-amber disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-accent disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3"
             >
               <Maximize2 aria-hidden />
               <span className="sr-only">全屏查看</span>

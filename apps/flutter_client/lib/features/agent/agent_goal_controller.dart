@@ -262,6 +262,16 @@ class AgentGoalController {
     }
   }
 
+  String _goalConflict(AgentGoalKind kind, AgentGoalTarget target) {
+    final queued = readSnapshot()?.tasks.any(
+      (task) => task['status'] == 'queued' && agentGoalTarget(task) == target,
+    );
+    if (kind == AgentGoalKind.steer && queued == true) {
+      return '补充时任务已重新排队。输入已保留，等任务开始后可再次补充。';
+    }
+    return '任务状态或目标版本已变化，输入已保留。';
+  }
+
   Future<AgentGoalOutcome> changeGoal(
     AgentGoalKind kind,
     AgentGoalTarget target,
@@ -303,7 +313,7 @@ class AgentGoalController {
               (task) => canEditGoal(task) && agentGoalTarget(task) == target,
             );
       if (!allowed) {
-        feedback.set(AgentFeedbackSource.goal, '任务状态或目标版本已变化，输入已保留。');
+        feedback.set(AgentFeedbackSource.goal, _goalConflict(kind, target));
         notifyChanged();
         return AgentGoalOutcome.rejected;
       }
@@ -326,6 +336,7 @@ class AgentGoalController {
     try {
       if (!current()) return AgentGoalOutcome.unknown;
       var result = AgentGoalOutcome.acknowledged;
+      var conflict = false;
       try {
         final Map<String, dynamic> taskReply;
         if (kind == AgentGoalKind.steer) {
@@ -351,6 +362,7 @@ class AgentGoalController {
           throw const FormatException('任务操作缺少确认回执');
         }
       } catch (failure) {
+        conflict = failure is ApiException && failure.statusCode == 409;
         result =
             failure is ApiException &&
                 failure.code != 'invalid_response' &&
@@ -373,7 +385,12 @@ class AgentGoalController {
       await _refreshGoalTasks(conversation, current);
       if (!current()) return AgentGoalOutcome.unknown;
       if (result == AgentGoalOutcome.rejected) {
-        feedback.set(AgentFeedbackSource.goal, '服务端未受理操作。请检查任务状态和目标版本，输入已保留。');
+        feedback.set(
+          AgentFeedbackSource.goal,
+          conflict
+              ? _goalConflict(kind, target)
+              : '服务端未受理操作。请检查任务状态和目标版本，输入已保留。',
+        );
       }
       return result;
     } finally {

@@ -177,7 +177,7 @@ class _SegmentedApprovalToggle extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: da.well,
-        borderRadius: da.borderRadiusFull,
+        borderRadius: da.borderRadiusTile,
       ),
       child: IntrinsicWidth(
         child: Stack(
@@ -195,7 +195,7 @@ class _SegmentedApprovalToggle extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: da.segmentThumb,
-                      borderRadius: da.borderRadiusFull,
+                      borderRadius: da.borderRadiusSegment,
                       boxShadow: da.shadowSegment,
                     ),
                   ),
@@ -220,7 +220,7 @@ class _SegmentedApprovalToggle extends StatelessWidget {
                   child: _SegmentButton(
                     key: const ValueKey('approval-settings-bypass'),
                     icon: LucideIcons.zap,
-                    iconColor: da.amber,
+                    iconColor: da.accentFg,
                     label: 'Bypass 免审批',
                     selected: isBypass,
                     disabled: disabled,

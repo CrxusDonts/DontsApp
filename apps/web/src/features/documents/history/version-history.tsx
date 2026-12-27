@@ -290,7 +290,7 @@ export function VersionHistory({
                         <span className="flex items-center gap-2">
                           <span
                             aria-hidden="true"
-                            className={`size-1.5 shrink-0 rounded-full ${selected ? 'bg-da-amber' : 'bg-da-ink-3'}`}
+                            className={`size-1.5 shrink-0 rounded-full ${selected ? 'bg-da-accent-fg' : 'bg-da-ink-3'}`}
                           />
                           <time className="text-[13px] tabular-nums" dateTime={version.savedAt}>
                             {formatShortDateTime(version.savedAt) ?? ''}

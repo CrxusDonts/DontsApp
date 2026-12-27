@@ -59,7 +59,7 @@ export function TopBar({
                     : { opacity: 0, scale: 0.94, transition: { duration: DA_DURATIONS.fast, ease: 'easeOut' } }
                 }
                 transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-                className="da-glass-chrome pointer-events-none absolute inset-0 z-0 rounded-full"
+                className="pointer-events-none absolute inset-0 z-0 rounded-da-control border border-da-hairline bg-da-surface shadow-da-segment"
               />
             ) : null}
           </AnimatePresence>

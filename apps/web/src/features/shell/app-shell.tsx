@@ -192,7 +192,7 @@ export function AppShell({
       <Tooltip content="打开侧栏">
         <IconButton
           label="打开侧栏"
-          variant="glass"
+          variant="ghost"
           size="lg"
           className="size-11"
           icon={<Menu size={20} aria-hidden="true" />}
@@ -210,7 +210,7 @@ export function AppShell({
         <Tooltip content="展开侧栏" shortcut="⌘\\">
           <IconButton
             label="展开侧栏"
-            variant="glass"
+            variant="ghost"
             size="lg"
             className="size-9 sm:size-10"
             icon={<PanelLeft size={18} aria-hidden="true" />}
@@ -236,6 +236,7 @@ export function AppShell({
         {showSidebar && (
           <div className={cn('relative z-1 my-3 ml-3 shrink-0', sidebarCollapsed ? '-mr-3 w-0' : 'w-[244px]')}>
             <motion.div
+              data-slot="workspace-sidebar"
               data-shell-layout-transition
               initial={false}
               animate={{
@@ -261,6 +262,8 @@ export function AppShell({
         <ReadingFrame
           main={main}
           identity={contentIdentity}
+          sidebarDocked={dockSidebar}
+          panelDocked={inlinePanel}
           sidebar={showSidebar && !sidebarCollapsed}
           panel={inlinePanel && panelOpen ? panelWidth : 0}
           focusMode={focusMode}

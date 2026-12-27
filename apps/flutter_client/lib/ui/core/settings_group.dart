@@ -1,14 +1,72 @@
 // Shares Flutter Material Ink/Divider semantics with workspace pages.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'da_glass.dart';
 import 'da_motion.dart';
 import 'da_tokens.dart';
 
-/// Native 26px floating frosted-glass settings group container (`DESIGN.md` §4).
+/// Native page section title + muted subtitle header.
+class SettingsSectionHeader extends StatelessWidget {
+  const SettingsSectionHeader({
+    super.key,
+    required this.title,
+    this.description,
+    this.trailing,
+  });
+
+  final String title;
+  final String? description;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final da = context.da;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: da.uiTextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
+                    letterSpacing: -0.35,
+                    color: da.fg,
+                  ),
+                ),
+                if (description != null) ...<Widget>[
+                  const SizedBox(height: 5),
+                  Text(
+                    description!,
+                    style: da.uiTextStyle(
+                      fontSize: 13,
+                      height: 1.5,
+                      color: da.fgMuted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (trailing != null) ...<Widget>[
+            const SizedBox(width: 12),
+            trailing!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Group related preference rows in a single outlined panel.
 class SettingsGroup extends StatelessWidget {
   const SettingsGroup({
     super.key,
@@ -17,16 +75,15 @@ class SettingsGroup extends StatelessWidget {
     this.footer,
     required this.children,
     this.margin = const EdgeInsets.only(bottom: 14),
-    this.enableBlur = true,
   });
 
-  /// Optional 15px/w600 `ink2` section label above the glass panel.
+  /// Optional 15px/w600 `ink2` section label above the panel.
   final String? title;
 
   /// Optional widget aligned to the right of [title].
   final Widget? trailing;
 
-  /// Optional muted caption rendered below the glass panel.
+  /// Optional muted caption rendered below the panel.
   final String? footer;
 
   /// Rows rendered inside the group; 0.5px hairlines are inserted between items
@@ -35,9 +92,6 @@ class SettingsGroup extends StatelessWidget {
 
   /// Outer spacing around the group. Defaults to `14px` bottom gap.
   final EdgeInsetsGeometry margin;
-
-  /// Whether backdrop blur is active on the glass panel.
-  final bool enableBlur;
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +127,6 @@ class SettingsGroup extends StatelessWidget {
             ),
           DaGlassPanel(
             radius: da.radiusPanel,
-            enableBlur: enableBlur,
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -141,7 +194,6 @@ class SettingsRow extends StatefulWidget {
 class _SettingsRowState extends State<SettingsRow> {
   bool _hovered = false;
   bool _pressed = false;
-  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
@@ -244,31 +296,20 @@ class _SettingsRowState extends State<SettingsRow> {
     );
 
     if (interactive) {
-      rowContent = Focus(
-        onFocusChange: (focused) => setState(() => _focused = focused),
-        onKeyEvent: (_, event) {
-          if (event is KeyDownEvent &&
-              (event.logicalKey == LogicalKeyboardKey.enter ||
-                  event.logicalKey == LogicalKeyboardKey.space)) {
-            widget.onTap?.call();
-            return KeyEventResult.handled;
-          }
-          return KeyEventResult.ignored;
-        },
-        child: DaPressFeedback(
-          variant: DaPressVariant.row,
-          onTap: widget.onTap,
-          onHoverChanged: (hovered) => setState(() => _hovered = hovered),
-          onPressedChanged: (pressed) => setState(() => _pressed = pressed),
-          child: DaAnimatedSurface(
-            duration: DaMotion.fadeOverlayOf(context),
-            curve: DaMotion.snappyCurve,
-            decoration: BoxDecoration(
-              color: _hovered || _pressed ? da.hover : Colors.transparent,
-              border: _focused ? Border.all(color: da.amber, width: 1.5) : null,
-            ),
-            child: rowContent,
+      rowContent = DaPressFeedback(
+        focusRadius: da.borderRadiusRibbon,
+
+        variant: DaPressVariant.row,
+        onTap: widget.onTap,
+        onHoverChanged: (hovered) => setState(() => _hovered = hovered),
+        onPressedChanged: (pressed) => setState(() => _pressed = pressed),
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeOverlayOf(context),
+          curve: DaMotion.snappyCurve,
+          decoration: BoxDecoration(
+            color: _hovered || _pressed ? da.hover : Colors.transparent,
           ),
+          child: rowContent,
         ),
       );
     }

@@ -122,14 +122,16 @@ class AgentWorkspaceSubagentsMetaHeader extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 if (isRunning)
-                  ShadButton.ghost(
+                  daButton(
+                    variant: ShadButtonVariant.ghost,
                     key: const ValueKey('agent-subagent-steer-button'),
                     size: ShadButtonSize.sm,
                     onPressed: isCancelling ? null : onSteer,
                     child: const Text('追加指令'),
                   ),
                 if (isRunning)
-                  ShadButton.outline(
+                  daButton(
+                    variant: ShadButtonVariant.outline,
                     key: const ValueKey('agent-subagent-stop-button'),
                     size: ShadButtonSize.sm,
                     onPressed: isCancelling ? null : onStop,

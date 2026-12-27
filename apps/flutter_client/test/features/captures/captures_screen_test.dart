@@ -19,8 +19,11 @@ import 'package:dontsapp_client/features/captures/capture_detail_metadata.dart';
 import 'package:dontsapp_client/features/captures/capture_quick_bar.dart';
 import 'package:dontsapp_client/features/captures/capture_widgets.dart';
 import 'package:dontsapp_client/features/captures/captures_screen.dart';
+import 'package:dontsapp_client/features/captures/capture_sidebar.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/labeled_field.dart';
 
 const _documentId = 'b0000000-0000-4000-8000-000000000003';
 const _captureId = 'a0000000-0000-4000-8000-000000000002';
@@ -47,6 +50,7 @@ class FakeApi extends ApiClient {
   int revision = 1;
   int detailReads = 0;
   String? title;
+  String rawText = 'hello';
   final assignedTags = <String>[];
   final availableTags = <String>[];
   Completer<Map<String, dynamic>>? pendingDetailRead;
@@ -123,7 +127,7 @@ class FakeApi extends ApiClient {
     'id': _captureId,
     'title': title,
     'displayTitle': title ?? 'hello',
-    'rawText': 'hello',
+    'rawText': rawText,
     'kind': captureKind ?? (hasImage ? 'image' : 'note'),
     'revision': revision,
     'pinned': pinned,
@@ -325,6 +329,93 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('quick capture uses one keyboard stop per action and editor', (
+    tester,
+  ) async {
+    await mount(tester, FakeApi());
+    Future<void> tab() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+
+    final quick = find.byType(CaptureQuickBar);
+    final fields = find.descendant(
+      of: quick,
+      matching: find.byType(EditableText),
+    );
+    final body = tester.widget<EditableText>(fields.first);
+    final tags = tester.widget<EditableText>(fields.last);
+    body.focusNode.requestFocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tab();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    final primary = FocusManager.instance.primaryFocus?.context;
+    expect(
+      find.ancestor(
+        of: find.text('收集'),
+        matching: find.byElementPredicate((element) => element == primary),
+      ),
+      findsOneWidget,
+    );
+    await tab();
+    expect(body.focusNode.hasPrimaryFocus, isTrue);
+    await tab();
+    expect(tags.focusNode.hasPrimaryFocus, isTrue);
+    await tab();
+    expect(tags.focusNode.hasFocus, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('capture types share one row or two balanced rows', (
+    tester,
+  ) async {
+    for (final (width, scale, columns) in [
+      (248.0, 1.0, 4),
+      (200.0, 1.0, 2),
+      (248.0, 1.4, 2),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: SizedBox(
+                  width: width,
+                  child: CaptureSidebar(
+                    view: 'all',
+                    kind: '',
+                    tag: '',
+                    counts: const {},
+                    tags: const [],
+                    onView: (_) {},
+                    onKind: (_) {},
+                    onTag: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final positions = [
+        for (final label in ['想法', '链接', '摘录', '图片'])
+          tester.getCenter(find.text(label)),
+      ];
+      expect(positions[0].dy, positions[1].dy);
+      expect(positions[2].dy, positions[3].dy);
+      expect(
+        positions[2].dy,
+        columns == 4 ? equals(positions[0].dy) : greaterThan(positions[0].dy),
+      );
+      if (columns == 2) expect(positions[2].dx, closeTo(positions[0].dx, 1));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('inbox layout adapts and restores the saved time flow', (
     tester,
   ) async {
@@ -364,12 +455,42 @@ void main() {
     expect(find.text('更早'), findsOneWidget);
   });
 
+  testWidgets('empty inbox explains the selected view', (tester) async {
+    final api = FakeApi()
+      ..listResponse = (_) => {'items': [], 'nextCursor': null};
+    await mount(tester, api);
+    expect(find.text('收集箱还是空的'), findsOneWidget);
+    final quick = find.widgetWithText(TextField, '粘贴链接、留下摘录，或写下一个念头…');
+    await tester.enterText(quick, '整理周末路线');
+    for (final (label, title) in [
+      ('归档', '归档列表是空的'),
+      ('回收站', '收集回收站是空的'),
+      ('置顶', '还没有星标置顶'),
+      ('随便看看', '暂无可供回顾的收集'),
+    ]) {
+      await tester.tap(find.byKey(const ValueKey('capture-view-select')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      if (label == '回收站') {
+        expect(quick, findsNothing);
+        expect(find.text('收集'), findsNothing);
+      } else {
+        expect(tester.widget<TextField>(quick).controller?.text, '整理周末路线');
+      }
+    }
+  });
+
   testWidgets('random inbox fetches a fresh batch with the same filters', (
     tester,
   ) async {
     final api = FakeApi()..created = true;
     await mount(tester, api);
-    await tester.enterText(find.widgetWithText(TextField, '搜索'), '关键字');
+    await tester.enterText(
+      find.widgetWithText(TextField, '搜索标题、正文或标签…'),
+      '关键字',
+    );
     await tester.tap(find.byKey(const ValueKey('capture-view-select')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('随便看看').last);
@@ -382,6 +503,42 @@ void main() {
     expect(find.text('随机卡片 1'), findsNothing);
     expect(find.text('随机卡片 2'), findsOneWidget);
     expect(api.lastQuery, {'view': 'random', 'limit': 24, 'q': '关键字'});
+  });
+
+  testWidgets('external save reloads the sidebar with the cards', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 940));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final api = FakeApi();
+    final key = GlobalKey<CapturesScreenState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CapturesScreen(
+            key: key,
+            api: api,
+            sidebarHeader: const Text('工作区'),
+            onOpenDocument: (_) {},
+            onOpenAgent: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(api.statsReads, 1);
+    api.stats = {...api.stats, 'total': 14};
+    api.availableTags.add('散步');
+    api.created = true;
+    await key.currentState!.load();
+    await tester.pumpAndSettle();
+    expect(api.statsReads, 2);
+    final all = find.byKey(const ValueKey('capture-filter-view-all'));
+    expect(find.descendant(of: all, matching: find.text('14')), findsOneWidget);
+    expect(find.byKey(const ValueKey('capture-filter-tag-散步')), findsOneWidget);
+    await key.currentState!.load(more: true);
+    await tester.pumpAndSettle();
+    expect(api.statsReads, 2);
   });
 
   testWidgets(
@@ -425,7 +582,10 @@ void main() {
         'tag': '侧栏标签',
         'limit': 24,
       });
-      await tester.enterText(find.widgetWithText(TextField, '搜索'), '当前关键词');
+      await tester.enterText(
+        find.widgetWithText(TextField, '搜索标题、正文或标签…'),
+        '当前关键词',
+      );
       await tester.pump(const Duration(milliseconds: 220));
       await tester.pumpAndSettle();
       await tester.tap(
@@ -508,7 +668,8 @@ void main() {
     (tester) async {
       final api = FakeApi();
       await mount(tester, api);
-      final search = find.widgetWithText(TextField, '搜索');
+      final search = find.widgetWithText(TextField, '搜索标题、正文或标签…');
+      final initial = tester.getRect(search);
       await tester.showKeyboard(search);
       tester.testTextInput.updateEditingValue(
         const TextEditingValue(
@@ -533,8 +694,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1));
       await tester.pumpAndSettle();
       expect(api.lastQuery, containsPair('q', '收集'));
+      expect(tester.getRect(search), initial, reason: '清空按钮不能推移搜索框和收集列表');
+      final input = find.descendant(
+        of: search,
+        matching: find.byType(EditableText),
+      );
+      expect(
+        tester.getCenter(input).dy,
+        closeTo(tester.getCenter(find.byTooltip('清空搜索')).dy, 1),
+      );
       expect(api.listQueries, hasLength(2));
-      expect(find.text('没有匹配的收藏'), findsOneWidget);
+      expect(find.text('没有匹配的收集'), findsOneWidget);
 
       await tester.tap(find.byTooltip('清空搜索'));
       await tester.pumpAndSettle();
@@ -577,7 +747,7 @@ void main() {
         return {'items': [], 'nextCursor': null};
       };
       await mount(tester, api);
-      final search = find.widgetWithText(TextField, '搜索');
+      final search = find.widgetWithText(TextField, '搜索标题、正文或标签…');
       await tester.enterText(search, '过时');
       await tester.pump(const Duration(milliseconds: 220));
       expect(api.lastQuery, containsPair('q', '过时'));
@@ -926,7 +1096,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('收集'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, '文字'), 'hello');
+    await tester.enterText(labeledTextField('文字'), 'hello');
     await tester.pump();
     await tester.tap(
       find.descendant(of: find.byType(AlertDialog), matching: find.text('保存')),
@@ -1108,20 +1278,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(key.currentState!.quickError, contains('empty.png'));
     expect(
-      find.text('picture.png'),
+      find.byTooltip('picture.png'),
       findsOneWidget,
       reason:
           '${key.currentState!.quickError} files=${key.currentState!.quickFiles.map((f) => f.file.name).toList()} busy=${key.currentState!.quickSaving} state=${identityHashCode(key.currentState)}',
     );
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
-    expect(find.text('picture.png'), findsOneWidget);
+    expect(find.byTooltip('picture.png'), findsOneWidget);
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     expect(assets.operations.length, 1);
     expect(api.createBodies.length, 2);
     expect(api.createBodies[0], api.createBodies[1]);
-    expect(find.text('picture.png'), findsNothing);
+    expect(find.byTooltip('picture.png'), findsNothing);
   });
   testWidgets('N focuses quick capture without stealing keys from search', (
     tester,
@@ -1145,7 +1315,7 @@ void main() {
       find.widgetWithText(TextField, '粘贴链接、留下摘录，或写下一个念头…'),
     );
     expect(quick.focusNode!.hasFocus, isTrue);
-    final search = find.widgetWithText(TextField, '搜索');
+    final search = find.widgetWithText(TextField, '搜索标题、正文或标签…');
     await tester.tap(search);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
     await tester.pump();
@@ -1576,10 +1746,7 @@ void main() {
           await tester.tap(find.text('收集'));
           await tester.pumpAndSettle();
         }
-        final input = find.widgetWithText(
-          TextField,
-          inDialog ? '文字' : '粘贴链接、留下摘录，或写下一个念头…',
-        );
+        final input = labeledTextField(inDialog ? '文字' : '粘贴链接、留下摘录，或写下一个念头…');
         final save = inDialog
             ? find.descendant(
                 of: find.byType(AlertDialog),
@@ -1600,6 +1767,100 @@ void main() {
       },
     );
   }
+  testWidgets('Mac 收集弹窗覆盖工作区，二次确认和主表单共享窗口中心', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1000, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final api = FakeApi();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Row(
+            children: [
+              const SizedBox(width: 260),
+              Expanded(
+                child: Navigator(
+                  onGenerateRoute: (_) => MaterialPageRoute<void>(
+                    builder: (_) => CapturesScreen(
+                      api: api,
+                      isMobile: false,
+                      onOpenDocument: (_) {},
+                      onOpenAgent: (_) {},
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('收集'));
+    await tester.pumpAndSettle();
+    final form = find.widgetWithText(AlertDialog, '快速收集');
+    final raw = labeledTextField('文字');
+    expect(tester.getCenter(form).dx, closeTo(500, 1));
+    expect(tester.widget<TextField>(raw).autofocus, isTrue);
+    Future<void> escape() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }
+
+    await escape();
+    expect(form, findsNothing);
+    await tester.tap(find.text('收集'));
+    await tester.pumpAndSettle();
+    final controller = tester.widget<TextField>(raw).controller!;
+    controller.value = const TextEditingValue(
+      text: 'zhou',
+      selection: TextSelection.collapsed(offset: 4),
+      composing: TextRange(start: 0, end: 4),
+    );
+    await tester.pump();
+    await escape();
+    expect(form, findsOneWidget);
+    expect(find.text('收集内容尚未保存'), findsNothing);
+    await tester.enterText(raw, '沿河散步 #周末');
+    await tester.pumpAndSettle();
+    await escape();
+    expect(find.text('收集内容尚未保存'), findsOneWidget);
+    await escape();
+    expect(find.text('收集内容尚未保存'), findsNothing);
+    expect(controller.text, '沿河散步 #周末');
+    await tester.pumpAndSettle();
+    await tester.binding.setSurfaceSize(const Size(820, 540));
+    await tester.pumpAndSettle();
+    final heading = find.text('快速收集');
+    final save = find.descendant(of: form, matching: find.text('保存'));
+    final top = tester.getTopLeft(heading);
+    final bottom = tester.getBottomRight(save);
+    final tag = labeledTextField('添加表单标签');
+    await tester.ensureVisible(tag);
+    await tester.tap(tag);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(tag).decoration?.hintText, '添加表单标签');
+    expect(tester.getTopLeft(heading), top);
+    expect(tester.getBottomRight(save), bottom);
+    expect(heading.hitTestable(), findsOneWidget);
+    expect(save.hitTestable(), findsOneWidget);
+    expect(tester.widget<TextField>(raw).controller!.text, '沿河散步 #周末');
+    await tester.binding.setSurfaceSize(const Size(1000, 700));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    final guard = find.widgetWithText(AlertDialog, '收集内容尚未保存');
+    expect(tester.getCenter(guard).dx, closeTo(500, 1));
+    await tester.tap(find.text('继续编辑'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(raw).controller!.text, '沿河散步 #周末');
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('放弃并离开'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(api.createBodies, isEmpty);
+  });
+
   testWidgets('full capture form sends extracted and manually added tags', (
     tester,
   ) async {
@@ -1618,7 +1879,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('收集'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, '文字'), '内容 #项目');
+    await tester.enterText(labeledTextField('文字'), '内容 #项目');
     await tester.pump();
     expect(find.text('#项目'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, '添加表单标签'), '自选');
@@ -1678,16 +1939,16 @@ void main() {
       Finder inForm(Finder finder) =>
           find.descendant(of: find.byType(AlertDialog), matching: finder);
       await expand();
-      expect(inForm(find.text('reference.txt')), findsOneWidget);
+      expect(inForm(find.byTooltip('reference.txt')), findsOneWidget);
       expect(inForm(find.text('#手动')), findsOneWidget);
       await tester.tap(inForm(find.text('取消')));
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(quick).controller!.text, '  行内材料 #摘录  ');
-      expect(find.text('reference.txt'), findsOneWidget);
+      expect(find.byTooltip('reference.txt'), findsOneWidget);
 
       await expand();
-      final title = inForm(find.widgetWithText(TextField, '自定义标题'));
-      final entry = inForm(find.widgetWithText(TextField, '首条追记'));
+      final title = inForm(labeledTextField('自定义标题'));
+      final entry = inForm(labeledTextField('首条追记'));
       await tester.ensureVisible(title);
       await tester.enterText(title, List.filled(301, '🗂').join());
       await tester.tap(inForm(find.text('保存')));
@@ -1712,7 +1973,7 @@ void main() {
       expect(assets.operations.length, 1);
       expect(api.mutations, isEmpty);
       expect(tester.widget<TextField>(quick).controller!.text, isEmpty);
-      expect(find.text('reference.txt'), findsNothing);
+      expect(find.byTooltip('reference.txt'), findsNothing);
     },
   );
   testWidgets(
@@ -1769,6 +2030,66 @@ void main() {
     expect(api.createBodies, isEmpty);
     expect(find.text('请先添加或清空标签输入。'), findsOneWidget);
   });
+  for (final explicit in [false, true]) {
+    testWidgets(
+      'multiline note keeps the original text and only an explicit title ($explicit)',
+      (tester) async {
+        const original = 'hello\n第二行 #折叠屏\n追加一行';
+        final api = FakeApi()
+          ..created = true
+          ..rawText = original
+          ..title = explicit ? 'hello' : null;
+        await mount(tester, api);
+        await tester.tap(find.text('hello').first);
+        await tester.pumpAndSettle();
+        expect(find.text('添加标题'), explicit ? findsNothing : findsOneWidget);
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is SelectableText && w.data == original,
+          ),
+          findsOneWidget,
+        );
+        expect(api.patches, isEmpty);
+      },
+    );
+  }
+
+  testWidgets(
+    'title cancellation keeps the card open and never saves on blur',
+    (tester) async {
+      final api = FakeApi()..created = true;
+      await mount(tester, api);
+      await tester.tap(find.text('hello').first);
+      await tester.pumpAndSettle();
+      final input = find.widgetWithText(TextField, '卡片标题');
+      for (final cancelWithKey in [true, false]) {
+        await tester.tap(find.byTooltip('编辑标题'));
+        await tester.pumpAndSettle();
+        await tester.enterText(input, '临时标题');
+        if (cancelWithKey) {
+          tester.testTextInput.updateEditingValue(
+            const TextEditingValue(
+              text: '临时标题',
+              selection: TextSelection.collapsed(offset: 4),
+              composing: TextRange(start: 0, end: 4),
+            ),
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          expect(tester.widget<TextField>(input).controller!.text, '临时标题');
+          await tester.enterText(input, '返程的笔记');
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        } else {
+          await tester.tap(find.text('取消'), kind: PointerDeviceKind.mouse);
+        }
+        await tester.pumpAndSettle();
+        expect(api.patches, isEmpty);
+        expect(input, findsNothing);
+        expect(find.text('添加标题'), findsOneWidget);
+      }
+    },
+  );
+
   testWidgets('inline title saves on submit and blur after composition', (
     tester,
   ) async {
@@ -1777,6 +2098,11 @@ void main() {
     await tester.tap(find.text('hello').first);
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, '卡片标题'), findsNothing);
+    expect(find.text('添加标题'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is SelectableText && w.data == 'hello'),
+      findsOneWidget,
+    );
     await tester.tap(find.byTooltip('编辑标题'));
     await tester.pumpAndSettle();
     final title = find.widgetWithText(TextField, '卡片标题');
@@ -1800,7 +2126,7 @@ void main() {
     await tester.tap(find.byTooltip('编辑标题'));
     await tester.pumpAndSettle();
     await tester.enterText(title, '');
-    await tester.tap(find.widgetWithText(TextField, '搜索'));
+    await tester.tap(find.widgetWithText(TextField, '搜索标题、正文或标签…'));
     await tester.pumpAndSettle();
     expect(api.patches.last, {'clearTitle': true, 'baseRevision': 2});
   });
@@ -1834,6 +2160,41 @@ void main() {
       await tester.tap(find.text('重试保存标题'));
       await tester.pumpAndSettle();
       expect(api.patches.last, {'title': '新标题', 'baseRevision': 4});
+    },
+  );
+
+  testWidgets(
+    'a confirmed tag allows closing the detail before the inbox refresh finishes',
+    (tester) async {
+      final api = FakeApi()..created = true;
+      await mount(tester, api);
+      await tester.tap(find.text('hello').first);
+      await tester.pumpAndSettle();
+      final field = find.widgetWithText(TextField, '添加标签');
+      await tester.scrollUntilVisible(field, 100, scrollable: detailScroll());
+      final refresh = Completer<Object?>();
+      final before = api.listQueries.length;
+      api.listResponse = (_) => refresh.future;
+      await tester.enterText(field, '读书笔记');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(api.assignedTags, ['读书笔记']);
+      expect(api.listQueries.length, greaterThan(before));
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      await tester.tap(find.byTooltip('关闭详情'));
+      for (var frame = 0; frame < 15; frame++) {
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      expect(find.byTooltip('关闭详情'), findsNothing);
+      expect(find.text('#读书笔记'), findsOneWidget);
+      refresh.complete({
+        'items': [api.card],
+        'nextCursor': null,
+      });
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('关闭详情'), findsNothing);
+      expect(find.text('#读书笔记'), findsOneWidget);
     },
   );
 
@@ -2141,6 +2502,7 @@ void main() {
     await tester.pumpWidget(buildScreen(hidden: false));
     await tester.pumpAndSettle();
     expect(find.byType(WorkspaceSidebarFrame), findsOneWidget);
+    expect(find.text('卡片的 #标签 会显示在这里'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('capture-filter-view-all')),
       findsOneWidget,
@@ -2159,22 +2521,27 @@ void main() {
   });
 
   testWidgets(
-    'Native composer and capture cards use 26px frosted glass panels',
+    'Soft composer has one focus outline and shares its radius with cards',
     (tester) async {
       final api = FakeApi()..created = true;
       await mount(tester, api);
 
-      final composerPanel = tester.widget<DaGlassPanel>(
+      final composer = find.byType(CaptureQuickBar);
+      final surface = find
+          .descendant(of: composer, matching: find.byType(DaAnimatedSurface))
+          .first;
+      BoxDecoration decoration() =>
+          tester.widget<DaAnimatedSurface>(surface).decoration!;
+      expect(decoration(), DaTokens.light.composerDecoration(focused: false));
+      final before = tester.getSize(surface);
+      await tester.tap(
         find
-            .descendant(
-              of: find.byType(CaptureQuickBar),
-              matching: find.byType(DaGlassPanel),
-            )
+            .descendant(of: composer, matching: find.byType(EditableText))
             .first,
       );
-      expect(composerPanel.radius, DaTokens.light.radiusPanel);
-      expect(composerPanel.material, DaGlassMaterial.glass);
-
+      await tester.pumpAndSettle();
+      expect(decoration(), DaTokens.light.composerDecoration(focused: true));
+      expect(tester.getSize(surface), before);
       final cardPanel = tester.widget<DaGlassPanel>(
         find
             .descendant(

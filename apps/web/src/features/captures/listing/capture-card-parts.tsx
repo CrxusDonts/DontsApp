@@ -107,7 +107,7 @@ export function CardTagList({
       {tags.slice(0, 6).map(tag => (
         <span
           key={`${tag.origin}:${tag.name}`}
-          className={`group/tag inline-flex h-6 max-w-full items-center gap-1 rounded-full border-0 px-2.5 text-[11.5px] transition-colors ${
+          className={`group/tag inline-flex h-6 max-w-full items-center gap-1 rounded-da-ribbon border-0 px-2.5 text-[11.5px] transition-colors ${
             tag.origin === 'ai' ? 'bg-da-accent-soft text-da-accent-fg' : 'bg-da-well text-da-ink-2'
           }`}
         >
@@ -121,7 +121,7 @@ export function CardTagList({
             title={tag.origin === 'ai' ? 'AI 自动标签（点击筛选）' : '点击筛选标签'}
           >
             {tag.origin === 'ai' && (
-              <Sparkles size={10} className="shrink-0 text-da-amber" role="img" aria-label="AI 标签" />
+              <Sparkles size={10} className="shrink-0 text-da-accent-fg" role="img" aria-label="AI 标签" />
             )}
             <span className="truncate">#{tag.name}</span>
           </button>
@@ -195,7 +195,7 @@ export function InlinePinnedBadge() {
   return (
     <span
       aria-label="已星标置顶"
-      className="inline-flex shrink-0 items-center gap-1 rounded-full border-0 bg-da-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-da-amber"
+      className="inline-flex shrink-0 items-center gap-1 rounded-da-ribbon border-0 bg-da-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-da-accent-fg"
     >
       <Star size={11} className="fill-current" aria-hidden />
     </span>
@@ -217,7 +217,7 @@ export function CaptureCardActionsBar({
     <TooltipProvider delayDuration={300}>
       <div
         data-capture-actions
-        className={`pointer-events-auto z-20 flex shrink-0 items-center gap-0.5 rounded-full transition-opacity duration-(--da-dur-fast) sm:pointer-fine:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 ${overlay ? 'da-glass-chrome absolute top-2.5 right-2.5 p-0.5' : 'relative -my-1'}`}
+        className={`pointer-events-auto z-20 flex shrink-0 items-center gap-0.5 rounded-da-tile transition-opacity duration-(--da-dur-fast) sm:pointer-fine:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 ${overlay ? 'da-glass-chrome absolute top-2.5 right-2.5 p-0.5' : 'relative -my-1'}`}
       >
         {!trashed ? (
           <>
@@ -231,7 +231,7 @@ export function CaptureCardActionsBar({
                     event.stopPropagation();
                     actions.onPinToggle?.(capture);
                   }}
-                  className={capture.pinned ? 'text-da-amber' : ''}
+                  className={capture.pinned ? 'text-da-accent-fg' : ''}
                   icon={<Star size={14} className={capture.pinned ? 'fill-current' : ''} aria-hidden />}
                 />
               </Tooltip>

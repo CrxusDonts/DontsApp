@@ -217,7 +217,7 @@ void main() {
       final menuButton = tester.widget<DaPopupMenuButton<String>>(
         find.byKey(const ValueKey('agent-conversation-menu-conv-2')),
       );
-      expect(menuButton.constraints, isNull);
+      expect(menuButton.menuConstraints, isNull);
 
       // Desktop header more menu invokes onDeleteConversation.
       await tester.tap(find.byKey(const ValueKey('agent-desktop-header-more')));

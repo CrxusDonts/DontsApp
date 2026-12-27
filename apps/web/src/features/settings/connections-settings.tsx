@@ -1,5 +1,6 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button } from '@dontsapp/ui/kit/button';
+import { preferredScrollBehavior } from '@dontsapp/ui/kit/motion';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { useQuery } from '@tanstack/react-query';
@@ -10,7 +11,6 @@ import { useBackendClient } from '../../app/providers';
 import { queryKeys } from '../../app/query-keys';
 import { getPlatform } from '../../platform/runtime';
 import { SettingsListSkeleton } from '../../ui/settings-list-skeleton';
-import { preferredScrollBehavior } from '@dontsapp/ui/kit/motion';
 import { useAccountId } from '../auth/account-scope';
 import { createPersonalAgentApi } from '../personal-agent/personal-agent-api';
 import { CapturePermissions } from '../personal-agent/settings/capture-permissions';
@@ -61,8 +61,8 @@ export function ConnectionsSettings({
         <Button
           type="button"
           size="sm"
-          variant="glass"
-          className="h-8 rounded-full px-3.5 text-[12px] text-da-ink-2 hover:text-da-ink"
+          variant="secondary"
+          className="h-8 rounded-da-ribbon px-3.5 text-[12px] text-da-ink-2 hover:text-da-ink"
           onClick={() =>
             servicesRef.current?.scrollIntoView({
               behavior: preferredScrollBehavior(),
@@ -76,8 +76,8 @@ export function ConnectionsSettings({
         <Button
           type="button"
           size="sm"
-          variant="glass"
-          className="h-8 rounded-full px-3.5 text-[12px] text-da-ink-2 hover:text-da-ink"
+          variant="secondary"
+          className="h-8 rounded-da-ribbon px-3.5 text-[12px] text-da-ink-2 hover:text-da-ink"
           onClick={() => mcpRef.current?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' })}
         >
           <Plug size={13} aria-hidden="true" />
@@ -86,8 +86,8 @@ export function ConnectionsSettings({
         <Button
           type="button"
           size="sm"
-          variant="glass"
-          className="h-8 rounded-full px-3.5 text-[12px] text-da-ink-2 hover:text-da-ink"
+          variant="secondary"
+          className="h-8 rounded-da-ribbon px-3.5 text-[12px] text-da-ink-2 hover:text-da-ink"
           onClick={() =>
             permissions.current?.scrollIntoView({
               behavior: preferredScrollBehavior(),
@@ -182,7 +182,7 @@ export function ConnectionsSettings({
             ) : !conversations.data?.length ? (
               <p>
                 还没有会话。
-                <a className="text-da-amber hover:underline" href="/agent">
+                <a className="text-da-accent-fg hover:underline" href="/agent">
                   前往 Agent 新建会话
                 </a>
               </p>

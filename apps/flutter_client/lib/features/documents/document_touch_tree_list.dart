@@ -171,19 +171,20 @@ class DocumentFavoritesStrip extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: Icon(LucideIcons.star, size: 14, color: da.amber),
+                  child: Icon(LucideIcons.star, size: 14, color: da.accentFg),
                 );
               }
               final item = favorites[index - 1];
               final id = item['id'] as String;
               final title = daNonEmptyString(item['title']) ?? '无标题';
               return DaPressFeedback(
+                focusRadius: context.da.borderRadiusRibbon,
                 variant: DaPressVariant.capsule,
                 onTap: () => onOpenDocument(id),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: da.well,
-                    borderRadius: da.borderRadiusFull,
+                    borderRadius: da.borderRadiusRibbon,
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -332,7 +333,7 @@ class _DocumentTouchTreeListState extends State<DocumentTouchTreeList> {
                 description: '点上方加号新建文档。',
                 action: !widget.wrapInPanel
                     ? null
-                    : ShadButton(
+                    : daButton(
                         size: ShadButtonSize.sm,
                         onPressed: widget.creating
                             ? null
@@ -535,6 +536,7 @@ class _DocumentRecentRow extends StatelessWidget {
     final da = context.da;
     final title = daNonEmptyString(item['title']) ?? '无标题';
     return DaPressFeedback(
+      focusRadius: context.da.borderRadiusRibbon,
       key: ValueKey('recent-doc-row-${item['id']}'),
       variant: DaPressVariant.row,
       onTap: onTap,
@@ -552,7 +554,7 @@ class _DocumentRecentRow extends StatelessWidget {
             Icon(
               LucideIcons.fileText,
               size: 18,
-              color: selected ? da.amber : da.ink2,
+              color: selected ? da.accentFg : da.ink2,
             ),
             const SizedBox(width: 12),
             Expanded(

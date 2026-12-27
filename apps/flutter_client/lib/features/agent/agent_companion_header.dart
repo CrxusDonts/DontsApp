@@ -154,10 +154,7 @@ extension _CompanionHeader on _AgentConversationHeaderState {
                 DaPopupMenuButton<String>(
                   key: const ValueKey('agent-companion-header-more'),
                   tooltip: '对话操作',
-                  constraints: BoxConstraints(
-                    minWidth: actionSize,
-                    minHeight: actionSize,
-                  ),
+                  triggerSize: actionSize,
                   padding: EdgeInsets.zero,
                   icon: Icon(LucideIcons.ellipsis, size: 14, color: da.fgMuted),
                   onSelected: (action) {

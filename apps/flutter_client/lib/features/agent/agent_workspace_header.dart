@@ -159,6 +159,10 @@ class _AgentWorkspaceHeaderState extends State<AgentWorkspaceHeader> {
         view.outputs.length + docProposals.length > 1;
     final showCompactTabs = view != null && tabs.length > 1;
 
+    final titleStyle = da.uiTextStyle(
+      fontSize: 13.5,
+      fontWeight: FontWeight.w600,
+    );
     final IconData titleIcon;
     final Color iconColor;
     final String title;
@@ -288,15 +292,15 @@ class _AgentWorkspaceHeaderState extends State<AgentWorkspaceHeader> {
                           child: Row(
                             children: [
                               Flexible(
-                                child: Text(
-                                  title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: da.uiTextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                                child:
+                                    activeProposal == null && activeItem != null
+                                    ? DaFileName(title, style: titleStyle)
+                                    : Text(
+                                        title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: titleStyle,
+                                      ),
                               ),
                               if (activeProposal != null) ...[
                                 const SizedBox(width: 6),

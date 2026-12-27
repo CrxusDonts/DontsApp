@@ -94,14 +94,14 @@ it('groups desktop categories and filters them via keyword search without losing
   expect(screen.getByRole('button', { name: '连接与授权' })).toBeVisible();
 });
 
-it('renders a single active nav pill inside the active category button and moves it on switch', () => {
+it('renders a single active nav highlight inside the active category button and moves it on switch', () => {
   const { rerender } = render(<SettingsNavigation value="通用" onChange={vi.fn()} />);
   const general = screen.getByRole('button', { name: '通用' });
   const shortcuts = screen.getByRole('button', { name: '快捷键' });
-  expect(general.querySelector('span[aria-hidden="true"].rounded-full')).toBeInTheDocument();
-  expect(shortcuts.querySelector('span[aria-hidden="true"].rounded-full')).toBeNull();
+  expect(general.querySelector('span[aria-hidden="true"].bg-da-accent-soft')).toBeInTheDocument();
+  expect(shortcuts.querySelector('span[aria-hidden="true"].bg-da-accent-soft')).toBeNull();
 
   rerender(<SettingsNavigation value="快捷键" onChange={vi.fn()} />);
-  expect(general.querySelector('span[aria-hidden="true"].rounded-full')).toBeNull();
-  expect(shortcuts.querySelector('span[aria-hidden="true"].rounded-full')).toBeInTheDocument();
+  expect(general.querySelector('span[aria-hidden="true"].bg-da-accent-soft')).toBeNull();
+  expect(shortcuts.querySelector('span[aria-hidden="true"].bg-da-accent-soft')).toBeInTheDocument();
 });

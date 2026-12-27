@@ -1,11 +1,12 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app/responsive_layout.dart';
 import '../../app/workspace_theme.dart';
 import '../../ui/core/ui_core.dart';
+
 import 'blog_api.dart';
+import 'blog_pane.dart';
 import 'blog_tag_catalog_section.dart';
 import 'blog_tag_posts_panel.dart';
 
@@ -35,7 +36,6 @@ class _BlogTagManagerState extends State<BlogTagManager>
   bool get wantKeepAlive => true;
   final query = TextEditingController();
   final rename = TextEditingController();
-  final _mergeSelectController = ShadSelectController<String>();
   List<dynamic> tags = [];
   List<dynamic> posts = [];
   int page = 1, total = 0, postPage = 1;
@@ -67,7 +67,6 @@ class _BlogTagManagerState extends State<BlogTagManager>
       _postsSlug = null;
       needsRefresh = false;
       mergeSlug = null;
-      _mergeSelectController.value = {};
       _loadCatalog();
     }
   }
@@ -94,7 +93,6 @@ class _BlogTagManagerState extends State<BlogTagManager>
           if (mergeSlug != null &&
               !tags.whereType<Map>().any((tag) => tag['slug'] == mergeSlug)) {
             mergeSlug = null;
-            _mergeSelectController.value = {};
           }
         });
       }
@@ -126,7 +124,6 @@ class _BlogTagManagerState extends State<BlogTagManager>
       action = kind;
       postPage = 1;
       mergeSlug = null;
-      _mergeSelectController.value = {};
     });
     await _loadPosts();
   }
@@ -343,14 +340,12 @@ class _BlogTagManagerState extends State<BlogTagManager>
     generation++;
     query.dispose();
     rename.dispose();
-    _mergeSelectController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final da = context.da;
     final compact = isCompactViewport(context);
     final interactive = !busy && !widget.blocked && !needsRefresh;
     final canSelectTag =
@@ -364,112 +359,79 @@ class _BlogTagManagerState extends State<BlogTagManager>
 
     return ensureDaShadTheme(
       context,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          compact ? 16 : 36,
-          compact ? 18 : 28,
-          compact ? 16 : 36,
-          compact ? 108 : 28,
-        ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(
-                  '标签管理',
-                  style: da.uiTextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    height: 1.25,
-                    letterSpacing: -0.35,
-                    color: da.fg,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '标签变更只修改发布草稿；公开文章需重新发布。',
-                  style: da.uiTextStyle(
-                    fontSize: 13,
-                    height: 1.5,
-                    color: da.fgMuted,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                if (widget.blocked)
-                  const BlogTagNoticeBox(
-                    text: '请先保存或放弃当前未保存表单。',
-                    tone: DaStatusTone.warning,
-                  ),
-                BlogTagCatalogSection(
-                  query: query,
-                  tags: tags,
-                  total: total,
-                  page: page,
-                  busy: busy,
-                  readingCatalog: reading == _TagRead.catalog,
-                  canSelectTag: canSelectTag,
-                  compact: compact,
-                  selectedSlug: selectedSlug,
-                  error: error,
-                  needsRefresh: needsRefresh,
-                  noticeSuccess: noticeSuccess,
-                  onSearchSubmit: () {
-                    if (busy && reading != _TagRead.catalog) return;
-                    page = 1;
-                    _loadCatalog();
-                  },
-                  onSearchTap: () {
-                    page = 1;
-                    _loadCatalog();
-                  },
-                  onRefresh: _refresh,
-                  onOpenTagAction: _open,
-                  onPreviousPage: () {
-                    page--;
-                    _loadCatalog();
-                  },
-                  onNextPage: () {
-                    page++;
-                    _loadCatalog();
-                  },
-                ),
-                if (selectedSlug != null) ...<Widget>[
-                  const SizedBox(height: 20),
-                  BlogTagPostsPanel(
-                    selectedName: selectedName,
-                    action: action,
-                    renameController: rename,
-                    mergeSelectController: _mergeSelectController,
-                    mergeSlug: mergeSlug,
-                    mergeCandidates: mergeCandidates,
-                    posts: posts,
-                    postPage: postPage,
-                    postTotal: postTotal,
-                    busy: busy,
-                    readingPosts: reading == _TagRead.posts,
-                    canSubmit:
-                        interactive &&
-                        _postsSlug == selectedSlug &&
-                        posts.isNotEmpty,
-                    onClose: _closePostsPanel,
-                    onMergeSlugChanged: (v) => setState(() => mergeSlug = v),
-                    onPreviousBatch: () {
-                      postPage--;
-                      _loadPosts();
-                    },
-                    onNextBatch: () {
-                      postPage++;
-                      _loadPosts();
-                    },
-                    onSubmit: _submit,
-                  ),
-                ],
-              ],
+      child: BlogPane(
+        title: '标签管理',
+        description: '修改标签会更新发布草稿。重新发布后，公开文章才会显示新标签。',
+
+        children: <Widget>[
+          if (widget.blocked)
+            const DaBanner.notice(
+              margin: EdgeInsets.only(bottom: 12),
+              message: '请先保存或放弃当前未保存表单。',
+              tone: DaStatusTone.warning,
             ),
+          BlogTagCatalogSection(
+            query: query,
+            tags: tags,
+            total: total,
+            page: page,
+            busy: busy,
+            readingCatalog: reading == _TagRead.catalog,
+            canSelectTag: canSelectTag,
+            compact: compact,
+            selectedSlug: selectedSlug,
+            error: error,
+            needsRefresh: needsRefresh,
+            noticeSuccess: noticeSuccess,
+            onSearchSubmit: () {
+              if (busy && reading != _TagRead.catalog) return;
+              page = 1;
+              _loadCatalog();
+            },
+            onSearchTap: () {
+              page = 1;
+              _loadCatalog();
+            },
+            onRefresh: _refresh,
+            onOpenTagAction: _open,
+            onPreviousPage: () {
+              page--;
+              _loadCatalog();
+            },
+            onNextPage: () {
+              page++;
+              _loadCatalog();
+            },
           ),
-        ),
+          if (selectedSlug != null) ...<Widget>[
+            const SizedBox(height: 20),
+            BlogTagPostsPanel(
+              selectedName: selectedName,
+              action: action,
+              renameController: rename,
+              mergeSlug: mergeSlug,
+              mergeCandidates: mergeCandidates,
+              posts: posts,
+              postPage: postPage,
+              postTotal: postTotal,
+              busy: busy,
+              readingPosts: reading == _TagRead.posts,
+              canSubmit:
+                  interactive && _postsSlug == selectedSlug && posts.isNotEmpty,
+              onClose: _closePostsPanel,
+              onMergeSlugChanged: (v) => setState(() => mergeSlug = v),
+              onPreviousBatch: () {
+                postPage--;
+                _loadPosts();
+              },
+              onNextBatch: () {
+                postPage++;
+                _loadPosts();
+              },
+              onSubmit: _submit,
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -10,92 +10,32 @@ import 'capture_repository.dart';
 import 'capture_widgets.dart';
 
 class CaptureInboxSearchField extends StatelessWidget {
-  const CaptureInboxSearchField({
-    super.key,
-    required this.controller,
-    this.expand = false,
-  });
+  const CaptureInboxSearchField({super.key, required this.controller});
 
   final CaptureInboxController controller;
-  final bool expand;
 
   @override
   Widget build(BuildContext context) {
-    final da = context.da;
-    final capsuleBorder = OutlineInputBorder(
-      borderRadius: da.borderRadiusFull,
-      borderSide: BorderSide(color: da.rimFlat, width: 0.5),
-    );
-    final focusedBorder = OutlineInputBorder(
-      borderRadius: da.borderRadiusFull,
-      borderSide: BorderSide(color: da.amber, width: 1),
-    );
-    final field = Focus(
+    return Focus(
       canRequestFocus: false,
       onKeyEvent: controller.searchKeys,
-      child: ValueListenableBuilder<TextEditingValue>(
-        valueListenable: controller.search,
-        builder: (context, value, _) => TextField(
-          controller: controller.search,
-          focusNode: controller.searchFocus,
-          textInputAction: TextInputAction.search,
-          onSubmitted: (_) => controller.applySearch(),
-          style: da.uiTextStyle(fontSize: 13, color: da.ink),
-          decoration: InputDecoration(
-            labelText: '搜索',
-            floatingLabelBehavior: FloatingLabelBehavior.never,
-            isDense: true,
-            filled: true,
-            fillColor: da.glass,
-            border: capsuleBorder,
-            enabledBorder: capsuleBorder,
-            focusedBorder: focusedBorder,
-            prefixIcon: SizedBox.square(
-              dimension: 32,
-              child: IconButton(
-                tooltip: '应用筛选',
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints.tightFor(
-                  width: 34,
-                  height: 32,
-                ),
-                icon: Icon(LucideIcons.search, size: 14, color: da.ink2),
-                onPressed: () => controller.applySearch(refresh: true),
-              ),
-            ),
-            prefixIconConstraints: const BoxConstraints(
-              minWidth: 34,
-              minHeight: 32,
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 8,
-            ),
-            errorText: !value.composing.isValid || value.composing.isCollapsed
-                ? (value.text.trim().runes.length >
-                          CaptureInboxController.maxSearchCodePoints
-                      ? '搜索最多 200 字。'
-                      : null)
-                : null,
-            suffixIcon: value.text.isEmpty
-                ? null
-                : IconButton(
-                    icon: Icon(LucideIcons.x, size: 14, color: da.ink2),
-                    tooltip: '清空搜索',
-                    onPressed: controller.clearSearch,
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(
-                      minWidth: 26,
-                      minHeight: 26,
-                    ),
-                    padding: EdgeInsets.zero,
-                  ),
-          ),
+      child: DaSearchField(
+        controller: controller.search,
+        hint: '搜索标题、正文或标签…',
+        focusNode: controller.searchFocus,
+        onClear: controller.clearSearch,
+        onSubmitted: (_) => controller.applySearch(),
+        leadingAction: (
+          label: '应用筛选',
+          onPressed: () => controller.applySearch(refresh: true),
         ),
+        errorText: (text) =>
+            text.trim().runes.length >
+                CaptureInboxController.maxSearchCodePoints
+            ? '搜索最多 ${CaptureInboxController.maxSearchCodePoints} 字。'
+            : null,
       ),
     );
-    if (expand) return field;
-    return SizedBox(width: 224, child: field);
   }
 }
 
@@ -119,6 +59,8 @@ class CaptureInboxList extends StatelessWidget {
   final bool compactGrouped;
   final int? masonryColumns;
   final double horizontalPadding;
+
+  static double contentWidth(bool masonry) => masonry ? 1080 : 760;
   final Future<void> Function()? onRefresh;
 
   @override
@@ -128,7 +70,7 @@ class CaptureInboxList extends StatelessWidget {
       key: const ValueKey('capture-list'),
       builder: (context, constraints) {
         final width = (constraints.maxWidth - horizontalPadding * 2)
-            .clamp(0.0, masonry ? 1080.0 : 760.0)
+            .clamp(0.0, contentWidth(masonry))
             .toDouble();
         final inset = (constraints.maxWidth - width) / 2;
         final bottomPadding = (reserveBottomSpace ? 76.0 : 20.0) + safeBottom;
@@ -198,22 +140,25 @@ class CaptureInboxList extends StatelessWidget {
           ),
         );
       }
-      final filtered = controller.hasActiveFilter;
+      final (icon, title, description) = switch (controller.view) {
+        _ when controller.hasActiveFilter => (
+          LucideIcons.search,
+          '没有匹配的收集',
+          '试试其他关键词、类型或标签。',
+        ),
+        'pinned' => (LucideIcons.star, '还没有星标置顶', '在卡片菜单中选择「置顶」即可。'),
+        'random' => (LucideIcons.shuffle, '暂无可供回顾的收集', '先收集几条想法或网页，再来随机回顾。'),
+        'archived' => (LucideIcons.archive, '归档列表是空的', '在卡片菜单中选择「归档」即可移到这里。'),
+        'trashed' => (LucideIcons.trash2, '收集回收站是空的', '可以在这里恢复或永久删除卡片。'),
+        _ => (LucideIcons.inbox, '收集箱还是空的', '记录文字、链接或文件，稍后再整理。'),
+      };
       return SliverToBoxAdapter(
         child: DaGlassPanel(
           radius: da.radiusPanel,
           child: DaEmptyState(
-            icon: filtered
-                ? LucideIcons.search
-                : controller.view == 'random'
-                ? LucideIcons.shuffle
-                : LucideIcons.inbox,
-            title: filtered
-                ? '没有匹配的收藏'
-                : controller.view == 'random'
-                ? '暂无可供漫步的收藏'
-                : '这里还没有收集',
-            description: filtered ? '试试其他关键词、类型或标签。' : '记录文字、链接或文件，稍后再整理',
+            icon: icon,
+            title: title,
+            description: description,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 56),
           ),
         ),

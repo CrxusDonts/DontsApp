@@ -307,7 +307,7 @@ String agentEmbeddingSummary(
   bool includeProgress = true,
 }) {
   if (!embedding.enabled) {
-    return '未启用 · 当前使用关键词检索历史任务与超额记忆。';
+    return '开启后，可以按语义查找长期记忆和历史任务。';
   }
   if (embedding.status.state == 'provider_unavailable' ||
       !embedding.providerAvailable) {

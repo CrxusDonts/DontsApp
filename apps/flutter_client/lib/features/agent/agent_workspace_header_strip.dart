@@ -91,12 +91,7 @@ class AgentWorkspaceDesktopSecondaryStrip extends StatelessWidget {
     final currentArticleSource = articleSource;
     final currentOutputPath = outputPath;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: da.glassClear,
-        border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    final items = DaHorizontalStrip(
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
@@ -116,6 +111,7 @@ class AgentWorkspaceDesktopSecondaryStrip extends StatelessWidget {
                 AgentWorkspaceItemPill(
                   key: ValueKey('agent-canvas-output-${item['id']}'),
                   icon: agentWorkspaceAssetIcon(item),
+                  isFile: true,
                   label: '${item['fileName'] ?? '文件'}',
                   badge:
                       classifyWorkspaceOutput(
@@ -134,105 +130,146 @@ class AgentWorkspaceDesktopSecondaryStrip extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
               ],
-              if (hasActionToolbar) ...[
-                const SizedBox(width: 4),
-                Container(width: 0.5, height: 16, color: da.hairline),
-                const SizedBox(width: 8),
-              ],
-            ],
-            if (canToggleSource) ...[
-              AgentWorkspacePreviewMode(
-                label: '显示方式',
-                primary: '预览',
-                showSource: asset.showSource,
-                compact: true,
-                onChanged: asset.setShowSource,
-              ),
-              const SizedBox(width: 6),
-            ],
-            if (hasArticleWriteAction &&
-                currentView != null &&
-                currentArticleSource != null &&
-                onWriteArticle != null) ...[
-              AgentWorkspaceArticleMenu(
-                compact: true,
-                approvalMode: approvalMode,
-                busy: articleActionBusy,
-                onSelect: (action) => onWriteArticle!(
-                  action,
-                  currentView.task,
-                  currentArticleSource,
-                ),
-              ),
-              const SizedBox(width: 4),
-            ],
-            if (canSaveSkill && currentItem != null)
-              WorkspaceIconButton(
-                tooltip: '保存为技能',
-                icon: LucideIcons.bookmarkPlus,
-                size: 30,
-                iconSize: 14,
-                onPressed: savingSkill ? null : () => onSaveSkill(currentItem),
-              ),
-            if (hasCopyAction)
-              WorkspaceIconButton(
-                tooltip: asset.copiedRecently ? '已复制' : '复制',
-                icon: asset.copiedRecently
-                    ? LucideIcons.check
-                    : LucideIcons.copy,
-                color: asset.copiedRecently ? da.success : null,
-                size: 30,
-                iconSize: 14,
-                onPressed: asset.loading ? null : () => asset.copy(copyTarget),
-              ),
-            if (hasAsset && currentItem != null)
-              WorkspaceIconButton(
-                tooltip: asset.downloading ? '下载中…' : '下载',
-                busy: asset.downloading,
-                icon: LucideIcons.download,
-                size: 30,
-                iconSize: 14,
-                onPressed: asset.loading || asset.downloading
-                    ? null
-                    : () => asset.save(currentItem),
-              ),
-            if (hasOutputPath && currentOutputPath != null)
-              AgentWorkspaceOutputMenu(
-                hasText: asset.text != null,
-                onModify:
-                    canModify &&
-                        onModifyOutput != null &&
-                        currentView != null &&
-                        currentItem != null
-                    ? () => onModifyOutput!(currentView.task, currentItem)
-                    : null,
-                onCopy: () => unawaited(asset.copy(currentOutputPath)),
-                onRefresh: onRefresh,
-              )
-            else if (hasStandaloneRefresh)
-              WorkspaceIconButton(
-                tooltip: '刷新内容',
-                busy: loading,
-                icon: LucideIcons.refreshCw,
-                size: 30,
-                iconSize: 14,
-                onPressed: loading ? null : onRefresh,
-              ),
-            if (asset.actionStatus case final status?) ...[
-              const SizedBox(width: 6),
-              Semantics(
-                liveRegion: true,
-                child: AgentStatusTag(
-                  label: status,
-                  tone: status.contains('失败')
-                      ? DaStatusTone.danger
-                      : DaStatusTone.success,
-                ),
-              ),
             ],
           ],
         ),
       ),
+    );
+    final actions = Wrap(
+      alignment: WrapAlignment.end,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      runSpacing: 4,
+      children: [
+        if (canToggleSource) ...[
+          AgentWorkspacePreviewMode(
+            label: '显示方式',
+            primary: '预览',
+            showSource: asset.showSource,
+            compact: true,
+            onChanged: asset.setShowSource,
+          ),
+          const SizedBox(width: 6),
+        ],
+        if (hasArticleWriteAction &&
+            currentView != null &&
+            currentArticleSource != null &&
+            onWriteArticle != null) ...[
+          AgentWorkspaceArticleMenu(
+            compact: true,
+            approvalMode: approvalMode,
+            busy: articleActionBusy,
+            onSelect: (action) =>
+                onWriteArticle!(action, currentView.task, currentArticleSource),
+          ),
+          const SizedBox(width: 4),
+        ],
+        if (canSaveSkill && currentItem != null)
+          WorkspaceIconButton(
+            tooltip: '保存为技能',
+            icon: LucideIcons.bookmarkPlus,
+            size: 30,
+            iconSize: 14,
+            onPressed: savingSkill ? null : () => onSaveSkill(currentItem),
+          ),
+        if (hasCopyAction)
+          WorkspaceIconButton(
+            tooltip: asset.copiedRecently ? '已复制' : '复制',
+            icon: asset.copiedRecently ? LucideIcons.check : LucideIcons.copy,
+            color: asset.copiedRecently ? da.success : null,
+            size: 30,
+            iconSize: 14,
+            onPressed: asset.loading ? null : () => asset.copy(copyTarget),
+          ),
+        if (hasAsset && currentItem != null)
+          WorkspaceIconButton(
+            tooltip: asset.downloading ? '下载中…' : '下载',
+            busy: asset.downloading,
+            icon: LucideIcons.download,
+            size: 30,
+            iconSize: 14,
+            onPressed: asset.loading || asset.downloading
+                ? null
+                : () => asset.save(currentItem),
+          ),
+        if (hasOutputPath && currentOutputPath != null)
+          AgentWorkspaceOutputMenu(
+            hasText: asset.text != null,
+            onModify:
+                canModify &&
+                    onModifyOutput != null &&
+                    currentView != null &&
+                    currentItem != null
+                ? () => onModifyOutput!(currentView.task, currentItem)
+                : null,
+            onCopy: () => unawaited(asset.copy(currentOutputPath)),
+            onRefresh: onRefresh,
+          )
+        else if (hasStandaloneRefresh)
+          WorkspaceIconButton(
+            tooltip: '刷新内容',
+            busy: loading,
+            icon: LucideIcons.refreshCw,
+            size: 30,
+            iconSize: 14,
+            onPressed: loading ? null : onRefresh,
+          ),
+        if (asset.actionStatus case final status?) ...[
+          const SizedBox(width: 6),
+          Semantics(
+            liveRegion: true,
+            child: AgentStatusTag(
+              label: status,
+              tone: status.contains('失败')
+                  ? DaStatusTone.danger
+                  : DaStatusTone.success,
+            ),
+          ),
+        ],
+      ],
+    );
+
+    return Container(
+      decoration: BoxDecoration(
+        color: da.glassClear,
+        border: Border(top: BorderSide(color: da.hairline, width: 0.5)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      child: !showMultiOutputPills
+          ? actions
+          : !hasActionToolbar
+          ? items
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 490 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 17) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [items, const SizedBox(height: 4), actions],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: items),
+                    Container(
+                      width: 0.5,
+                      height: 16,
+                      margin: const EdgeInsets.symmetric(horizontal: 8),
+                      color: da.hairline,
+                    ),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        // Reserve a full selected filename between the two fades.
+                        maxWidth: (constraints.maxWidth - 272)
+                            .clamp(0, constraints.maxWidth * 0.62)
+                            .toDouble(),
+                      ),
+                      child: actions,
+                    ),
+                  ],
+                );
+              },
+            ),
     );
   }
 }

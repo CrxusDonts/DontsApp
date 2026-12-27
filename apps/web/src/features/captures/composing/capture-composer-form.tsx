@@ -182,7 +182,7 @@ export function CaptureComposerBody({
             />
             {urlPreview ? (
               <div className="capture-composer-preview mt-3 flex items-center gap-2 rounded-da-tile border-[0.5px] border-da-hairline bg-da-well/80 px-3.5 py-2.5 text-sm leading-6 text-da-ink-2 [overflow-wrap:anywhere]">
-                <LinkIcon size={16} className="shrink-0 text-da-amber" aria-hidden="true" />
+                <LinkIcon size={16} className="shrink-0 text-da-accent-fg" aria-hidden="true" />
                 <span>{urlPreview} · 将保存原始网址与材料，并自动提取网页正文快照</span>
               </div>
             ) : null}
@@ -251,7 +251,7 @@ export function CaptureComposerBody({
         </form>
       ) : status === 'saved' ? (
         <div className="capture-composer-success flex flex-wrap items-center gap-3 py-8 [&>p]:w-full [&>p]:text-lg [&>p]:font-semibold">
-          <CheckCircleIcon size={36} aria-hidden="true" className="text-da-amber" />
+          <CheckCircleIcon size={36} aria-hidden="true" className="text-da-accent-fg" />
           <p className="my-2 font-da-ui text-da-ink">内容已放进收集箱</p>
           <Button type="button" variant="secondary" onClick={onContinueCollecting}>
             继续收集

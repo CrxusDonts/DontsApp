@@ -158,7 +158,7 @@ class _OpmlDialogState extends State<_OpmlDialog> {
             style: da.uiTextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: da.onGlow,
+              color: da.onAction,
             ),
           ),
         ),

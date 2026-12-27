@@ -5,6 +5,8 @@ interface ReadingFrameProps {
   children: ReactNode;
   main: RefObject<HTMLElement | null>;
   identity: string | null;
+  sidebarDocked: boolean;
+  panelDocked: boolean;
   sidebar: boolean;
   panel: number | string;
   focusMode: boolean;
@@ -80,7 +82,11 @@ export class ReadingFrame extends Component<ReadingFrameProps, object, ReadingSn
 
   componentDidUpdate(previous: ReadingFrameProps, _state: object, snapshot?: ReadingSnapshot | null) {
     const { identity, reducedMotion, resizing, main } = this.props;
-    if (snapshot || reducedMotion || resizing || previous.identity !== identity) this.motion?.cancel();
+    // Crossing a breakpoint already reflows the reading area. Playing the
+    // old sidebar offset here would push a phone-width page off screen.
+    const reflow =
+      previous.sidebarDocked !== this.props.sidebarDocked || previous.panelDocked !== this.props.panelDocked;
+    if (snapshot || reflow || reducedMotion || resizing || previous.identity !== identity) this.motion?.cancel();
     const scroller = main.current;
     if (!snapshot || !scroller?.contains(snapshot.canvas)) return;
     const { canvas, anchor, left } = snapshot;
@@ -88,7 +94,7 @@ export class ReadingFrame extends Component<ReadingFrameProps, object, ReadingSn
       const shift = anchor.target.getBoundingClientRect().top - anchor.top;
       if (Math.abs(shift) >= 0.5) scroller.scrollTop = Math.round(scroller.scrollTop + shift);
     }
-    if (reducedMotion || resizing || previous.resizing || !scroller.animate) return;
+    if (reflow || reducedMotion || resizing || previous.resizing || !scroller.animate) return;
     const delta = left - canvas.getBoundingClientRect().left;
     if (Math.abs(delta) < 1) return;
     // Only the horizontal offset travels. A transform would reparent fixed editor controls.

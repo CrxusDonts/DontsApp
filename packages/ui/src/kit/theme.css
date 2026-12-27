@@ -1,9 +1,11 @@
 @import "./transitions.css";
+@import "./designme-soft.css";
 
-/* Stringers Native（iOS 26 Liquid Glass · 方案 A）设计系统 token 与共享视觉原语。 */
+/* DontsApp Soft · DesignMe (MIT). See apps/web/public/licenses/DesignMe-MIT.txt. */
+[data-theme="light"],
 :root {
   color-scheme: light dark;
-  accent-color: var(--da-amber);
+  accent-color: var(--da-action);
   --da-font-reading-serif: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
   --da-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --da-code-keyword: #793fa0;
@@ -16,108 +18,82 @@
   --da-mark-purple: #eddff5;
   --da-on-image-handle: #ffffff;
 
-  /* Native 原子 Token（Light） */
-  --da-canvas: #f6f6f4;
-  --da-well: #ecece9;
-  --da-hairline: #dcdcd8;
-  --da-ink: #111113;
-  --da-ink-2: #6e6e73;
-  --da-ink-3: #b4b4b9;
-  --da-amber: #b4791f;
-  --da-glow: #f2c97a;
-  --da-glow-hover: #e9bc64;
-  --da-on-glow: #111113;
-  --da-mist: #dce5eb;
-  --da-dusk: #f4e2c8;
-  --da-glass: rgb(255 255 255 / 0.72);
-  --da-glass-chrome: rgb(255 255 255 / 0.82);
-  --da-glass-fallback: rgb(255 255 255 / 0.78);
-  --da-glass-solid: #fbfbfa;
-  --da-glass-clear: rgb(255 255 255 / 0.5);
-  --da-glass-clear-solid: #f8f8f6;
-  --da-rim-top: rgb(255 255 255 / 0.95);
-  --da-rim-bottom: rgb(255 255 255 / 0.25);
-  --da-rim-flat: rgb(255 255 255 / 0.8);
-  --da-reading-surface: rgb(255 255 255 / 0.92);
-  --da-reading-surface-solid: #fbfbfa;
-  --da-danger-solid: #c2452d;
+  --da-canvas: #fafafa;
+  --da-well: #f4f4f4;
+  --da-hairline: #e8e8e8;
+  --da-ink: #121212;
+  --da-ink-2: #525252;
+  --da-ink-3: #6a6a6a;
+  --da-accent: #116ff8;
+  /* Earlier components use amber for foreground emphasis. */
+  --da-amber: var(--da-accent-fg);
+  --da-action: #0967e8;
+  --da-glow: var(--da-action);
+  --da-action-hover: #085bcc;
+  --da-glow-hover: var(--da-action-hover);
+  --da-on-action: #ffffff;
+  --da-on-glow: var(--da-on-action);
+  --da-glass: var(--da-surface);
+  --da-glass-chrome: #ffffff;
+  --da-glass-fallback: var(--da-surface);
+  --da-surface: #ffffff;
+  --da-glass-solid: var(--da-surface);
+  --da-glass-clear: var(--da-surface);
+  --da-glass-clear-solid: var(--da-surface);
+  --da-rim-top: var(--da-hairline);
+  --da-rim-flat: var(--da-hairline);
+  --da-reading-surface: var(--da-reading-surface-solid);
+  --da-reading-surface-solid: #ffffff;
+  --da-danger-solid: #ca304b;
   --da-on-danger: #ffffff;
   --da-on-solid: #ffffff;
   --da-segment-thumb: #ffffff;
-  --da-field-bg: rgb(251 251 250 / 0.85);
-  --da-field-border: rgb(220 220 216 / 0.9);
+  --da-field-bg: var(--da-surface);
+  --da-field-border: var(--da-line-strong);
 
-  /* 大气背景层渐变（Light：左上冷雾 + 右上局部柔暖辉，绝不整屏发黄） */
-  --da-atmo-quiet:
-    radial-gradient(250px 250px at 92% 85px, rgb(242 201 122 / 0.34) 0%, rgb(242 201 122 / 0) 100%),
-    linear-gradient(180deg, rgb(220 229 235 / 0.9) 0%, rgb(220 229 235 / 0) 330px);
-  --da-atmo-scenic:
-    radial-gradient(
-      min(50vw, 420px) min(50vw, 420px) at 80% 175px,
-      rgb(242 201 122 / 0.55) 0%,
-      rgb(242 201 122 / 0.16) 33%,
-      rgb(242 201 122 / 0) 100%
-    ),
-    linear-gradient(180deg, #dce5eb 0%, #f3efe8 325px, var(--da-canvas) 476px, var(--da-canvas) 580px);
-  --da-atmo-warm-scenic:
-    radial-gradient(
-      min(78vw, 620px) min(78vw, 620px) at 80% 300px,
-      rgb(242 201 122 / 0.85) 0%,
-      rgb(242 201 122 / 0.36) 38%,
-      rgb(242 201 122 / 0) 100%
-    ),
-    linear-gradient(180deg, var(--da-dusk) 0%, #f3efe8 340px, var(--da-canvas) 540px);
-
-  /* 兼容语义重映射（--da-primary 保留高对比 Ink，防止浅底前景对比度事故） */
-  --da-surface: var(--da-glass-solid);
   --da-subtle: var(--da-well);
   --da-fg: var(--da-ink);
   --da-fg-muted: var(--da-ink-2);
   --da-fg-faint: var(--da-ink-3);
   --da-primary: var(--da-ink);
   --da-on-primary: #ffffff;
-  --da-accent: var(--da-amber);
-  --da-accent-soft: rgb(242 201 122 / 0.22);
-  --da-selection: rgb(233 180 92 / 0.28);
-  --da-accent-fg: #8c5c14;
+  --da-accent-soft: #eaf2ff;
+  --da-selection: #116ff833;
+  --da-accent-fg: #155fc4;
   --da-line: var(--da-hairline);
-  --da-line-strong: #c8c8c3;
-  --da-control: #d4d4cf;
-  --da-hover: rgb(17 17 19 / 0.045);
-  --da-ring: rgb(180 121 31 / 0.28);
+  --da-line-strong: #dcdcdc;
+  --da-control: #c8c8c8;
+  --da-hover: #1212120b;
+  --da-ring: #116ff83d;
   --da-overlay: var(--da-glass);
-  --da-scrim: rgb(17 17 19 / 0.24);
-  --da-float-bg: #1c1c1e;
-  --da-float-fg: #f5f5f7;
-  --da-danger: #c2452d;
-  --da-danger-tint: rgb(194 69 45 / 0.11);
-  --da-warning: #b4791f;
-  --da-warning-tint: rgb(242 201 122 / 0.22);
-  --da-success: #3f7d58;
-  --da-success-tint: rgb(63 125 88 / 0.11);
-  --da-code-bg: #f3f3f0;
-  --da-code-fg: #18181b;
-  --da-code-head: #ecece8;
-  --da-code-muted: #6e6e73;
-  --da-scroll-thumb: #9e9ea4;
+  --da-scrim: #12121247;
+  --da-float-bg: #202020;
+  --da-float-fg: #ffffff;
+  --da-danger: #c42d47;
+  --da-danger-tint: #fff0f2;
+  --da-warning: #965200;
+  --da-warning-tint: #fff4df;
+  --da-success: #08794c;
+  --da-success-tint: #e6f7ef;
+  --da-code-bg: #f7f7f7;
+  --da-code-fg: #181818;
+  --da-code-head: #f0f0f0;
+  --da-code-muted: #525252;
+  --da-scroll-thumb: #bbbbbb;
 
-  /* Native 圆角刻度（严禁 8px–24px 之间出现 12–16px 卡片） */
   --da-radius-track: 4px;
   --da-radius-ribbon: 8px;
-  --da-radius-tile: 24px;
-  --da-radius-panel: 26px;
-  --da-radius-hero-panel: 28px;
+  --da-radius-segment: 9px;
+  --da-radius-control: 10px;
+  --da-radius-tile: 12px;
+  --da-radius-panel: 16px;
+  --da-radius-hero-panel: 20px;
   --da-radius-full: 9999px;
 
-  /* 模糊与阴影 */
-  --da-blur: 24px;
-  --da-blur-glass: 24px;
-  --da-blur-chrome: 26px;
-  --da-blur-scrim: 4px;
-  --da-shadow-glass: 0 10px 30px rgb(17 17 19 / 0.07);
-  --da-shadow-glass-layer: 0 10px 30px rgb(17 17 19 / 0.07);
+  --da-shadow-glass: 0 1px 2px rgb(0 0 0 / 0.04), 0 3px 10px rgb(0 0 0 / 0.025);
+  --da-shadow-glass-layer: var(--da-shadow-glass);
   --da-shadow-segment: 0 1px 3px rgb(0 0 0 / 0.08);
-  --da-shadow-overlay: 0 14px 36px rgb(17 17 19 / 0.1);
+  --da-shadow-overlay: 0 2px 4px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.09);
 
   /* 动效物理弹簧与微时序 */
   --da-spring-tactile-dur: 220ms;
@@ -210,55 +186,8 @@
     sans-serif;
 }
 
-/* 大气背景原语：由 <AtmosphereBackdrop /> 挂在视口底层，或直接使用 da-atmosphere-* 工具类。 */
 .da-atmosphere {
   background-color: var(--da-canvas);
-  background-repeat: no-repeat;
-}
-.da-atmosphere[data-variant="quiet"] {
-  background-image: var(--da-atmo-quiet);
-}
-.da-atmosphere[data-variant="scenic"] {
-  background-image: var(--da-atmo-scenic);
-}
-.da-atmosphere[data-variant="warm-scenic"] {
-  background-image: var(--da-atmo-warm-scenic);
-}
-
-/* Scenic 奶油光盘（仅 scenic / warm-scenic 渲染，保持在 Hero 数字右侧/上方，不叠压数字）。 */
-.da-atmosphere-disc {
-  position: absolute;
-  left: 80%;
-  top: 175px;
-  width: 30px;
-  height: 30px;
-  transform: translate(-50%, -50%);
-  border-radius: 9999px;
-  background: #fffbf0;
-  filter: blur(5px);
-  opacity: 0.92;
-  pointer-events: none;
-}
-[data-theme="dark"] .da-atmosphere-disc {
-  background: #f3cb84;
-  opacity: 0.22;
-  filter: blur(9px);
-}
-@media (forced-colors: active) {
-  .da-atmosphere {
-    background-color: Canvas;
-    background-image: none;
-  }
-  .da-atmosphere-disc {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  .da-modal-scrim {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 
 @media (forced-colors: active) {
@@ -295,103 +224,79 @@
   --da-mark-blue: #22334a;
   --da-mark-purple: #34283f;
 
-  /* Native 原子 Token（Dark） */
-  --da-canvas: #141a22;
-  --da-well: #394453;
-  --da-hairline: #424c58;
-  --da-ink: #eef1f4;
-  --da-ink-2: #bdc6d1;
-  --da-ink-3: #a4b3c3;
-  --da-amber: #e9b45c;
-  --da-glow: #f3cb84;
-  --da-glow-hover: #f7d698;
-  --da-on-glow: #111113;
-  --da-mist: #34465c;
-  --da-dusk: #493c39;
-  --da-glass: rgb(49 55 65 / 0.68);
-  --da-glass-chrome: rgb(55 65 79 / 0.88);
-  --da-glass-fallback: rgb(49 55 65 / 0.91);
-  --da-glass-solid: #2a323e;
-  --da-glass-clear: rgb(49 55 65 / 0.46);
-  --da-glass-clear-solid: #242e39;
-  --da-rim-top: rgb(230 242 255 / 0.14);
-  --da-rim-bottom: rgb(230 242 255 / 0.04);
-  --da-rim-flat: rgb(230 242 255 / 0.09);
-  --da-reading-surface: rgb(32 37 45 / 0.96);
-  --da-reading-surface-solid: #20252d;
-  --da-danger-solid: #b83b24;
+  --da-canvas: #0c0c0c;
+  --da-well: #262626;
+  --da-hairline: #303030;
+  --da-ink: #ededed;
+  --da-ink-2: #a3a3a3;
+  --da-ink-3: #909090;
+  --da-accent: #2f80ff;
+  /* Earlier components use amber for foreground emphasis. */
+  --da-amber: var(--da-accent-fg);
+  --da-action: #0967e8;
+  --da-glow: var(--da-action);
+  --da-action-hover: #085bcc;
+  --da-glow-hover: var(--da-action-hover);
+  --da-on-action: #ffffff;
+  --da-on-glow: var(--da-on-action);
+  --da-glass: var(--da-surface);
+  --da-glass-chrome: #1e1e1e;
+  --da-glass-fallback: var(--da-surface);
+  --da-surface: #181818;
+  --da-glass-solid: var(--da-surface);
+  --da-glass-clear: var(--da-surface);
+  --da-glass-clear-solid: var(--da-surface);
+  --da-rim-top: var(--da-hairline);
+  --da-rim-flat: var(--da-hairline);
+  --da-reading-surface: var(--da-reading-surface-solid);
+  --da-reading-surface-solid: #131313;
+  --da-danger-solid: #ca304b;
   --da-on-danger: #ffffff;
-  --da-on-solid: #141a22;
-  --da-segment-thumb: #4a5869;
-  --da-field-bg: rgb(24 30 39 / 0.62);
-  --da-field-border: rgb(175 199 221 / 0.24);
+  --da-on-solid: #121212;
+  --da-segment-thumb: #393939;
+  --da-field-bg: var(--da-surface);
+  --da-field-border: var(--da-line-strong);
 
-  /* 暖光仅落在右上角，正文保持稳定的石墨色。 */
-  --da-atmo-quiet:
-    radial-gradient(min(75vw, 450px) min(75vw, 450px) at 92% 60px, rgb(234 158 100 / 0.28), rgb(234 158 100 / 0) 100%),
-    linear-gradient(180deg, var(--da-mist), var(--da-canvas) 470px);
-  --da-atmo-scenic:
-    radial-gradient(
-      min(56vw, 480px) min(56vw, 480px) at 80% 175px,
-      rgb(234 158 100 / 0.32),
-      rgb(234 158 100 / 0.12) 33%,
-      rgb(234 158 100 / 0) 100%
-    ),
-    linear-gradient(180deg, var(--da-mist), #222e3e 325px, var(--da-canvas) 580px);
-  --da-atmo-warm-scenic:
-    radial-gradient(
-      min(78vw, 620px) min(78vw, 620px) at 80% 300px,
-      rgb(234 158 100 / 0.34),
-      rgb(234 158 100 / 0.14) 38%,
-      rgb(234 158 100 / 0) 100%
-    ),
-    linear-gradient(180deg, var(--da-dusk), #292932 340px, var(--da-canvas) 540px);
-
-  /* 兼容语义重映射（Dark） */
-  --da-surface: var(--da-glass-solid);
   --da-subtle: var(--da-well);
   --da-fg: var(--da-ink);
   --da-fg-muted: var(--da-ink-2);
   --da-fg-faint: var(--da-ink-3);
   --da-primary: var(--da-ink);
-  --da-on-primary: #111113;
-  --da-accent: var(--da-amber);
-  --da-accent-soft: rgb(233 180 92 / 0.18);
-  --da-selection: rgb(233 180 92 / 0.36);
-  --da-accent-fg: #f3cb84;
+  --da-on-primary: #121212;
+  --da-accent-soft: #172942;
+  --da-selection: #2f80ff55;
+  --da-accent-fg: #80b4ff;
   --da-line: var(--da-hairline);
-  --da-line-strong: #566476;
-  --da-control: #4a5869;
-  --da-hover: rgb(206 226 255 / 0.085);
-  --da-ring: rgb(233 180 92 / 0.55);
+  --da-line-strong: #404040;
+  --da-control: #555555;
+  --da-hover: #ffffff12;
+  --da-ring: #2f80ff66;
   --da-overlay: var(--da-glass);
-  --da-scrim: rgb(7 11 18 / 0.5);
-  --da-float-bg: #394555;
-  --da-float-fg: #eef1f4;
-  --da-danger: #ff998a;
-  --da-danger-tint: rgb(255 153 138 / 0.14);
-  --da-warning: #e9b45c;
-  --da-warning-tint: rgb(233 180 92 / 0.16);
-  --da-success: #82cea5;
-  --da-success-tint: rgb(130 206 165 / 0.14);
-  --da-code-bg: #171e27;
-  --da-code-fg: #e2eaf4;
-  --da-code-head: #2a333f;
-  --da-code-muted: #bdc6d1;
-  --da-scroll-thumb: #69798c;
+  --da-scrim: #00000099;
+  --da-float-bg: #ededed;
+  --da-float-fg: #121212;
+  --da-danger: #ff7888;
+  --da-danger-tint: #3c1e25;
+  --da-warning: #ffc379;
+  --da-warning-tint: #392a19;
+  --da-success: #4cc38a;
+  --da-success-tint: #112f23;
+  --da-code-bg: #101010;
+  --da-code-fg: #ededed;
+  --da-code-head: #212121;
+  --da-code-muted: #a3a3a3;
+  --da-scroll-thumb: #575757;
 
-  /* 低亮度顶光区分面板边缘，柔影只在面板外侧形成落差 */
-  --da-shadow-glass: 0 8px 24px rgb(5 10 17 / 0.18);
+  --da-shadow-glass: 0 1px 2px rgb(0 0 0 / 0.2), 0 3px 10px rgb(0 0 0 / 0.14);
   --da-shadow-glass-layer: var(--da-shadow-glass);
   --da-shadow-segment: 0 1px 3px rgb(0 0 0 / 0.3);
-  --da-shadow-overlay: 0 14px 36px rgb(5 10 17 / 0.4);
+  --da-shadow-overlay: 0 2px 4px rgb(0 0 0 / 0.2), 0 8px 24px rgb(0 0 0 / 0.32);
 }
 
 @theme inline {
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.5;
 
-  /* Native 原子色 */
   --color-da-canvas: var(--da-canvas);
   --color-da-well: var(--da-well);
   --color-da-hairline: var(--da-hairline);
@@ -399,11 +304,12 @@
   --color-da-ink-2: var(--da-ink-2);
   --color-da-ink-3: var(--da-ink-3);
   --color-da-amber: var(--da-amber);
+  --color-da-action: var(--da-action);
   --color-da-glow: var(--da-glow);
+  --color-da-action-hover: var(--da-action-hover);
   --color-da-glow-hover: var(--da-glow-hover);
+  --color-da-on-action: var(--da-on-action);
   --color-da-on-glow: var(--da-on-glow);
-  --color-da-mist: var(--da-mist);
-  --color-da-dusk: var(--da-dusk);
   --color-da-glass: var(--da-glass);
   --color-da-glass-chrome: var(--da-glass-chrome);
   --color-da-glass-fallback: var(--da-glass-fallback);
@@ -411,7 +317,6 @@
   --color-da-glass-clear: var(--da-glass-clear);
   --color-da-glass-clear-solid: var(--da-glass-clear-solid);
   --color-da-rim-top: var(--da-rim-top);
-  --color-da-rim-bottom: var(--da-rim-bottom);
   --color-da-rim-flat: var(--da-rim-flat);
   --color-da-reading-surface: var(--da-reading-surface);
   --color-da-reading-surface-solid: var(--da-reading-surface-solid);
@@ -421,7 +326,6 @@
   --color-da-field-bg: var(--da-field-bg);
   --color-da-field-border: var(--da-field-border);
 
-  /* 兼容语义色 */
   --color-da-surface: var(--da-surface);
   --color-da-subtle: var(--da-subtle);
   --color-da-fg: var(--da-fg);
@@ -452,15 +356,15 @@
   --color-da-code-head: var(--da-code-head);
   --color-da-code-muted: var(--da-code-muted);
 
-  /* Native 圆角刻度 */
   --radius-da-track: var(--da-radius-track);
   --radius-da-ribbon: var(--da-radius-ribbon);
+  --radius-da-segment: var(--da-radius-segment);
+  --radius-da-control: var(--da-radius-control);
   --radius-da-tile: var(--da-radius-tile);
   --radius-da-panel: var(--da-radius-panel);
   --radius-da-hero-panel: var(--da-radius-hero-panel);
   --radius-da-full: var(--da-radius-full);
 
-  /* Native 阴影 */
   --shadow-da-glass: var(--da-shadow-glass);
   --shadow-da-segment: var(--da-shadow-segment);
   --shadow-da-overlay: var(--da-shadow-overlay);
@@ -470,158 +374,53 @@
   --font-da-mono: var(--da-font-mono);
 }
 
+/* Preserve surface API across Web, extension and shared UI. */
 @utility da-atmosphere-quiet {
   background-color: var(--da-canvas);
-  background-image: var(--da-atmo-quiet);
-  background-repeat: no-repeat;
-  @media (forced-colors: active) {
-    background-color: Canvas;
-    background-image: none;
-  }
 }
 
 @utility da-atmosphere-scenic {
   background-color: var(--da-canvas);
-  background-image: var(--da-atmo-scenic);
-  background-repeat: no-repeat;
+}
+
+@utility da-soft-panel {
+  background-color: var(--da-surface);
+  border: 1px solid var(--da-hairline);
+  box-shadow: var(--da-elevation, var(--da-shadow-glass));
   @media (forced-colors: active) {
     background-color: Canvas;
-    background-image: none;
+    border-color: CanvasText;
+    box-shadow: none;
   }
 }
 
-/* 标准悬浮磨砂玻璃面板：0.72 Light / 0.68 Dark + 24px 模糊 + 0.5px 顶光白边 + 唯一柔影。 */
 @utility da-glass-panel {
-  background-color: var(--da-glass-fallback);
-  border: 0.5px solid var(--da-rim-flat);
-  box-shadow:
-    inset 0 0.5px 0 0 var(--da-rim-top),
-    var(--da-elevation, var(--da-shadow-glass-layer));
-  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    background-color: var(--da-glass);
-    -webkit-backdrop-filter: blur(var(--da-blur-glass));
-    backdrop-filter: blur(var(--da-blur-glass));
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    background-color: var(--da-glass-solid);
-    border-color: var(--da-hairline);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  @media (forced-colors: active) {
-    background-color: Canvas;
-    border: 1px solid CanvasText;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+  @apply da-soft-panel;
 }
 
-/* Scenic 首页首张清透玻璃面板：0.50 Light / 0.46 Dark + 24px 模糊，让天雾从顶边透出。 */
 @utility da-glass-clear {
-  background-color: var(--da-glass-fallback);
-  border: 0.5px solid var(--da-rim-flat);
-  box-shadow:
-    inset 0 0.5px 0 0 var(--da-rim-top),
-    var(--da-elevation, var(--da-shadow-glass-layer));
-  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    background-color: var(--da-glass-clear);
-    -webkit-backdrop-filter: blur(var(--da-blur-glass));
-    backdrop-filter: blur(var(--da-blur-glass));
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    background-color: var(--da-glass-clear-solid);
-    border-color: var(--da-hairline);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  @media (forced-colors: active) {
-    background-color: Canvas;
-    border: 1px solid CanvasText;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+  @apply da-soft-panel;
 }
 
-/* 高密度悬浮玻璃 Chrome：0.82 Light / 0.88 Dark + 26px 模糊，用于移动端底栏、菜单、Popover、胶囊按钮。 */
 @utility da-glass-chrome {
-  background-color: var(--da-glass-fallback);
-  border: 0.5px solid var(--da-rim-flat);
-  box-shadow:
-    inset 0 0.5px 0 0 var(--da-rim-top),
-    var(--da-elevation, var(--da-shadow-glass-layer));
-  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    background-color: var(--da-glass-chrome);
-    -webkit-backdrop-filter: blur(var(--da-blur-chrome));
-    backdrop-filter: blur(var(--da-blur-chrome));
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    background-color: var(--da-glass-solid);
-    border-color: var(--da-hairline);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  @media (forced-colors: active) {
-    background-color: Canvas;
-    border: 1px solid CanvasText;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+  @apply da-soft-panel;
+  background-color: var(--da-glass-chrome);
 }
 
-/* 方案 A 桌面长文阅读/写作实感纸面与无模糊模态面板：暖白/石墨色，零 backdrop-filter 定位干扰。 */
 @utility da-reading-sheet {
+  @apply da-soft-panel;
   background-color: var(--da-reading-surface);
-  border: 0.5px solid var(--da-rim-flat);
-  box-shadow:
-    inset 0 0.5px 0 0 var(--da-rim-top),
-    var(--da-elevation, var(--da-shadow-glass-layer));
-  @media (prefers-reduced-transparency: reduce) {
-    background-color: var(--da-reading-surface-solid);
-    border-color: var(--da-hairline);
-  }
-  @media (forced-colors: active) {
-    background-color: Canvas;
-    border: 1px solid CanvasText;
-    box-shadow: none;
-  }
 }
 
-/* 悬浮玻璃工具栏圆钮快捷类（44px 移动 / 36-40px 桌面按尺寸类覆盖）。 */
 @utility da-glass-circle {
+  @apply da-glass-chrome;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9999px;
+  border-radius: var(--da-radius-full);
   color: var(--da-ink);
-  background-color: var(--da-glass-fallback);
-  border: 0.5px solid var(--da-rim-flat);
-  box-shadow:
-    inset 0 0.5px 0 0 var(--da-rim-top),
-    var(--da-elevation, var(--da-shadow-glass-layer));
-  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    background-color: var(--da-glass-chrome);
-    -webkit-backdrop-filter: blur(var(--da-blur-chrome));
-    backdrop-filter: blur(var(--da-blur-chrome));
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    background-color: var(--da-glass-solid);
-    border-color: var(--da-hairline);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  @media (forced-colors: active) {
-    background-color: Canvas;
-    border: 1px solid CanvasText;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 
-/* Native 主数字：字重 500、行高 1.05、比例数字（≥36px）。 */
 @utility da-figure {
   font-family: var(--da-font-ui);
   font-weight: 500;
@@ -648,6 +447,6 @@
   input,
   textarea,
   [contenteditable] {
-    caret-color: var(--da-amber);
+    caret-color: var(--da-accent);
   }
 }

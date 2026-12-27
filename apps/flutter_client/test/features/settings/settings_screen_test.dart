@@ -11,6 +11,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:dontsapp_client/data/api_client.dart';
 import 'package:dontsapp_client/data/account_preferences.dart';
 import 'package:dontsapp_client/features/settings/settings_screen.dart';
+import 'package:dontsapp_client/features/settings/shortcuts_settings.dart';
 import 'package:dontsapp_client/features/settings/data_settings.dart';
 import 'package:dontsapp_client/features/settings/workspace_export_dialog.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
@@ -18,6 +19,11 @@ import 'package:dontsapp_client/ui/core/ui_core.dart';
 class FakeSettingsApi extends ApiClient {
   FakeSettingsApi() : super(origin: Uri.parse('https://example.com'));
   Object? patchBody;
+  final saved = {
+    'theme': 'system',
+    'documentFont': 'sans',
+    'documentWidth': 'standard',
+  };
   @override
   Future<Object?> get(
     String path, {
@@ -34,11 +40,8 @@ class FakeSettingsApi extends ApiClient {
     CancelToken? cancelToken,
   }) async {
     patchBody = data;
-    return {
-      'theme': 'dark',
-      'documentFont': 'sans',
-      'documentWidth': 'standard',
-    };
+    saved.addAll(Map<String, String>.from(data as Map));
+    return {...saved};
   }
 }
 
@@ -237,6 +240,33 @@ void main() {
     expect(preferences.status, AccountPreferencesStatus.saved);
   });
 
+  testWidgets('快捷键在最小桌面窗口保留留白、标题和可操作的关闭按钮', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(820, 540);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: SizedBox.expand())),
+    );
+    final context = tester.element(find.byType(Scaffold));
+    unawaited(showKeyboardShortcuts(context));
+    await tester.pumpAndSettle();
+    final title = find.text('快捷键');
+    final close = find.text('关闭');
+    final top = tester.getTopLeft(title).dy;
+    expect(top, greaterThanOrEqualTo(40));
+    expect(tester.getBottomLeft(close).dy, lessThanOrEqualTo(500));
+    expect(close.hitTestable(), findsOneWidget);
+    await tester.drag(find.text('保存当前文章'), const Offset(0, -750));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(title).dy, top);
+    expect(find.text('保存当前文章').hitTestable(), findsNothing);
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+    expect(title, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('updates only the changed account preference', (tester) async {
     final api = FakeSettingsApi();
     await tester.pumpWidget(
@@ -252,6 +282,39 @@ void main() {
     final heading = tester.widget<Text>(find.text('通用').last);
     expect(heading.style?.fontFamily, DaTokens.light.fontUi);
   });
+  testWidgets('阅读预览跟随字体和宽度，切换时不移动上方控件', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1240, 820);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final api = FakeSettingsApi();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: SettingsScreen(api: api)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    if (find.text('文章字体').evaluate().isEmpty) {
+      await tester.tap(find.byKey(const ValueKey('settings-nav-general')));
+      await tester.pumpAndSettle();
+    }
+    final sample = find.byKey(const ValueKey('settings-reading-sample'));
+    final original = tester.getSize(sample);
+    final theme = tester.getCenter(find.text('跟随系统'));
+    final before = tester.widget<Text>(find.text('沿河散步')).style;
+    expect(find.text('无衬线 · 标准宽度'), findsOneWidget);
+    await tester.tap(find.text('衬线'));
+    await tester.pumpAndSettle();
+    expect(api.patchBody, {'documentFont': 'serif'});
+    expect(tester.widget<Text>(find.text('沿河散步')).style, isNot(before));
+    await tester.tap(find.text('宽'));
+    await tester.pumpAndSettle();
+    expect(api.patchBody, {'documentWidth': 'wide'});
+    expect(find.text('衬线 · 宽栏阅读'), findsOneWidget);
+    expect(tester.getSize(sample).width, greaterThan(original.width));
+    expect(tester.getCenter(find.text('跟随系统')), theme);
+  });
+
   testWidgets('workspace settings opens Agent and model pages inline', (
     tester,
   ) async {
@@ -408,7 +471,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
       expect(received, isEmpty);
-      expect(tester.widget<ShadInput>(search).controller!.text, '主题');
+      expect(tester.widget<DaSearchField>(search).controller.text, '主题');
       expect(
         find.byKey(const ValueKey('settings-nav-general')),
         findsOneWidget,
@@ -447,6 +510,23 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('empty device list has no inactive pager', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsScreen(
+            api: FakeSettingsApi(),
+            initialCategory: SettingsCategory.devices,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('暂无设备'), findsOneWidget);
+    expect(find.text('上一页'), findsNothing);
+    expect(find.text('下一页'), findsNothing);
+  });
 
   testWidgets(
     'devices format ISO timestamps in local Chinese and shortcuts render DaKbd',
@@ -620,6 +700,7 @@ void main() {
       expect(find.text('深色'), findsOneWidget);
       expect(find.text('宽'), findsOneWidget);
 
+      expect(find.text('重试').hitTestable(), findsOneWidget);
       await tester.tap(find.text('重试'));
       await tester.pumpAndSettle();
       expect(api.patches.last, {'theme': 'dark', 'documentWidth': 'wide'});

@@ -11,11 +11,12 @@ export function Checkbox({
   ref,
   ...props
 }: ComponentProps<typeof CheckboxPrimitive.Root> & { mixed?: boolean }) {
+  const partial = mixed || props.checked === 'indeterminate';
   const button = useRef<HTMLButtonElement | null>(null);
   useLayoutEffect(() => {
     const native = button.current?.nextElementSibling;
-    if (native instanceof HTMLInputElement) native.indeterminate = mixed || props.checked === 'indeterminate';
-  }, [mixed, props.checked]);
+    if (native instanceof HTMLInputElement) native.indeterminate = partial;
+  }, [partial, props.checked]);
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
@@ -25,31 +26,39 @@ export function Checkbox({
         else if (ref) ref.current = node;
       }}
       className={cn(
-        'peer relative inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-da-control bg-da-glass-solid/90 p-0 text-da-ink outline-none focus-visible:outline-hidden',
-        'transition-[color,background-color,border-color,transform] duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) hover:border-da-line-strong focus-visible:border-da-amber focus-visible:ring-[3px] focus-visible:ring-da-ring aria-invalid:border-da-danger motion-safe:active:scale-95',
-        'disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-da-primary data-[state=checked]:bg-da-primary data-[state=checked]:text-da-on-primary',
-        'data-[state=indeterminate]:border-da-primary data-[state=indeterminate]:bg-da-primary data-[state=indeterminate]:text-da-on-primary',
-        // 扩大触控命中区，保留 16px 的视觉尺寸。
-        "pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:content-['']",
+        'peer group/checkbox relative inline-flex size-4 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 outline-none focus-visible:outline-hidden',
+        'disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
         className,
       )}
       {...props}
       {...(mixed ? { 'aria-checked': 'mixed' as const } : {})}
     >
-      <CheckboxPrimitive.Indicator forceMount={mixed ? true : undefined} data-slot="checkbox-indicator" asChild>
-        <motion.span
-          initial={{ opacity: 0, scale: 0.65 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={DA_SPRINGS.tactile}
-          className="grid place-content-center text-current"
-        >
-          {mixed ? (
-            <Minus className="size-3.5" aria-hidden="true" />
-          ) : (
-            <Check className="size-3.5" aria-hidden="true" />
-          )}
-        </motion.span>
-      </CheckboxPrimitive.Indicator>
+      <span
+        data-slot="checkbox-box"
+        className={cn(
+          'pointer-events-none grid size-4 place-content-center rounded-[5px] border border-da-control bg-da-surface text-da-ink',
+          'transition-[color,background-color,border-color,scale] duration-(--da-spring-tactile-dur) ease-(--da-spring-tactile) motion-safe:group-active/checkbox:scale-95',
+          'group-hover/checkbox:border-da-ink-3 group-focus-visible/checkbox:ring-[3px] group-focus-visible/checkbox:ring-da-ring group-aria-invalid/checkbox:border-da-danger',
+          partial
+            ? 'border-da-action bg-da-action text-da-on-action'
+            : 'group-data-[state=checked]/checkbox:border-da-action group-data-[state=checked]/checkbox:bg-da-action group-data-[state=checked]/checkbox:text-da-on-action',
+        )}
+      >
+        <CheckboxPrimitive.Indicator forceMount={mixed ? true : undefined} data-slot="checkbox-indicator" asChild>
+          <motion.span
+            initial={{ opacity: 0, scale: 0.65 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={DA_SPRINGS.tactile}
+            className="grid place-content-center text-current"
+          >
+            {partial ? (
+              <Minus className="size-3.5" aria-hidden="true" />
+            ) : (
+              <Check className="size-3.5" aria-hidden="true" />
+            )}
+          </motion.span>
+        </CheckboxPrimitive.Indicator>
+      </span>
     </CheckboxPrimitive.Root>
   );
 }

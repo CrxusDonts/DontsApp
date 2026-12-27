@@ -79,7 +79,7 @@ export const commandMenuClass =
 export const commandItemClass =
   'group grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-da-ribbon border-0 bg-transparent px-2.5 py-1.5 text-left text-da-ink transition-colors duration-(--da-dur-fast) hover:bg-da-hover aria-selected:bg-da-well aria-selected:text-da-ink pointer-coarse:min-h-11';
 export const commandQueryClass =
-  'editor-command-query sticky top-0 z-10 -mx-2 -mt-2 mb-1 flex items-center gap-2 border-b-[0.5px] border-da-hairline bg-da-glass-solid/90 px-4 py-2.5 text-[13px] text-da-ink-2 backdrop-blur-md [&>span]:min-w-0 [&>span]:flex-1 [&>span]:break-words [&>kbd]:rounded-da-ribbon [&>kbd]:border-0 [&>kbd]:bg-da-well [&>kbd]:px-1.5 [&>kbd]:py-0.5 [&>kbd]:font-da-mono [&>kbd]:text-[10px]';
+  'editor-command-query sticky top-0 z-10 -mx-2 -mt-2 mb-1 flex items-center gap-2 border-b-[0.5px] border-da-hairline bg-da-surface px-4 py-2.5 text-[13px] text-da-ink-2 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:break-words [&>kbd]:rounded-da-ribbon [&>kbd]:border-0 [&>kbd]:bg-da-well [&>kbd]:px-1.5 [&>kbd]:py-0.5 [&>kbd]:font-da-mono [&>kbd]:text-[10px]';
 export const commandHintsClass =
   'mt-1 flex justify-between border-t-[0.5px] border-da-hairline px-2.5 pt-2 pb-1 text-[11px] text-da-ink-2';
 
@@ -138,7 +138,7 @@ export function SlashMenu({
                   onPointerDown={event => event.preventDefault()}
                   onClick={event => onSelect(item, event.currentTarget)}
                 >
-                  <span className="flex w-6 shrink-0 items-center justify-center text-da-ink-2 transition-colors duration-(--da-dur-fast) group-aria-selected:text-da-amber">
+                  <span className="flex w-6 shrink-0 items-center justify-center text-da-ink-2 transition-colors duration-(--da-dur-fast) group-aria-selected:text-da-accent-fg">
                     <Icon aria-hidden size={17} />
                   </span>
                   <span className="min-w-0">
@@ -168,7 +168,7 @@ export function SlashMenu({
                         type="button"
                         onPointerDown={event => event.preventDefault()}
                         onClick={event => onSelectAiIntent(intent, event.currentTarget)}
-                        className="inline-flex h-7 cursor-pointer items-center rounded-full border-0 bg-da-well px-2.5 text-[11.5px] font-medium text-da-ink-2 transition-colors duration-(--da-dur-fast) hover:bg-da-accent-soft hover:text-da-accent-fg"
+                        className="inline-flex h-7 cursor-pointer items-center rounded-da-ribbon border-0 bg-da-well px-2.5 text-[11.5px] font-medium text-da-ink-2 transition-colors duration-(--da-dur-fast) hover:bg-da-accent-soft hover:text-da-accent-fg"
                       >
                         {intent.label}
                       </button>

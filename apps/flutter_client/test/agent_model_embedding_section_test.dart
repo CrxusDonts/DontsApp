@@ -273,7 +273,13 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('向量模型（语义检索）'), findsOneWidget);
-        expect(find.text('未启用'), findsOneWidget);
+        expect(find.textContaining('未启用'), findsOneWidget);
+        final testConnection = find.byKey(
+          const ValueKey('agent-embedding-test-button'),
+        );
+        expect(tester.widget<ShadButton>(testConnection).enabled, isFalse);
+        final save = find.byKey(const ValueKey('agent-embedding-save-button'));
+        expect(tester.widget<ShadButton>(save).enabled, isFalse);
         expect(find.text('记忆 0/12 · 历史任务 0/8'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('agent-embedding-enabled-switch')),
@@ -306,6 +312,14 @@ void main() {
         );
         await _tap(tester, find.text('Google Gemini · Google Gemini').last);
         expect(find.text('gemini-embedding-001'), findsOneWidget);
+        expect(tester.widget<ShadButton>(testConnection).enabled, isFalse);
+        await tester.enterText(
+          find.byKey(const ValueKey('agent-embedding-model-input')),
+          'gemini-embedding-001',
+        );
+        await tester.pumpAndSettle();
+        expect(tester.widget<ShadButton>(testConnection).enabled, isTrue);
+        expect(tester.widget<ShadButton>(save).enabled, isTrue);
       },
     );
 
@@ -443,7 +457,8 @@ void main() {
           find.byKey(const ValueKey('agent-embedding-save-button')),
         );
         expect(find.textContaining('保存尚未确认'), findsOneWidget);
-        await _tap(tester, find.text('重试原保存').first);
+        expect(find.text('重试原保存'), findsOneWidget);
+        await _tap(tester, find.text('重试原保存'));
         expect(api.saveRequests, hasLength(2));
         expect(api.saveRequests.last, api.saveRequests.first);
         expect(api.saveRequests.last['dimensions'], isNull);

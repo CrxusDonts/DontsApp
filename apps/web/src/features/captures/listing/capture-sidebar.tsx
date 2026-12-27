@@ -104,7 +104,7 @@ export function CaptureSidebar({
                   disabled={controller?.frozen}
                   onClick={() => applyFilter({ view: item.view, ...(filters.q ? { q: filters.q } : {}) })}
                   className={cn(
-                    'relative flex min-h-[34px] w-full cursor-pointer appearance-none items-center gap-2.5 rounded-full border-0 px-3 py-1.5 text-left text-[13.5px] transition-colors duration-(--da-dur-fast)',
+                    'relative flex min-h-[34px] w-full cursor-pointer appearance-none items-center gap-2.5 rounded-da-ribbon border-0 px-3 py-1.5 text-left text-[13.5px] transition-colors duration-(--da-dur-fast)',
                     selectedView
                       ? 'bg-transparent font-semibold text-da-ink'
                       : 'bg-transparent text-da-ink-2 hover:bg-da-well/60 hover:text-da-ink',
@@ -116,12 +116,12 @@ export function CaptureSidebar({
                       data-slot="capture-view-pill"
                       layoutId="capture-view-pill"
                       transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-                      className="pointer-events-none absolute inset-0 z-0 rounded-full bg-da-well"
+                      className="pointer-events-none absolute inset-0 z-0 rounded-da-ribbon bg-da-accent-soft"
                     />
                   ) : null}
                   <Icon
                     size={15}
-                    className={cn('relative z-1 shrink-0', selectedView ? 'text-da-amber' : 'text-da-ink-2')}
+                    className={cn('relative z-1 shrink-0', selectedView ? 'text-da-accent-fg' : 'text-da-ink-2')}
                     aria-hidden
                   />
                   <span className="relative z-1 min-w-0 flex-1 truncate">{item.label}</span>
@@ -153,13 +153,13 @@ export function CaptureSidebar({
                   const { kind: _dropped, ...rest } = filters;
                   applyFilter(active ? rest : { ...filters, kind: item.kind });
                 }}
-                className={`flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0 px-2.5 text-[12px] transition-colors duration-(--da-dur-fast) ${
+                className={`flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-da-ribbon border-0 px-2.5 text-[12px] transition-colors duration-(--da-dur-fast) ${
                   active
                     ? 'bg-(--da-segment-thumb) font-semibold text-da-ink shadow-da-segment'
                     : 'bg-da-well text-da-ink-2 hover:bg-da-hover hover:text-da-ink'
                 }`}
               >
-                <Icon size={13} className={`shrink-0 ${active ? 'text-da-amber' : 'text-da-ink-2'}`} aria-hidden />
+                <Icon size={13} className={`shrink-0 ${active ? 'text-da-accent-fg' : 'text-da-ink-2'}`} aria-hidden />
                 <span className="truncate">{item.label}</span>
               </button>
             );
@@ -177,7 +177,7 @@ export function CaptureSidebar({
                 const { tag: _dropped, ...rest } = filters;
                 applyFilter(rest);
               }}
-              className="cursor-pointer appearance-none rounded-full border-0 bg-transparent px-2 py-0.5 text-[11.5px] font-medium text-da-amber hover:bg-da-accent-soft"
+              className="cursor-pointer appearance-none rounded-da-ribbon border-0 bg-transparent px-2 py-0.5 text-[11.5px] font-medium text-da-accent-fg hover:bg-da-accent-soft"
             >
               清除
             </button>
@@ -197,13 +197,17 @@ export function CaptureSidebar({
                       const { tag: _dropped, ...rest } = filters;
                       applyFilter(active ? rest : { ...filters, tag: tag.name });
                     }}
-                    className={`inline-flex h-7 max-w-full cursor-pointer appearance-none items-center gap-1 rounded-full border-0 px-2.5 text-[12px] transition-colors duration-(--da-dur-fast) ${
+                    className={`inline-flex h-7 max-w-full cursor-pointer appearance-none items-center gap-1 rounded-da-ribbon border-0 px-2.5 text-[12px] transition-colors duration-(--da-dur-fast) ${
                       active
                         ? 'bg-da-accent-soft font-semibold text-da-accent-fg'
                         : 'bg-da-well text-da-ink-2 hover:bg-da-hover hover:text-da-ink'
                     }`}
                   >
-                    <Hash size={11} className={`shrink-0 ${active ? 'text-da-amber' : 'text-da-ink-2'}`} aria-hidden />
+                    <Hash
+                      size={11}
+                      className={`shrink-0 ${active ? 'text-da-accent-fg' : 'text-da-ink-2'}`}
+                      aria-hidden
+                    />
                     <span className="min-w-0 truncate">{tag.name}</span>
                     <span
                       className={`da-tabular shrink-0 text-[11px] ${active ? 'text-da-accent-fg/80' : 'text-da-ink-2'}`}

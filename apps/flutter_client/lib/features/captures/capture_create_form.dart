@@ -69,6 +69,9 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
   bool _saving = false;
   String? _problem;
 
+  bool _isComposing() =>
+      [_text, _url, _title, _entry, _tag].any(captureIsComposing);
+
   bool _changed() =>
       _text.text != widget.text ||
       _tag.text != widget.tagInput ||
@@ -147,8 +150,7 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
       _files.isNotEmpty;
 
   Future<void> _save() async {
-    if (_saving ||
-        [_text, _url, _title, _entry, _tag].any(captureIsComposing)) {
+    if (_saving || _isComposing()) {
       return;
     }
     if (_tag.text.trim().isNotEmpty) {
@@ -215,42 +217,69 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
         .take(12)
         .toList();
 
+    final linkField = DaLabeledField(
+      label: '链接（可选）',
+      child: TextField(
+        style: Theme.of(context).textTheme.bodyMedium,
+        controller: _url,
+        onChanged: (_) => setState(() {}),
+        readOnly: _saving,
+      ),
+    );
+    final titleField = DaLabeledField(
+      label: '自定义标题',
+      child: TextField(
+        style: Theme.of(context).textTheme.bodyMedium,
+        controller: _title,
+        readOnly: _saving,
+      ),
+    );
+
     final fields = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextField(
-          controller: _text,
-          autofocus: widget.asBottomSheet,
-          maxLines: 5,
-          minLines: 3,
-          readOnly: _saving,
-          onChanged: (_) => setState(() {}),
-          decoration: da.textAreaDecoration.copyWith(
-            labelText: '文字',
-            hintText: '粘贴链接、留下摘录，或写下一个念头…',
+        DaLabeledField(
+          label: '文字',
+          child: TextField(
+            style: Theme.of(context).textTheme.bodyMedium,
+            controller: _text,
+            autofocus: true,
+            maxLines: 5,
+            minLines: 3,
+            readOnly: _saving,
+            onChanged: (_) => setState(() {}),
+            decoration: da.textAreaDecoration.copyWith(
+              hintText: '粘贴链接、留下摘录，或写下一个念头…',
+            ),
           ),
         ),
         const SizedBox(height: 12),
-        TextField(
-          controller: _url,
-          onChanged: (_) => setState(() {}),
-          readOnly: _saving,
-          decoration: const InputDecoration(labelText: '链接（可选）'),
-        ),
+        if (widget.asBottomSheet ||
+            MediaQuery.textScalerOf(context).scale(13) > 17) ...[
+          linkField,
+          const SizedBox(height: 12),
+          titleField,
+        ] else
+          Row(
+            spacing: 12,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: linkField),
+              Expanded(child: titleField),
+            ],
+          ),
         const SizedBox(height: 12),
-        TextField(
-          controller: _title,
-          readOnly: _saving,
-          decoration: const InputDecoration(labelText: '自定义标题'),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _entry,
-          readOnly: _saving,
-          minLines: 2,
-          maxLines: 4,
-          decoration: da.textAreaDecoration.copyWith(labelText: '首条追记'),
+        DaLabeledField(
+          label: '首条追记',
+          child: TextField(
+            style: Theme.of(context).textTheme.bodyMedium,
+            controller: _entry,
+            readOnly: _saving,
+            minLines: 2,
+            maxLines: 4,
+            decoration: da.textAreaDecoration,
+          ),
         ),
         const SizedBox(height: 12),
         if (tags.isNotEmpty) ...[
@@ -276,7 +305,7 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
                 controller: _tag,
                 enabled: !_saving,
                 textInputAction: TextInputAction.done,
-                decoration: const InputDecoration(labelText: '添加表单标签'),
+                decoration: const InputDecoration(hintText: '添加表单标签'),
                 onSubmitted: (_) => _addFormTag(),
               ),
             ),
@@ -319,6 +348,7 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
             for (final file in _files)
               CaptureTagChip(
                 label: file.file.name,
+                isFile: true,
                 prefix: '',
                 deleteTooltip: '移除附件 ${file.file.name}',
                 onDelete: _saving
@@ -346,68 +376,53 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
     );
 
     if (widget.asBottomSheet) {
-      final viewInsets = MediaQuery.viewInsetsOf(context);
-      final viewport = MediaQuery.sizeOf(context);
       return CaptureDraftGuard(
         busy: _saving,
         changed: _changed,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: EdgeInsets.only(bottom: viewInsets.bottom),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: (viewport.height - viewInsets.bottom) * 0.9,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  CaptureSheetGrabber(
-                    header: Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 2, 14, 10),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '快速收集',
-                              style: da.uiTextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                                color: da.ink,
-                              ),
-                            ),
-                          ),
-                          CaptureActionButton(
-                            label: '取消',
-                            compact: true,
-                            onPressed: _saving
-                                ? null
-                                : () => Navigator.maybePop(context),
-                          ),
-                          const SizedBox(width: 8),
-                          CaptureActionButton(
-                            label: '保存',
-                            busyLabel: '保存中',
-                            primary: true,
-                            busy: _saving,
-                            compact: true,
-                            onPressed: _saving || !_hasContent ? null : _save,
-                          ),
-                        ],
+        isComposing: _isComposing,
+        child: CaptureSheetLayout(
+          header: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 2, 14, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '快速收集',
+                        style: da.uiTextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: da.ink,
+                        ),
                       ),
                     ),
-                  ),
-                  Divider(height: 0.5, thickness: 0.5, color: da.hairline),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
-                      child: fields,
+                    CaptureActionButton(
+                      label: '取消',
+                      compact: true,
+                      onPressed: _saving
+                          ? null
+                          : () => Navigator.maybePop(context),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    CaptureActionButton(
+                      label: '保存',
+                      busyLabel: '保存中',
+                      primary: true,
+                      busy: _saving,
+                      compact: true,
+                      onPressed: _saving || !_hasContent ? null : _save,
+                    ),
+                  ],
+                ),
               ),
-            ),
+              Divider(height: 0.5, thickness: 0.5, color: da.hairline),
+            ],
+          ),
+          body: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+            child: fields,
           ),
         ),
       );
@@ -416,7 +431,11 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
     return CaptureDraftGuard(
       busy: _saving,
       changed: _changed,
+      isComposing: _isComposing,
       child: AlertDialog(
+        // Give the scrollable form a real width before its Wrap measures files.
+        // The dialog insets still clamp it on smaller windows.
+        constraints: const BoxConstraints.tightFor(width: 568),
         backgroundColor: da.readingSurfaceSolid,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
@@ -431,8 +450,8 @@ class _CaptureCreateFormState extends State<CaptureCreateForm> {
             color: da.ink,
           ),
         ),
-        scrollable: true,
-        content: SizedBox(width: 520, child: fields),
+        contentPadding: DaDialogScrollBody.insets,
+        content: DaDialogScrollBody(child: fields),
         actions: [
           TextButton(
             onPressed: _saving ? null : () => Navigator.maybePop(context),

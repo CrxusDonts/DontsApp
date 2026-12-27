@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 import 'support/memory_session_store.dart';
+import '../test/support/labeled_field.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -100,7 +101,8 @@ void main() {
     final search = find.descendant(
       of: screen,
       matching: find.byWidgetPredicate(
-        (widget) => widget is TextField && widget.decoration?.labelText == '搜索',
+        (widget) =>
+            widget is TextField && widget.decoration?.hintText == '搜索标题、正文或标签…',
       ),
     );
     await _wait(tester, search.hitTestable());
@@ -151,10 +153,7 @@ void main() {
     Future<void> enter(String label, String value) async {
       final field = find.descendant(
         of: dialog,
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is TextField && widget.decoration?.labelText == label,
-        ),
+        matching: labeledTextField(label),
       );
       await tester.ensureVisible(field);
       await tester.enterText(field, value);

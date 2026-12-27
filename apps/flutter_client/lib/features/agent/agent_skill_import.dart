@@ -259,21 +259,25 @@ class _AgentSkillImportState extends State<AgentSkillImport> {
       Row(
         children: <Widget>[
           Expanded(
-            child: TextField(
-              controller: _url,
-              enabled: !_busy,
-              decoration: const InputDecoration(labelText: '公开链接或 owner/repo'),
-              onChanged: (_) => setState(() {
-                _error = _canonical = null;
-                _candidates = [];
-                _selected.clear();
-                _installed.clear();
-              }),
-              onSubmitted: (_) => _inspect(),
+            child: DaLabeledField(
+              label: '公开链接或 owner/repo',
+              child: TextField(
+                style: Theme.of(context).textTheme.bodyMedium,
+                controller: _url,
+                enabled: !_busy,
+                onChanged: (_) => setState(() {
+                  _error = _canonical = null;
+                  _candidates = [];
+                  _selected.clear();
+                  _installed.clear();
+                }),
+                onSubmitted: (_) => _inspect(),
+              ),
             ),
           ),
           const SizedBox(width: 8),
-          ShadButton.outline(
+          daButton(
+            variant: ShadButtonVariant.outline,
             size: ShadButtonSize.sm,
             onPressed: _busy ? null : _inspect,
             child: const Text('检测链接'),
@@ -290,7 +294,8 @@ class _AgentSkillImportState extends State<AgentSkillImport> {
           alignment: Alignment.centerLeft,
           child: Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: ShadButton.ghost(
+            child: daButton(
+              variant: ShadButtonVariant.ghost,
               size: ShadButtonSize.sm,
               onPressed: _busy
                   ? null
@@ -354,7 +359,7 @@ class _AgentSkillImportState extends State<AgentSkillImport> {
           color: _dragging ? da.accentSoft : da.well.withValues(alpha: 0.45),
           borderRadius: da.borderRadiusTile,
           border: Border.all(
-            color: _dragging ? da.amber : da.hairline,
+            color: _dragging ? da.accentFg : da.hairline,
             width: _dragging ? 1.5 : 0.5,
           ),
         ),
@@ -363,7 +368,7 @@ class _AgentSkillImportState extends State<AgentSkillImport> {
             Icon(
               LucideIcons.upload,
               size: 20,
-              color: _dragging ? da.amber : da.fgMuted,
+              color: _dragging ? da.accentFg : da.fgMuted,
             ),
             const SizedBox(height: 8),
             Text(
@@ -375,7 +380,8 @@ class _AgentSkillImportState extends State<AgentSkillImport> {
               ),
             ),
             const SizedBox(height: 10),
-            ShadButton.outline(
+            daButton(
+              variant: ShadButtonVariant.outline,
               size: ShadButtonSize.sm,
               onPressed: _busy ? null : _chooseFile,
               child: const Text('选择技能文件'),
@@ -394,9 +400,10 @@ class _AgentSkillImportState extends State<AgentSkillImport> {
         canPop: !_busy,
         child: AlertDialog(
           title: const Text('导入技能'),
+          contentPadding: DaDialogScrollBody.insets,
           content: SizedBox(
             width: 560,
-            child: SingleChildScrollView(
+            child: DaDialogScrollBody(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
@@ -446,11 +453,12 @@ class _AgentSkillImportState extends State<AgentSkillImport> {
             ),
           ),
           actions: <Widget>[
-            ShadButton.ghost(
+            daButton(
+              variant: ShadButtonVariant.ghost,
               onPressed: _busy ? null : () => Navigator.pop(context),
               child: const Text('关闭'),
             ),
-            ShadButton(
+            daButton(
               onPressed: _busy
                   ? null
                   : _fileTab

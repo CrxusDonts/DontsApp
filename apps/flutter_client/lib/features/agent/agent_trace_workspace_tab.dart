@@ -264,7 +264,8 @@ class _AgentWorkspaceTraceState extends State<AgentWorkspaceTrace> {
             padding: const EdgeInsets.only(top: 10),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: ShadButton.ghost(
+              child: daButton(
+                variant: ShadButtonVariant.ghost,
                 size: ShadButtonSize.sm,
                 onPressed: _history.loading
                     ? null

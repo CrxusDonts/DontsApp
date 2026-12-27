@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../app/responsive_layout.dart';
 import '../../ui/core/ui_core.dart';
 
 /// The blank conversation and its optional context-specific suggestions.
@@ -104,34 +105,44 @@ class AgentDraftStart extends StatelessWidget {
               highlighted: false,
             ),
         ];
-    final chips = DaHorizontalStrip(
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: padding,
-        child: Row(
-          spacing: 8,
-          children: [
-            for (final item in suggestions)
-              TextButton.icon(
-                onPressed: item.select,
-                icon: Icon(item.icon, size: 14),
-                label: Text(item.label),
-                style: TextButton.styleFrom(
-                  foregroundColor: item.highlighted ? da.accentFg : da.ink2,
-                  backgroundColor: item.highlighted ? da.accentSoft : da.well,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  minimumSize: const Size(0, 32),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  textStyle: da.uiTextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-          ],
+    final touch = isTouchMobileDevice(context);
+    final actions = <Widget>[
+      for (final item in suggestions)
+        TextButton.icon(
+          onPressed: item.select,
+          icon: Icon(item.icon, size: 14),
+          label: Text(item.label),
+          style: TextButton.styleFrom(
+            foregroundColor: item.highlighted ? da.accentFg : da.ink2,
+            backgroundColor: item.highlighted ? da.accentSoft : da.well,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            visualDensity: VisualDensity.standard,
+            minimumSize: Size(0, daControlExtent(context, 32)),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            textStyle: da.uiTextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ),
-      ),
-    );
+    ];
+    final chips = touch
+        ? DaHorizontalStrip(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: padding,
+              child: Row(spacing: 8, children: actions),
+            ),
+          )
+        : Padding(
+            padding: padding,
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: actions,
+            ),
+          );
     if (!centered && !showHeading) return chips;
     return Center(
       child: SingleChildScrollView(

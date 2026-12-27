@@ -45,7 +45,9 @@ extension _CapturesScreenSidebar on CapturesScreenState {
         focus?.findAncestorWidgetOfExactType<EditableText>() != null) {
       return KeyEventResult.ignored;
     }
-    if (key == LogicalKeyboardKey.keyN && !quickSaving) {
+    if (key == LogicalKeyboardKey.keyN &&
+        _inbox.showsQuickCapture &&
+        !quickSaving) {
       quickFocus.requestFocus();
       return KeyEventResult.handled;
     }
@@ -77,6 +79,7 @@ extension _CapturesScreenSidebar on CapturesScreenState {
 
   void _refreshSidebar() {
     if (!_hasSidebarSlot) return;
+    _sidebarRefresh?.cancel();
     unawaited(_loadCaptureCounts());
     unawaited(_loadCaptureTags());
   }

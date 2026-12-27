@@ -9,6 +9,11 @@ import '../ui/core/ui_core.dart';
 
 const int htmlAuthorLimit = 5 * 1024 * 1024;
 
+String? htmlHeightError(int? height) {
+  if (height == null) return '请输入整数';
+  return height >= 280 && height <= 960 ? null : '请输入 280–960';
+}
+
 String unwrapHtmlSource(String source) =>
     RegExp(
       r'^\s*(`{3,}|~{3,})(?:html)?[^\S\n]*\n([\s\S]*?)\n\1\s*$',
@@ -154,8 +159,8 @@ class HtmlAuthorSession {
       throw const FormatException('标题不能为空且最多 200 字符。');
     }
     if (caption.length > 2000) throw const FormatException('说明最多 2000 字符。');
-    if (height < 280 || height > 960) {
-      throw const FormatException('高度须在 280 到 960 之间。');
+    if (htmlHeightError(height) case final error?) {
+      throw FormatException(error);
     }
     final existingId = original?['assetId'];
     var reuse = existingId is String && existingId.isNotEmpty && !_changed;

@@ -25,7 +25,7 @@ export function PublishPendingSection({
       className="flex flex-col items-center gap-4.5 text-center [&_h3]:m-0 [&_h3]:text-[22px] [&_h3]:font-semibold [&_h3]:outline-none [&>p]:m-0 [&>p]:max-w-[360px] [&>p]:text-[13px] [&>p]:leading-relaxed [&>p]:text-da-ink-2"
       aria-label="发布结果待确认"
     >
-      <span className="grid size-13 place-items-center rounded-full border border-transparent bg-da-accent-soft text-da-amber forced-colors:border-current">
+      <span className="grid size-13 place-items-center rounded-full border border-transparent bg-da-accent-soft text-da-accent-fg forced-colors:border-current">
         <ClockIcon size={26} aria-hidden="true" />
       </span>
       <h3 ref={headingRef} tabIndex={-1}>

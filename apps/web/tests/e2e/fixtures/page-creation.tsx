@@ -16,7 +16,16 @@ import '../../../src/features/editor/editor-content.css';
 import '../../../src/styles/base.css';
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-const sidebarMode = new URLSearchParams(location.search).has('sidebar');
+const query = new URLSearchParams(location.search);
+const sidebarMode = query.has('sidebar');
+// Keep the loading state available until Playwright has checked the sidebar.
+const heldLoads = new Map<string, Promise<void>>();
+for (const id of query.getAll('hold-load')) {
+  const ready = new Promise<void>(resolve => {
+    window.addEventListener(`fixture:release-load:${id}`, () => resolve(), { once: true });
+  });
+  heldLoads.set(id, ready);
+}
 const referencesMode = new URLSearchParams(location.search).has('references');
 const outlineMode = new URLSearchParams(location.search).has('outline');
 const paragraphText = '用于验证大纲定位、面板独立滚动和重复跳转的正文。'.repeat(
@@ -127,7 +136,7 @@ if (referencesMode) {
 let failCreate = new URLSearchParams(location.search).has('fail-create');
 const api: DocumentApi = {
   getDocument: async id => {
-    await delay(sidebarMode ? 900 : 600);
+    await (heldLoads.get(id) ?? delay(sidebarMode ? 900 : 600));
     if (id === 'unavailable') throw new Error('Simulated load failure');
     return documents.get(id)!;
   },

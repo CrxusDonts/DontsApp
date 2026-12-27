@@ -245,7 +245,7 @@ class AgentUserInputCustomRow extends StatelessWidget {
             color: da.surface,
             borderRadius: da.borderRadiusTile,
             border: Border.all(
-              color: focusNode.hasFocus ? da.amber : da.hairline,
+              color: focusNode.hasFocus ? da.accentFg : da.hairline,
               width: focusNode.hasFocus ? 1.2 : 0.5,
             ),
             boxShadow: focusNode.hasFocus ? da.shadowGlass : null,
@@ -261,7 +261,7 @@ class AgentUserInputCustomRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 40),
       decoration: BoxDecoration(
         color: da.surface,
-        border: Border.all(color: active ? da.amber : da.hairline),
+        border: Border.all(color: active ? da.accentFg : da.hairline),
         borderRadius: da.borderRadiusRibbon,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -323,7 +323,7 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
             decoration: BoxDecoration(
               color: bgColor,
               borderRadius: da.borderRadiusRibbon,
-              border: Border.all(color: checked ? da.amber : da.hairline),
+              border: Border.all(color: checked ? da.accentFg : da.hairline),
             ),
             child: Row(
               children: <Widget>[
@@ -336,9 +336,9 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
                     borderRadius: BorderRadius.circular(
                       widget.multiple ? 6 : 9,
                     ),
-                    color: checked ? da.glow : Colors.transparent,
+                    color: checked ? da.action : Colors.transparent,
                     border: Border.all(
-                      color: checked ? da.amber : da.control,
+                      color: checked ? da.accentFg : da.control,
                       width: 1.5,
                     ),
                   ),
@@ -350,7 +350,11 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
                       DaMotion.snappyDuration,
                     ),
                     curve: DaMotion.snappyCurve,
-                    child: Icon(LucideIcons.check, size: 12, color: da.onGlow),
+                    child: Icon(
+                      LucideIcons.check,
+                      size: 12,
+                      color: da.onAction,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -382,7 +386,7 @@ class _AgentUserInputOptionTileState extends State<AgentUserInputOptionTile> {
                               ),
                               decoration: BoxDecoration(
                                 color: da.accentSoft,
-                                borderRadius: da.borderRadiusFull,
+                                borderRadius: da.borderRadiusRibbon,
                               ),
                               child: Text(
                                 '推荐',

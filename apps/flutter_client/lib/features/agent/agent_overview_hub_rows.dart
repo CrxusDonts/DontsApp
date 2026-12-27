@@ -20,7 +20,7 @@ class AgentOverviewTextAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final da = context.da;
     return InkWell(
-      borderRadius: da.borderRadiusFull,
+      borderRadius: da.borderRadiusRibbon,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

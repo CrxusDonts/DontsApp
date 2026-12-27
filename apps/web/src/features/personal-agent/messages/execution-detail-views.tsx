@@ -114,7 +114,7 @@ export function SemanticDetailBody({
               <button
                 type="button"
                 onClick={() => onOpenWorkspaceFile(parsed.filePath)}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 py-0.5 text-[11px] font-medium text-da-amber transition-colors hover:bg-da-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-da-ribbon border-0 bg-transparent px-2 py-0.5 text-[11px] font-medium text-da-accent-fg transition-colors hover:bg-da-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring"
               >
                 <span>查看文件</span>
                 <ArrowUpRight aria-hidden className="size-3!" />
@@ -170,7 +170,7 @@ export function SemanticDetailBody({
           {(parsed.query || parsed.urls.length > 0) && (
             <div className="flex min-w-0 flex-wrap items-center gap-1.5 border-b-[0.5px] border-da-hairline pb-2">
               {parsed.query && (
-                <span className="dm-chip inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-da-ink">
+                <span className="dm-chip inline-flex max-w-full items-center gap-1.5 rounded-da-ribbon px-2.5 py-0.5 text-da-ink">
                   <Search aria-hidden className="size-3! shrink-0 text-da-ink-3" />
                   <span className="min-w-0 truncate">{parsed.query}</span>
                 </span>
@@ -184,7 +184,7 @@ export function SemanticDetailBody({
                     target="_blank"
                     rel="noopener noreferrer"
                     referrerPolicy="no-referrer"
-                    className="dm-chip inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] text-da-amber hover:underline"
+                    className="dm-chip inline-flex max-w-full items-center gap-1 rounded-da-ribbon px-2.5 py-0.5 font-mono text-[11px] text-da-accent-fg hover:underline"
                   >
                     <Globe aria-hidden className="size-3! shrink-0" />
                     <span className="min-w-0 truncate">{rawUrl}</span>
@@ -192,7 +192,7 @@ export function SemanticDetailBody({
                 ) : (
                   <span
                     key={rawUrl}
-                    className="dm-chip inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] text-da-ink-2"
+                    className="dm-chip inline-flex max-w-full items-center gap-1 rounded-da-ribbon px-2.5 py-0.5 font-mono text-[11px] text-da-ink-2"
                   >
                     <Globe aria-hidden className="size-3! shrink-0" />
                     <span className="min-w-0 truncate">{rawUrl}</span>
@@ -215,7 +215,7 @@ export function SemanticDetailBody({
                         target="_blank"
                         rel="noopener noreferrer"
                         referrerPolicy="no-referrer"
-                        className="min-w-0 truncate font-medium text-da-ink hover:text-da-amber hover:underline"
+                        className="min-w-0 truncate font-medium text-da-ink hover:text-da-accent-fg hover:underline"
                       >
                         {entry.title}
                       </a>
@@ -288,14 +288,14 @@ export function ExecutionCompactionItem({
       <CollapsibleTrigger
         type="button"
         data-slot="execution-compaction-trigger"
-        className="flex min-h-7 w-full min-w-0 cursor-pointer items-center gap-2 rounded-full border-0 bg-transparent px-2 py-0.5 text-left text-[13px] text-muted-foreground outline-none transition-colors hover:bg-da-well/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+        className="flex min-h-7 w-full min-w-0 cursor-pointer items-center gap-2 rounded-da-ribbon border-0 bg-transparent px-2 py-0.5 text-left text-[13px] text-muted-foreground outline-none transition-colors hover:bg-da-well/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
       >
         {isRunning && !inTimelineRail ? (
-          <Spinner size="sm" className="shrink-0 text-da-amber" label="正在压缩上下文" />
+          <Spinner size="sm" className="shrink-0 text-da-accent-fg" label="正在压缩上下文" />
         ) : (
           <Minimize2
             aria-hidden
-            className={cn('size-3.5! shrink-0', isRunning ? 'text-da-amber' : 'text-muted-foreground/80')}
+            className={cn('size-3.5! shrink-0', isRunning ? 'text-da-accent-fg' : 'text-muted-foreground/80')}
           />
         )}
         <span className="shrink-0 font-medium text-foreground/85">

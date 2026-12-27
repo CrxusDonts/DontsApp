@@ -62,7 +62,7 @@ export function CaptureComposerExtraFields({
             {effectiveTags.map(tag => (
               <span
                 key={tag}
-                className="inline-flex h-7 items-center gap-1 rounded-full border-0 bg-da-well px-2.5 text-xs text-da-ink-2"
+                className="inline-flex h-7 items-center gap-1 rounded-da-ribbon border-0 bg-da-well px-2.5 text-xs text-da-ink-2"
               >
                 <span>#{tag}</span>
                 {!locked && (
@@ -109,7 +109,7 @@ export function CaptureComposerExtraFields({
                 size="sm"
                 variant="ghost"
                 disabled={locked}
-                className="h-7 rounded-full border-0 bg-da-well px-2.5 text-[12px] font-normal text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
+                className="h-7 rounded-da-ribbon border-0 bg-da-well px-2.5 text-[12px] font-normal text-da-ink-2 hover:bg-da-hover hover:text-da-ink"
                 onClick={() => {
                   if (onAddManualTag(tag)) onTagInputChange('');
                 }}
@@ -128,7 +128,7 @@ export function CaptureComposerExtraFields({
         <input
           aria-label="添加图片"
           disabled={locked}
-          className="w-full min-w-0 text-[13px] file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-da-reading-surface-solid file:px-3.5 file:py-1.5 file:text-[12.5px] file:font-medium file:text-da-ink file:shadow-da-glass hover:file:bg-da-well"
+          className="w-full min-w-0 text-[13px] file:mr-3 file:cursor-pointer file:rounded-da-ribbon file:border-0 file:bg-da-reading-surface-solid file:px-3.5 file:py-1.5 file:text-[12.5px] file:font-medium file:text-da-ink file:shadow-da-glass hover:file:bg-da-well"
           type="file"
           accept="image/*"
           multiple

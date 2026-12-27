@@ -1,0 +1,442 @@
+/* Animate the surface separately so fixed menus stay relative to the viewport. */
+:is(.selection-toolbar, .table-toolbar) {
+  position: relative;
+  z-index: 33;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 4px 5px;
+  border: 1px solid var(--da-hairline);
+  border-radius: var(--da-radius-panel);
+  background: transparent;
+  color: var(--da-ink);
+  box-shadow: var(--da-shadow-overlay);
+  font-family: var(--da-font-ui);
+  font-size: 13px;
+  line-height: 1.3;
+}
+:is(.selection-toolbar, .table-toolbar)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--da-glass-fallback);
+  pointer-events: none;
+  animation: da-overlay-in var(--da-spring-snappy-dur) var(--da-spring-snappy) backwards;
+}
+:is(.selection-toolbar, .table-toolbar) > button,
+:is(.selection-toolbar, .table-toolbar) > details > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  box-sizing: border-box;
+  min-width: 30px;
+  gap: 4px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--da-radius-control);
+  background: transparent;
+  color: var(--da-ink-2);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out,
+    transform var(--da-spring-tactile-dur) var(--da-spring-tactile);
+}
+.selection-toolbar > details > .has-caption,
+.table-toolbar > button,
+.table-toolbar > details > summary {
+  padding-inline: 8px;
+}
+@media (max-width: 450px) {
+  .selection-toolbar .selection-agent-label {
+    display: none;
+  }
+}
+@media (max-width: 410px) {
+  :is(.selection-toolbar, .table-toolbar) {
+    justify-content: center;
+  }
+}
+:is(.selection-toolbar, .table-toolbar) svg {
+  flex: none;
+  pointer-events: none;
+}
+:is(.selection-toolbar, .table-toolbar) summary {
+  list-style: none;
+}
+:is(.selection-toolbar, .table-toolbar) summary::-webkit-details-marker {
+  display: none;
+}
+:is(.selection-toolbar, .table-toolbar) > button:where(:enabled):hover,
+:is(.selection-toolbar, .table-toolbar) > details > summary:hover {
+  background: var(--da-hover);
+  color: var(--da-ink);
+}
+:is(.selection-toolbar, .table-toolbar) > button:active,
+:is(.selection-toolbar, .table-toolbar) > details > summary:active {
+  transform: scale(0.97);
+  opacity: 0.7;
+}
+:is(.selection-toolbar, .table-toolbar) > button[aria-pressed="true"],
+:is(.selection-toolbar, .table-toolbar) > details[open] > summary {
+  background: var(--da-well);
+  color: var(--da-amber);
+  font-weight: 600;
+}
+:is(.selection-toolbar, .table-toolbar) :focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--da-amber);
+}
+:is(.selection-panel, .table-toolbar-more):not([hidden]) {
+  position: fixed;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  z-index: 36;
+  display: grid;
+  gap: 2px;
+  min-width: min(164px, calc(100vw - 16px));
+  max-height: min(340px, var(--available-height, calc(100dvh - 16px)));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid var(--da-hairline);
+  border-radius: var(--da-radius-panel);
+  background: var(--da-glass-fallback);
+  color: var(--da-ink);
+  box-shadow: var(--da-shadow-overlay);
+  animation: da-overlay-in var(--da-spring-snappy-dur) var(--da-spring-snappy) backwards;
+}
+:is(.selection-panel, .table-toolbar-more) button {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--da-radius-ribbon);
+  background: transparent;
+  color: var(--da-ink);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition:
+    background-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out;
+}
+:is(.selection-panel, .table-toolbar-more) button:where(:enabled):hover {
+  background: var(--da-hover);
+}
+.table-toolbar-more button {
+  gap: 6px;
+  min-height: 28px;
+  color: var(--da-ink-2);
+}
+.table-toolbar-more [role="separator"] {
+  height: 1px;
+  margin-block: 4px;
+  background: var(--da-hairline);
+}
+@media (pointer: fine) and (max-height: 560px) {
+  .table-toolbar-more button {
+    min-height: 26px;
+  }
+}
+.selection-panel button[aria-pressed="true"] {
+  background: var(--da-well);
+  color: var(--da-amber);
+  font-weight: 600;
+}
+.selection-agent-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  width: min(248px, calc(100vw - 36px));
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  border-bottom: 0.5px solid var(--da-hairline);
+}
+.selection-agent-form input {
+  min-width: 0;
+  height: 32px;
+  padding: 0 12px;
+  border: 0.5px solid var(--da-hairline);
+  border-radius: var(--da-radius-control);
+  background: var(--da-reading-surface-solid);
+  color: var(--da-ink);
+  caret-color: var(--da-accent);
+  font: inherit;
+  font-size: 12.5px;
+  transition:
+    border-color var(--da-dur-fast) ease-out,
+    box-shadow var(--da-dur-fast) ease-out;
+}
+.selection-agent-form input:focus {
+  outline: none;
+  border-color: var(--da-amber);
+  box-shadow: 0 0 0 3px var(--da-ring);
+}
+.selection-agent-form button {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--da-hairline);
+  border-radius: var(--da-radius-control);
+  background: var(--da-glow);
+  color: var(--da-on-glow);
+  font-size: 12.5px;
+  font-weight: 600;
+  justify-content: center;
+}
+.selection-agent-form button:enabled:hover {
+  background: var(--da-glow-hover);
+}
+.selection-agent-form button:disabled {
+  background: var(--da-well);
+  color: var(--da-ink-3);
+  border-color: transparent;
+  cursor: default;
+}
+.selection-agent-form [role="status"] {
+  grid-column: 1 / -1;
+  color: var(--da-danger);
+  font-size: 12px;
+}
+.selection-agent-form [role="status"]:empty {
+  display: none;
+}
+.selection-palette-label {
+  margin: 4px 4px 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--da-ink-2);
+}
+.selection-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px;
+}
+.selection-swatches button {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  justify-content: center;
+  border: 0.5px solid var(--da-hairline);
+  border-radius: 50%;
+}
+.selection-swatches button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--da-amber);
+}
+.selection-link:not([hidden]) {
+  width: min(280px, calc(100vw - 20px));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  box-sizing: border-box;
+}
+.selection-link input,
+.selection-link [role="status"] {
+  grid-column: span 2;
+}
+.selection-link input {
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  border: 0.5px solid var(--da-hairline);
+  border-radius: var(--da-radius-control);
+  background: var(--da-reading-surface-solid);
+  color: var(--da-ink);
+  caret-color: var(--da-accent);
+  font: inherit;
+  font-size: 13px;
+}
+.selection-link input:focus {
+  outline: none;
+  border-color: var(--da-amber);
+  box-shadow: 0 0 0 3px var(--da-ring);
+}
+.selection-link button {
+  height: 32px;
+  justify-content: center;
+  border: 0.5px solid var(--da-hairline);
+  border-radius: var(--da-radius-control);
+  background: var(--da-glass-solid);
+  color: var(--da-ink);
+  font-weight: 500;
+}
+.selection-link button[aria-label="应用链接"] {
+  border-color: var(--da-rim-flat);
+  background: var(--da-glow);
+  color: var(--da-on-glow);
+  font-weight: 600;
+}
+.selection-link button[aria-label="应用链接"]:hover {
+  background: var(--da-glow-hover);
+}
+.selection-link button[aria-label="移除链接"]:hover {
+  background: var(--da-danger-tint);
+  border-color: color-mix(in srgb, var(--da-danger) 28%, transparent);
+  color: var(--da-danger);
+}
+.selection-link [role="status"] {
+  color: var(--da-danger);
+  font-size: 12px;
+}
+.selection-link [role="status"]:empty {
+  display: none;
+}
+
+/* Find and replace */
+#find-replace:not([hidden]) {
+  position: sticky;
+  top: 8px;
+  margin: 8px 16px 8px auto;
+  z-index: 35;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  box-sizing: border-box;
+  width: min(424px, calc(100% - 32px));
+  max-height: 46dvh;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--da-hairline);
+  border-radius: var(--da-radius-panel);
+  background: var(--da-glass-fallback);
+  color: var(--da-ink-2);
+  box-shadow: var(--da-shadow-overlay);
+  font-family: var(--da-font-ui);
+  font-size: 12.5px;
+  line-height: 1.4;
+  animation: da-fade-in var(--da-dur-overlay) ease-out backwards;
+}
+#find-replace input:not([type="checkbox"]) {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  border: 0.5px solid var(--da-hairline);
+  border-radius: var(--da-radius-control);
+  color: var(--da-ink);
+  background: var(--da-reading-surface-solid);
+  caret-color: var(--da-accent);
+  font: inherit;
+  font-size: 13px;
+  transition:
+    border-color var(--da-dur-fast) ease-out,
+    box-shadow var(--da-dur-fast) ease-out,
+    background-color var(--da-dur-fast) ease-out;
+}
+#find-replace input:not([type="checkbox"]):focus {
+  outline: none;
+  border-color: var(--da-amber);
+  box-shadow: 0 0 0 3px var(--da-ring);
+}
+#find-replace button {
+  min-width: 0;
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  border: 0.5px solid var(--da-hairline);
+  border-radius: var(--da-radius-control);
+  color: var(--da-ink);
+  background: var(--da-glass-solid);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--da-dur-fast) ease-out,
+    border-color var(--da-dur-fast) ease-out,
+    color var(--da-dur-fast) ease-out,
+    transform var(--da-spring-tactile-dur) var(--da-spring-tactile);
+}
+#find-replace :focus-visible {
+  outline: none;
+  border-color: var(--da-amber);
+  box-shadow: 0 0 0 3px var(--da-ring);
+}
+#find-replace button:enabled:hover {
+  background: var(--da-hover);
+  border-color: var(--da-line-strong);
+}
+#find-replace button:enabled:active {
+  transform: scale(0.97);
+  opacity: 0.7;
+}
+#find-replace button:disabled {
+  background: var(--da-well);
+  color: var(--da-ink-3);
+  border-color: transparent;
+  cursor: default;
+}
+@media (max-width: 359px) {
+  #find-replace button {
+    padding-inline: 7px;
+  }
+  #find-replace input:not([type="checkbox"]) {
+    padding-inline: 8px;
+  }
+}
+#find-replace:not([data-deleting]) #replace-current:enabled {
+  color: var(--da-on-glow);
+  background: var(--da-glow);
+  border-color: var(--da-rim-flat);
+  font-weight: 600;
+}
+#find-replace:not([data-deleting]) #replace-current:enabled:hover {
+  background: var(--da-glow-hover);
+  border-color: var(--da-rim-flat);
+}
+#find-results {
+  font-size: 12px;
+  color: var(--da-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.find-actions,
+.find-options {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.find-options {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.find-case {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--da-ink);
+  cursor: pointer;
+}
+#find-notice {
+  color: var(--da-success);
+  font-size: 12px;
+}
+#find-notice:empty {
+  display: none;
+}
+.find-and-replace-result {
+  border-radius: 3px;
+  background: var(--da-warning-tint);
+  color: var(--da-ink);
+}
+.find-and-replace-result-current {
+  scroll-margin-block: var(--da-find-inset, 0px) 1rem;
+  border-radius: 3px;
+  background: var(--da-warning-tint);
+  outline: 2px solid var(--da-amber);
+  outline-offset: 1px;
+}

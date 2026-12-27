@@ -59,57 +59,37 @@ void main() {
       },
     );
 
-    test('light hover <-> well composites monotonically over #F7F7F6', () {
-      const backdrop = Color(0xFFF7F7F6);
-      final hoverOver = Color.alphaBlend(DaTokens.light.hover, backdrop);
-      final wellOver = Color.alphaBlend(DaTokens.light.well, backdrop);
-      final minR = _c255(hoverOver.r) < _c255(wellOver.r)
-          ? _c255(hoverOver.r)
-          : _c255(wellOver.r);
-      final maxR = _c255(hoverOver.r) > _c255(wellOver.r)
-          ? _c255(hoverOver.r)
-          : _c255(wellOver.r);
-
-      var prevR = _c255(hoverOver.r);
-      for (final t in <double>[0.1, 0.25, 0.5, 0.75, 0.9, 1.0]) {
-        final mid = daLerpColorPremultiplied(
-          DaTokens.light.hover,
-          DaTokens.light.well,
-          t,
-        )!;
-        final compositedR = _c255(Color.alphaBlend(mid, backdrop).r);
-        expect(compositedR, inInclusiveRange(minR - 1, maxR + 1));
-        expect(compositedR, lessThanOrEqualTo(prevR + 1));
-        prevR = compositedR;
-      }
-    });
-
-    test('dark hover <-> well composites monotonically without bright flash', () {
-      const backdrop = Color(0xFF1C232D);
-      final hoverOver = Color.alphaBlend(DaTokens.dark.hover, backdrop);
-      final wellOver = Color.alphaBlend(DaTokens.dark.well, backdrop);
-
-      for (final t in <double>[0.1, 0.25, 0.5, 0.75, 0.9]) {
-        final mid = daLerpColorPremultiplied(
-          DaTokens.dark.hover,
-          DaTokens.dark.well,
-          t,
-        )!;
-        final composited = Color.alphaBlend(mid, backdrop);
-        expect(
-          _c255(composited.r),
-          inInclusiveRange(_c255(hoverOver.r) - 1, _c255(wellOver.r) + 1),
-        );
-        expect(
-          _c255(composited.g),
-          inInclusiveRange(_c255(hoverOver.g) - 1, _c255(wellOver.g) + 1),
-        );
-        expect(
-          _c255(composited.b),
-          inInclusiveRange(_c255(hoverOver.b) - 1, _c255(wellOver.b) + 1),
-        );
-      }
-    });
+    for (final tokens in [DaTokens.light, DaTokens.dark]) {
+      test(
+        'hover and well blend monotonically over ${tokens.brightness} surfaces',
+        () {
+          for (final backdrop in [
+            tokens.canvas,
+            tokens.surface,
+            tokens.readingSurface,
+          ]) {
+            for (final (from, to) in [
+              (tokens.hover, tokens.well),
+              (tokens.well, tokens.hover),
+            ]) {
+              final start = Color.alphaBlend(from, backdrop);
+              final end = Color.alphaBlend(to, backdrop);
+              for (var frame = 0; frame <= 30; frame++) {
+                final t = frame / 30;
+                final mid = daLerpColorPremultiplied(from, to, t)!;
+                final observed = Color.alphaBlend(mid, backdrop);
+                // A premultiplied interpolation over a fixed surface must match
+                // the linear path between the two composited endpoint colors.
+                final expected = Color.lerp(start, end, t)!;
+                expect(observed.r, closeTo(expected.r, 1 / 255));
+                expect(observed.g, closeTo(expected.g, 1 / 255));
+                expect(observed.b, closeTo(expected.b, 1 / 255));
+              }
+            }
+          }
+        },
+      );
+    }
   });
 
   group('DaBoxDecorationTween', () {

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { chromium, expect as playwrightExpect } from '@playwright/test';
 import { submitTestLogin } from '../tests/e2e/support/auth.ts';
 
-const { webOrigin, origin, username, password, exchange } = JSON.parse(await readFile(process.argv[2], 'utf8'));
+const { webOrigin, origin, email, password, exchange } = JSON.parse(await readFile(process.argv[2], 'utf8'));
 for (const address of [origin, webOrigin]) {
   const url = new URL(address);
   assert.equal(url.protocol, 'http:');
@@ -20,7 +20,7 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(webOrigin + '/login');
-  await submitTestLogin(page, username, password);
+  await submitTestLogin(page, email, password);
   await page.waitForURL(url => url.pathname !== '/login');
   await page.goto(webOrigin + '/agent?view=new');
   await page.getByRole('textbox', { name: '给 Agent 发送消息' }).fill(goal);

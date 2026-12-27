@@ -89,7 +89,7 @@ export function AgentMarkdownLink({ href, children }: ComponentProps<'a'>) {
         rel="noopener noreferrer"
         referrerPolicy="no-referrer"
         data-slot="inline-link-pill"
-        className="mx-[3px] inline-flex max-w-full items-center gap-1 rounded-full bg-da-well px-2 py-[1px] align-baseline text-[0.86em] font-medium leading-[1.38] text-da-accent-fg! no-underline! transition-colors hover:bg-da-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring"
+        className="mx-[3px] inline-flex max-w-full items-center gap-1 rounded-da-ribbon bg-da-well px-2 py-[1px] align-baseline text-[0.86em] font-medium leading-[1.38] text-da-accent-fg! no-underline! transition-colors hover:bg-da-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-ring"
       >
         <span className="min-w-0 break-words">{children}</span>
         <ArrowUpRight aria-hidden="true" className="size-3 shrink-0 opacity-70" />

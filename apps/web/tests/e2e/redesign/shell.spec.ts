@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { loginAsOwner } from '../support/auth';
+import { captureRedesign } from './capture';
 
-const shots = process.env.REDESIGN_SHOTS_DIR ?? 'test-results/redesign';
 test.skip(!process.env.DONTSAPP_TEST_PASSWORD, 'Requires DONTSAPP_TEST_PASSWORD and the isolated Java backend.');
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 async function login(page: Page) {
@@ -85,7 +85,10 @@ test('home at 1280px has a 244px sidebar and light/dark surfaces', async ({ page
   const nav = page.getByRole('navigation', { name: '主导航', exact: true });
   await expect(nav.getByRole('link', { name: '首页', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(nav.getByRole('link', { name: '设置', exact: true })).toHaveCount(0);
-  expect((await nav.locator('..').locator('..').boundingBox())!.width).toBeCloseTo(244, 0);
+  expect((await page.locator('[data-slot="workspace-sidebar"]').filter({ has: nav }).boundingBox())!.width).toBeCloseTo(
+    244,
+    0,
+  );
   const create = page.locator('main').getByRole('button', { name: '新建页面', exact: true }).first();
   const account = page.getByRole('button', { name: '账户与设置', exact: true });
   await expect(account).toContainText('owner');
@@ -95,15 +98,15 @@ test('home at 1280px has a 244px sidebar and light/dark surfaces', async ({ page
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'light';
   });
-  await expect(backdrop).toHaveCSS('background-color', 'rgb(246, 246, 244)');
-  await expect(create).toHaveCSS('color', 'rgb(17, 17, 19)');
-  await page.screenshot({ path: `${shots}/shell-home-light.png` });
+  await expect(backdrop).toHaveCSS('background-color', 'rgb(250, 250, 250)');
+  await expect(create).toHaveCSS('color', 'rgb(18, 18, 18)');
+  await captureRedesign(page, 'shell-home-light.png');
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'dark';
   });
-  await expect(backdrop).toHaveCSS('background-color', 'rgb(20, 26, 34)');
-  await expect(create).toHaveCSS('color', 'rgb(238, 241, 244)');
-  await page.screenshot({ path: `${shots}/shell-home-dark.png` });
+  await expect(backdrop).toHaveCSS('background-color', 'rgb(12, 12, 12)');
+  await expect(create).toHaveCSS('color', 'rgb(237, 237, 237)');
+  await captureRedesign(page, 'shell-home-dark.png');
 });
 test('document details share the right slot with Agent and Escape keeps the docked panel', async ({ page }) => {
   await openDocument(page);
@@ -126,7 +129,7 @@ test('document details share the right slot with Agent and Escape keeps the dock
   await expect.poll(async () => (await details.boundingBox())!.width).toBeCloseTo(340, 0);
   await page.keyboard.press('Escape');
   await expect(details).toBeVisible();
-  await page.screenshot({ path: `${shots}/shell-document-details.png` });
+  await captureRedesign(page, 'shell-document-details.png');
   if (await page.getByRole('button', { name: '与 Agent 讨论这篇文章', exact: true }).count()) {
     await page.keyboard.press('ControlOrMeta+j');
     await expect(details).toHaveCount(0);
@@ -184,7 +187,7 @@ test('command palette searches pages and opens settings', async ({ page }) => {
   const result = command.getByRole('option').filter({ hasText: title }).first();
   await expect(result).toBeVisible();
   await result.focus();
-  await page.screenshot({ path: `${shots}/shell-command.png` });
+  await captureRedesign(page, 'shell-command.png');
   await page.keyboard.press('Enter');
   await expect(command).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: '页面标题', exact: true })).toHaveValue(title);
@@ -215,7 +218,7 @@ test('1000px details are modal and restore the details trigger', async ({ page }
 test('mobile home and drawer contain focus, inert the background and fit the viewport', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(page.getByRole('navigation', { name: '主导航', exact: true })).toBeVisible();
-  await page.screenshot({ path: `${shots}/shell-mobile-home.png` });
+  await captureRedesign(page, 'shell-mobile-home.png');
   const trigger = page.getByRole('button', { name: '打开侧栏', exact: true });
   await trigger.click();
   const drawer = page.getByRole('dialog', { name: '侧栏导航', exact: true });
@@ -225,7 +228,11 @@ test('mobile home and drawer contain focus, inert the background and fit the vie
     await page.keyboard.press(i < 15 ? 'Tab' : 'Shift+Tab');
     expect(await drawer.evaluate(el => el.contains(document.activeElement))).toBe(true);
   }
-  await page.screenshot({ path: `${shots}/shell-mobile-drawer.png` });
+  const tree = drawer.getByRole('region', { name: '页面树滚动区域' });
+  await tree.focus();
+  await expect(tree).toBeFocused();
+  await expect(tree).toHaveCSS('outline-offset', '-2px');
+  await captureRedesign(page, 'shell-mobile-drawer.png');
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

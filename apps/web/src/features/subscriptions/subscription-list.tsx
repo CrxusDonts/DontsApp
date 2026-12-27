@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@dontsapp/ui/kit/dropdown-menu';
 import { Input } from '@dontsapp/ui/kit/input';
+import { SearchInput } from '@dontsapp/ui/kit/search-input';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Tooltip } from '@dontsapp/ui/kit/tooltip';
 import {
@@ -23,7 +24,6 @@ import {
   Search,
   Settings2,
   Star,
-  X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { EmptyState } from '../../ui/empty-state';
@@ -139,7 +139,7 @@ export function SubscriptionList(props: ListProps) {
   return (
     <section
       hidden={props.hidden}
-      className="da-glass-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-da-panel [&[hidden]]:hidden"
+      className="da-soft-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-da-panel [&[hidden]]:hidden"
       aria-label="订阅文章"
     >
       <div className="grid gap-2 px-3.5 py-3">
@@ -149,7 +149,7 @@ export function SubscriptionList(props: ListProps) {
             <Button
               size="lg"
               variant="ghost"
-              className="max-w-full min-w-0 gap-1.5 rounded-full px-2 text-left text-lg max-[360px]:px-0 max-[360px]:text-base font-semibold pointer-coarse:min-h-11"
+              className="max-w-full min-w-0 gap-1.5 rounded-da-control px-2 text-left text-lg max-[360px]:px-0 max-[360px]:text-base font-semibold pointer-coarse:min-h-11"
               onClick={props.onSources}
               aria-label={`切换来源，当前${props.title}`}
             >
@@ -240,29 +240,14 @@ export function SubscriptionList(props: ListProps) {
           }))}
         />
         {!props.firstRun && props.onSearchChange && (
-          <div className="relative flex items-center">
-            <Search size={14} className="pointer-events-none absolute left-3 text-da-ink-2" aria-hidden="true" />
-            <Input
-              type="search"
-              aria-label="搜索订阅文章"
-              placeholder="搜索标题、作者或来源…"
-              value={draftQuery}
-              onChange={event => setDraftQuery(event.currentTarget.value)}
-              className="h-8.5 rounded-full pr-8 pl-8 text-xs"
-            />
-            {draftQuery && (
-              <IconButton
-                size="sm"
-                label="清除搜索"
-                className="absolute right-1 size-7"
-                icon={<X size={13} aria-hidden="true" />}
-                onClick={() => {
-                  setDraftQuery('');
-                  props.onSearchChange?.('');
-                }}
-              />
-            )}
-          </div>
+          <SearchInput
+            aria-label="搜索订阅文章"
+            placeholder="搜索标题、作者或来源…"
+            value={draftQuery}
+            clearLabel="清除搜索"
+            onValueChange={setDraftQuery}
+            onClear={() => props.onSearchChange?.('')}
+          />
         )}
         {props.sourceStatus}
         {props.receipt}
@@ -310,7 +295,7 @@ export function SubscriptionList(props: ListProps) {
               props.onAdd(initialUrl.current?.value);
             }}
           >
-            <Rss size={28} className="text-da-amber" aria-hidden="true" />
+            <Rss size={28} className="text-da-accent-fg" aria-hidden="true" />
             <h2 className="m-0 text-xl font-semibold">添加你的第一个订阅</h2>
             <p className="m-0 text-sm text-da-ink-2">输入博客域名、网页、RSS、Atom 或 JSON Feed 地址。</p>
             <Input
@@ -381,7 +366,7 @@ export function SubscriptionList(props: ListProps) {
             <div key={entry.id} role="listitem" className="group/item relative">
               <button
                 type="button"
-                className="grid box-border w-full min-w-0 cursor-pointer gap-1 rounded-da-tile border-0 bg-transparent px-3 py-3.5 text-start font-da-ui text-da-ink transition-[background-color,opacity] duration-(--da-dur-fast) hover:bg-da-well/45 active:opacity-70 motion-reduce:active:opacity-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-da-amber aria-[current=true]:bg-da-well"
+                className="grid box-border w-full min-w-0 cursor-pointer gap-1 rounded-da-tile border-0 bg-transparent px-3 py-3.5 text-start font-da-ui text-da-ink transition-[background-color,opacity] duration-(--da-dur-fast) hover:bg-da-well/45 active:opacity-70 motion-reduce:active:opacity-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-da-accent aria-[current=true]:bg-da-well"
                 data-subscription-row={entry.id}
                 aria-current={props.selectedId === entry.id ? 'true' : undefined}
                 aria-label={`${entry.title}，${entry.read ? '已读' : '未读'}${entry.starred ? '，已加星标' : ''}`}
@@ -391,10 +376,12 @@ export function SubscriptionList(props: ListProps) {
                 }}
               >
                 <span className="flex min-w-0 items-center gap-1.5 font-da-ui text-xs text-da-ink-2 [&>time]:shrink-0">
-                  {!entry.read && <span className="size-1.5 shrink-0 rounded-full bg-da-amber" aria-hidden="true" />}
+                  {!entry.read && (
+                    <span className="size-1.5 shrink-0 rounded-full bg-da-accent-fg" aria-hidden="true" />
+                  )}
                   <span className="me-auto truncate">{entry.sourceTitle}</span>
                   {entry.contentKind && entry.contentKind !== 'body' && (
-                    <span className="shrink-0 rounded-full bg-da-well px-1.5 py-0.25 text-[10px] text-da-ink-2">
+                    <span className="shrink-0 rounded-da-ribbon bg-da-well px-1.5 py-0.25 text-[10px] text-da-ink-2">
                       {entry.contentKind === 'summary' ? '摘要' : '链接'}
                     </span>
                   )}
@@ -406,7 +393,7 @@ export function SubscriptionList(props: ListProps) {
                     />
                   )}
                   {entry.starred && (
-                    <Star className="shrink-0 text-da-amber" size={13} fill="currentColor" aria-hidden="true" />
+                    <Star className="shrink-0 text-da-accent-fg" size={13} fill="currentColor" aria-hidden="true" />
                   )}
                   <SubscriptionTime publishedAt={entry.publishedAt} discoveredAt={entry.discoveredAt} />
                 </span>
@@ -424,7 +411,7 @@ export function SubscriptionList(props: ListProps) {
                 {entry.preview && <span className="truncate text-[0.79rem] text-da-ink-2">{entry.preview}</span>}
               </button>
               {(props.onToggleRead || props.onToggleStar) && (
-                <div className="pointer-events-none absolute top-2 right-2 flex items-center gap-0.5 rounded-full bg-da-reading-surface-solid/95 p-0.5 opacity-0 shadow-xs ring-1 ring-da-hairline/70 transition-opacity group-hover/item:pointer-events-auto group-hover/item:opacity-100 group-focus-within/item:pointer-events-auto group-focus-within/item:opacity-100 max-md:hidden">
+                <div className="pointer-events-none absolute top-2 right-2 flex items-center gap-0.5 rounded-da-control bg-da-surface p-0.5 opacity-0 shadow-xs ring-1 ring-da-hairline/70 transition-opacity group-hover/item:pointer-events-auto group-hover/item:opacity-100 group-focus-within/item:pointer-events-auto group-focus-within/item:opacity-100 max-md:hidden">
                   {props.onToggleRead && (
                     <Tooltip content={entry.read ? '标为未读' : '标为已读'}>
                       <IconButton
@@ -449,7 +436,7 @@ export function SubscriptionList(props: ListProps) {
                       <IconButton
                         size="sm"
                         label={entry.starred ? '取消星标' : '加星标'}
-                        className={entry.starred ? 'text-da-amber' : undefined}
+                        className={entry.starred ? 'text-da-accent-fg' : undefined}
                         icon={<Star size={13} fill={entry.starred ? 'currentColor' : 'none'} aria-hidden="true" />}
                         onClick={event => {
                           event.stopPropagation();

@@ -7,10 +7,9 @@ import 'package:flutter/services.dart';
 
 import '../../ui/core/ui_core.dart';
 
-/// Animated Native activity curve with:
+/// Activity curve with a stationary halo when idle.
 /// - `springFluid` draw-in on mount and range/window switches
 /// - `springSnappy` now-marker glide along the cubic spline
-/// - `ambientBreath` (2s) soft glow pulse (when [DaMotion.shouldAnimateAmbient])
 /// - horizontal scrubbing via [GestureDetector] + [HapticFeedback.selectionClick].
 class WorkspaceActivityCurve extends StatefulWidget {
   const WorkspaceActivityCurve({
@@ -46,12 +45,6 @@ class _WorkspaceActivityCurveState extends State<WorkspaceActivityCurve>
     vsync: this,
     value: widget.selectedIndex.toDouble(),
   );
-  late final AnimationController _breathController = AnimationController(
-    vsync: this,
-    duration: DaMotion.ambientBreath,
-    value: 0.5,
-  );
-
   bool _initialized = false;
   int? _lastScrubIndex;
 
@@ -70,15 +63,6 @@ class _WorkspaceActivityCurveState extends State<WorkspaceActivityCurve>
     } else if (reduced) {
       _drawSpring.jumpTo(1.0);
       _markerSpring.jumpTo(widget.selectedIndex.toDouble());
-    }
-
-    if (DaMotion.shouldAnimateAmbient(context)) {
-      if (!_breathController.isAnimating) {
-        _breathController.repeat(reverse: true);
-      }
-    } else if (_breathController.isAnimating) {
-      _breathController.stop();
-      _breathController.value = 0.5;
     }
   }
 
@@ -131,17 +115,12 @@ class _WorkspaceActivityCurveState extends State<WorkspaceActivityCurve>
   void dispose() {
     _drawSpring.dispose();
     _markerSpring.dispose();
-    _breathController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final repaint = Listenable.merge(<Listenable>[
-      _drawSpring,
-      _markerSpring,
-      _breathController,
-    ]);
+    final repaint = Listenable.merge(<Listenable>[_drawSpring, _markerSpring]);
     return ExcludeSemantics(
       child: SizedBox(
         height: widget.compact ? 52 : 56,
@@ -165,7 +144,6 @@ class _WorkspaceActivityCurveState extends State<WorkspaceActivityCurve>
                   scores: widget.scores,
                   markerIndex: _markerSpring.value,
                   drawProgress: _drawSpring.value,
-                  breathProgress: _breathController.value,
                 ),
                 size: Size.infinite,
               ),
@@ -183,14 +161,12 @@ class _NativeActivityCurvePainter extends CustomPainter {
     required this.scores,
     required this.markerIndex,
     required this.drawProgress,
-    required this.breathProgress,
   });
 
   final DaTokens tokens;
   final List<int> scores;
   final double markerIndex;
   final double drawProgress;
-  final double breathProgress;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -250,8 +226,8 @@ class _NativeActivityCurvePainter extends CustomPainter {
           const Offset(0, topY),
           Offset(0, baselineY),
           <Color>[
-            tokens.glow.withValues(alpha: (dark ? 0.28 : 0.42) * drawT),
-            tokens.glow.withValues(alpha: (dark ? 0.02 : 0.04) * drawT),
+            tokens.action.withValues(alpha: (dark ? 0.28 : 0.42) * drawT),
+            tokens.action.withValues(alpha: (dark ? 0.02 : 0.04) * drawT),
           ],
         );
       if (drawT < 0.999) {
@@ -285,10 +261,10 @@ class _NativeActivityCurvePainter extends CustomPainter {
       }
     }
 
-    // 5. Solid amber travelled curve (smooth path-length draw-in)
+    // 5. Highlighted past activity (smooth path-length draw-in)
     if (clampedIndex > 0.001 && drawT > 0.001) {
       final strokePaint = Paint()
-        ..color = tokens.amber
+        ..color = tokens.accentFg
         ..strokeWidth = 2.5
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
@@ -305,16 +281,15 @@ class _NativeActivityCurvePainter extends CustomPainter {
       }
     }
 
-    // 6. Signature Native now/selected marker: glow aura + white ring + amber dot
+    // 6. Current or selected date with a contrasting ring
     final markerAlpha = (drawT / 0.35).clamp(0.0, 1.0);
     if (markerAlpha <= 0.01) return;
-    final breath = breathProgress.clamp(0.0, 1.0);
-    final glowRadius = 20.0 + 4.0 * breath;
-    final glowAlpha = ((dark ? 0.38 : 0.70) + 0.12 * breath) * markerAlpha;
+    const glowRadius = 22.0;
+    final glowAlpha = (dark ? 0.44 : 0.76) * markerAlpha;
     final glowPaint = Paint()
       ..shader = ui.Gradient.radial(marker, glowRadius, <Color>[
-        tokens.glow.withValues(alpha: glowAlpha),
-        tokens.glow.withValues(alpha: 0),
+        tokens.action.withValues(alpha: glowAlpha),
+        tokens.action.withValues(alpha: 0),
       ]);
     canvas.drawCircle(marker, glowRadius, glowPaint);
 
@@ -337,7 +312,9 @@ class _NativeActivityCurvePainter extends CustomPainter {
       marker,
       5.0,
       Paint()
-        ..color = tokens.amber.withValues(alpha: tokens.amber.a * markerAlpha),
+        ..color = tokens.accentFg.withValues(
+          alpha: tokens.accentFg.a * markerAlpha,
+        ),
     );
   }
 
@@ -397,9 +374,8 @@ class _NativeActivityCurvePainter extends CustomPainter {
   bool shouldRepaint(covariant _NativeActivityCurvePainter oldDelegate) {
     if (oldDelegate.markerIndex != markerIndex ||
         oldDelegate.drawProgress != drawProgress ||
-        oldDelegate.breathProgress != breathProgress ||
         oldDelegate.tokens.brightness != tokens.brightness ||
-        oldDelegate.tokens.amber != tokens.amber ||
+        oldDelegate.tokens.accentFg != tokens.accentFg ||
         oldDelegate.scores.length != scores.length) {
       return true;
     }

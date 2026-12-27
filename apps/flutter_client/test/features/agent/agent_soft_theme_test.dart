@@ -53,9 +53,9 @@ void main() {
       expect(Theme.of(inside).platform, TargetPlatform.macOS);
       expect(inside.da.fontUi, outside.da.fontUi);
       expect(inside.da.fontMono, 'Agent JetBrains Mono');
-      expect(inside.da.radiusPanel, 20);
+      expect(inside.da.radiusPanel, outside.da.radiusPanel);
       expect(inside.da.radiusHeroPanel, outside.da.radiusHeroPanel);
-      expect(inside.da.blurGlass, outside.da.blurGlass);
+      expect(inside.da.radiusControl, outside.da.radiusControl);
       expect(inside.da.shadowGlass, outside.da.shadowGlass);
       expect(inside.da.glow, outside.da.glow);
       expect(inside.da.amber, outside.da.amber);
@@ -66,7 +66,7 @@ void main() {
       expect(inside.da.agentPanel().color, outside.da.glass);
       expect(
         inside.da.agentPanel(floating: true).color,
-        outside.da.readingSurfaceSolid,
+        outside.da.glassChrome,
       );
       expect(Theme.of(inside).colorScheme, Theme.of(outside).colorScheme);
     });

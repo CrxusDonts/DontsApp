@@ -7,6 +7,8 @@ import '../../app/workspace_shell.dart';
 import '../../platform/window_chrome.dart';
 import '../../ui/core/ui_core.dart';
 
+import 'blog_pane.dart';
+
 /// Top titlebar chrome for [BlogScreen].
 class BlogScreenTopbar extends StatelessWidget {
   const BlogScreenTopbar({
@@ -40,10 +42,9 @@ class BlogScreenTopbar extends StatelessWidget {
           child: Row(
             children: <Widget>[
               if (backAction != null) ...<Widget>[
-                DaGlassCircleButton(
+                DaIconButton(
                   key: const ValueKey('blog-mobile-back-button'),
                   tooltip: showBackButton ? backButtonLabel : '返回',
-                  semanticLabel: showBackButton ? backButtonLabel : '返回',
                   icon: LucideIcons.arrowLeft,
                   size: 40,
                   iconSize: 18,
@@ -161,8 +162,8 @@ class BlogScreenTabs extends StatelessWidget {
         thumb: DecoratedBox(
           key: const ValueKey('blog-tab-indicator'),
           decoration: BoxDecoration(
-            color: da.amber,
-            borderRadius: da.borderRadiusFull,
+            color: da.accentFg,
+            borderRadius: da.borderRadiusRibbon,
           ),
         ),
         children: <Widget>[
@@ -249,45 +250,31 @@ class BlogScreenLoadingSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = isCompactViewport(context);
-    return SingleChildScrollView(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 16 : 32,
-        vertical: compact ? 18 : 24,
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: DaSkeleton(
-            enabled: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: const <Widget>[
-                SettingsGroup(
-                  title: '发布状态',
-                  children: <Widget>[
-                    SettingsRow(
-                      title: '站点状态',
-                      description: '正在读取站点发布状态与公开配置',
-                      trailing: SizedBox(width: 68, height: 22),
-                    ),
-                  ],
-                ),
-                SettingsGroup(
-                  title: '基本信息',
-                  children: <Widget>[
-                    SettingsRow(
-                      title: '站点标识',
-                      description: 'my-knowledge-base',
-                    ),
-                    SettingsRow(title: '站点名称', description: '正在读取博客站点名称'),
-                    SettingsRow(title: '简介', description: '正在读取博客简介与关于页面配置'),
-                  ],
-                ),
-              ],
-            ),
+    return const DaSkeleton(
+      enabled: true,
+      child: BlogPane(
+        title: '站点资料',
+        description: '正在读取博客配置和发布状态',
+        children: <Widget>[
+          SettingsGroup(
+            title: '发布状态',
+            children: <Widget>[
+              SettingsRow(
+                title: '站点状态',
+                description: '正在读取站点发布状态与公开配置',
+                trailing: SizedBox(width: 68, height: 22),
+              ),
+            ],
           ),
-        ),
+          SettingsGroup(
+            title: '基本信息',
+            children: <Widget>[
+              SettingsRow(title: '站点标识', description: 'my-knowledge-base'),
+              SettingsRow(title: '站点名称', description: '正在读取博客站点名称'),
+              SettingsRow(title: '简介', description: '正在读取博客简介与关于页面配置'),
+            ],
+          ),
+        ],
       ),
     );
   }

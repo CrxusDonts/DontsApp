@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { queryKeys } from '../../../app/query-keys';
 import { type CaptureApi, type CaptureCard, type CaptureDetail } from '../capture-api';
 import { updateCaptureCaches } from '../capture-cache';
-import { captureCardCopy, captureHostname } from '../listing/capture-copy';
+import { captureCardCopy, captureHostname, noteAfterAutomaticTitle } from '../listing/capture-copy';
 import { buildCaptureExportMarkdown } from './capture-markdown-reader';
 import { useCaptureDetailMutations } from './use-capture-detail-mutations';
 
@@ -220,6 +220,8 @@ export function useCaptureDetailController({
   }
 
   const copy = detail ? captureCardCopy(detail) : null;
+  const suggestedTitle =
+    detail && copy && noteAfterAutomaticTitle(detail, copy.title) !== null ? '' : (copy?.title ?? '');
   const hostname = detail ? captureHostname(detail) : null;
   const trashed = detail?.trashedAt !== null && detail?.trashedAt !== undefined;
 
@@ -228,6 +230,7 @@ export function useCaptureDetailController({
     detailQuery,
     detail,
     copy,
+    suggestedTitle,
     hostname,
     trashed,
     currentIndex,
@@ -244,6 +247,24 @@ export function useCaptureDetailController({
     narrowAgentTab,
     setNarrowAgentTab,
     titleFocusedRef,
+    titleEditor: {
+      titleDraft: mutations.titleDraft,
+      titleStatus: mutations.titleStatus,
+      onTitleFocusChange(focused: boolean) {
+        titleFocusedRef.current = focused;
+      },
+      onTitleChange(value: string) {
+        mutations.setTitleDraft(value);
+        if (mutations.titleStatus !== 'idle') mutations.setTitleStatus('idle');
+      },
+      onTitleBlur: () => void mutations.saveTitleIfDirty(),
+      onTitleCancel() {
+        // Clear the edit before blurring, so blur can't enqueue the discarded draft.
+        mutations.syncTitle(detail?.title ?? '');
+        if (mutations.titleStatus === 'error') mutations.setActionError(null);
+        mutations.setTitleStatus('idle');
+      },
+    },
     agentHandler,
     handleCopyMarkdown,
     mutations,

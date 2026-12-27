@@ -195,7 +195,7 @@ export function ConversationTimelineList({
                     <span className="sr-only">排队等待发送</span>
                   </span>
                 ) : entryIndex === timelineEntries.length - 1 ? (
-                  <Spinner label="Agent 正在响应" className="mt-1 self-start text-da-amber" />
+                  <Spinner label="Agent 正在响应" className="mt-1 self-start text-da-accent-fg" />
                 ) : null}
               </>
             ) : (

@@ -109,6 +109,7 @@ class _AllDocumentsListRowState extends State<AllDocumentsListRow> {
       mainAxisSize: MainAxisSize.min,
       children: [
         DaPressFeedback(
+          focusRadius: context.da.borderRadiusRibbon,
           variant: DaPressVariant.row,
           onTap: widget.onOpen,
           onHoverChanged: (hovered) => setState(() => _hovered = hovered),
@@ -143,7 +144,7 @@ class _AllDocumentsListRowState extends State<AllDocumentsListRow> {
                     child: Icon(
                       LucideIcons.fileText,
                       size: 17,
-                      color: widget.isSelected ? da.amber : da.ink2,
+                      color: widget.isSelected ? da.accentFg : da.ink2,
                     ),
                   ),
                 ),
@@ -240,6 +241,7 @@ class _AllDocumentsGridCardState extends State<AllDocumentsGridCard> {
     final date = updatedAt == null ? null : DateTime.tryParse(updatedAt);
 
     return DaPressFeedback(
+      focusRadius: context.da.borderRadiusRibbon,
       variant: DaPressVariant.capsule,
       onTap: widget.onOpen,
       onHoverChanged: (hovered) => setState(() => _hovered = hovered),
@@ -271,7 +273,7 @@ class _AllDocumentsGridCardState extends State<AllDocumentsGridCard> {
                 Icon(
                   LucideIcons.fileText,
                   size: 16,
-                  color: widget.isSelected ? da.amber : da.ink2,
+                  color: widget.isSelected ? da.accentFg : da.ink2,
                 ),
                 const Spacer(),
                 if (!widget.compact && widget.onPeek != null)

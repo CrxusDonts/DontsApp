@@ -13,7 +13,8 @@
     "@tiptap/core": "3.31.3",
     "@tiptap/extension-bubble-menu": "3.31.3",
     "@tiptap/extension-code-block": "3.31.3",
-    "@tiptap/pm": "3.31.3"
+    "@tiptap/pm": "3.31.3",
+    "lucide": "1.70.0"
   },
   "devDependencies": {
     "@playwright/test": "1.62.1",

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:dontsapp_client/data/api_client.dart';
 import 'package:dontsapp_client/features/documents/documents_screen.dart';
 import 'package:dontsapp_client/features/documents/workspace_home.dart';
+import 'package:dontsapp_client/ui/core/da_labeled_field.dart';
 import 'package:dontsapp_client/ui/core/da_motion.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -130,7 +131,10 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(
-      find.widgetWithText(TextField, 'HTML 源码'),
+      find.descendant(
+        of: find.widgetWithText(DaLabeledField, 'HTML 源码'),
+        matching: find.byType(TextField),
+      ),
       '<title>导入页面</title><p>正文</p>',
     );
     await tester.tap(find.text('保存'));

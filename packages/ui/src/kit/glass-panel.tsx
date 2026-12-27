@@ -25,7 +25,7 @@ export type GlassPanelProps = ComponentProps<'div'> & {
   asChild?: boolean;
 };
 
-/** Native 四级玻璃/实感纸面容器：内置 24/26/28px 连续大圆角、0.5px 顶光白边与无障碍降级。 */
+/** Compatibility wrapper for Soft panels, toolbars and reading surfaces. */
 export function GlassPanel({
   material = 'glass',
   radius = 'panel',

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,21 +8,10 @@ import '../ui/core/ui_core.dart';
 import 'responsive_layout.dart';
 import 'workspace_shell.dart';
 
-/// Hosts a contextual companion panel alongside [content]:
-/// - On `desktop` (`>= narrowBreakpoint`): floats [panel] as a 26px frosted
-///   [DaGlassPanel] beside [content] with an air gap (never blurring over
-///   `EditorView`).
-/// - On `foldableWide` (`>= 720dp` touch): docks [panel] as a 360dp right split
-///   using WebView-safe [DaGlassPanel.reading] (zero [BackdropFilter]).
-/// - On `compact` / `foldablePortrait` (`< 720dp` touch or `< 680dp` narrow):
-///   slides [panel] up as a full-width draggable Bottom Sheet (`~88%` viewport
-///   height, top 28px corners + grabber, swipe-down/scrim/Esc dismiss) using
-///   WebView-safe [DaGlassPanel.reading] (NEVER [BackdropFilter] over `EditorView`).
-/// - On narrow desktop (`680 <= width < narrowBreakpoint`): slides [panel] in
-///   from the right with 28px left corners using [DaGlassPanel.reading].
-///
-/// Guardrail: [content] is never wrapped in Opacity/Scale/Clip animations so
-/// embedded `WKWebView` / `AppKitView` / `AndroidViewSurface` hosts stay stable.
+/// Places the companion beside the editor on desktop and wide foldables.
+/// It opens as a right drawer on narrow desktops or a draggable sheet on
+/// phones. Keep [content] outside animated clips, opacity and scale so
+/// embedded editors retain their focus and native hit testing.
 class WorkspaceContextPanelHost extends StatefulWidget {
   const WorkspaceContextPanelHost({
     super.key,
@@ -73,13 +64,19 @@ class _WorkspaceContextPanelHostState extends State<WorkspaceContextPanelHost> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: _buildForBounds);
+
+  Widget _buildForBounds(BuildContext context, BoxConstraints constraints) {
     final da = context.da;
     final activePanel = widget.open ? widget.panel : _exitingPanel;
     final viewport = MediaQuery.sizeOf(context);
-    final viewportWidth = viewport.width;
-    final viewportHeight = viewport.height;
+    // Keep the window's input mode. A narrow desktop pane should open a
+    // drawer, even when its width is smaller than a phone's breakpoint.
     final mode = workspaceViewportModeOf(context);
+    final viewportWidth = mode == WorkspaceViewportMode.desktop
+        ? math.min(viewport.width, constraints.maxWidth)
+        : viewport.width;
+    final viewportHeight = math.min(viewport.height, constraints.maxHeight);
     final isMobileSheet =
         (mode == WorkspaceViewportMode.compact ||
             mode == WorkspaceViewportMode.foldablePortrait) &&
@@ -88,7 +85,9 @@ class _WorkspaceContextPanelHostState extends State<WorkspaceContextPanelHost> {
     final docked =
         !isMobileSheet &&
         (widget.layout?.docked ??
-            (isFoldableSplit ? true : viewportWidth >= widget.narrowBreakpoint));
+            (isFoldableSplit
+                ? true
+                : viewportWidth >= widget.narrowBreakpoint));
     final width =
         widget.layout?.width ??
         (isFoldableSplit
@@ -106,10 +105,9 @@ class _WorkspaceContextPanelHostState extends State<WorkspaceContextPanelHost> {
                 0.0,
                 (viewportWidth - 32).clamp(0.0, widget.narrowWidth),
               ));
-    final sheetHeight = (viewportHeight * _mobileSheetHeightFactor).clamp(
-      220.0,
-      viewportHeight,
-    );
+    final sheetHeight = (viewportHeight * _mobileSheetHeightFactor)
+        .clamp(math.min(220.0, viewportHeight), viewportHeight)
+        .toDouble();
     final modal = !docked && widget.open;
     final content = ExcludeSemantics(
       excluding: modal,
@@ -211,10 +209,7 @@ class _WorkspaceContextPanelHostState extends State<WorkspaceContextPanelHost> {
             ignoring: !widget.open,
             child: ExcludeSemantics(
               excluding: !widget.open,
-              child: ExcludeFocus(
-                excluding: !widget.open,
-                child: builtSurface,
-              ),
+              child: ExcludeFocus(excluding: !widget.open, child: builtSurface),
             ),
           );
     final dockedTotalWidth = width + kWorkspaceFloatingMargin;
@@ -244,9 +239,7 @@ class _WorkspaceContextPanelHostState extends State<WorkspaceContextPanelHost> {
                     ignoring: !widget.open,
                     child: ModalBarrier(
                       key: const ValueKey('context-panel-scrim'),
-                      color: da.scrim.withValues(
-                        alpha: da.scrim.a * progress,
-                      ),
+                      color: da.scrim.withValues(alpha: da.scrim.a * progress),
                       onDismiss: widget.onDismiss,
                       semanticsLabel:
                           widget.dismissLabel ??

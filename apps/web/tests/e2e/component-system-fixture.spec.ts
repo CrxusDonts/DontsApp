@@ -128,5 +128,10 @@ test.describe('touch hit areas', () => {
       expect(bounds.width).toBeGreaterThanOrEqual(44);
       expect(bounds.height).toBeGreaterThanOrEqual(44);
     }
+    await expect(page.locator('[data-slot="checkbox-box"]')).toHaveCSS('width', '16px');
+    await expect(page.locator('[data-slot="switch-track"]')).toHaveCSS('height', '22px');
+    const checkbox = page.getByRole('checkbox', { name: '选择本页' });
+    await checkbox.tap({ position: { x: 5, y: 5 } });
+    await expect(checkbox).toBeChecked();
   });
 });

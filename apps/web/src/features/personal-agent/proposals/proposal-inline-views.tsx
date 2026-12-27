@@ -109,7 +109,7 @@ export function ProposalCheckpointGroupRow({
         delete event.currentTarget.dataset.locationFocus;
       }}
       className={cn(
-        'min-w-0 max-w-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring data-[location-focus=true]:focus:ring-2 data-[location-focus=true]:focus:ring-inset data-[location-focus=true]:focus:ring-da-amber',
+        'min-w-0 max-w-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-da-ring data-[location-focus=true]:focus:ring-2 data-[location-focus=true]:focus:ring-inset data-[location-focus=true]:focus:ring-da-accent',
         open && 'bg-da-accent-soft/35',
       )}
     >
@@ -225,7 +225,7 @@ export function ProposalInlineDocumentCard({
       className={cn(
         'dm-panel w-full min-w-0 max-w-[580px] overflow-hidden text-sm text-da-ink outline-none transition-shadow duration-(--da-dur-fast) focus-visible:ring-2 focus-visible:ring-da-ring data-[location-focus=true]:focus:ring-2',
         'rounded-da-tile',
-        open && 'ring-1 ring-da-amber/40',
+        open && 'ring-1 ring-da-accent-fg/40',
       )}
     >
       {articleReceipt(current) && current.receipt ? (
@@ -237,7 +237,7 @@ export function ProposalInlineDocumentCard({
           >
             <FileText aria-hidden className="size-[18px] shrink-0 text-da-ink-2" />
             <div className="min-w-0">
-              <h3 className="m-0 truncate text-sm font-semibold group-hover:text-da-amber">
+              <h3 className="m-0 truncate text-sm font-semibold group-hover:text-da-accent-fg">
                 {detail?.afterTitle || current.summary}
               </h3>
               <p className="m-0 mt-0.5 text-xs text-da-ink-2">
@@ -278,7 +278,7 @@ export function ProposalInlineDocumentCard({
       ) : (
         <div>
           <header className="flex flex-wrap items-center gap-2 border-b-[0.5px] border-da-hairline px-4 py-3 text-[13px]">
-            <FilePenLine aria-hidden className="size-4 shrink-0 text-da-amber" />
+            <FilePenLine aria-hidden className="size-4 shrink-0 text-da-accent-fg" />
             <h3 className="m-0 min-w-0 flex-[1_1_9rem] break-words text-[14px] font-semibold text-da-ink">
               {detail
                 ? `${current.kind === 'document_create' ? '新建' : '修改'}《${current.kind === 'document_create' ? detail.afterTitle : detail.beforeTitle}》`
@@ -287,7 +287,7 @@ export function ProposalInlineDocumentCard({
             <div className="flex items-center gap-2">
               <DiffStatPills stats={inlineDiffStats} />
               {status === 'pending' && (
-                <span className="rounded-full bg-da-warning-tint px-2 py-0.5 text-[11px] font-medium text-da-warning">
+                <span className="rounded-da-ribbon bg-da-warning-tint px-2 py-0.5 text-[11px] font-medium text-da-warning">
                   待确认
                 </span>
               )}
@@ -332,7 +332,7 @@ export function ProposalInlineDocumentCard({
                 aria-pressed={open}
                 className={cn(
                   open &&
-                    'border-[0.5px] border-da-amber/35 bg-da-accent-soft text-da-accent-fg hover:bg-da-accent-soft',
+                    'border-[0.5px] border-da-accent-fg/35 bg-da-accent-soft text-da-accent-fg hover:bg-da-accent-soft',
                 )}
                 onClick={event => (reviewHost ? reviewHost.open(proposalId, event.currentTarget) : onOpenLocalReview())}
               >
@@ -340,7 +340,7 @@ export function ProposalInlineDocumentCard({
                   <>
                     <span
                       aria-hidden
-                      className="inline-block size-1.5 rounded-full bg-da-amber motion-safe:animate-pulse"
+                      className="inline-block size-1.5 rounded-full bg-da-accent-fg motion-safe:animate-pulse"
                     />
                     正在审阅
                   </>

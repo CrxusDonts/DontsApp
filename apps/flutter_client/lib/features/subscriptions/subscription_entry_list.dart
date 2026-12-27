@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
@@ -282,7 +281,6 @@ class _EntryRow extends StatefulWidget {
 class _EntryRowState extends State<_EntryRow> {
   bool _hovered = false;
   bool _pressed = false;
-  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
@@ -308,190 +306,174 @@ class _EntryRowState extends State<_EntryRow> {
       ].join('，'),
       excludeSemantics: true,
       onTap: widget.onTap,
-      child: Focus(
-        onFocusChange: (focused) => setState(() => _focused = focused),
-        onKeyEvent: (_, event) {
-          if (event is KeyDownEvent &&
-              (event.logicalKey == LogicalKeyboardKey.enter ||
-                  event.logicalKey == LogicalKeyboardKey.space)) {
-            widget.onTap();
-            return KeyEventResult.handled;
-          }
-          return KeyEventResult.ignored;
-        },
-        child: DaPressFeedback(
-          variant: DaPressVariant.row,
-          onTap: widget.onTap,
-          onHoverChanged: (v) => setState(() => _hovered = v),
-          onPressedChanged: (v) => setState(() => _pressed = v),
-          child: DaAnimatedSurface(
-            duration: DaMotion.fadeOverlayOf(context),
-            curve: DaMotion.snappyCurve,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: da.borderRadiusRibbon,
-              border: _focused ? Border.all(color: da.amber, width: 1.5) : null,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 12),
-                LayoutBuilder(
-                  builder: (context, constraints) => Row(
-                    children: [
-                      if (!entry.read) ...[
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: da.amber,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      Expanded(
-                        child: Text(
-                          entry.sourceTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: da.uiTextStyle(fontSize: 12, color: da.ink2),
+      child: DaPressFeedback(
+        focusRadius: da.borderRadiusRibbon,
+
+        variant: DaPressVariant.row,
+        onTap: widget.onTap,
+        onHoverChanged: (v) => setState(() => _hovered = v),
+        onPressedChanged: (v) => setState(() => _pressed = v),
+        child: DaAnimatedSurface(
+          duration: DaMotion.fadeOverlayOf(context),
+          curve: DaMotion.snappyCurve,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: da.borderRadiusRibbon,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 12),
+              LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  children: [
+                    if (!entry.read) ...[
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: da.accentFg,
+                          shape: BoxShape.circle,
                         ),
                       ),
-                      if (entry.contentKind ==
-                              SubscriptionContentKind.summary ||
-                          entry.contentKind ==
-                              SubscriptionContentKind.link) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: da.well,
-                            borderRadius: da.borderRadiusFull,
-                          ),
-                          child: Text(
-                            entry.contentKind == SubscriptionContentKind.summary
-                                ? '摘要'
-                                : '链接',
-                            style: da.uiTextStyle(
-                              fontSize: 10.5,
-                              color: da.ink2,
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (entry.captureId != null) ...[
-                        const SizedBox(width: 4),
-                        Icon(
-                          LucideIcons.inbox,
-                          size: 12,
-                          color: entry.captureTrashed ? da.ink3 : da.ink2,
-                        ),
-                      ],
-                      if (entry.starred) ...[
-                        const SizedBox(width: 4),
-                        Icon(LucideIcons.star, size: 14, color: da.amber),
-                      ],
-                      const SizedBox(width: 4),
-                      if (_hovered &&
-                          (widget.onToggleRead != null ||
-                              widget.onToggleStar != null)) ...[
-                        if (widget.onToggleRead case final toggleRead?)
-                          Tooltip(
-                            message: entry.read ? '标为未读' : '标为已读',
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: toggleRead,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                ),
-                                child: Icon(
-                                  entry.read
-                                      ? LucideIcons.circle
-                                      : LucideIcons.checkCheck,
-                                  size: 14,
-                                  color: da.ink2,
-                                ),
-                              ),
-                            ),
-                          ),
-                        if (widget.onToggleStar case final toggleStar?)
-                          Tooltip(
-                            message: entry.starred ? '取消星标' : '加星标',
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: toggleStar,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                ),
-                                child: Icon(
-                                  LucideIcons.star,
-                                  size: 14,
-                                  color: entry.starred ? da.amber : da.ink2,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ] else
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: constraints.maxWidth * 0.45,
-                          ),
-                          child: Text(
-                            time,
-                            textAlign: TextAlign.end,
-                            maxLines: largeText ? 2 : 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: da.tabularTextStyle(
-                              fontSize: 12,
-                              color: da.ink2,
-                            ),
-                          ),
-                        ),
+                      const SizedBox(width: 8),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  entry.title,
-                  maxLines: largeText
-                      ? null
-                      : (_looksLikeUrlTitle(entry.title) ? 2 : 3),
-                  overflow: largeText ? null : TextOverflow.ellipsis,
-                  style: da.uiTextStyle(
-                    fontSize: 15,
-                    height: 1.28,
-                    fontWeight: entry.read && !selected
-                        ? FontWeight.w500
-                        : FontWeight.w700,
-                  ),
-                ),
-                if (!largeText && entry.preview.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    entry.preview,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: da.uiTextStyle(
-                      fontSize: 13,
-                      height: 1.45,
-                      color: da.ink2,
+                    Expanded(
+                      child: Text(
+                        entry.sourceTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: da.uiTextStyle(fontSize: 12, color: da.ink2),
+                      ),
                     ),
+                    if (entry.contentKind == SubscriptionContentKind.summary ||
+                        entry.contentKind == SubscriptionContentKind.link) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: da.well,
+                          borderRadius: da.borderRadiusRibbon,
+                        ),
+                        child: Text(
+                          entry.contentKind == SubscriptionContentKind.summary
+                              ? '摘要'
+                              : '链接',
+                          style: da.uiTextStyle(fontSize: 10.5, color: da.ink2),
+                        ),
+                      ),
+                    ],
+                    if (entry.captureId != null) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        LucideIcons.inbox,
+                        size: 12,
+                        color: entry.captureTrashed ? da.ink3 : da.ink2,
+                      ),
+                    ],
+                    if (entry.starred) ...[
+                      const SizedBox(width: 4),
+                      Icon(LucideIcons.star, size: 14, color: da.accentFg),
+                    ],
+                    const SizedBox(width: 4),
+                    if (_hovered &&
+                        (widget.onToggleRead != null ||
+                            widget.onToggleStar != null)) ...[
+                      if (widget.onToggleRead case final toggleRead?)
+                        Tooltip(
+                          message: entry.read ? '标为未读' : '标为已读',
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: toggleRead,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: Icon(
+                                entry.read
+                                    ? LucideIcons.circle
+                                    : LucideIcons.checkCheck,
+                                size: 14,
+                                color: da.ink2,
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (widget.onToggleStar case final toggleStar?)
+                        Tooltip(
+                          message: entry.starred ? '取消星标' : '加星标',
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: toggleStar,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: Icon(
+                                LucideIcons.star,
+                                size: 14,
+                                color: entry.starred ? da.accentFg : da.ink2,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ] else
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: constraints.maxWidth * 0.45,
+                        ),
+                        child: Text(
+                          time,
+                          textAlign: TextAlign.end,
+                          maxLines: largeText ? 2 : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: da.tabularTextStyle(
+                            fontSize: 12,
+                            color: da.ink2,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                entry.title,
+                maxLines: largeText
+                    ? null
+                    : (_looksLikeUrlTitle(entry.title) ? 2 : 3),
+                overflow: largeText ? null : TextOverflow.ellipsis,
+                style: da.uiTextStyle(
+                  fontSize: 15,
+                  height: 1.28,
+                  fontWeight: entry.read && !selected
+                      ? FontWeight.w500
+                      : FontWeight.w700,
+                ),
+              ),
+              if (!largeText && entry.preview.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  entry.preview,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: da.uiTextStyle(
+                    fontSize: 13,
+                    height: 1.45,
+                    color: da.ink2,
                   ),
-                ],
-                const SizedBox(height: 12),
-                Container(
-                  height: 0.5,
-                  color: selected ? Colors.transparent : da.hairline,
                 ),
               ],
-            ),
+              const SizedBox(height: 12),
+              Container(
+                height: 0.5,
+                color: selected ? Colors.transparent : da.hairline,
+              ),
+            ],
           ),
         ),
       ),

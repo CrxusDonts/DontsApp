@@ -9,6 +9,8 @@ import 'package:dontsapp_client/data/api_client.dart';
 import 'package:dontsapp_client/features/agent/agent_settings.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 
+import '../../support/labeled_field.dart';
+
 class SettingsApi extends ApiClient {
   SettingsApi() : super(origin: Uri.parse('http://localhost'));
   bool enabled = false;
@@ -511,9 +513,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    Finder field(String label) => find.byWidgetPredicate(
-      (widget) => widget is TextField && widget.decoration?.labelText == label,
-    );
+    Finder field(String label) => labeledTextField(label);
     Future<void> press(String label) async {
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();

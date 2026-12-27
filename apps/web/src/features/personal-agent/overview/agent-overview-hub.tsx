@@ -107,16 +107,16 @@ export function AgentOverviewHub({
       title={isDockToggle ? dockTooltipLabel : undefined}
       onClick={isDockToggle ? onToggleDock : undefined}
       className={cn(
-        'relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full text-xs transition-colors duration-(--da-dur-fast) focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-da-ring',
+        'relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-da-ribbon text-xs transition-colors duration-(--da-dur-fast) focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-da-ring',
         compact ? 'min-h-11 px-3.5' : companion ? 'h-7 px-2.5' : 'h-8 px-3',
         expanded
           ? isDockToggle
             ? summary.pendingTotal > 0
-              ? 'da-glass-chrome font-semibold text-da-ink ring-1 ring-da-amber/35'
+              ? 'da-glass-chrome font-semibold text-da-ink ring-1 ring-da-accent-fg/35'
               : 'bg-da-well font-semibold text-da-ink ring-1 ring-da-hairline hover:bg-da-well/80'
-            : 'da-glass-chrome font-semibold text-da-ink ring-1 ring-da-amber/30'
+            : 'da-glass-chrome font-semibold text-da-ink ring-1 ring-da-accent-fg/30'
           : summary.pendingTotal > 0
-            ? 'da-glass-chrome font-semibold text-da-ink ring-1 ring-da-amber/35'
+            ? 'da-glass-chrome font-semibold text-da-ink ring-1 ring-da-accent-fg/35'
             : workspaceOpen
               ? 'bg-da-well font-semibold text-da-ink hover:bg-da-well/80'
               : overviewState === 'idle-empty'
@@ -125,13 +125,13 @@ export function AgentOverviewHub({
       )}
     >
       {summary.pendingTotal > 0 ? (
-        <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-da-amber" />
+        <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-da-accent-fg" />
       ) : summary.runningCount > 0 ? (
         <BreathingAmberDot />
       ) : (
         <LayoutGrid
           aria-hidden
-          className={cn('size-3.5 shrink-0', expanded || workspaceOpen ? 'text-da-amber' : 'text-da-ink-2')}
+          className={cn('size-3.5 shrink-0', expanded || workspaceOpen ? 'text-da-accent-fg' : 'text-da-ink-2')}
         />
       )}
       <span className={cn('da-tabular whitespace-nowrap', companion && '@max-[300px]:sr-only')}>

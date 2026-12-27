@@ -88,7 +88,7 @@ class _AgentWorkspaceSubagentsStepCardState
                 child: Row(
                   children: [
                     if (status == 'running') ...[
-                      DaSpinner(size: 12, color: da.amber),
+                      DaSpinner(size: 12, color: da.accentFg),
                       const SizedBox(width: 6),
                     ] else ...[
                       DaDisclosureChevron(
@@ -256,7 +256,7 @@ class _AgentWorkspaceSubagentsStepCardState
                     dimension: 15,
                     child: Center(
                       child: isRunning
-                          ? DaSpinner(size: 12, color: da.amber)
+                          ? DaSpinner(size: 12, color: da.accentFg)
                           : isFailed
                           ? Icon(LucideIcons.x, size: 14, color: da.danger)
                           : status == 'cancelled'
@@ -357,7 +357,7 @@ class _AgentWorkspaceSubagentsStepCardState
                               leading: Icon(
                                 LucideIcons.fileText,
                                 size: 13,
-                                color: da.amber,
+                                color: da.accentFg,
                               ),
                               trailing: Icon(
                                 LucideIcons.arrowUpRight,

@@ -130,7 +130,7 @@ export function ModelProfileAdvancedSection({
                         aria-pressed={active}
                         onClick={() => onApplyPreset(preset.efforts)}
                         className={cn(
-                          'inline-flex h-7 cursor-pointer items-center rounded-full border-0 px-3 text-[13px] font-medium transition-colors duration-(--da-dur-fast) disabled:cursor-not-allowed disabled:opacity-45',
+                          'inline-flex h-7 cursor-pointer items-center rounded-da-ribbon border-0 px-3 text-[13px] font-medium transition-colors duration-(--da-dur-fast) disabled:cursor-not-allowed disabled:opacity-45',
                           active ? 'bg-da-accent-soft text-da-accent-fg' : 'bg-da-well text-da-ink-2 hover:text-da-ink',
                         )}
                       >
@@ -152,7 +152,7 @@ export function ModelProfileAdvancedSection({
                         title={item}
                         onClick={() => onToggleEffortChip(item)}
                         className={cn(
-                          'inline-flex h-7 cursor-pointer items-center rounded-full border-0 px-3 text-[13px] font-medium transition-colors duration-(--da-dur-fast) disabled:cursor-not-allowed disabled:opacity-45',
+                          'inline-flex h-7 cursor-pointer items-center rounded-da-ribbon border-0 px-3 text-[13px] font-medium transition-colors duration-(--da-dur-fast) disabled:cursor-not-allowed disabled:opacity-45',
                           active
                             ? 'bg-(--da-segment-thumb) text-da-ink shadow-da-segment'
                             : 'bg-da-well text-da-ink-2 hover:text-da-ink',

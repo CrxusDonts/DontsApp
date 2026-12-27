@@ -123,7 +123,7 @@ class AgentWorkspaceArticleFlow extends ChangeNotifier {
           if (!_disposed) notifyListeners();
         }
       } else {
-        _onNotice('已附带《${request.source.fileName}》，确认补充要求后点击发送。');
+        _onNotice('已附加文件，确认补充要求后点击发送。');
       }
     }
     return true;

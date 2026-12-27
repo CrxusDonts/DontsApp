@@ -75,7 +75,7 @@ class DocumentSaveStatusIndicator extends StatelessWidget {
         compact
             ? DaBreathingDot(
                 key: const ValueKey(SaveStatus.dirty),
-                color: da.amber,
+                color: da.accentFg,
                 size: 7,
                 breathing: true,
               )
@@ -84,12 +84,16 @@ class DocumentSaveStatusIndicator extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: da.accentSoft,
-                  borderRadius: da.borderRadiusFull,
+                  borderRadius: da.borderRadiusRibbon,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    DaBreathingDot(color: da.amber, size: 6, breathing: true),
+                    DaBreathingDot(
+                      color: da.accentFg,
+                      size: 6,
+                      breathing: true,
+                    ),
                     const SizedBox(width: 5),
                     Text(
                       label,
@@ -104,18 +108,21 @@ class DocumentSaveStatusIndicator extends StatelessWidget {
               ),
       SaveStatus.saving =>
         compact
-            ? DaSpinner(key: const ValueKey(SaveStatus.saving), color: da.amber)
+            ? DaSpinner(
+                key: const ValueKey(SaveStatus.saving),
+                color: da.accentFg,
+              )
             : Container(
                 key: const ValueKey(SaveStatus.saving),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: da.accentSoft,
-                  borderRadius: da.borderRadiusFull,
+                  borderRadius: da.borderRadiusRibbon,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    DaSpinner(color: da.amber),
+                    DaSpinner(color: da.accentFg),
                     const SizedBox(width: 5),
                     Text(
                       label,
@@ -173,11 +180,9 @@ class DocumentSaveStatusIndicator extends StatelessWidget {
               : SystemMouseCursors.basic,
           child: GestureDetector(
             onTap: onTap,
-            child: AnimatedSwitcher(
-              duration: DaMotion.resolve(context, DaMotion.snappyDuration),
-              reverseDuration: DaMotion.fadeFastOf(context),
-              switchInCurve: DaMotion.snappyCurve,
-              switchOutCurve: DaMotion.tactileCurve,
+            child: DaViewTransition(
+              destination: session.status,
+              duration: DaMotion.fadeFast,
               child: indicator,
             ),
           ),

@@ -9,6 +9,8 @@ export interface HtmlRuntimeOptions {
 export interface HtmlRuntime {
   srcdoc: string;
   externalOrigins: string[];
+  /** Computed before resource filtering so disabling a stylesheet won't change the preview theme. */
+  hasAuthorStyles: boolean;
 }
 
 const CDN_COMPANIONS: Readonly<Record<string, readonly string[]>> = {
@@ -219,6 +221,9 @@ export function buildHtmlRuntime(source: string, options: HtmlRuntimeOptions): H
     }),
   );
   const document = parseInert(source);
+  const hasAuthorStyles = !!document.querySelector(
+    'style, [style], link[rel~="stylesheet" i], meta[name="color-scheme" i], html[data-theme], body[bgcolor]',
+  );
   const origins = new Set<string>();
   const discover = (value: string) => {
     const origin = allowedOrigin(value.trim(), excluded);
@@ -336,5 +341,5 @@ export function buildHtmlRuntime(source: string, options: HtmlRuntimeOptions): H
   const bootstrap = document.createElement('script');
   bootstrap.textContent = statusScript(options.instanceId);
   document.head.prepend(csp, referrer, bootstrap);
-  return { srcdoc: `<!doctype html>\n${document.documentElement.outerHTML}`, externalOrigins };
+  return { srcdoc: `<!doctype html>\n${document.documentElement.outerHTML}`, externalOrigins, hasAuthorStyles };
 }

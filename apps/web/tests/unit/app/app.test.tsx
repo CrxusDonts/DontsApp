@@ -1121,11 +1121,11 @@ it('opens the capture inbox with URL filters and marks its workspace navigation 
       <RouterProvider router={appRouter} />
     </QueryClientProvider>,
   );
-  expect(await screen.findByRole('textbox', { name: '搜索收藏' }, { timeout: 5000 })).toBeVisible();
+  expect(await screen.findByRole('searchbox', { name: '搜索收藏' }, { timeout: 5000 })).toBeVisible();
   expect(screen.getByRole('button', { name: /^全部收集/ })).toHaveAttribute('aria-current', 'page');
   await userEvent.click(screen.getByRole('button', { name: /^已归档/ }));
   await waitFor(() => expect(appRouter.state.location.search).toMatchObject({ view: 'archived' }));
-  expect(screen.getByRole('textbox', { name: '搜索收藏' })).toHaveValue('设计');
+  expect(screen.getByRole('searchbox', { name: '搜索收藏' })).toHaveValue('设计');
   await waitFor(() =>
     expect(api.list).toHaveBeenCalledWith(
       expect.objectContaining({ view: 'all', kind: 'link', q: '设计' }),
@@ -1178,7 +1178,7 @@ it('keeps pending document uploads protected when navigating to the capture inbo
   expect(uploads.signals[0]?.aborted).toBe(false);
   confirm.mockResolvedValue(true);
   await userEvent.click(screen.getByRole('link', { name: '收集箱' }));
-  await screen.findByRole('textbox', { name: '搜索收藏' });
+  await screen.findByRole('searchbox', { name: '搜索收藏' });
   expect(uploads.signals[0]?.aborted).toBe(true);
   expect(versions.checkpoints).toEqual([{ documentId: 'history-a', baseRevision: 1 }]);
   appRouter.history.destroy();

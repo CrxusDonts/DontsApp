@@ -48,9 +48,9 @@ class _DaRadioChoiceState<T> extends State<DaRadioChoice<T>> {
         return DecoratedBox(
           position: DecorationPosition.foreground,
           decoration: BoxDecoration(
-            borderRadius: widget.radius ?? da.borderRadiusFull,
+            borderRadius: widget.radius ?? da.borderRadiusControl,
             border: states.contains(WidgetState.focused)
-                ? Border.all(color: da.amber, width: 2)
+                ? Border.all(color: da.accentFg, width: 2)
                 : null,
           ),
           child: widget.builder(context, states.contains(WidgetState.hovered)),

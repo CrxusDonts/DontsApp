@@ -1,9 +1,9 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -91,7 +91,11 @@ class _BlogPostCoverState extends State<BlogPostCover> {
     if (notify && mounted) setState(() {});
     final api = widget.api;
     unawaited(
-      readCachedAssetBytes(AssetService(api), id, bypassCache: bypassCache).then(
+      readCachedAssetBytes(
+        AssetService(api),
+        id,
+        bypassCache: bypassCache,
+      ).then(
         (bytes) {
           if (!mounted ||
               req != _request ||
@@ -114,10 +118,10 @@ class _BlogPostCoverState extends State<BlogPostCover> {
           }
           setState(() {
             _loading = false;
-                _failed = true;
-              });
-            },
-          ),
+            _failed = true;
+          });
+        },
+      ),
     );
   }
 
@@ -194,20 +198,6 @@ class _BlogPostCoverState extends State<BlogPostCover> {
     Widget content = Focus(
       focusNode: _focus,
       onFocusChange: (_) => setState(() {}),
-      onKeyEvent: (_, event) {
-        final keys = HardwareKeyboard.instance;
-        if (!ready ||
-            !_canPaste ||
-            event is! KeyDownEvent ||
-            event.logicalKey != LogicalKeyboardKey.keyV ||
-            !(keys.isMetaPressed || keys.isControlPressed) ||
-            keys.isAltPressed ||
-            keys.isShiftPressed) {
-          return KeyEventResult.ignored;
-        }
-        widget.onImport(pasteBlogCover);
-        return KeyEventResult.handled;
-      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -223,7 +213,9 @@ class _BlogPostCoverState extends State<BlogPostCover> {
                     ? da.accentSoft
                     : da.well.withValues(alpha: 0.45),
                 border: Border.all(
-                  color: _dragging || _focus.hasFocus ? da.amber : da.hairline,
+                  color: _dragging || _focus.hasFocus
+                      ? da.accentFg
+                      : da.hairline,
                   width: _dragging || _focus.hasFocus ? 1.2 : 0.5,
                 ),
                 borderRadius: da.borderRadiusTile,
@@ -297,6 +289,12 @@ class _BlogPostCoverState extends State<BlogPostCover> {
           ],
         ],
       ),
+    );
+    content = DaPasteTarget(
+      onPaste: () {
+        if (ready && _canPaste) widget.onImport(pasteBlogCover);
+      },
+      child: content,
     );
     if (_desktop) {
       content = DropTarget(

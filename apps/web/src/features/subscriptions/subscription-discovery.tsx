@@ -185,23 +185,23 @@ export function SubscriptionDiscoveryDialog({
                 className={cn(
                   'flex min-w-0 cursor-pointer items-start gap-3 rounded-da-tile border-[0.5px] p-3.5 transition-[background-color,border-color,opacity] duration-(--da-dur-fast) active:opacity-70',
                   selected
-                    ? 'border-da-amber/60 bg-da-well ring-1 ring-da-amber/30'
+                    ? 'border-da-accent-fg/60 bg-da-well ring-1 ring-da-accent-fg/30'
                     : 'border-da-hairline/70 bg-da-well/45 hover:bg-da-well/75',
                 )}
               >
                 <input
                   type="radio"
                   name={radioName}
-                  className="mt-0.5 accent-da-amber"
+                  className="mt-0.5 accent-da-accent-fg"
                   checked={selected}
                   onChange={() => setChosen(candidate)}
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-da-ink">
-                    <Rss size={14} className={selected ? 'text-da-amber' : 'text-da-ink-2'} aria-hidden="true" />
+                    <Rss size={14} className={selected ? 'text-da-accent-fg' : 'text-da-ink-2'} aria-hidden="true" />
                     <span className="wrap-anywhere">{candidate.title}</span>
                     {candidateExisting?.active && (
-                      <span className="rounded-full bg-da-well px-2 py-0.5 text-[11px] font-normal text-da-ink-2">
+                      <span className="rounded-da-ribbon bg-da-well px-2 py-0.5 text-[11px] font-normal text-da-ink-2">
                         已订阅
                       </span>
                     )}

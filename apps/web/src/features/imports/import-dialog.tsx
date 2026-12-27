@@ -39,10 +39,12 @@ export function ImportDialog({
   api,
   onClose,
   onImported,
+  returnFocusTo,
 }: {
   open: boolean;
   api?: WorkspaceImportApi;
   onClose: () => void;
+  returnFocusTo?: HTMLElement | null;
   onImported?: (documents: ImportedDocument[]) => void;
 }) {
   const apiClient = useBackendClient();
@@ -54,7 +56,7 @@ export function ImportDialog({
   const input = useRef<HTMLInputElement>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
-  const previousFocus = useRef(document.activeElement);
+  const previousFocus = useRef(returnFocusTo ?? document.activeElement);
   const previewAbort = useRef<AbortController | null>(null);
   const previewGeneration = useRef(0);
   const onCloseRef = useRef(onClose);
@@ -246,10 +248,7 @@ export function ImportDialog({
         if (!next) cancel();
       }}
     >
-      <div
-        aria-hidden="true"
-        className="da-modal-scrim fixed inset-0 z-50 bg-(--da-scrim) backdrop-blur-(--da-blur-scrim)"
-      />
+      <div aria-hidden="true" className="da-modal-scrim fixed inset-0 z-50 bg-(--da-scrim)" />
       <DialogContent
         aria-modal="true"
         ref={dialog}
@@ -304,7 +303,7 @@ export function ImportDialog({
         {pending && (
           <div
             role="status"
-            className="my-4 rounded-da-tile border-[0.5px] border-da-amber/30 bg-da-warning-tint p-4 text-[13px] text-da-ink"
+            className="my-4 rounded-da-tile border-[0.5px] border-da-warning/30 bg-da-warning-tint p-4 text-[13px] text-da-ink"
           >
             <p className="mt-0 mb-2">上次导入结果尚未确认。先核对服务器状态，再开始新的导入。</p>
             <Button disabled={busy !== null} onClick={() => void recoverImport()}>
@@ -387,7 +386,7 @@ export function ImportDialog({
                   <strong>{document.title}</strong>
                   {document.parentPath === null ? null : <span>上级：{document.parentPath}</span>}
                   {document.tags.length === 0 ? null : (
-                    <span className="import-tags flex flex-wrap gap-1 [&>span]:rounded-full [&>span]:border-0 [&>span]:bg-da-well [&>span]:px-2.5 [&>span]:py-0.5 [&>span]:text-da-ink-2">
+                    <span className="import-tags flex flex-wrap gap-1 [&>span]:rounded-da-ribbon [&>span]:border-0 [&>span]:bg-da-well [&>span]:px-2.5 [&>span]:py-0.5 [&>span]:text-da-ink-2">
                       {document.tags.map(tag => (
                         <span key={tag}>{tag}</span>
                       ))}
@@ -398,7 +397,7 @@ export function ImportDialog({
             </ul>
             {preview.warnings.length === 0 ? null : (
               <section
-                className="import-warnings mt-4 rounded-da-tile border-[0.5px] border-da-amber/30 bg-da-warning-tint/70 p-4 text-xs leading-6 text-da-ink-2 [&_h3]:m-0 [&_h3]:mb-2 [&_h3]:text-sm [&_h3]:text-da-ink [&_ul]:m-0 [&_ul]:pl-5 [&_li]:break-all"
+                className="import-warnings mt-4 rounded-da-tile border-[0.5px] border-da-warning/30 bg-da-warning-tint/70 p-4 text-xs leading-6 text-da-ink-2 [&_h3]:m-0 [&_h3]:mb-2 [&_h3]:text-sm [&_h3]:text-da-ink [&_ul]:m-0 [&_ul]:pl-5 [&_li]:break-all"
                 aria-labelledby="import-warning-title"
               >
                 <h3 id="import-warning-title">导入提醒</h3>
@@ -413,7 +412,7 @@ export function ImportDialog({
             )}
           </div>
         )}
-        <div className="document-dialog-actions sticky -bottom-6 -mx-6 -mb-6 mt-6 flex flex-wrap justify-end gap-2 border-t-[0.5px] border-da-hairline bg-da-reading-surface-solid/95 px-6 py-4 backdrop-blur-md max-sm:-bottom-5 max-sm:-mx-5 max-sm:-mb-5 max-sm:px-5">
+        <div className="document-dialog-actions sticky -bottom-6 -mx-6 -mb-6 mt-6 flex flex-wrap justify-end gap-2 border-t-[0.5px] border-da-hairline bg-da-surface px-6 py-4 max-sm:-bottom-5 max-sm:-mx-5 max-sm:-mb-5 max-sm:px-5">
           <Button type="button" variant="ghost" disabled={busy === 'import'} onClick={cancel}>
             取消
           </Button>

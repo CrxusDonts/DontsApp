@@ -4,7 +4,7 @@ import { useId } from 'react';
 function statusDotClass(status: TimelineStatus | undefined): string {
   switch (status) {
     case 'active':
-      return 'border-2 border-da-reading-surface-solid bg-da-amber ring-4 ring-da-glow/40';
+      return 'border-2 border-da-reading-surface-solid bg-da-accent-fg ring-4 ring-da-action/40';
     case 'done':
       return 'border-2 border-da-reading-surface-solid bg-da-success ring-3 ring-da-success-tint';
     default:

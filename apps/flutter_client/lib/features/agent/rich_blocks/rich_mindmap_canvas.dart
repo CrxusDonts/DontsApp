@@ -105,7 +105,7 @@ class _MindMapNodeTile extends StatelessWidget {
 
     final fill = selected ? da.accentSoft : da.readingSurfaceSolid;
     final borderColor = selected
-        ? da.amber
+        ? da.accentFg
         : (isRoot ? da.lineStrong : da.hairline);
 
     return Material(
@@ -149,7 +149,7 @@ class _MindMapNodeTile extends StatelessWidget {
                   width: 6,
                   height: 6,
                   decoration: BoxDecoration(
-                    color: da.amber,
+                    color: da.accentFg,
                     shape: BoxShape.circle,
                   ),
                 ),

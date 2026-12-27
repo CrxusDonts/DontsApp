@@ -84,7 +84,7 @@ class _BlogPreviewDialogState extends State<BlogPreviewDialog> {
 
     return ensureDaShadTheme(
       context,
-      child: ShadDialog(
+      child: DaDialog(
         constraints: const BoxConstraints(maxWidth: 860),
         closeIcon: const SizedBox.shrink(),
         title: Row(

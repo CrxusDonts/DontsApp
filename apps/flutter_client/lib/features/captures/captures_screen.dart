@@ -262,14 +262,11 @@ class CapturesScreenState extends State<CapturesScreen> {
       repository: repo,
       assets: assets,
       currentScope: _currentScope,
-      refreshInbox: () {
-        _refreshSidebar();
-        return load();
-      },
+      refreshInbox: load,
       openCapture: select,
     )..addListener(_rebuild);
     unawaited(_restoreLayout());
-    load();
+    unawaited(_inbox.load());
     if (widget.initialCaptureId case final id?) select(id);
   }
 
@@ -333,7 +330,12 @@ class CapturesScreenState extends State<CapturesScreen> {
     }
   }
 
-  Future<void> load({bool more = false}) => _inbox.load(more: more);
+  /// A full reload can follow a write outside this screen (quick capture,
+  /// sharing or an Agent). Refresh global counts and tags with the results.
+  Future<void> load({bool more = false}) {
+    if (!more) _refreshSidebar();
+    return _inbox.load(more: more);
+  }
 
   Future<void> select(String id) => _detailEditor.open(id);
 
@@ -467,15 +469,15 @@ class CapturesScreenState extends State<CapturesScreen> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final mediaWidth = MediaQuery.sizeOf(context).width;
-        final effectiveWidth =
-            constraints.hasBoundedWidth && constraints.maxWidth < mediaWidth
-            ? constraints.maxWidth
-            : mediaWidth;
+        final routeWidth = workspaceRouteWidth(
+          context,
+          constraints,
+          usesShell: _sidebarSlot != null,
+        );
         final viewportMode = captureViewportModeOf(
           context,
           isMobileOverride: widget.isMobile,
-          width: effectiveWidth,
+          width: routeWidth,
         );
         final isDesktop = viewportMode == CaptureViewportMode.desktop;
         final usesShellSidebar = _sidebarSlot != null;
@@ -498,6 +500,7 @@ class CapturesScreenState extends State<CapturesScreen> {
         final selected = _inbox.selectedIds;
         final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 120;
         final showQuickCapture =
+            _inbox.showsQuickCapture &&
             viewportMode.isMobileSinglePane &&
             !keyboardOpen &&
             _selectedId == null &&

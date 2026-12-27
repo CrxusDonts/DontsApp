@@ -85,7 +85,7 @@ class AnswerActionPill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             if (busy)
-              DaSpinner(size: 13, color: da.amber, label: '正在处理')
+              DaSpinner(size: 13, color: da.accentFg, label: '正在处理')
             else
               Icon(icon, size: 14, color: fg),
             const SizedBox(width: 4),
@@ -382,7 +382,7 @@ class _AnswerVisualizeButtonState extends State<AnswerVisualizeButton> {
                 shape: RoundedRectangleBorder(
                   borderRadius: da.borderRadiusRibbon,
                 ),
-                leading: Icon(option.icon, size: 16, color: da.amber),
+                leading: Icon(option.icon, size: 16, color: da.accentFg),
                 title: Text(
                   option.label,
                   style: da.uiTextStyle(

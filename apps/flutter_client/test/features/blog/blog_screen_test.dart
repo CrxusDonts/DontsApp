@@ -17,6 +17,7 @@ class BlogFixtureApi extends ApiClient {
   Map<String, dynamic>? savedSite;
   int get savedRevision => (saved!['baseRevision'] as int) + 1;
   bool published = false;
+  bool failSite = false;
   bool newArticle = false;
   bool blank = false, loseSaveResponse = false;
   int catalogReads = 0;
@@ -31,10 +32,12 @@ class BlogFixtureApi extends ApiClient {
     Map<String, dynamic>? query,
     CancelToken? cancelToken,
   }) async {
+    if (path == '/api/v1/shares') return [];
     if (path == '/api/v1/application') {
       return {'webOrigin': 'https://blog.example.test'};
     }
     if (path == '/api/v1/publishing/site') {
+      if (failSite) throw StateError('unexpected shape');
       return published
           ? {
               'draft': {'siteKey': 'kb', 'name': '博客'},
@@ -274,6 +277,62 @@ class BlogPostListFixture extends BlogFixtureApi {
 }
 
 void main() {
+  testWidgets('blog tab headings keep the same origin in a desktop window', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final api = BlogFixtureApi();
+    for (final width in [1200.0, 548.0]) {
+      tester.view.physicalSize = Size(width, 720);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: BlogScreen(api: api)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Offset? origin;
+      for (final (section, title) in [
+        ('site', '站点资料'),
+        ('posts', '文章管理'),
+        ('tags', '标签管理'),
+        ('shares', '分享链接'),
+      ]) {
+        await tester.tap(find.byKey(ValueKey('blog-tab-$section')));
+        await tester.pumpAndSettle();
+        final header = find.byWidgetPredicate(
+          (w) => w is SettingsSectionHeader && w.title == title,
+        );
+        expect(header, findsOneWidget, reason: section);
+        final position = tester.getTopLeft(header);
+        origin ??= position;
+        expect(position, origin, reason: section);
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
+  testWidgets(
+    'blog load failure offers recovery without exposing parallel errors',
+    (tester) async {
+      final api = BlogFixtureApi()..failSite = true;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: BlogScreen(api: api)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('暂时无法加载博客，请重新加载。'), findsOneWidget);
+      expect(find.textContaining('ParallelWaitError'), findsNothing);
+      api.failSite = false;
+      await tester.tap(find.text('重新加载'));
+      await tester.pumpAndSettle();
+      expect(find.text('重新加载'), findsNothing);
+      expect(api.catalogReads, 2);
+    },
+  );
+
   testWidgets('document publish opens only its editor and guards return', (
     tester,
   ) async {
@@ -349,7 +408,7 @@ void main() {
       expect(find.byKey(const ValueKey('blog-post-title')), findsOneWidget);
       await tester.tap(find.text('返回文章列表'));
       await tester.pumpAndSettle();
-      expect(tester.widget<ShadInput>(search).controller?.text, '列表');
+      expect(tester.widget<DaSearchField>(search).controller.text, '列表');
       expect(find.text('列表中的文章'), findsOneWidget);
       expect(find.byKey(const ValueKey('blog-post-title')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('blog-tab-site')));

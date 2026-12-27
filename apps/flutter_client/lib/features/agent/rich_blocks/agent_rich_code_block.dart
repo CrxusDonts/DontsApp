@@ -76,9 +76,9 @@ class AgentCalloutCard extends StatelessWidget {
       AgentCalloutKind.tip => (
         '建议',
         LucideIcons.sparkles,
-        da.amber,
+        da.accentFg,
         da.accentSoft,
-        da.amber.withValues(alpha: 0.28),
+        da.accentFg.withValues(alpha: 0.28),
       ),
       AgentCalloutKind.note => (
         '说明',

@@ -1,3 +1,4 @@
+import { createBackendClient } from '@dontsapp/api-client';
 import '../../../src/styles/tailwind.css';
 import '../../../src/styles/base.css';
 import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
@@ -8,6 +9,10 @@ import { type CaptureApi, type CaptureCard } from '../../../src/features/capture
 import { CaptureWorkbench } from '../../../src/features/captures/capture-workbench';
 import { AgentWorkspaceSheet } from '../../../src/features/personal-agent/agent-page-chrome';
 import { AgentRenameDialog } from '../../../src/features/personal-agent/conversation/agent-rename-dialog';
+
+// The fixture supplies /auth/me via Playwright. Do not read a real
+// session before laying out the account-scoped quick capture bar.
+const client = createBackendClient(location.origin);
 
 const items: CaptureCard[] = Array.from({ length: 24 }, (_, i) => ({
   id: 'note-' + i,
@@ -91,7 +96,7 @@ function Fixture() {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <AppProviders>
+  <AppProviders client={client}>
     <Fixture />
   </AppProviders>,
 );

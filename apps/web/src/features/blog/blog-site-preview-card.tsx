@@ -30,7 +30,7 @@ export function BlogSitePreviewCard({
           <span className="size-2 rounded-full bg-da-ink-3/40" />
           <span className="size-2 rounded-full bg-da-ink-3/40" />
         </span>
-        <span className="min-w-0 flex-1 truncate rounded-full border-0 bg-da-canvas/85 px-2.5 py-0.5 font-da-mono text-[11px] text-da-ink-2">
+        <span className="min-w-0 flex-1 truncate rounded-da-ribbon border-0 bg-da-canvas/85 px-2.5 py-0.5 font-da-mono text-[11px] text-da-ink-2">
           {hostDisplay}
           {sitePath}
         </span>
@@ -73,7 +73,7 @@ export function BlogSitePreviewCard({
             {validLinks.slice(0, 6).map((item, index) => (
               <span
                 key={`${item.label}-${index}`}
-                className="inline-flex items-center gap-1 rounded-full border-0 bg-da-well px-2.5 py-0.5 text-[11px] text-da-ink-2"
+                className="inline-flex items-center gap-1 rounded-da-ribbon border-0 bg-da-well px-2.5 py-0.5 text-[11px] text-da-ink-2"
               >
                 <ExternalLink size={10} aria-hidden="true" />
                 <span>{item.label.trim() || item.url.trim()}</span>

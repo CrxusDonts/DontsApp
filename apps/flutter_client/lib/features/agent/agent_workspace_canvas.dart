@@ -177,7 +177,8 @@ class AgentWorkspaceBody extends StatelessWidget {
               message: error!,
               tone: DaStatusTone.danger,
               margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-              trailing: ShadButton.outline(
+              trailing: daButton(
+                variant: ShadButtonVariant.outline,
                 size: ShadButtonSize.sm,
                 onPressed: loading ? null : onRefresh,
                 child: const Text('重试'),
@@ -379,7 +380,6 @@ class AgentWorkspaceOutputsCanvas extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         children: <Widget>[
           SettingsGroup(
-            enableBlur: false,
             children: <Widget>[
               for (final p in docProposals)
                 SettingsRow(

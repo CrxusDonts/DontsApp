@@ -1,10 +1,19 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { DA_SPRING_CSS, usePrefersReducedMotion } from './motion';
 
-export function useModalPresence(open: boolean) {
+export function useModalPresence(open: boolean, onCloseAutoFocus?: (event: Event) => void) {
   const reduced = usePrefersReducedMotion();
   const [mounted, setMounted] = useState(open);
+  const [{ previous, generation }, setPresence] = useState({ previous: open, generation: 0 });
+  const current = useRef(generation);
+  // A rapid reopen must start a fresh Radix layer. Otherwise the deferred
+  // outside click from the outgoing layer can close its replacement.
+  if (previous !== open) {
+    setPresence({ previous: open, generation: open && mounted ? generation + 1 : generation });
+  }
+
   useLayoutEffect(() => {
+    current.current = generation;
     if (open || reduced) {
       setMounted(open);
       return;
@@ -14,11 +23,17 @@ export function useModalPresence(open: boolean) {
     // Only intervene when a nested animation never reports completion.
     const timer = window.setTimeout(() => setMounted(false), 2 * DA_SPRING_CSS.fluid.duration);
     return () => window.clearTimeout(timer);
-  }, [open, reduced, mounted]);
+  }, [open, reduced, mounted, generation]);
   return {
+    generation,
     mounted: open || (mounted && !reduced),
+    // Radix defers focus restoration until after the replacement has mounted.
+    onCloseAutoFocus: (event: Event) => {
+      if (current.current !== generation) event.preventDefault();
+      else onCloseAutoFocus?.(event);
+    },
     onExitComplete: () => {
-      if (!open) setMounted(false);
+      if (!open && current.current === generation) setMounted(false);
     },
   };
 }

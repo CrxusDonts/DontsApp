@@ -2,13 +2,13 @@ import { backendData } from '@dontsapp/api-client';
 import { Badge } from '@dontsapp/ui/kit/badge';
 import { Button, buttonVariants } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
-import { Input } from '@dontsapp/ui/kit/input';
 import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { RollingNumber } from '@dontsapp/ui/kit/rolling-number';
+import { SearchInput } from '@dontsapp/ui/kit/search-input';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Hash, LayoutGrid, List, Plus, Search, X } from 'lucide-react';
+import { Hash, LayoutGrid, List, Plus, X } from 'lucide-react';
 import { LayoutGroup, motion } from 'motion/react';
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
@@ -346,21 +346,14 @@ export function AllDocsView({
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:mt-6">
-        <div className="relative min-w-0 flex-1 sm:min-w-[200px]">
-          <Search
-            size={15}
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-da-ink-2"
-          />
-          <Input
-            type="search"
-            aria-label="筛选文档"
-            placeholder="按标题或路径筛选…"
-            value={keyword}
-            onChange={event => setKeyword(event.currentTarget.value)}
-            className="pl-9"
-          />
-        </div>
+        <SearchInput
+          aria-label="筛选文档"
+          placeholder="按标题或路径筛选…"
+          className="flex-1 sm:min-w-[200px]"
+          value={keyword}
+          clearLabel="清空文档筛选"
+          onValueChange={setKeyword}
+        />
 
         <Segmented
           size="sm"
@@ -374,11 +367,7 @@ export function AllDocsView({
         />
 
         <LayoutGroup id={viewGroupId}>
-          <div
-            className="hidden items-center rounded-full bg-da-well p-0.5 sm:inline-flex"
-            role="group"
-            aria-label="视图模式"
-          >
+          <div className="hidden items-center da-soft-track sm:inline-flex" role="group" aria-label="视图模式">
             {(
               [
                 ['list', '列表视图', List],
@@ -395,7 +384,7 @@ export function AllDocsView({
                   onClick={() => changeViewMode(mode)}
                   className={cn(
                     buttonVariants({ variant: 'ghost', size: 'sm' }),
-                    'relative size-7 rounded-full border-0 bg-transparent p-0 text-da-ink-2 hover:bg-transparent hover:text-da-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+                    'relative size-7 rounded-da-control border-0 bg-transparent p-0 text-da-ink-2 hover:bg-transparent hover:text-da-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11',
                     selected && 'text-da-ink',
                   )}
                 >
@@ -404,7 +393,7 @@ export function AllDocsView({
                       aria-hidden="true"
                       layoutId={`all-docs-view-pill-${viewGroupId}`}
                       transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-                      className="pointer-events-none absolute inset-0 z-0 rounded-full bg-(--da-segment-thumb) shadow-da-segment"
+                      className="da-soft-thumb z-0"
                     />
                   )}
                   <span className="relative z-1 inline-flex items-center justify-center">
@@ -429,7 +418,7 @@ export function AllDocsView({
               aria-pressed={!normalizedActiveTag}
               onClick={() => onTagChange(undefined)}
               className={cn(
-                'relative h-7 shrink-0 cursor-pointer rounded-full border-0 px-3 text-[13px] transition-colors duration-(--da-dur-fast)',
+                'relative h-7 shrink-0 cursor-pointer rounded-da-ribbon border-0 px-3 text-[13px] transition-colors duration-(--da-dur-fast)',
                 !normalizedActiveTag
                   ? 'bg-transparent font-semibold text-da-ink'
                   : 'bg-da-well font-medium text-da-ink-2 hover:text-da-ink',
@@ -440,7 +429,7 @@ export function AllDocsView({
                   aria-hidden="true"
                   layoutId={`all-docs-tag-pill-${tagGroupId}`}
                   transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-(--da-segment-thumb) shadow-da-segment"
+                  className="da-soft-thumb z-0"
                 />
               )}
               <span className="relative z-1">全部</span>
@@ -454,7 +443,7 @@ export function AllDocsView({
                   aria-pressed={selected}
                   onClick={() => onTagChange(selected ? undefined : tag.normalizedName)}
                   className={cn(
-                    'relative inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 px-3 text-[13px] transition-colors duration-(--da-dur-fast)',
+                    'relative inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-da-ribbon border-0 px-3 text-[13px] transition-colors duration-(--da-dur-fast)',
                     selected
                       ? 'bg-transparent font-semibold text-da-ink'
                       : 'bg-da-well font-medium text-da-ink-2 hover:text-da-ink',
@@ -465,7 +454,7 @@ export function AllDocsView({
                       aria-hidden="true"
                       layoutId={`all-docs-tag-pill-${tagGroupId}`}
                       transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-                      className="pointer-events-none absolute inset-0 z-0 rounded-full bg-(--da-segment-thumb) shadow-da-segment"
+                      className="da-soft-thumb z-0"
                     />
                   )}
                   <span className="relative z-1 inline-flex items-center gap-1">

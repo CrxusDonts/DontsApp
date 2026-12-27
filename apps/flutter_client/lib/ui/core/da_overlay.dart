@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'da_motion.dart';
+import 'da_responsive.dart';
 import 'da_shad_theme.dart';
 import 'da_tokens.dart';
 
@@ -31,15 +32,12 @@ void hideShadPopoverSafely(
   });
 }
 
-/// Resolves the subtle `0.5px` Native overlay perimeter rim so popups, sheets,
-/// dialogs, and floating toasts remain cleanly edged on both warm-white
-/// reading sheets and dark graphite surfaces.
+/// Edge color shared by menus, dialogs and toasts.
 Color daOverlayRimColor(DaTokens da) => da.brightness == Brightness.dark
     ? da.rimFlat
     : Color.alphaBlend(da.hairline.withValues(alpha: 0.65), da.rimFlat);
 
-/// Standard Native `36×5px` pill grabber bar placed at the top of bottom
-/// sheets (`DESIGN.md` §4 Sheets).
+/// Drag handle for bottom sheets.
 class DaSheetGrabber extends StatelessWidget {
   const DaSheetGrabber({
     super.key,
@@ -58,16 +56,15 @@ class DaSheetGrabber extends StatelessWidget {
         margin: margin,
         decoration: BoxDecoration(
           color: da.ink3,
-          borderRadius: da.borderRadiusFull,
+          borderRadius: da.borderRadiusControl,
         ),
       ),
     );
   }
 }
 
-/// Opens a Native modal bottom sheet with `28px` top continuous corners,
-/// opaque WebView-safe [DaTokens.readingSurfaceSolid], `0.5px` top rim, and
-/// [DaTokens.scrim] barrier.
+/// Resolve the sheet's fill and outline from the live BottomSheetTheme.
+/// Capturing colors here leaves an open sheet behind when appearance changes.
 Future<T?> showDaBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -79,7 +76,6 @@ Future<T?> showDaBottomSheet<T>({
   bool showDragHandle = false,
   BoxConstraints? constraints,
 }) {
-  final da = context.da;
   final reduced = DaMotion.isReduced(context);
   return showModalBottomSheet<T>(
     context: context,
@@ -97,17 +93,7 @@ Future<T?> showDaBottomSheet<T>({
             curve: DaMotion.fluidCurve,
             reverseCurve: DaMotion.tactileCurve,
           ),
-    backgroundColor: da.readingSurfaceSolid,
-    barrierColor: da.scrim,
-    elevation: 0,
-    clipBehavior: Clip.antiAlias,
     constraints: constraints,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(da.radiusHeroPanel),
-      ),
-      side: BorderSide(color: daOverlayRimColor(da), width: 0.5),
-    ),
     builder: (context) => _SheetMotion(child: Builder(builder: builder)),
   );
 }
@@ -160,6 +146,7 @@ Future<T?> showDaDialog<T>({
   bool useRootNavigator = true,
   bool useSafeArea = true,
   bool containsPlatformView = false,
+  bool waitForDismissal = false,
   RouteSettings? routeSettings,
 }) {
   final da = context.da;
@@ -172,23 +159,74 @@ Future<T?> showDaDialog<T>({
     MaterialLocalizations,
   )?.modalBarrierDismissLabel;
 
-  return navigator.push<T>(
-    _DaDialogRoute<T>(
-      animate ? DaMotion.fadeOverlay : Duration.zero,
-      barrierDismissible: barrierDismissible,
-      barrierColor: da.scrim,
-      barrierLabel: barrierLabel,
-      settings: routeSettings,
-      transitionDuration: animate ? DaMotion.snappyDuration : Duration.zero,
-      pageBuilder: (routeContext, _, _) {
-        final content = Builder(builder: builder);
-        return themes.wrap(useSafeArea ? SafeArea(child: content) : content);
-      },
-    ),
+  final route = _DaDialogRoute<T>(
+    animate ? DaMotion.fadeOverlay : Duration.zero,
+    barrierDismissible: barrierDismissible,
+    barrierColor: da.scrim,
+    barrierLabel: barrierLabel,
+    settings: routeSettings,
+    transitionDuration: animate ? DaMotion.snappyDuration : Duration.zero,
+    pageBuilder: (routeContext, _, _) {
+      final content = Builder(builder: builder);
+      return themes.wrap(useSafeArea ? SafeArea(child: content) : content);
+    },
   );
+  final result = navigator.push<T>(route);
+  // A caller that owns form controllers must outlive the exit transition.
+  return waitForDismissal ? result.whenComplete(() => route.completed) : result;
 }
 
-/// Keep both actions together and allow natural wrapping for large text.
+/// ShadDialog supplies the content, keyboard insets and scroll behaviour.
+/// Keep an outer gutter even when a Mac window is at its minimum size.
+class DaDialog extends StatelessWidget {
+  DaDialog({
+    super.key,
+    required Widget title,
+    Widget? description,
+    BoxConstraints? constraints,
+    Widget? closeIcon,
+    List<Widget> actions = const [],
+    bool? scrollable,
+    required Widget child,
+  }) : _dialog = ShadDialog(
+         title: title,
+         description: description,
+         scrollable: scrollable,
+         constraints: constraints,
+         closeIcon: closeIcon,
+         actions: actions,
+         child: child,
+       );
+
+  DaDialog.alert({
+    super.key,
+    required Widget title,
+    required Widget description,
+    required List<Widget> actions,
+  }) : _dialog = ShadDialog.alert(
+         title: title,
+         description: description,
+         actions: actions,
+       );
+
+  final ShadDialog _dialog;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final height = size.height - MediaQuery.viewInsetsOf(context).vertical;
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: size.width < 480 ? 14 : 20,
+        vertical: height < 360 ? 8 : 20,
+      ),
+      child: _dialog,
+    );
+  }
+}
+
+/// Let ShadDialog arrange buttons horizontally or stack them when compact.
+/// A nested OverflowBar would receive unbounded width in the desktop row.
 Future<bool?> showDaConfirmation(
   BuildContext context, {
   required String title,
@@ -200,36 +238,25 @@ Future<bool?> showDaConfirmation(
   context: context,
   builder: (dialogContext) => ensureDaShadTheme(
     dialogContext,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      child: ShadDialog.alert(
-        title: Text(title),
-        description: Text(description),
-        actions: [
-          OverflowBar(
-            spacing: 10,
-            overflowSpacing: 8,
-            alignment: MainAxisAlignment.end,
-            overflowAlignment: OverflowBarAlignment.end,
-            children: [
-              ShadButton.outline(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: Text(cancel),
-              ),
-              if (destructive)
-                ShadButton.destructive(
-                  onPressed: () => Navigator.pop(dialogContext, true),
-                  child: Text(action),
-                )
-              else
-                ShadButton(
-                  onPressed: () => Navigator.pop(dialogContext, true),
-                  child: Text(action),
-                ),
-            ],
+    child: DaDialog.alert(
+      title: Text(title),
+      description: Text(description),
+      actions: [
+        ShadButton.outline(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: Text(cancel),
+        ),
+        if (destructive)
+          ShadButton.destructive(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(action),
+          )
+        else
+          ShadButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(action),
           ),
-        ],
-      ),
+      ],
     ),
   ),
 );
@@ -317,7 +344,8 @@ class DaPopupMenuButton<T> extends StatefulWidget {
     this.color,
     this.iconColor,
     this.enableFeedback,
-    this.constraints,
+    this.triggerSize,
+    this.menuConstraints,
     this.position,
     this.clipBehavior = Clip.none,
     this.useRootNavigator = true,
@@ -352,7 +380,12 @@ class DaPopupMenuButton<T> extends StatefulWidget {
   final Color? color;
   final Color? iconColor;
   final bool? enableFeedback;
-  final BoxConstraints? constraints;
+
+  /// Extent of the icon trigger, independent of the popup's content.
+  final double? triggerSize;
+
+  /// Optional bounds for the menu route itself, never for its icon.
+  final BoxConstraints? menuConstraints;
   final PopupMenuPosition? position;
   final Clip clipBehavior;
   final bool useRootNavigator;
@@ -413,7 +446,18 @@ class _DaPopupMenuButtonState<T> extends State<DaPopupMenuButton<T>> {
 
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<T>(
+    final size = widget.triggerSize;
+    final triggerStyle = size == null
+        ? widget.style
+        : IconButton.styleFrom(
+            fixedSize: Size.square(daControlExtent(context, size)),
+            minimumSize: Size.zero,
+            visualDensity: VisualDensity.standard,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: EdgeInsets.zero,
+          ).merge(widget.style);
+    final radius = widget.borderRadius ?? context.da.borderRadiusRibbon;
+    final trigger = PopupMenuButton<T>(
       itemBuilder: widget.itemBuilder,
       initialValue: widget.initialValue,
       onOpened: _handleOpened,
@@ -425,7 +469,7 @@ class _DaPopupMenuButtonState<T> extends State<DaPopupMenuButton<T>> {
       surfaceTintColor: widget.surfaceTintColor,
       padding: widget.padding,
       menuPadding: widget.menuPadding,
-      borderRadius: widget.borderRadius,
+      borderRadius: radius,
       splashRadius: widget.splashRadius,
       icon: widget.icon,
       iconSize: widget.iconSize,
@@ -435,15 +479,16 @@ class _DaPopupMenuButtonState<T> extends State<DaPopupMenuButton<T>> {
       color: widget.color,
       iconColor: widget.iconColor,
       enableFeedback: widget.enableFeedback,
-      constraints: widget.constraints,
+      constraints: widget.menuConstraints,
       position: widget.position,
       clipBehavior: widget.clipBehavior,
       useRootNavigator: widget.useRootNavigator,
       popUpAnimationStyle: widget.popUpAnimationStyle,
       routeSettings: widget.routeSettings,
-      style: widget.style,
+      style: triggerStyle,
       requestFocus: widget.requestFocus,
       child: widget.child,
     );
+    return DaControlFocus(radius: radius, child: trigger);
   }
 }

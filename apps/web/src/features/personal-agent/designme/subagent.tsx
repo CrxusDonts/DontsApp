@@ -226,7 +226,7 @@ export function AgentLane({
         )}
         <span
           className={cn(
-            'inline-flex shrink-0 items-center gap-1 rounded-full bg-current/10 px-2 py-1 text-[11.5px] leading-none @max-[420px]/subagent:sr-only',
+            'inline-flex shrink-0 items-center gap-1 rounded-da-ribbon bg-current/10 px-2 py-1 text-[11.5px] leading-none @max-[420px]/subagent:sr-only',
             tone,
           )}
         >

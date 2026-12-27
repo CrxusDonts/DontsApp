@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
+import type { AgentEmbeddingApi } from '../../../src/features/personal-agent/personal-agent-api';
 import { ModelProfilesPanel } from '../../../src/features/settings/model-profiles';
 import type { ModelCatalog, ModelProfile, ModelProfilesApi } from '../../../src/features/settings/model-profiles-api';
 import '../../../src/styles/tailwind.css';
@@ -43,6 +44,43 @@ let providers: Awaited<ReturnType<ModelProfilesApi['listProviders']>>['items'] =
     archived: false,
   },
 ];
+const withEmbedding = new URLSearchParams(location.search).has('embedding');
+if (withEmbedding) {
+  providers.push({
+    ...providers[0]!,
+    id: 'semantic',
+    name: '研究资料与历史任务的语义检索服务商',
+    apiStyle: 'gemini',
+  });
+}
+const embeddingApi: AgentEmbeddingApi = {
+  embeddingSettings: async () => ({
+    enabled: false,
+    providerId: null,
+    providerName: null,
+    providerApiStyle: null,
+    providerAvailable: false,
+    modelName: null,
+    dimensions: null,
+    revision: 1,
+    status: {
+      state: 'disabled',
+      indexedMemories: 0,
+      totalMemories: 12,
+      indexedEpisodes: 0,
+      totalEpisodes: 30,
+      activeDimensions: null,
+      lastErrorCode: null,
+    },
+  }),
+  testEmbeddingSettings: async () => {
+    throw new Error('Unexpected provider test');
+  },
+  updateEmbeddingSettings: async () => {
+    throw new Error('Unexpected settings write');
+  },
+};
+
 const api: ModelProfilesApi = {
   list: async () => catalog,
   listProviders: async () => ({ revision: catalog.revision, items: providers }),
@@ -82,7 +120,7 @@ const api: ModelProfilesApi = {
 const rootRoute = createRootRoute({
   component: () => (
     <main className="mx-auto max-w-[640px] bg-da-surface p-5 text-da-fg">
-      <ModelProfilesPanel api={api} scope="synthetic" />
+      <ModelProfilesPanel api={api} scope="synthetic" embeddingApi={withEmbedding ? embeddingApi : undefined} />
     </main>
   ),
 });

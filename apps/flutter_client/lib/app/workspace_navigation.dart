@@ -22,7 +22,7 @@ const workspacePrimarySections = [
 ];
 
 /// Configurable trailing detached 62px circle action on [WorkspaceMobileBottomNav]
-/// (e.g., `/captures` swaps the default Search circle for a Glow `+` action).
+/// (e.g., `/captures` swaps the default Search circle for a primary `+` action).
 @immutable
 class WorkspaceMobileTrailingAction {
   const WorkspaceMobileTrailingAction({
@@ -58,7 +58,7 @@ class _WorkspaceMobileNavSlotEntry {
 
 /// Route-scoped controller allowing compact mobile screens to customize the
 /// detached trailing circle action or opt into scrolling content behind the
-/// floating 62px glass tab bar.
+/// floating mobile tab bar.
 class WorkspaceMobileNavSlotController extends ChangeNotifier {
   final Map<String, _WorkspaceMobileNavSlotEntry> _entries =
       <String, _WorkspaceMobileNavSlotEntry>{};

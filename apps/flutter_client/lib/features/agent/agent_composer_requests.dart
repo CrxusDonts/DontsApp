@@ -193,14 +193,18 @@ class _CaptureSourceDialogState extends State<_CaptureSourceDialog> {
         title: const Text('补充正文'),
         content: SizedBox(
           width: 520,
-          child: TextField(
-            controller: controller,
-            autofocus: true,
-            minLines: 5,
-            maxLines: 12,
-            maxLength: 20000,
-            decoration: da.textAreaDecoration.copyWith(labelText: '补充正文'),
-            onChanged: (_) => setState(() {}),
+          child: DaLabeledField(
+            label: '补充正文',
+            child: TextField(
+              style: Theme.of(context).textTheme.bodyMedium,
+              controller: controller,
+              autofocus: true,
+              minLines: 5,
+              maxLines: 12,
+              maxLength: 20000,
+              decoration: da.textAreaDecoration,
+              onChanged: (_) => setState(() {}),
+            ),
           ),
         ),
         actions: <Widget>[
@@ -208,7 +212,7 @@ class _CaptureSourceDialogState extends State<_CaptureSourceDialog> {
             onPressed: () => Navigator.pop(context),
             child: const Text('取消'),
           ),
-          ShadButton(
+          daButton(
             onPressed:
                 controller.text.trim().isEmpty ||
                     controller.text.runes.length > 20000

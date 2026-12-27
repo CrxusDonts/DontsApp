@@ -1,9 +1,10 @@
 import type { BackendComponents } from '@dontsapp/api-client';
 import { cn } from '@dontsapp/ui/kit/cn';
+import { preferredScrollBehavior } from '@dontsapp/ui/kit/motion';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
+import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../../app/providers';
-import { preferredScrollBehavior } from '@dontsapp/ui/kit/motion';
 import { createAssetApi } from '../../assets/asset-api';
 import { createCaptureApi } from '../../captures/capture-api';
 import { createDocumentApi } from '../../documents/use-document';
@@ -11,7 +12,6 @@ import type { AgentInsertMode } from '../../editor/selection/ask-agent-context';
 import { type ExternalReviewHost, ReviewHost } from '../approval/review-host';
 import { AgentComposer, type ReplaceEditRequest, type ReplaceTaskTarget } from '../composer/agent-composer';
 import { Conversation, ConversationContent } from '../designme/conversation';
-import { TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { ConversationForkContext } from '../messages/conversation-fork-menu';
 import { InteractiveFollowUpContext } from '../messages/interactive-answer-view';
 import { MaterialViewer } from '../messages/material-viewer';
@@ -327,12 +327,21 @@ function AgentConversationContent({
     },
     [contentRef, findTaskRow, navigateInternal, onOpenProposalReviewRef, onOpenWorkspaceOutputRef],
   );
+  const followLatest = () => {
+    if (focusTarget) onClearFocus?.();
+    returnToLatest();
+  };
+  const stageAndFollow: typeof stageMessage = (...args) => {
+    if (!stageMessage(...args)) return false;
+    setApprovalAdjustment(undefined);
+    followLatest();
+    return true;
+  };
   const { handleQuickVisualFollowUp, quickVisualSending } = useQuickVisualFollowUp({
     available: Boolean(agent.owner && composerAvailable && !agent.busy),
     selectionRevision,
-    stageMessage,
+    stageMessage: stageAndFollow,
     sendStaged,
-    resetApproval: () => setApprovalAdjustment(undefined),
   });
   const appendInteractiveFollowUp = useCallback(
     (text: string) =>
@@ -367,7 +376,7 @@ function AgentConversationContent({
             role="status"
             aria-label="正在连接对话"
             title="正在重新连接对话…"
-            className="dm-chip pointer-events-none absolute top-2 right-3 z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] text-da-ink-2"
+            className="dm-chip pointer-events-none absolute top-2 right-3 z-10 inline-flex items-center gap-1.5 rounded-da-ribbon px-3 py-1.5 text-[11px] text-da-ink-2"
           >
             <Spinner />
             <span className="sr-only">正在连接…</span>
@@ -376,19 +385,18 @@ function AgentConversationContent({
         <Conversation
           viewport={viewportProps}
           aria-label="Agent 对话"
-          className="flex-1"
+          // Keep the final message's trailing space outside the log. Toggling
+          // the jump button must never move the row under a pressed pointer.
+          className={cn('flex-1', hasTimelineContent && 'pb-11')}
           atBottom={!away}
-          scrollToBottom={() => {
-            onClearFocus?.();
-            returnToLatest();
-          }}
+          scrollToBottom={followLatest}
         >
           <ConversationContent
             ref={contentRef}
             className={cn(
               'mx-auto w-full min-w-0 gap-3 px-4 pb-4 sm:px-6',
               layout === 'page' && wideColumn ? 'max-w-[960px]' : 'max-w-3xl',
-              !hasTimelineContent && 'flex min-h-full flex-col',
+              hasTimelineContent ? 'pb-1 [&>:last-child]:mb-0' : 'flex min-h-full flex-col',
             )}
           >
             {agent.conversationId && !agent.snapshot && !hasTimelineContent ? (
@@ -479,11 +487,7 @@ function AgentConversationContent({
             running={running}
             available={composerAvailable}
             busy={agent.busy || (stoppableTask?.status === 'queued' && stoppableTask.id === withdrawingTaskId)}
-            onStage={(...args) => {
-              const staged = stageMessage(...args);
-              if (staged) setApprovalAdjustment(undefined);
-              return staged;
-            }}
+            onStage={stageAndFollow}
             concurrentSend={!!agent.conversationId}
             onSend={sendStaged}
             skillsApi={agent.owner ? agent.skillsApi : undefined}

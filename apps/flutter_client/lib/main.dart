@@ -13,6 +13,7 @@ void main() {
     const notices = {
       'DesignMe': 'DesignMe-MIT.txt',
       'JetBrains Mono': 'JetBrainsMono-OFL.txt',
+      'Lucide': 'Lucide.txt',
       'Third-party notices': 'third-party-notices.txt',
     };
     for (final entry in notices.entries) {

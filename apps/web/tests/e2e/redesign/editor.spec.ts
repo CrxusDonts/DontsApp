@@ -1,7 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 import { loginAsOwner } from '../support/auth';
+import { expectCaretAtParagraphEnd } from '../support/editor-selection';
+import { captureRedesign } from './capture';
 
-const shots = process.env.REDESIGN_SHOTS_DIR ?? 'test-results/redesign';
 test.skip(!process.env.DONTSAPP_TEST_PASSWORD, 'Requires DONTSAPP_TEST_PASSWORD and the isolated Java backend.');
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 async function login(page: Page) {
@@ -218,38 +219,45 @@ test('history checkpoint, review mode, focus and reference details work', async 
   await expect(page.getByRole('tab', { name: '引用', exact: true })).toHaveAttribute('aria-selected', 'true');
 });
 
-test('captures editor light, dark, mobile, more, history and slash states', async ({ page }) => {
+test('captures the editor in light, dark and compact layouts', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  const editor = await openDocument(page);
+  await openDocument(page);
   const title = page.getByRole('textbox', { name: '页面标题', exact: true });
   await title.fill(`${fixtureTitle} 截图`);
   await expect(page.getByLabel('保存状态', { exact: true })).toHaveText('已保存');
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'light';
   });
-  await expect(title).toHaveCSS('color', 'rgb(17, 17, 19)');
+  await expect(title).toHaveCSS('color', 'rgb(18, 18, 18)');
   await selectText(page);
-  await page.screenshot({ path: `${shots}/editor-light.png` });
+  await captureRedesign(page, 'editor-light.png');
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'dark';
   });
-  await expect(title).toHaveCSS('color', 'rgb(238, 241, 244)');
-  await page.screenshot({ path: `${shots}/editor-dark.png` });
+  await expect(title).toHaveCSS('color', 'rgb(237, 237, 237)');
+  await captureRedesign(page, 'editor-dark.png');
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'light';
   });
-  await expect(title).toHaveCSS('color', 'rgb(17, 17, 19)');
+  await expect(title).toHaveCSS('color', 'rgb(18, 18, 18)');
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.screenshot({ path: `${shots}/editor-mobile.png` });
+  await captureRedesign(page, 'editor-mobile.png');
+});
+
+test('opens export and version review from the editor menu', async ({ page }) => {
+  await openDocument(page);
+  const title = page.getByRole('textbox', { name: '页面标题', exact: true });
+  await title.fill(`${fixtureTitle} 审阅历史`);
+  await expect(page.getByLabel('保存状态', { exact: true })).toHaveText('已保存');
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole('button', { name: '更多页面操作', exact: true }).click();
-  await page.screenshot({ path: `${shots}/editor-more-menu.png` });
+  await captureRedesign(page, 'editor-more-menu.png');
   await page.getByRole('button', { name: '导出此页', exact: true }).click();
   const exporting = page.getByRole('dialog', { name: '导出 Markdown 与附件' });
   await expect(exporting.getByRole('searchbox', { name: '搜索页面' })).toBeFocused();
-  await expect(exporting.getByRole('checkbox', { name: `${fixtureTitle} 截图`, exact: true })).toBeChecked();
-  await page.screenshot({ path: `${shots}/export-dialog.png`, animations: 'disabled' });
+  await expect(exporting.getByRole('checkbox', { name: `${fixtureTitle} 审阅历史`, exact: true })).toBeChecked();
+  await captureRedesign(page, 'export-dialog.png');
   await exporting.getByRole('button', { name: '取消', exact: true }).click();
   await page.getByRole('button', { name: '更多页面操作', exact: true }).click();
   await page.getByRole('button', { name: '历史版本', exact: true }).click();
@@ -258,32 +266,40 @@ test('captures editor light, dark, mobile, more, history and slash states', asyn
   await expect(review).toBeVisible();
   await review.getByRole('list', { name: '版本记录' }).getByRole('button').last().click();
   await expect(review.locator('.version-comparison del').first()).toBeVisible();
-  await page.screenshot({ path: `${shots}/editor-history-review.png` });
+  await captureRedesign(page, 'editor-history-review.png');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '收起页面详情', exact: true }).click();
-  await editor.locator('p').first().click();
-  await expect
-    .poll(() =>
-      editor.evaluate(
-        el => (el as HTMLElement & { editor: import('@tiptap/react').Editor }).editor.state.selection.empty,
-      ),
-    )
-    .toBe(true);
-  await page.keyboard.press('End');
-  await expect
-    .poll(() =>
-      editor.evaluate(el => {
-        const { $from } = (el as HTMLElement & { editor: import('@tiptap/react').Editor }).editor.state.selection;
-        return $from.parentOffset === $from.parent.content.size;
-      }),
-    )
-    .toBe(true);
+});
+
+test('shows and dismisses slash commands without losing text', async ({ page }) => {
+  const editor = await openDocument(page);
+  // Set the same native selection on both engines. End scrolls a Mac
+  // WebKit document and stops at a wrapped line in Chromium.
+  const paragraph = editor.locator('p').first();
+  await paragraph.click();
+  const { blockId, text } = await paragraph.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+    return { blockId: el.getAttribute('data-blockid')!, text: el.textContent! };
+  });
+  await expectCaretAtParagraphEnd(editor, blockId, text);
   await page.keyboard.press('Enter');
   await page.keyboard.type('/');
   await expect(page.getByRole('listbox', { name: '插入块' })).toBeVisible();
   await expect(editor).toContainText('编辑页端到端验证正文');
-  await page.screenshot({ path: `${shots}/editor-slash-menu.png` });
+  await captureRedesign(page, 'editor-slash-menu.png');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Backspace');
   await expect(page.getByLabel('保存状态', { exact: true })).toHaveText('已保存');
+  await page
+    .getByRole('navigation', { name: '主导航', exact: true })
+    .getByRole('link', { name: '首页', exact: true })
+    .click();
+  await expect(editor).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '继续写作', exact: true })).toBeVisible();
 });

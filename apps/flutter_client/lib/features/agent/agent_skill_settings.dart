@@ -35,14 +35,15 @@ class AgentSkillSettings extends AgentSettingsSection {
         '技能',
         '编写或导入 SKILL.md。启用后，Agent 可按需使用，也可在发送消息时指定。',
         actions: <Widget>[
-          ShadButton.outline(
+          daButton(
+            variant: ShadButtonVariant.outline,
             size: ShadButtonSize.sm,
             onPressed: loading ? null : () => _importSkill(context),
             leading: const Icon(LucideIcons.upload, size: 14),
             child: const Text('导入技能'),
           ),
           const SizedBox(width: 8),
-          ShadButton(
+          daButton(
             size: ShadButtonSize.sm,
             onPressed: loading ? null : () => _editSkill(context, null),
             leading: const Icon(LucideIcons.plus, size: 14),
@@ -112,7 +113,7 @@ class AgentSkillSettings extends AgentSettingsSection {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: da.well,
-                  borderRadius: da.borderRadiusFull,
+                  borderRadius: da.borderRadiusRibbon,
                 ),
                 child: Text(
                   sourceSummary,

@@ -102,6 +102,82 @@ for (const width of [1280, 360]) {
   });
 }
 
+for (const width of [1280, 820, 360]) {
+  test('share links keep status, titles and actions usable at ' + width + 'px', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 820 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const titles = [
+      '从河岸走进老城区，周末的四条散步路线与沿途书店的阅读清单（十二月修订版）',
+      '界面与体验',
+      '十二月的阅读计划',
+      '首次走访笔记',
+    ];
+    const shares = titles.map((documentTitle, index) => ({
+      id: 'sample-' + index,
+      documentId: 'doc-' + index,
+      token: 'local-sample-' + index,
+      url: 'https://example.invalid/s/local-sample-' + index,
+      documentTitle,
+      documentActive: index !== 3,
+      enabled: index !== 1,
+      expired: index === 2,
+      expiresAt: index === 2 ? '2026-10-12T08:15:00Z' : null,
+      revision: 1,
+      createdAt: '2026-09-01T08:15:00Z',
+      updatedAt: '2026-09-01T08:15:00Z',
+    }));
+    await page.route('**/api/v1/**', route => {
+      const path = new URL(route.request().url()).pathname;
+      const data =
+        path === '/api/v1/shares'
+          ? shares
+          : path === '/api/v1/publishing/site'
+            ? null
+            : { items: [], total: 0, page: 1, pageSize: 20 };
+      return route.fulfill({ json: { code: 'success', desc: '成功', data } });
+    });
+    await page.goto('/tests/e2e/fixtures/blog-management.html');
+    await page.getByRole('tab', { name: '分享链接' }).click();
+    const panel = page.getByRole('tabpanel', { name: '分享链接' });
+    const rows = panel.getByRole('listitem');
+    await expect(rows).toHaveCount(4);
+    await expect(panel.getByRole('button', { name: '复制分享链接' })).toHaveCount(1);
+    await expect(rows.nth(1)).toContainText('未设置到期时间');
+    await expect(rows.nth(2)).toContainText(/2026.*已过期/);
+    await expect(rows.nth(3)).toContainText('恢复原文后可管理分享');
+    const bounded = await rows.evaluateAll(items =>
+      items.every(row => {
+        const bounds = row.getBoundingClientRect();
+        return (
+          row.scrollWidth <= row.clientWidth + 1 &&
+          bounds.left >= 0 &&
+          bounds.right <= innerWidth &&
+          [...row.querySelectorAll('a, button')].every(action => {
+            const box = action.getBoundingClientRect();
+            return box.left >= bounds.left && box.right <= bounds.right + 1;
+          })
+        );
+      }),
+    );
+    expect(bounded).toBe(true);
+    if (process.env.REDESIGN_SHOTS_DIR && testInfo.project.name === 'chromium') {
+      await panel.getByPlaceholder('搜索文章标题').scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: join(process.env.REDESIGN_SHOTS_DIR, 'web-shares-' + width + '.png'),
+        animations: 'disabled',
+      });
+    }
+    await panel.getByRole('combobox', { name: '分享状态' }).click();
+    await page.getByRole('option', { name: '原文在回收站' }).click();
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('首次走访笔记');
+    await panel.getByPlaceholder('搜索文章标题').fill('界面');
+    await expect(panel.getByText(/没有匹配的分享链接/)).toBeVisible();
+    await panel.getByRole('button', { name: '清空分享搜索' }).click();
+    await expect(rows).toHaveCount(1);
+  });
+}
+
 test('a pending tag directory and its slow associations yield to the latest tag selection', async ({ page }) => {
   let releaseCatalog!: () => void;
   const catalogWait = new Promise<void>(resolve => {

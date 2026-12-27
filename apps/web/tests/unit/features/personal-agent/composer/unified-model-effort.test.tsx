@@ -55,13 +55,13 @@ describe('Unified AgentModelControl + ModelSelector', () => {
     expect(suffix?.className).toContain('@max-[320px]:hidden');
     expect(trigger.querySelector('.truncate')?.className).toContain('@max-[380px]:max-w-[88px]');
 
-    // Explicit session override deviating from model default highlights suffix in da-amber
+    // Explicit session override deviating from model default highlights suffix in da-accent-fg
     rerender(<AgentModelControl choice={makeChoice({ sessionEffort: 'low' })} disabled={false} />);
     const overrideTrigger = screen.getByRole('button', { name: /选择会话模型.*Gemini 4 Neon.*低/ });
     const overrideSuffix = overrideTrigger.querySelector('[data-slot="model-effort-suffix"]');
     expect(overrideSuffix).toHaveTextContent('· 低');
     expect(overrideSuffix).toHaveAttribute('data-override', 'true');
-    expect(overrideSuffix?.className).toContain('text-da-amber');
+    expect(overrideSuffix?.className).toContain('text-da-accent-fg');
 
     // Fully automatic reasoning model (no session effort, no model default) shows pure modelName
     rerender(

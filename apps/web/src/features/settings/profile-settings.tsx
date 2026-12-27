@@ -320,7 +320,7 @@ export function ProfileSettings({
           label="登录邮箱"
           description="仅用于登录认证，不可修改。"
           control={
-            <span className="inline-flex min-h-7 items-center rounded-full bg-da-well px-3 font-da-mono text-[12.5px] text-da-ink-2">
+            <span className="inline-flex min-h-7 items-center rounded-da-ribbon bg-da-well px-3 font-da-mono text-[12.5px] text-da-ink-2">
               {profile?.email ?? '—'}
             </span>
           }

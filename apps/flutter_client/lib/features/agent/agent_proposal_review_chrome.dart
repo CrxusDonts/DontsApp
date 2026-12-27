@@ -69,7 +69,7 @@ class AgentProposalReviewStandaloneHeader extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: da.well,
-                      borderRadius: da.borderRadiusFull,
+                      borderRadius: da.borderRadiusRibbon,
                     ),
                     child: Text(
                       versionLabel!,
@@ -208,7 +208,8 @@ class AgentProposalReviewDetailPlaceholder extends StatelessWidget {
           icon: LucideIcons.fileDiff,
           title: '暂无提案内容',
           action: hasError
-              ? ShadButton.outline(
+              ? daButton(
+                  variant: ShadButtonVariant.outline,
                   size: ShadButtonSize.sm,
                   onPressed: busy ? null : onRetry,
                   child: const Text('重新读取'),

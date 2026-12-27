@@ -56,7 +56,7 @@ class AgentModelSettings extends AgentSettingsSection {
         '模型服务',
         '默认模型只影响新会话。已有会话保留自己的选择。',
         actions: <Widget>[
-          ShadButton(
+          daButton(
             size: ShadButtonSize.sm,
             onPressed: locked ? null : () => _editProvider(context, null),
             leading: const Icon(LucideIcons.plus, size: 14),
@@ -69,7 +69,8 @@ class AgentModelSettings extends AgentSettingsSection {
           message: '模型操作尚未确认，重试会沿用原操作。',
           tone: DaStatusTone.warning,
           margin: const EdgeInsets.only(bottom: 12),
-          trailing: ShadButton.outline(
+          trailing: daButton(
+            variant: ShadButtonVariant.outline,
             size: ShadButtonSize.sm,
             onPressed: loading ? null : _sendModelMutation,
             child: const Text('重试原操作'),
@@ -153,7 +154,8 @@ class AgentModelSettings extends AgentSettingsSection {
                   label: '向量检索使用中',
                   tone: DaStatusTone.primary,
                 ),
-              ShadButton.outline(
+              daButton(
+                variant: ShadButtonVariant.outline,
                 size: ShadButtonSize.sm,
                 onPressed: locked
                     ? null
@@ -246,7 +248,8 @@ class AgentModelSettings extends AgentSettingsSection {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
           if (isDefault) const ShadBadge(child: Text('默认')),
-          ShadButton.ghost(
+          daButton(
+            variant: ShadButtonVariant.ghost,
             size: ShadButtonSize.sm,
             onPressed: locked
                 ? null
@@ -257,7 +260,8 @@ class AgentModelSettings extends AgentSettingsSection {
             child: Text(enabled ? '暂停新任务' : '恢复新任务'),
           ),
           if (enabled && !isDefault)
-            ShadButton.outline(
+            daButton(
+              variant: ShadButtonVariant.outline,
               size: ShadButtonSize.sm,
               onPressed: locked
                   ? null
@@ -405,7 +409,7 @@ class AgentModelSettings extends AgentSettingsSection {
                 onPressed: () => Navigator.pop(context, false),
                 child: const Text('取消'),
               ),
-              ShadButton(
+              daButton(
                 size: ShadButtonSize.sm,
                 onPressed: isDefault && replacement == null
                     ? null

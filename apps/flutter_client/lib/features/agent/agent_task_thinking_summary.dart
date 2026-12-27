@@ -106,7 +106,7 @@ class _AgentTaskThinkingSummaryState extends State<AgentTaskThinkingSummary> {
                     Icon(
                       LucideIcons.brainCircuit,
                       size: 13,
-                      color: streaming ? da.amber : da.ink2,
+                      color: streaming ? da.accentFg : da.ink2,
                     ),
                     const SizedBox(width: 6),
                     Flexible(
@@ -230,7 +230,7 @@ class AgentTaskRunPlan extends StatelessWidget {
           shape: const Border(),
           collapsedShape: const Border(),
           tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          leading: Icon(LucideIcons.listChecks, size: 18, color: da.amber),
+          leading: Icon(LucideIcons.listChecks, size: 18, color: da.accentFg),
           title: Text(
             '执行计划',
             style: da.uiTextStyle(

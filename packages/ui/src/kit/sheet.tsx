@@ -3,9 +3,9 @@ import { AnimatePresence, motion, type PanInfo, useDragControls, useMotionValue 
 import { Dialog as SheetPrimitive } from 'radix-ui';
 import * as React from 'react';
 import { IconButton } from './button';
-import { useModalPresence } from './modal-presence';
 import { cn } from './cn';
 import { DialogOverlay } from './dialog';
+import { useModalPresence } from './modal-presence';
 import { DA_DURATIONS, DA_SPRINGS, useControllableOpen, usePrefersReducedMotion } from './motion';
 
 type SheetContextValue = { open: boolean; close: () => void };
@@ -144,7 +144,6 @@ function SheetPortalBody({
             <SheetClose asChild>
               <IconButton
                 label="关闭"
-                variant="glass"
                 size="md"
                 icon={<X aria-hidden="true" />}
                 className="absolute right-3.5 top-3.5"
@@ -164,11 +163,13 @@ export function SheetContent(
   },
 ) {
   const { open } = React.useContext(SheetContext);
-  const { mounted, onExitComplete } = useModalPresence(open);
+  const { mounted, generation, onCloseAutoFocus, onExitComplete } = useModalPresence(open, props.onCloseAutoFocus);
   if (!mounted) return null;
 
   return (
-    <AnimatePresence onExitComplete={onExitComplete}>{open ? <SheetPortalBody {...props} /> : null}</AnimatePresence>
+    <AnimatePresence key={generation} onExitComplete={onExitComplete}>
+      {open ? <SheetPortalBody {...props} onCloseAutoFocus={onCloseAutoFocus} /> : null}
+    </AnimatePresence>
   );
 }
 

@@ -167,7 +167,7 @@ describe('ContextMeter', () => {
     const normalBtn = screen.getByRole('button', { name: '上下文占用 24%' });
     expect(normalBtn).toHaveAttribute('data-slot', 'context-meter');
     expect(normalBtn).toHaveAttribute('data-tone', 'normal');
-    expect(normalBtn.querySelector('[data-part="ring-progress"]')).toHaveAttribute('stroke', 'var(--da-amber)');
+    expect(normalBtn.querySelector('[data-part="ring-progress"]')).toHaveAttribute('stroke', 'var(--da-accent-fg)');
 
     rerender(<ContextMeter used={75_000} max={100_000} />);
     const warnBtn = screen.getByRole('button', { name: '上下文占用 75%' });

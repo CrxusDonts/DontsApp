@@ -365,7 +365,8 @@ class _AgentMemoryUpdateDetailBodyState
                   ),
                 )
               else if (canRevoke)
-                ShadButton.outline(
+                daButton(
+                  variant: ShadButtonVariant.outline,
                   key: ValueKey('agent-memory-revoke-${item.id}'),
                   size: ShadButtonSize.sm,
                   onPressed: revoking ? null : () => _handleRevoke(item),

@@ -4,71 +4,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
 
-/// Status banner used inside [BlogTagManager] for warnings, errors, and confirmations.
-class BlogTagNoticeBox extends StatelessWidget {
-  const BlogTagNoticeBox({
-    super.key,
-    required this.text,
-    required this.tone,
-    this.actionWidget,
-  });
-
-  final String text;
-  final DaStatusTone tone;
-  final Widget? actionWidget;
-
-  @override
-  Widget build(BuildContext context) {
-    final da = context.da;
-    final (Color bg, Color fg, Color border, IconData icon) = switch (tone) {
-      DaStatusTone.danger => (
-        da.dangerTint,
-        da.danger,
-        da.danger.withValues(alpha: 0.28),
-        LucideIcons.circleAlert,
-      ),
-      DaStatusTone.warning => (
-        da.warningTint,
-        da.warning,
-        da.warning.withValues(alpha: 0.28),
-        LucideIcons.triangleAlert,
-      ),
-      DaStatusTone.success => (
-        da.successTint,
-        da.success,
-        da.success.withValues(alpha: 0.28),
-        LucideIcons.circleCheck,
-      ),
-      _ => (da.well, da.fgMuted, da.hairline, LucideIcons.info),
-    };
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: da.borderRadiusTile,
-        border: Border.all(color: border, width: 0.5),
-      ),
-      child: Row(
-        children: <Widget>[
-          Icon(icon, size: 15, color: fg),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: da.uiTextStyle(fontSize: 12.5, height: 1.45, color: fg),
-            ),
-          ),
-          if (actionWidget != null) ...<Widget>[
-            const SizedBox(width: 10),
-            actionWidget!,
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 /// Tag search bar, paginated catalog list, and per-tag actions for [BlogTagManager].
 class BlogTagCatalogSection extends StatelessWidget {
   const BlogTagCatalogSection({
@@ -121,10 +56,14 @@ class BlogTagCatalogSection extends StatelessWidget {
         Row(
           children: <Widget>[
             Expanded(
-              child: ShadInput(
+              child: DaSearchField(
                 controller: query,
-                leading: Icon(LucideIcons.search, size: 14, color: da.fgFaint),
-                placeholder: const Text('搜索标签'),
+                hint: '搜索标签',
+                clearLabel: '清空标签搜索',
+                onClear: () {
+                  query.clear();
+                  onSearchSubmit();
+                },
                 onSubmitted: (_) => onSearchSubmit(),
               ),
             ),
@@ -143,14 +82,15 @@ class BlogTagCatalogSection extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         if (error != null)
-          BlogTagNoticeBox(
-            text: error!,
+          DaBanner.notice(
+            message: error!,
+            margin: const EdgeInsets.only(bottom: 12),
             tone: needsRefresh
                 ? DaStatusTone.warning
                 : noticeSuccess
                 ? DaStatusTone.success
                 : DaStatusTone.danger,
-            actionWidget: needsRefresh
+            trailing: needsRefresh
                 ? ShadButton(
                     size: ShadButtonSize.sm,
                     enabled: !busy,
@@ -179,7 +119,6 @@ class BlogTagCatalogSection extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 14),
             child: DaGlassPanel(
               radius: da.radiusPanel,
-              enableBlur: false,
               child: const DaEmptyState(
                 icon: LucideIcons.tag,
                 title: '暂无标签',
@@ -254,7 +193,7 @@ class BlogTagCatalogSection extends StatelessWidget {
       leading: Icon(
         LucideIcons.hash,
         size: 15,
-        color: selectedSlug == raw['slug'] ? da.amber : da.fgMuted,
+        color: selectedSlug == raw['slug'] ? da.accentFg : da.fgMuted,
       ),
       title: '#${raw['name']}',
       description: '${raw['slug']} · ${raw['count']} 篇',

@@ -72,7 +72,7 @@ for (const width of [1440, 375, 667]) {
 for (const width of [1440, 833]) {
   test(`navigation preserves the sidebar through loading and failure at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });
-    await page.goto('/tests/e2e/fixtures/page-creation.html?sidebar');
+    await page.goto('/tests/e2e/fixtures/page-creation.html?sidebar&hold-load=navigation&hold-load=engineering');
     await expect(page.getByRole('textbox', { name: '页面标题', includeHidden: true })).toHaveValue('开始使用 DontsApp');
     const sidebar = page.getByRole('region', { name: '页面', exact: true });
     await sidebar.evaluate(el => {
@@ -85,6 +85,7 @@ for (const width of [1440, 833]) {
     await page.getByRole('menuitem', { name: '打开页面', exact: true }).click();
     await expect(page.getByText('正在加载文档…', { exact: true })).toBeVisible();
     expect(await scroll.evaluate(el => el.scrollLeft)).toBe(0);
+    await page.evaluate(() => window.dispatchEvent(new Event('fixture:release-load:navigation')));
     await expect(page.getByRole('textbox', { name: '页面标题', includeHidden: true })).toHaveValue('侧栏与导航');
     expect(await scroll.evaluate(el => el.scrollLeft)).toBe(0);
     const selected = sidebar.getByRole('treeitem', { name: '侧栏与导航', exact: true });
@@ -104,6 +105,7 @@ for (const width of [1440, 833]) {
     await expect(page.getByText('正在加载文档…', { exact: true })).toBeVisible();
     await expect(sidebar).toHaveAttribute('data-mount-marker', 'original');
     await expect(sidebar.getByRole('button', { name: '展开页面：知识工作区', exact: true })).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event('fixture:release-load:engineering')));
     await expect(page.getByRole('textbox', { name: '页面标题', includeHidden: true })).toHaveValue('工程笔记');
     expect(await page.evaluate(() => document.documentElement.dataset.treeRequests)).toBe(requestCount);
     await expect(sidebar).toHaveAttribute('data-mount-marker', 'original');

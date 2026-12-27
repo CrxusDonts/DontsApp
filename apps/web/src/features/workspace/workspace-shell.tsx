@@ -307,12 +307,12 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
   const agentTrigger = (
     <Tooltip content="Agent" shortcut="⌘J">
       <IconButton
-        variant="glass"
+        variant="ghost"
         size="lg"
         label={documentLayout ? '与 Agent 讨论这篇文章' : '打开 Agent 面板'}
         icon={<Sparkles size={18} aria-hidden="true" />}
         aria-expanded={layout.rightPanel === 'agent'}
-        className={cn('size-9 max-md:size-11', layout.rightPanel === 'agent' && 'text-da-amber')}
+        className={cn('size-9 max-md:size-11', layout.rightPanel === 'agent' && 'text-da-accent-fg')}
         onClick={() => dispatch({ type: 'togglePanel', panel: 'agent' })}
       />
     </Tooltip>

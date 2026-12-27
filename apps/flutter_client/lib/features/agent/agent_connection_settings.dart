@@ -72,13 +72,14 @@ class AgentConnectionSettings extends AgentSettingsSection {
       '服务连接',
       '在对话中批准具体业务范围，在这里管理连接和已授权资源。',
       actions: [
-        ShadButton.outline(
+        daButton(
+          variant: ShadButtonVariant.outline,
           size: ShadButtonSize.sm,
           onPressed: loading ? null : load,
           child: const Text('重新读取连接'),
         ),
         const SizedBox(width: 8),
-        ShadButton(
+        daButton(
           size: ShadButtonSize.sm,
           onPressed: loading ? null : () => _open(context),
           child: const Text('添加连接'),
@@ -121,7 +122,7 @@ class AgentConnectionSettings extends AgentSettingsSection {
                     ? da.fgFaint
                     : ready
                     ? da.success
-                    : da.amber,
+                    : da.accentFg,
               ),
               title: '${row['name']}',
               description:
@@ -140,7 +141,8 @@ class AgentConnectionSettings extends AgentSettingsSection {
                         : DaStatusTone.warning,
                   ),
                   if (!revoked) ...[
-                    ShadButton.ghost(
+                    daButton(
+                      variant: ShadButtonVariant.ghost,
                       size: ShadButtonSize.sm,
                       onPressed: loading
                           ? null
@@ -150,7 +152,8 @@ class AgentConnectionSettings extends AgentSettingsSection {
                           : () => _open(context, existing: row),
                       child: Text(ready ? '重新检测' : '继续连接'),
                     ),
-                    ShadButton.ghost(
+                    daButton(
+                      variant: ShadButtonVariant.ghost,
                       size: ShadButtonSize.sm,
                       onPressed: loading
                           ? null
@@ -181,7 +184,8 @@ class AgentConnectionSettings extends AgentSettingsSection {
                 title: grant['resource'] == 'connection'
                     ? '整个连接'
                     : '${grant['resource']}',
-                trailing: ShadButton.ghost(
+                trailing: daButton(
+                  variant: ShadButtonVariant.ghost,
                   size: ShadButtonSize.sm,
                   onPressed: loading
                       ? null

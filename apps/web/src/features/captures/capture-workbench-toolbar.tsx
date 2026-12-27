@@ -1,11 +1,8 @@
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
-import { Button, IconButton } from '@dontsapp/ui/kit/button';
-import { Input } from '@dontsapp/ui/kit/input';
-import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
+import { Button } from '@dontsapp/ui/kit/button';
+import { SearchInput } from '@dontsapp/ui/kit/search-input';
 import { Segmented } from '@dontsapp/ui/kit/segmented';
-import { Search, Shuffle, X } from 'lucide-react';
-import { LayoutGroup, motion } from 'motion/react';
-import { useId, useRef } from 'react';
+import { Shuffle, X } from 'lucide-react';
 import type { CaptureFilters, CaptureKind, CaptureView } from './capture-api';
 import { type CaptureFilterState, captureKindNames, captureViewNames } from './listing/capture-filter-model';
 
@@ -18,6 +15,7 @@ export function CaptureWorkbenchToolbar({
   filters,
   layout,
   searchInput,
+  onSearchInput,
   onSearchChange,
   onClearSearch,
   onLayoutChange,
@@ -29,15 +27,13 @@ export function CaptureWorkbenchToolbar({
   filters: CaptureFilters;
   layout: 'masonry' | 'list';
   searchInput: string;
-  onSearchChange: (value: string, composing: boolean) => void;
+  onSearchInput: (value: string) => void;
+  onSearchChange: (value: string) => void;
   onClearSearch: () => void;
   onLayoutChange: (value: string) => void;
   onShuffleRandom: () => void;
   onApplyFilters: (next: CaptureFilters) => void;
 }) {
-  const composingSearch = useRef(false);
-  const viewTabId = useId();
-  const reduced = usePrefersReducedMotion();
   const mobileQuickViews: ReadonlyArray<{ view: CaptureView; label: string }> = [
     { view: 'all', label: '全部' },
     { view: 'pinned', label: '星标' },
@@ -49,42 +45,22 @@ export function CaptureWorkbenchToolbar({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="relative min-w-0 flex-1">
-          <Search
-            size={15}
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-da-ink-2"
-            aria-hidden
-          />
-          <Input
-            aria-label="搜索收藏"
-            value={searchInput}
-            placeholder="搜索标题、正文或标签…"
-            onCompositionStart={() => {
-              composingSearch.current = true;
-            }}
-            onCompositionEnd={event => {
-              composingSearch.current = false;
-              onSearchChange(event.currentTarget.value, false);
-            }}
-            onChange={event => onSearchChange(event.target.value, composingSearch.current)}
-            onKeyDown={event => {
-              if (event.key === 'Escape' && !isImeComposing(event) && searchInput) {
-                event.stopPropagation();
-                onClearSearch();
-              }
-            }}
-            className="da-glass-chrome h-10 rounded-full pr-9 pl-9.5 text-[13.5px] max-md:text-base text-da-ink placeholder:text-da-ink-3 focus-visible:ring-2 focus-visible:ring-da-ring"
-          />
-          {searchInput && (
-            <IconButton
-              size="sm"
-              label="清空搜索"
-              onClick={onClearSearch}
-              className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-full"
-              icon={<X size={13} aria-hidden />}
-            />
-          )}
-        </div>
+        <SearchInput
+          aria-label="搜索收藏"
+          clearLabel="清空搜索"
+          placeholder="搜索标题、正文或标签…"
+          className="h-10 flex-1 [&_input]:max-md:text-base"
+          value={searchInput}
+          onValueChange={onSearchInput}
+          onQueryChange={onSearchChange}
+          onClear={onClearSearch}
+          onKeyDown={event => {
+            if (event.key === 'Escape' && !isImeComposing(event) && searchInput) {
+              event.stopPropagation();
+              onClearSearch();
+            }
+          }}
+        />
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {filterState.view === 'random' && (
@@ -110,39 +86,13 @@ export function CaptureWorkbenchToolbar({
       </div>
 
       {!compactFilters && (
-        <LayoutGroup id={viewTabId}>
-          <div
-            role="tablist"
-            aria-label="收集箱视图筛选"
-            className="da-glass-chrome flex items-center gap-0.5 overflow-x-auto rounded-full p-1 md:hidden [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {mobileQuickViews.map(({ view, label }) => {
-              const active = filterState.view === view;
-              return (
-                <button
-                  key={view}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => onApplyFilters({ view, ...(filters.q ? { q: filters.q } : {}) })}
-                  className={`relative h-8 min-w-max flex-auto whitespace-nowrap cursor-pointer rounded-full border-0 bg-transparent px-2 text-[13px] transition-colors duration-(--da-dur-fast) pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-[''] ${
-                    active ? 'font-semibold text-da-ink' : 'font-medium text-da-ink-2 hover:text-da-ink'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      aria-hidden="true"
-                      layoutId={`capture-mobile-view-pill-${viewTabId}`}
-                      transition={reduced ? { duration: 0 } : DA_SPRINGS.snappy}
-                      className="pointer-events-none absolute inset-0 z-0 rounded-full bg-(--da-segment-thumb) shadow-da-segment"
-                    />
-                  )}
-                  <span className="relative z-1">{label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </LayoutGroup>
+        <Segmented<CaptureView>
+          aria-label="收集箱视图筛选"
+          value={filterState.view}
+          onValueChange={view => onApplyFilters({ view, ...(filters.q ? { q: filters.q } : {}) })}
+          options={mobileQuickViews.map(({ view, label }) => ({ value: view, label }))}
+          className="w-full min-w-0 overflow-x-auto md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:flex-auto [&_button]:px-2"
+        />
       )}
 
       {compactFilters && (
@@ -154,8 +104,8 @@ export function CaptureWorkbenchToolbar({
               variant="ghost"
               className={
                 filterState.view === view
-                  ? 'h-7 rounded-full border-0 bg-(--da-segment-thumb) px-3 font-semibold text-da-ink shadow-da-segment hover:bg-(--da-segment-thumb)'
-                  : 'h-7 rounded-full px-3 text-da-ink-2 hover:bg-da-well hover:text-da-ink'
+                  ? 'h-7 rounded-da-ribbon border-0 bg-(--da-segment-thumb) px-3 font-semibold text-da-ink shadow-da-segment hover:bg-(--da-segment-thumb)'
+                  : 'h-7 rounded-da-ribbon px-3 text-da-ink-2 hover:bg-da-well hover:text-da-ink'
               }
               onClick={() => onApplyFilters({ view, ...(filters.q ? { q: filters.q } : {}) })}
             >
@@ -170,8 +120,8 @@ export function CaptureWorkbenchToolbar({
               variant="ghost"
               className={
                 filterState.kind === kind
-                  ? 'h-7 rounded-full border-0 bg-da-accent-soft px-3 font-semibold text-da-accent-fg hover:bg-da-accent-soft'
-                  : 'h-7 rounded-full px-3 text-da-ink-2 hover:bg-da-well hover:text-da-ink'
+                  ? 'h-7 rounded-da-ribbon border-0 bg-da-accent-soft px-3 font-semibold text-da-accent-fg hover:bg-da-accent-soft'
+                  : 'h-7 rounded-da-ribbon px-3 text-da-ink-2 hover:bg-da-well hover:text-da-ink'
               }
               onClick={() => {
                 const next = { ...filters };
@@ -197,7 +147,7 @@ export function CaptureWorkbenchToolbar({
                 delete next.kind;
                 onApplyFilters(next);
               }}
-              className="inline-flex h-7 cursor-pointer appearance-none items-center gap-1 rounded-full border-0 bg-da-accent-soft px-3 text-[12px] font-medium text-da-accent-fg transition-colors hover:bg-da-accent-soft/80"
+              className="inline-flex h-7 cursor-pointer appearance-none items-center gap-1 rounded-da-ribbon border-0 bg-da-accent-soft px-3 text-[12px] font-medium text-da-accent-fg transition-colors hover:bg-da-accent-soft/80"
             >
               <span>类型：{captureKindNames[filters.kind]}</span>
               <X size={11} aria-hidden />
@@ -211,7 +161,7 @@ export function CaptureWorkbenchToolbar({
                 delete next.tag;
                 onApplyFilters(next);
               }}
-              className="inline-flex h-7 cursor-pointer appearance-none items-center gap-1 rounded-full border-0 bg-da-accent-soft px-3 text-[12px] font-medium text-da-accent-fg transition-colors hover:bg-da-accent-soft/80"
+              className="inline-flex h-7 cursor-pointer appearance-none items-center gap-1 rounded-da-ribbon border-0 bg-da-accent-soft px-3 text-[12px] font-medium text-da-accent-fg transition-colors hover:bg-da-accent-soft/80"
             >
               <span>#{filters.tag}</span>
               <X size={11} aria-hidden />

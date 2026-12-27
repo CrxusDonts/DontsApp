@@ -173,9 +173,9 @@ class AgentAutoCompactingStatus extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(LucideIcons.sparkles, size: 12, color: da.amber),
+            Icon(LucideIcons.sparkles, size: 12, color: da.accentFg),
             const SizedBox(width: 5),
-            DaSpinner(size: 11.5, color: da.amber),
+            DaSpinner(size: 11.5, color: da.accentFg),
             const SizedBox(width: 6),
             Flexible(
               child: Text(

@@ -46,7 +46,7 @@ export function CaptureEntryTimeline({
               <li key={entry.id} data-capture-entry={entry.id} className="group/entry relative grid gap-1">
                 <span
                   aria-hidden
-                  className="absolute top-1.5 -left-[20.5px] size-2 rounded-full border border-da-reading-surface-solid bg-da-amber"
+                  className="absolute top-1.5 -left-[20.5px] size-2 rounded-full border border-da-reading-surface-solid bg-da-accent-fg"
                 />
                 <div className="flex items-center justify-between gap-2 text-[11.5px] text-da-ink-2">
                   <span className="da-tabular">{formatCaptureShortTime(entry.createdAt)}</span>
@@ -57,7 +57,7 @@ export function CaptureEntryTimeline({
                         aria-label="编辑追记"
                         disabled={entryBusy}
                         onClick={() => onStartEditEntry(entry.id, entry.body)}
-                        className="cursor-pointer appearance-none rounded-full border-0 bg-transparent p-1 text-da-ink-3 hover:bg-da-well hover:text-da-ink"
+                        className="cursor-pointer appearance-none rounded-da-ribbon border-0 bg-transparent p-1 text-da-ink-3 hover:bg-da-well hover:text-da-ink"
                       >
                         <Pencil size={12} aria-hidden />
                       </button>
@@ -66,7 +66,7 @@ export function CaptureEntryTimeline({
                         aria-label="删除追记"
                         disabled={entryBusy}
                         onClick={() => onDeleteEntry(entry.id)}
-                        className="cursor-pointer appearance-none rounded-full border-0 bg-transparent p-1 text-da-ink-3 hover:bg-da-danger-tint hover:text-da-danger"
+                        className="cursor-pointer appearance-none rounded-da-ribbon border-0 bg-transparent p-1 text-da-ink-3 hover:bg-da-danger-tint hover:text-da-danger"
                       >
                         <Trash2 size={12} aria-hidden />
                       </button>

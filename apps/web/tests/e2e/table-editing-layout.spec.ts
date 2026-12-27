@@ -23,6 +23,16 @@ for (const width of [1600, 375]) {
     const table = editor.locator('table');
     await expect(table.locator('tr')).toHaveCount(3);
     await expect(table.locator('th')).toHaveCount(3);
+    await expect(table.locator('[data-placeholder]')).toHaveCount(0);
+    await expect
+      .poll(() =>
+        page.locator('.table-toolbar').evaluate(node => {
+          const panel = node.getBoundingClientRect();
+          const table = document.querySelector('.document-editor-content table')!.getBoundingClientRect();
+          return panel.bottom <= table.top || panel.top >= table.bottom;
+        }),
+      )
+      .toBe(true);
     await page.keyboard.type('Name');
     await page.keyboard.press('Tab');
     await page.keyboard.type('Value');
@@ -114,4 +124,38 @@ test('column resize changes rendered widths and read-only tables keep their layo
   await table.locator('td').first().click();
   await expect(page.getByRole('group', { name: '表格操作' })).toHaveCount(0);
   await expect(page.locator('.document-editor .tableWrapper')).toHaveCount(1);
+});
+
+test.describe('touch table tools', () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
+  test('the last table action scrolls into view above the mobile dock', async ({ page }) => {
+    await page.goto('/tests/e2e/fixtures/editor-controls.html?table');
+    await page.locator('.document-editor-content td').first().tap();
+    const dock = page.locator('[data-slot="mobile-nav"]');
+    await expect(dock).toBeVisible();
+    await page.locator('.table-toolbar summary').tap();
+    const menu = page.locator('.table-more-actions');
+    const last = menu.getByRole('button', { name: '删除表格', exact: true });
+    await expect(menu).toBeVisible();
+    await expect
+      .poll(() =>
+        menu.locator('[data-slot="table-more-surface"]').evaluate(surface => {
+          const clip = surface.getBoundingClientRect();
+          const items = Array.from(surface.querySelectorAll('button'), item => item.getBoundingClientRect());
+          return items.every(item => item.top >= clip.bottom - 1 || item.bottom <= clip.bottom + 1);
+        }),
+      )
+      .toBe(true);
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(async () => {
+        const [surface, action, nav] = await Promise.all([menu.boundingBox(), last.boundingBox(), dock.boundingBox()]);
+        if (!surface || !action || !nav) return false;
+        return surface.y + surface.height <= nav.y - 7 && action.y + action.height <= surface.y + surface.height;
+      })
+      .toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+  });
 });

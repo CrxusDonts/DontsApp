@@ -3,6 +3,16 @@ import { revealDetailsAt } from './reveal-details';
 
 const arrival = new WeakMap<Editor, Animation>();
 
+// WebKit doesn't focus buttons on click. The last replacement can also
+// disable the focused button, leaving Escape (and subsequent typing) on body.
+export function keepFindPanelFocus(editor: Editor, panel: HTMLElement | null) {
+  if (!panel) return;
+  const active = panel.ownerDocument.activeElement;
+  if (!panel.contains(active) || (active?.matches('button') && !editor.storage.findAndReplace.results.length)) {
+    panel.focus({ preventScroll: true });
+  }
+}
+
 export function placeCaretAfterFindResult(editor: Editor): boolean {
   if (editor.isDestroyed || !editor.isEditable || editor.view.composing) return false;
   const search = editor.storage.findAndReplace;

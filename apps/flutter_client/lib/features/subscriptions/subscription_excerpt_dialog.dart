@@ -236,14 +236,14 @@ class _ExcerptState extends State<_Excerpt> {
                           ),
                           decoration: BoxDecoration(
                             color: selected
-                                ? da.amber.withValues(alpha: 0.14)
+                                ? da.accentFg.withValues(alpha: 0.14)
                                 : Colors.transparent,
                             borderRadius: da.borderRadiusRibbon,
                             border: Border.all(
                               color: highlighted
-                                  ? da.amber
+                                  ? da.accentFg
                                   : selected
-                                  ? da.amber.withValues(alpha: 0.55)
+                                  ? da.accentFg.withValues(alpha: 0.55)
                                   : Colors.transparent,
                               width: highlighted ? 2 : 0.8,
                             ),

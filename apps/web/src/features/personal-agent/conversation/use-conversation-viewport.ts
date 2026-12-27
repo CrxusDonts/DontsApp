@@ -1,5 +1,5 @@
-import { type ComponentPropsWithRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
+import { type ComponentPropsWithRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { TaskSnapshot } from '../runtime/task-stream';
 import type { ConversationFocusTarget } from './conversation-location';
 import { isSupersededTask } from './latest-task-edit';
@@ -248,12 +248,15 @@ export function useConversationViewport({
     returning.current = false;
   }
   function returnToLatest() {
+    const viewport = scroll.current;
+    alignedTarget.current = null;
     readingAnchor.current = null;
     follow.current = true;
-    returning.current = true;
+    returning.current =
+      !!viewport && viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight > BOTTOM_FOLLOW_TOLERANCE_PX;
     setAway(false);
-    scroll.current?.scrollTo({
-      top: scroll.current.scrollHeight,
+    viewport?.scrollTo?.({
+      top: viewport.scrollHeight,
       behavior: reducedMotion ? 'instant' : 'smooth',
     });
   }

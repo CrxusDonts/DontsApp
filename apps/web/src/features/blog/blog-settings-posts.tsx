@@ -2,11 +2,11 @@ import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Badge } from '@dontsapp/ui/kit/badge';
 import { Button, buttonVariants } from '@dontsapp/ui/kit/button';
 import { cn } from '@dontsapp/ui/kit/cn';
-import { Input } from '@dontsapp/ui/kit/input';
 import { DA_DURATIONS, DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
+import { SearchInput } from '@dontsapp/ui/kit/search-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@dontsapp/ui/kit/select';
 import { Spinner } from '@dontsapp/ui/kit/spinner';
-import { ExternalLink, FileText, Link, Search, ShieldCheck } from 'lucide-react';
+import { ExternalLink, FileText, Link, ShieldCheck } from 'lucide-react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
@@ -126,23 +126,16 @@ export function BlogSettingsPosts({
       >
         <Field label="搜索博客文章" className="[&>label]:text-[12.5px] [&>label]:font-medium [&>label]:text-da-ink">
           {props => (
-            <div className="relative flex items-center">
-              <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 text-da-ink-3" />
-              <Input
-                {...props}
-                type="search"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                className="pl-8"
-                value={query}
-                onChange={event => {
-                  setQuery(event.target.value);
-                  setCursors([undefined]);
-                }}
-                placeholder="搜索文章标题或标签"
-              />
-            </div>
+            <SearchInput
+              {...props}
+              clearLabel="清空文章搜索"
+              value={query}
+              onValueChange={next => {
+                setQuery(next);
+                setCursors([undefined]);
+              }}
+              placeholder="搜索文章标题或标签"
+            />
           )}
         </Field>
         <div>
@@ -184,7 +177,7 @@ export function BlogSettingsPosts({
             </SelectContent>
           </Select>
         </div>
-        <p className="da-tabular m-0 flex h-[36px] items-center rounded-full border-0 bg-da-well px-3 text-[12px] text-da-ink-2">
+        <p className="da-tabular m-0 flex h-[36px] items-center rounded-da-ribbon border-0 bg-da-well px-3 text-[12px] text-da-ink-2">
           {(hasLoadedOnce || (!loading && !error)) && `共 ${page.total} 篇 · `}第 {cursors.length} 页
           {loading && hasLoadedOnce && <Spinner label="正在读取博客文章" className="ms-1.5" />}
         </p>
@@ -248,7 +241,7 @@ export function BlogSettingsPosts({
                         {post.metadata.tags.map(tag => (
                           <span
                             key={tag.slug}
-                            className="rounded-full border-0 bg-da-subtle px-2.5 py-0.5 text-[11px] text-da-fg-muted"
+                            className="rounded-da-ribbon border-0 bg-da-subtle px-2.5 py-0.5 text-[11px] text-da-fg-muted"
                           >
                             {tag.name}
                           </span>
@@ -306,7 +299,7 @@ export function BlogSettingsPosts({
         </div>
       )}
       <aside className="flex items-start gap-2.5 rounded-da-tile border-0 bg-da-well/55 p-4 text-[12.5px] text-da-ink-2 [&_p]:mt-1 [&_p]:mb-0">
-        <ShieldCheck size={18} className="mt-0.5 shrink-0 text-da-amber" aria-hidden="true" />
+        <ShieldCheck size={18} className="mt-0.5 shrink-0 text-da-accent-fg" aria-hidden="true" />
         <div>
           <strong className="font-semibold text-da-ink">公开版本与知识库分开保存</strong>
           <p className="leading-relaxed">

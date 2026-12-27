@@ -177,7 +177,7 @@ export function BlogSettings({
                     className="da-glass-panel my-4 grid justify-items-start gap-3 rounded-da-panel p-7"
                     aria-label="站点发布结果"
                   >
-                    <span className="inline-flex size-10 items-center justify-center rounded-full bg-da-accent-soft text-da-amber">
+                    <span className="inline-flex size-10 items-center justify-center rounded-full bg-da-accent-soft text-da-accent-fg">
                       <CheckCircle2 size={22} aria-hidden="true" />
                     </span>
                     <h3 className="m-0 font-da-ui text-[22px] font-bold tracking-[-0.015em] text-da-ink">

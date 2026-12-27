@@ -119,7 +119,7 @@ class _AgentDelegatedQuickActionState extends State<AgentDelegatedQuickAction> {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: bg,
-                  borderRadius: da.borderRadiusFull,
+                  borderRadius: da.borderRadiusRibbon,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

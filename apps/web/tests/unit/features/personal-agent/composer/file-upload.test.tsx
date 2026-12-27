@@ -45,7 +45,7 @@ describe('AgentComposer local file upload', () => {
     const file = new File(['a,b\n1,2\n'], 'sales.csv', { type: 'text/csv' });
     fireEvent.change(fileInput, { target: { files: [file] } });
 
-    await screen.findByText('sales.csv');
+    expect(await screen.findByTitle('sales.csv')).toHaveTextContent('sales.csv');
     expect(assetApi.upload).toHaveBeenCalledTimes(1);
 
     const textbox = screen.getByRole('textbox', { name: '给 Agent 发送消息' });
@@ -149,7 +149,7 @@ describe('AgentComposer local file upload', () => {
     fireEvent.change(fileInput, {
       target: { files: [new File(['x,y\n1,2'], 'input.csv', { type: 'text/csv' })] },
     });
-    await screen.findByText('input.csv');
+    expect(await screen.findByTitle('input.csv')).toHaveTextContent('input.csv');
 
     fireEvent.click(screen.getByRole('button', { name: '发送' }));
     await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
@@ -188,7 +188,7 @@ describe('AgentComposer local file upload', () => {
       },
     });
 
-    await screen.findByText('screenshot.png');
+    expect(await screen.findByTitle('screenshot.png')).toHaveTextContent('screenshot.png');
     expect(assetApi.upload).toHaveBeenCalledTimes(1);
 
     view.rerender(
@@ -238,6 +238,6 @@ it('keeps valid files in order while reporting every rejected file from a mixed 
   fireEvent.drop(container.querySelector('form')!, { dataTransfer: { types: ['Files'], files } });
   const error = await screen.findByRole('alert');
   for (const name of ['empty.bin', 'large.txt', 'extra.csv']) expect(error).toHaveTextContent(name);
-  expect(await screen.findByText('good.txt')).toBeVisible();
+  expect(await screen.findByTitle('good.txt')).toBeVisible();
   expect(assetApi.upload).toHaveBeenCalledTimes(1);
 });

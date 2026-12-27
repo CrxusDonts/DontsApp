@@ -203,7 +203,7 @@ export const TaskRow = memo(function TaskRow({
                 disabled={busy}
                 onClick={handleCancel}
                 aria-label="停止本轮全部子任务"
-                className="h-7 shrink-0 rounded-full px-2 text-xs text-da-ink-2 pointer-coarse:min-h-11"
+                className="h-7 shrink-0 rounded-da-control px-2 text-xs text-da-ink-2 pointer-coarse:min-h-11"
               >
                 停止整组
               </Button>
@@ -236,7 +236,7 @@ export const TaskRow = memo(function TaskRow({
         <Button
           size="sm"
           variant="ghost"
-          className="h-6 shrink-0 gap-1 rounded-full border-[0.5px] border-da-hairline bg-da-well/55 px-2.5 text-[11.5px] font-medium text-da-ink-2 hover:bg-da-well hover:text-da-ink"
+          className="h-6 shrink-0 gap-1 rounded-da-ribbon border-[0.5px] border-da-hairline bg-da-well/55 px-2.5 text-[11.5px] font-medium text-da-ink-2 hover:bg-da-well hover:text-da-ink"
           onClick={handleOpenWorkspaceFiles}
         >
           <Terminal aria-hidden className="size-3!" />
@@ -304,7 +304,7 @@ export const TaskRow = memo(function TaskRow({
       data-row-key={task.id}
       tabIndex={-1}
       aria-label={`任务：${task.goal.slice(0, 120)}`}
-      className="mb-8 min-w-0 scroll-mt-4 rounded-da-tile outline-none focus-visible:ring-2 focus-visible:ring-da-amber data-[location-focus=true]:focus:ring-2 data-[location-focus=true]:focus:ring-da-amber"
+      className="mb-8 min-w-0 scroll-mt-4 rounded-da-tile outline-none focus-visible:ring-2 focus-visible:ring-da-accent-fg data-[location-focus=true]:focus:ring-2 data-[location-focus=true]:focus:ring-da-accent"
       onBlur={event => {
         if (!event.currentTarget.contains(event.relatedTarget)) delete event.currentTarget.dataset.locationFocus;
       }}
@@ -409,7 +409,7 @@ export const TaskRow = memo(function TaskRow({
               schedules?.map(schedule => (
                 <ScheduleReceipt key={schedule.id} schedule={schedule} change={changeSchedule}>
                   <AgentInternalLink
-                    className="shrink-0 text-xs font-medium text-da-amber hover:underline"
+                    className="shrink-0 text-xs font-medium text-da-accent-fg hover:underline"
                     href={'/agent?view=runs&schedule=' + encodeURIComponent(schedule.id)}
                   >
                     查看运行记录

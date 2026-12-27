@@ -1,3 +1,4 @@
+import { blockMenuIndex } from '@dontsapp/editor/browser/block-menu-keyboard';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button } from '@dontsapp/ui/kit/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@dontsapp/ui/kit/dropdown-menu';
@@ -50,16 +51,10 @@ export function BlockOptionsMenu({ label, children }: { label: string; children:
           const items = Array.from(
             event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled):not([data-disabled])'),
           );
-          if (items.length && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+          const next = blockMenuIndex(event.key, items.indexOf(document.activeElement as HTMLElement), items.length);
+          if (next !== null) {
             event.preventDefault();
             event.stopPropagation();
-            const index = items.indexOf(document.activeElement as HTMLElement);
-            const next =
-              event.key === 'Home'
-                ? 0
-                : event.key === 'End'
-                  ? items.length - 1
-                  : (index + (event.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
             items[next]?.focus();
           }
         }}

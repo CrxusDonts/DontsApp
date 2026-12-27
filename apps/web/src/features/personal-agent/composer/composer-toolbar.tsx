@@ -149,8 +149,14 @@ export function ComposerToolbar({
       </div>
       <div
         className={cn(
-          'ml-auto flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1',
-          compactionControl && '@max-[420px]:order-first @max-[420px]:basis-full @max-[420px]:justify-start',
+          'ml-auto flex min-w-0 flex-1 items-center justify-end gap-1 empty:hidden',
+          // Move the whole group together, even before the context meter loads.
+          // Controls wrapping by themselves leave the send button between rows.
+          narrowCompact
+            ? '@max-[620px]:order-first @max-[620px]:basis-full'
+            : readOnly
+              ? '@max-[420px]:order-first @max-[420px]:basis-full'
+              : '@max-[336px]:order-first @max-[336px]:basis-full',
         )}
       >
         {canSupplement && (
@@ -160,7 +166,7 @@ export function ComposerToolbar({
             size="sm"
             aria-label={readOnly ? '补充并将当前任务改为只读' : '补充到当前任务'}
             title={readOnly ? '补充并将当前任务改为只读' : '补充到当前任务'}
-            className="h-7 shrink-0 px-2 text-xs @max-[400px]:px-1.5"
+            className="h-7 shrink-0 px-2 text-xs @max-[400px]:px-1.5 @max-[620px]:mr-auto"
             disabled={sendDisabled}
             onClick={onSupplement}
           >
@@ -192,7 +198,7 @@ export function ComposerToolbar({
                 aria-label="配置模型服务"
                 title="配置模型服务"
                 className={cn(
-                  'relative inline-flex h-7 min-w-0 shrink max-w-36 items-center truncate rounded-full bg-transparent px-2 text-xs text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+                  'relative inline-flex h-7 min-w-0 shrink max-w-36 items-center truncate rounded-da-control bg-transparent px-2 text-xs text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11',
                   narrowCompact
                     ? '@max-[420px]:max-w-[92px] @max-[360px]:max-w-[76px]'
                     : '@max-[420px]:max-w-[120px] @max-[360px]:max-w-[100px]',

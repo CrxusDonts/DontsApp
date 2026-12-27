@@ -1,5 +1,6 @@
 import type { BackendComponents } from '@dontsapp/api-client';
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
+import { FileName } from '@dontsapp/ui/kit/file-name';
 import { DA_SPRINGS, usePrefersReducedMotion } from '@dontsapp/ui/kit/motion';
 import { Tooltip, TooltipProvider } from '@dontsapp/ui/kit/tooltip';
 import { FileText, Inbox, Layers, Pencil, RotateCcw, Sparkles, TextQuote, X } from 'lucide-react';
@@ -37,7 +38,7 @@ function ComposerAttachmentChip({
       initial={reduced ? false : { opacity: 0, scale: 0.94 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={reduced ? { duration: 0 } : DA_SPRINGS.fluid}
-      className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink"
+      className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-da-control bg-da-well pl-2.5 pr-1 text-xs text-da-ink"
     >
       <Icon aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
       <AgentInternalLink
@@ -154,7 +155,7 @@ export function ComposerContextArea({
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-da-ink">
-              <Pencil aria-hidden className="size-3.5 shrink-0 text-da-amber" />
+              <Pencil aria-hidden className="size-3.5 shrink-0 text-da-accent-fg" />
               <span className="truncate">正在修改上一条消息</span>
             </span>
             <Button
@@ -180,7 +181,7 @@ export function ComposerContextArea({
           {workflow && (
             <>
               <span className="inline-flex items-center gap-1.5 font-medium text-da-ink">
-                <Sparkles aria-hidden className="size-3.5 text-da-amber" />
+                <Sparkles aria-hidden className="size-3.5 text-da-accent-fg" />
                 {workflow.type === 'organize_capture' ? '按卡片生成文章' : '修改选定图表'}
               </span>
               <IconButton
@@ -199,11 +200,11 @@ export function ComposerContextArea({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-6 max-w-full gap-1.5 rounded-full border-0 bg-da-well px-2.5 text-[11.5px] font-medium text-da-ink-2 hover:text-da-ink"
+              className="h-6 max-w-full gap-1.5 rounded-da-ribbon border-0 bg-da-well px-2.5 text-[11.5px] font-medium text-da-ink-2 hover:text-da-ink"
               disabled={frozenInput || full}
               onClick={() => onQuickAttach('page', currentDocument)}
             >
-              <FileText aria-hidden className="size-3 shrink-0 text-da-amber" />
+              <FileText aria-hidden className="size-3 shrink-0 text-da-accent-fg" />
               附加当前文章
             </Button>
           )}
@@ -212,11 +213,11 @@ export function ComposerContextArea({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-6 max-w-full gap-1.5 rounded-full border-0 bg-da-well px-2.5 text-[11.5px] font-medium text-da-ink-2 hover:text-da-ink"
+              className="h-6 max-w-full gap-1.5 rounded-da-ribbon border-0 bg-da-well px-2.5 text-[11.5px] font-medium text-da-ink-2 hover:text-da-ink"
               disabled={frozenInput || full}
               onClick={() => onQuickAttach('capture', currentCapture)}
             >
-              <Inbox aria-hidden className="size-3 shrink-0 text-da-amber" />
+              <Inbox aria-hidden className="size-3 shrink-0 text-da-accent-fg" />
               附加当前卡片
             </Button>
           )}
@@ -226,14 +227,13 @@ export function ComposerContextArea({
         <LayoutGroup id={chipGroupId}>
           <div aria-label="已附加上下文" className="flex flex-wrap gap-1.5 px-2 pt-1 pb-0.5">
             {outputContext && (
-              <span className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink">
+              <span className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-da-control bg-da-well pl-2.5 pr-1 text-xs text-da-ink">
                 <Layers aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
-                <span
-                  className="min-w-0 max-w-44 pointer-coarse:leading-[44px] pointer-coarse:min-h-11 pointer-coarse:min-w-11 truncate"
+                <FileName
+                  name={outputContext.title}
+                  className="max-w-44"
                   title={outputContext.ref.relativePath ?? outputContext.title}
-                >
-                  {outputContext.title}
-                </span>
+                />
                 <span className="da-tabular shrink-0 text-da-ink-2"> · v{outputContext.ref.version}</span>
                 <Tooltip content={documentDraft ? '移除源文件和文章目标' : '移除源文件'}>
                   <IconButton
@@ -249,7 +249,7 @@ export function ComposerContextArea({
               </span>
             )}
             {documentDraft && (
-              <span className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-full bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg">
+              <span className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-da-control bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg">
                 <FileText aria-hidden className="size-3.5 shrink-0" />
                 {documentDraft.request.kind === 'insert' ? (
                   <>
@@ -288,7 +288,7 @@ export function ComposerContextArea({
             {targetRef && (
               <span
                 data-slot="composer-target-ref-chip"
-                className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-full bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg"
+                className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-da-control bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg"
               >
                 {isRework ? (
                   <RotateCcw aria-hidden className="size-3.5 shrink-0" />
@@ -304,7 +304,7 @@ export function ComposerContextArea({
                   disabled={frozenInput}
                   aria-pressed={isRework}
                   onClick={onToggleRework}
-                  className="dm-chip shrink-0 cursor-pointer rounded-full px-2 py-0.5 text-[10.5px] font-medium text-da-accent-fg transition-colors hover:brightness-95 disabled:pointer-events-none disabled:opacity-50"
+                  className="dm-chip shrink-0 cursor-pointer rounded-da-ribbon px-2 py-0.5 text-[10.5px] font-medium text-da-accent-fg transition-colors hover:brightness-95 disabled:pointer-events-none disabled:opacity-50"
                 >
                   {isRework ? '改为修改' : '标记返工'}
                 </button>
@@ -331,7 +331,7 @@ export function ComposerContextArea({
               />
             ))}
             {selection && (
-              <span className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-full bg-da-well pl-2.5 pr-1 text-xs text-da-ink">
+              <span className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-da-control bg-da-well pl-2.5 pr-1 text-xs text-da-ink">
                 <TextQuote aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
                 <span className="min-w-0 truncate">
                   选区 · {Array.from(selection.text).slice(0, 40).join('')}
@@ -362,7 +362,7 @@ export function ComposerContextArea({
             {selectedSkills.map(skill => (
               <span
                 key={`skill:${skill.id}`}
-                className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-full bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg"
+                className="inline-flex h-7 pointer-coarse:h-11 max-w-full items-center gap-1.5 rounded-da-control bg-da-accent-soft pl-2.5 pr-1 text-xs font-medium text-da-accent-fg"
               >
                 <Sparkles aria-hidden className="size-3.5 shrink-0" />
                 <span className="min-w-0 max-w-44 truncate">{skill.name}</span>

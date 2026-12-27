@@ -6,8 +6,8 @@ import {
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button } from '@dontsapp/ui/kit/button';
 import { Input } from '@dontsapp/ui/kit/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@dontsapp/ui/kit/popover';
-import { Tooltip } from '@dontsapp/ui/kit/tooltip';
+import { Popover, PopoverContent } from '@dontsapp/ui/kit/popover';
+import { SelectionPopoverTrigger } from './selection-popover-trigger';
 import type { Editor } from '@tiptap/react';
 import {
   ArrowUp,
@@ -180,9 +180,9 @@ export function InlineAiPopover({
       }}
     >
       {children ? (
-        <Tooltip content="问 Agent">
-          <PopoverTrigger asChild>{children}</PopoverTrigger>
-        </Tooltip>
+        <SelectionPopoverTrigger editor={editor} label="问 Agent">
+          {children}
+        </SelectionPopoverTrigger>
       ) : null}
       <PopoverContent
         side="bottom"
@@ -220,7 +220,7 @@ export function InlineAiPopover({
           }}
         >
           <div className="relative flex min-w-0 flex-1 items-center">
-            <Sparkles aria-hidden className="pointer-events-none absolute left-3 size-3.5 text-da-amber" />
+            <Sparkles aria-hidden className="pointer-events-none absolute left-3 size-3.5 text-da-accent-fg" />
             <Input
               ref={inputRef}
               type="text"
@@ -295,7 +295,7 @@ export function InlineAiPopover({
                 className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-da-ribbon border-0 bg-transparent px-2.5 py-1.5 text-left text-[13px] text-da-ink transition-colors hover:bg-da-well focus-visible:bg-da-well focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-11"
                 onClick={() => dispatchPrompt(intent.prompt, true)}
               >
-                <Icon aria-hidden className="size-3.5 shrink-0 text-da-amber" />
+                <Icon aria-hidden className="size-3.5 shrink-0 text-da-accent-fg" />
                 <span className="min-w-0 flex-1 truncate">{intent.label}</span>
               </button>
             );

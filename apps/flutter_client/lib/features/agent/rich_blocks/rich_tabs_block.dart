@@ -51,7 +51,7 @@ class _RichTabsBlockState extends State<RichTabsBlock> {
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
             color: da.well,
-            borderRadius: da.borderRadiusFull,
+            borderRadius: da.borderRadiusTile,
           ),
           child: Wrap(
             spacing: 4,
@@ -106,7 +106,7 @@ class _RichTabsBlockState extends State<RichTabsBlock> {
                             width: 5,
                             height: 5,
                             decoration: BoxDecoration(
-                              color: da.amber,
+                              color: da.accentFg,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -163,7 +163,7 @@ class _TabPill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
           color: selected ? da.segmentThumb : Colors.transparent,
-          borderRadius: da.borderRadiusFull,
+          borderRadius: da.borderRadiusSegment,
           boxShadow: selected ? da.shadowSegment : null,
         ),
         child: Text(

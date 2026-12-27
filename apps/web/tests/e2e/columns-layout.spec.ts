@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+
 test.skip(process.env.E2E_LAYOUT_FIXTURE !== 'true', 'Requires isolated Vite fixture');
 
 test('column selection toolbar paints above block handles and layout controls stay compact', async ({ page }) => {
@@ -17,7 +18,13 @@ test('column selection toolbar paints above block handles and layout controls st
   );
   await toolbar.getByRole('button', { name: '加粗', exact: true }).click();
   await expect(text.locator('strong')).toBeVisible();
+  await text.click();
+  await expect(toolbar).toBeHidden();
+  await expect(page.getByRole('textbox', { name: '正文编辑器' })).toBeFocused();
   await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.getByRole('button', { name: '打开侧栏', exact: true })).toBeVisible();
+  // A change of docking mode must not replay the desktop slide on a narrower viewport.
+  expect(await page.locator('.workspace-main main').evaluate(el => el.getAnimations().length)).toBe(0);
   const columns = page.locator('.columns-node');
   await columns.scrollIntoViewIfNeeded();
   const bounds = (await columns.boundingBox())!;

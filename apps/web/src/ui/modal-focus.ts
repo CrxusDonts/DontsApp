@@ -1,4 +1,4 @@
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
 
 const focusableSelector = [
   'button:not(:disabled)',
@@ -33,4 +33,13 @@ export function containModalFocus(event: ReactKeyboardEvent<HTMLElement>): void 
     event.preventDefault();
     first.focus({ preventScroll: true });
   }
+}
+
+/** WebKit does not always focus a clicked button. A controlled dialog
+ * needs a real return target even when it opens from a pointer event. */
+export function openFromButton(open: () => void) {
+  return (event: ReactMouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.focus({ preventScroll: true });
+    open();
+  };
 }

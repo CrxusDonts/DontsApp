@@ -109,7 +109,7 @@ function SessionError({ error }: { error: Error }) {
     <main className="login-page relative isolate grid min-h-dvh place-items-center bg-transparent px-5 py-12 font-da-ui text-da-ink">
       <AtmosphereBackdrop variant="quiet" fixed={false} />
       <section className="login-panel da-glass-panel w-full max-w-md rounded-da-hero-panel p-8 max-sm:p-6">
-        <p className="m-0 mb-6 text-sm font-semibold text-da-amber">DontsApp</p>
+        <p className="m-0 mb-6 text-sm font-semibold text-da-accent-fg">DontsApp</p>
         <h1 className="m-0 text-[26px] font-bold tracking-tight text-da-ink sm:text-[30px]">暂时无法打开工作区</h1>
         <p className="my-5 break-words text-sm leading-7 text-da-danger" role="alert">
           {error.message}
@@ -119,7 +119,7 @@ function SessionError({ error }: { error: Error }) {
             重试
           </Button>
           <a
-            className="inline-flex min-h-10 items-center rounded-full px-4 text-sm text-da-ink-2 no-underline hover:bg-da-hover hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-amber"
+            className="inline-flex min-h-10 items-center rounded-da-control px-4 text-sm text-da-ink-2 no-underline hover:bg-da-hover hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-accent"
             href="/login"
           >
             返回登录

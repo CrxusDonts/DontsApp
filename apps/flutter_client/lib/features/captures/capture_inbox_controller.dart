@@ -54,6 +54,7 @@ class CaptureInboxController extends ChangeNotifier {
   List<dynamic> get items => _items;
   late final Set<String> selectedIds = UnmodifiableSetView(_selectedIds);
   String get view => _view;
+  bool get showsQuickCapture => _view != 'trashed';
   String get kind => _kind;
   String get appliedSearch => _appliedSearch;
   bool get hasNextPage => _nextPageQuery != null;

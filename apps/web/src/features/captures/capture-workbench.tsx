@@ -1,4 +1,3 @@
-import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 import { Button } from '@dontsapp/ui/kit/button';
 import {
   Dialog,
@@ -6,10 +5,11 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   type DialogOrigin,
+  DialogTitle,
   measureDialogOrigin,
 } from '@dontsapp/ui/kit/dialog';
+import { useMediaQuery } from '@dontsapp/ui/kit/motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
@@ -30,6 +30,7 @@ import { CaptureComposerHost } from './composing/capture-compose-surface';
 import type { CaptureComposerProps } from './composing/capture-composer';
 import { CaptureDetailDialog } from './detail/capture-detail-dialog';
 import { CaptureSplitPane } from './detail/capture-split-pane';
+import { findCaptureCard, focusCaptureCard } from './listing/capture-card';
 import {
   CaptureFilterNavigationContext,
   type CaptureFilterState,
@@ -38,7 +39,6 @@ import {
   filtersFromSearch,
   searchFromFilters,
 } from './listing/capture-filter-model';
-import { findCaptureCard, focusCaptureCard } from './listing/capture-card';
 import { CaptureInbox } from './listing/capture-inbox';
 import { useCaptureWorkbenchActions } from './use-capture-workbench-actions';
 import { CaptureUndoNotice } from './workflow/capture-undo';
@@ -240,9 +240,7 @@ export function CaptureWorkbench({
     }
   }
 
-  function handleSearchChange(value: string, composing: boolean) {
-    setSearchInput(value);
-    if (composing) return;
+  function handleSearchChange(value: string) {
     const trimmed = value.trim();
     setCommittedSearch(trimmed);
     clearTimeout(searchTimer.current);
@@ -401,7 +399,7 @@ export function CaptureWorkbench({
                     event.currentTarget.focus({ preventScroll: true });
                     handleCollect();
                   }}
-                  className="h-9 shrink-0 rounded-full px-3.5 text-[13px] font-medium md:hidden"
+                  className="h-9 shrink-0 rounded-da-control px-3.5 text-[13px] font-medium md:hidden"
                 >
                   <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
                   <span>随手记</span>
@@ -424,6 +422,7 @@ export function CaptureWorkbench({
             filters={filters}
             layout={layout}
             searchInput={searchInput}
+            onSearchInput={setSearchInput}
             onSearchChange={handleSearchChange}
             onClearSearch={clearSearch}
             onLayoutChange={handleLayoutChange}

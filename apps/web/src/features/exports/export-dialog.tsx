@@ -2,10 +2,10 @@ import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { Button } from '@dontsapp/ui/kit/button';
 import { Checkbox } from '@dontsapp/ui/kit/checkbox';
 import { Dialog, DialogContent, DialogTitle } from '@dontsapp/ui/kit/dialog';
-import { Input } from '@dontsapp/ui/kit/input';
+import { SearchInput } from '@dontsapp/ui/kit/search-input';
 import { useQuery } from '@tanstack/react-query';
 import { Download as FileArrowDownIcon, Search as MagnifyingGlassIcon } from 'lucide-react';
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useBackendClient } from '../../app/providers';
 import { EmptyState } from '../../ui/empty-state';
 import { getErrorMessage } from '../../ui/error-message';
@@ -88,6 +88,7 @@ export function ExportDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
+  const searchId = useId();
   const search = useRef<HTMLInputElement>(null);
   const active = useRef<AbortController | null>(null);
   const busyRef = useRef(false);
@@ -297,17 +298,18 @@ export function ExportDialog({
           </div>
         </div>
         <p>选择要打包的页面。归档只包含所选范围引用的附件，最多 100 个页面，最终 ZIP 不超过 20 MiB。</p>
-        <label className="mt-5 mb-4 grid gap-2 text-sm font-medium">
-          <span>搜索页面</span>
-          <Input
+        <div className="mt-5 mb-4 grid gap-2 text-sm font-medium">
+          <label htmlFor={searchId}>搜索页面</label>
+          <SearchInput
             ref={search}
-            type="search"
+            id={searchId}
             value={query}
             disabled={busy}
-            onChange={event => setQuery(event.currentTarget.value)}
+            clearLabel="清空页面搜索"
+            onValueChange={setQuery}
             placeholder="按标题或路径搜索"
           />
-        </label>
+        </div>
         <label className="my-4 flex min-h-11 cursor-pointer items-start gap-3 rounded-da-tile border-0 bg-da-well/65 p-4 [&>[role=checkbox]]:mt-1 [&>[role=checkbox]]:size-4 [&>[role=checkbox]]:shrink-0 [&>span]:grid [&>span]:min-w-0 [&>span]:gap-1 [&_strong]:text-sm [&_small]:text-xs [&_small]:leading-5 [&_small]:text-da-ink-2">
           <Checkbox
             aria-label="包含子页面"
@@ -417,7 +419,7 @@ export function ExportDialog({
             </Button>
           </div>
         )}
-        <div className="sticky -bottom-6 -mx-6 -mb-6 mt-6 flex flex-wrap justify-end gap-2 border-t-[0.5px] border-da-hairline bg-da-reading-surface-solid/95 px-6 py-4 backdrop-blur-md max-sm:-bottom-5 max-sm:-mx-5 max-sm:-mb-5 max-sm:px-5">
+        <div className="sticky -bottom-6 -mx-6 -mb-6 mt-6 flex flex-wrap justify-end gap-2 border-t-[0.5px] border-da-hairline bg-da-surface px-6 py-4 max-sm:-bottom-5 max-sm:-mx-5 max-sm:-mb-5 max-sm:px-5">
           <Button type="button" variant="ghost" onClick={close}>
             取消
           </Button>

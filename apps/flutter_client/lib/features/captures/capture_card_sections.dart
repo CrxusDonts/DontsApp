@@ -134,7 +134,7 @@ class CaptureCardBody extends StatelessWidget {
     if (data.kind == 'quote') {
       return Container(
         decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: da.amber, width: 2.5)),
+          border: Border(left: BorderSide(color: da.accentFg, width: 2.5)),
         ),
         padding: const EdgeInsets.only(left: 12),
         child: Column(

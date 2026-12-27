@@ -179,7 +179,9 @@ extension _DontsAppRoutes on _DontsAppState {
               initialAgentTab: AgentSettingsTab.values
                   .asNameMap()[state.uri.queryParameters['tab']],
               conversationId: state.uri.queryParameters['conversation'],
-              onClose: _router.canPop() ? _router.pop : null,
+              onClose: _isMobile
+                  ? (_router.canPop() ? _router.pop : null)
+                  : _closeDesktopSettings,
               onOpenAgent: () => _navigate('/agent'),
               androidUpdaterBridge: widget.androidUpdaterBridge,
               androidUpdateVersion: state.uri.queryParameters['update'],

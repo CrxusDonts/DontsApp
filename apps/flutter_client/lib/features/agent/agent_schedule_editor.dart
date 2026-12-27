@@ -203,13 +203,17 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
                 ),
               ),
               const SizedBox(height: 16),
-              TextField(
-                key: const ValueKey('schedule-instruction'),
-                controller: _instruction,
-                enabled: !_saving,
-                minLines: 1,
-                maxLines: 4,
-                decoration: da.textAreaDecoration.copyWith(labelText: '任务指令'),
+              DaLabeledField(
+                label: '任务指令',
+                child: TextField(
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  key: const ValueKey('schedule-instruction'),
+                  controller: _instruction,
+                  enabled: !_saving,
+                  minLines: 1,
+                  maxLines: 4,
+                  decoration: da.textAreaDecoration,
+                ),
               ),
               const SizedBox(height: 16),
               Align(
@@ -289,13 +293,14 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
                 const SizedBox(height: 12),
               ],
               if (!_once && _frequency == ScheduleFrequency.custom)
-                TextField(
-                  key: const ValueKey('schedule-cron'),
-                  controller: _custom,
-                  enabled: !_saving,
-                  decoration: const InputDecoration(
-                    labelText: 'Cron 表达式',
-                    helperText: '分 时 日 月 星期',
+                DaLabeledField(
+                  label: 'Cron 表达式',
+                  child: TextField(
+                    style: Theme.of(context).textTheme.bodyMedium,
+                    key: const ValueKey('schedule-cron'),
+                    controller: _custom,
+                    enabled: !_saving,
+                    decoration: const InputDecoration(helperText: '分 时 日 月 星期'),
                   ),
                 ),
               if (_once || _frequency != ScheduleFrequency.custom)
@@ -319,13 +324,14 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
                   ],
                 ),
               const SizedBox(height: 12),
-              TextField(
-                controller: _zone,
-                enabled: !_saving,
-                autocorrect: false,
-                decoration: const InputDecoration(
-                  labelText: '时区',
-                  hintText: 'Asia/Shanghai',
+              DaLabeledField(
+                label: '时区',
+                child: TextField(
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  controller: _zone,
+                  enabled: !_saving,
+                  autocorrect: false,
+                  decoration: const InputDecoration(hintText: 'Asia/Shanghai'),
                 ),
               ),
               if (_error != null)

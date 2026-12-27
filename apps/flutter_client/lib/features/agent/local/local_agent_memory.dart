@@ -99,14 +99,18 @@ class _LocalMemoryPanelState extends State<LocalMemoryPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (edit)
-            TextField(
-              key: const ValueKey('local-memory-content'),
-              controller: _text,
-              maxLength: 1000,
-              minLines: 2,
-              maxLines: 5,
-              enabled: !_busy,
-              decoration: da.textAreaDecoration.copyWith(labelText: '记忆正文'),
+            DaLabeledField(
+              label: '记忆正文',
+              child: TextField(
+                style: Theme.of(context).textTheme.bodyMedium,
+                key: const ValueKey('local-memory-content'),
+                controller: _text,
+                maxLength: 1000,
+                minLines: 2,
+                maxLines: 5,
+                enabled: !_busy,
+                decoration: da.textAreaDecoration,
+              ),
             )
           else
             Text(

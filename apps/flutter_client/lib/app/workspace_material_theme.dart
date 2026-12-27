@@ -5,27 +5,27 @@ import 'package:flutter/material.dart';
 import '../ui/core/da_tokens.dart';
 import 'workspace_material_overlay_theme.dart';
 
-/// Builds the Native Material [ThemeData] with [NoSplash.splashFactory]
+/// Builds the Soft Material [ThemeData] with [NoSplash.splashFactory]
 /// and attaches [DaTokens] as a [ThemeExtension].
 ThemeData workspaceTheme(Brightness brightness, {DaTokens? palette}) {
   final tokens = palette ?? DaTokens.forBrightness(brightness);
   final scheme =
       ColorScheme.fromSeed(
-        seedColor: tokens.amber,
+        seedColor: tokens.accent,
         brightness: brightness,
       ).copyWith(
-        primary: tokens.primary,
-        onPrimary: tokens.onPrimary,
-        primaryContainer: tokens.well,
-        onPrimaryContainer: tokens.ink,
+        primary: tokens.action,
+        onPrimary: tokens.onAction,
+        primaryContainer: tokens.accentSoft,
+        onPrimaryContainer: tokens.accentFg,
         secondary: tokens.primary,
         onSecondary: tokens.onPrimary,
         secondaryContainer: tokens.well,
         onSecondaryContainer: tokens.ink,
         surface: tokens.canvas,
-        surfaceContainerLowest: tokens.glassSolid,
+        surfaceContainerLowest: tokens.surface,
         surfaceContainerLow: tokens.readingSurfaceSolid,
-        surfaceContainer: tokens.glassSolid,
+        surfaceContainer: tokens.surface,
         surfaceContainerHigh: tokens.well,
         onSurface: tokens.ink,
         onSurfaceVariant: tokens.ink2,
@@ -38,17 +38,27 @@ ThemeData workspaceTheme(Brightness brightness, {DaTokens? palette}) {
       );
 
   final border = OutlineInputBorder(
-    borderRadius: tokens.borderRadiusFull,
-    borderSide: BorderSide(color: tokens.hairline, width: 0.5),
+    borderRadius: tokens.borderRadiusControl,
+    borderSide: BorderSide(color: tokens.lineStrong),
   );
   final buttonShape = RoundedRectangleBorder(
-    borderRadius: tokens.borderRadiusFull,
+    borderRadius: tokens.borderRadiusControl,
   );
   final controlTextStyle = tokens.uiTextStyle(
     fontSize: 13.5,
     fontWeight: FontWeight.w500,
     height: 1.25,
   );
+  // A focus indicator must stay visible even on neutral or selected buttons.
+  WidgetStateProperty<BorderSide> focusOutline({
+    bool outlined = false,
+    bool filled = false,
+  }) => WidgetStateProperty.resolveWith((states) {
+    if (states.contains(WidgetState.focused)) {
+      return BorderSide(color: filled ? tokens.ink : tokens.accent, width: 1.5);
+    }
+    return outlined ? BorderSide(color: tokens.lineStrong) : BorderSide.none;
+  });
   final overlays = buildWorkspaceMaterialOverlayThemes(
     brightness: brightness,
     tokens: tokens,
@@ -70,11 +80,11 @@ ThemeData workspaceTheme(Brightness brightness, {DaTokens? palette}) {
     colorScheme: scheme,
     scaffoldBackgroundColor: tokens.canvas,
     textSelectionTheme: TextSelectionThemeData(
-      cursorColor: tokens.amber,
-      selectionColor: tokens.amber.withValues(
+      cursorColor: tokens.accent,
+      selectionColor: tokens.accent.withValues(
         alpha: brightness == Brightness.dark ? 0.36 : 0.28,
       ),
-      selectionHandleColor: tokens.amber,
+      selectionHandleColor: tokens.accent,
     ),
     extensions: <ThemeExtension<dynamic>>[tokens],
     dividerTheme: DividerThemeData(
@@ -83,12 +93,12 @@ ThemeData workspaceTheme(Brightness brightness, {DaTokens? palette}) {
       space: 0.5,
     ),
     cardTheme: CardThemeData(
-      color: tokens.glassSolid,
+      color: tokens.surface,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: tokens.borderRadiusTile,
-        side: BorderSide(color: tokens.rimFlat, width: 0.5),
+        side: BorderSide(color: tokens.hairline, width: 0.5),
       ),
     ),
     dialogTheme: overlays.dialogTheme,
@@ -103,17 +113,14 @@ ThemeData workspaceTheme(Brightness brightness, {DaTokens? palette}) {
     timePickerTheme: overlays.timePickerTheme,
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        shape: RoundedRectangleBorder(
-          borderRadius: tokens.borderRadiusFull,
-          side: BorderSide(color: tokens.rimFlat, width: 0.5),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: tokens.borderRadiusControl),
         minimumSize: const Size(0, 36),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         textStyle: controlTextStyle.copyWith(fontWeight: FontWeight.w600),
         splashFactory: NoSplash.splashFactory,
-        backgroundColor: tokens.glow,
-        foregroundColor: tokens.onGlow,
-      ),
+        backgroundColor: tokens.action,
+        foregroundColor: tokens.onAction,
+      ).copyWith(side: focusOutline(filled: true)),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -122,10 +129,9 @@ ThemeData workspaceTheme(Brightness brightness, {DaTokens? palette}) {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         textStyle: controlTextStyle,
         splashFactory: NoSplash.splashFactory,
-        backgroundColor: tokens.glassSolid,
+        backgroundColor: tokens.surface,
         foregroundColor: tokens.ink,
-        side: BorderSide(color: tokens.hairline, width: 0.5),
-      ),
+      ).copyWith(side: focusOutline(outlined: true)),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
@@ -135,7 +141,7 @@ ThemeData workspaceTheme(Brightness brightness, {DaTokens? palette}) {
         textStyle: controlTextStyle,
         splashFactory: NoSplash.splashFactory,
         foregroundColor: tokens.ink,
-      ),
+      ).copyWith(side: focusOutline()),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
@@ -147,7 +153,7 @@ ThemeData workspaceTheme(Brightness brightness, {DaTokens? palette}) {
     inputDecorationTheme: InputDecorationTheme(
       isDense: true,
       filled: true,
-      fillColor: tokens.glassSolid,
+      fillColor: tokens.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       hintStyle: tokens.uiTextStyle(fontSize: 13.5, color: tokens.ink3),
       labelStyle: tokens.uiTextStyle(fontSize: 13.5, color: tokens.ink2),
@@ -159,8 +165,15 @@ ThemeData workspaceTheme(Brightness brightness, {DaTokens? palette}) {
       ),
       border: border,
       enabledBorder: border,
+      errorStyle: tokens.uiTextStyle(fontSize: 12, color: tokens.danger),
+      errorBorder: border.copyWith(
+        borderSide: BorderSide(color: tokens.danger),
+      ),
+      focusedErrorBorder: border.copyWith(
+        borderSide: BorderSide(color: tokens.danger, width: 1.5),
+      ),
       focusedBorder: border.copyWith(
-        borderSide: BorderSide(color: tokens.amber, width: 1.5),
+        borderSide: BorderSide(color: tokens.accent, width: 1.5),
       ),
     ),
     scrollbarTheme: ScrollbarThemeData(
@@ -176,7 +189,7 @@ ThemeData workspaceTheme(Brightness brightness, {DaTokens? palette}) {
       selectedColor: tokens.accentSoft,
       disabledColor: tokens.well.withValues(alpha: 0.6),
       side: BorderSide.none,
-      shape: RoundedRectangleBorder(borderRadius: tokens.borderRadiusFull),
+      shape: RoundedRectangleBorder(borderRadius: tokens.borderRadiusRibbon),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       labelPadding: const EdgeInsets.symmetric(horizontal: 4),
       labelStyle: tokens.uiTextStyle(
@@ -194,16 +207,16 @@ ThemeData workspaceTheme(Brightness brightness, {DaTokens? palette}) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       side: BorderSide(color: tokens.control, width: 1.2),
       fillColor: WidgetStateProperty.resolveWith<Color>((states) {
-        if (states.contains(WidgetState.selected)) return tokens.ink;
-        return tokens.glassSolid;
+        if (states.contains(WidgetState.selected)) return tokens.action;
+        return tokens.surface;
       }),
-      checkColor: WidgetStatePropertyAll<Color>(tokens.onPrimary),
+      checkColor: WidgetStatePropertyAll<Color>(tokens.onAction),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: const WidgetStatePropertyAll<Color>(Color(0xFFFFFFFF)),
       trackColor: WidgetStateProperty.resolveWith<Color>((states) {
-        if (states.contains(WidgetState.selected)) return tokens.amber;
-        return brightness == Brightness.dark ? tokens.control : tokens.well;
+        if (states.contains(WidgetState.selected)) return tokens.action;
+        return tokens.control;
       }),
       trackOutlineColor: const WidgetStatePropertyAll<Color>(
         Colors.transparent,
@@ -232,7 +245,7 @@ ThemeData workspaceTheme(Brightness brightness, {DaTokens? palette}) {
       collapsedTextColor: tokens.ink,
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
-      color: tokens.amber,
+      color: tokens.accent,
       linearTrackColor: tokens.well,
       circularTrackColor: tokens.well,
     ),

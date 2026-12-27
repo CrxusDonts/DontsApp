@@ -25,7 +25,7 @@ const double kWorkspaceSidebarMinWidth = 200.0;
 /// Maximum user-resizable width of the workspace sidebar.
 const double kWorkspaceSidebarMaxWidth = 340.0;
 
-/// Outer floating margin around desktop glass sidebar and right panels.
+/// Outer floating margin around desktop sidebar and right panels.
 const double kWorkspaceFloatingMargin = 12.0;
 
 /// Air gutter between desktop floating sidebar and primary workspace content.
@@ -33,6 +33,20 @@ const double kWorkspaceSidebarGutter = 12.0;
 
 /// SharedPreferences key used to persist the user's preferred sidebar width.
 const String kWorkspaceSidebarWidthPreferenceKey = 'workspace.sidebarWidth';
+
+/// The shell has already constrained MediaQuery to the workspace window.
+/// A sidebar, rail or inspector can shrink a route's content, never change
+/// its navigation mode. Standalone and embedded views own their bounds.
+double workspaceRouteWidth(
+  BuildContext context,
+  BoxConstraints constraints, {
+  required bool usesShell,
+}) {
+  final window = MediaQuery.sizeOf(context).width;
+  return usesShell || constraints.maxWidth >= window
+      ? window
+      : constraints.maxWidth;
+}
 
 /// Exposes whether the enclosing [WorkspaceSidebarFrame] is collapsed so top
 /// bars rendered by route content can reserve leading clearance for the macOS
@@ -87,9 +101,7 @@ class WorkspaceMobileDrawerScope extends InheritedWidget {
       isDrawerOpen != oldWidget.isDrawerOpen;
 }
 
-/// Renders a Native floating glass circle trigger for opening the slide-over
-/// sidebar drawer on compact mobile viewports; returns [SizedBox.shrink] on
-/// wide layouts.
+/// Opens the sidebar when a compact drawer is available.
 class WorkspaceMobileDrawerButton extends StatelessWidget {
   const WorkspaceMobileDrawerButton({super.key, this.size = 38});
 

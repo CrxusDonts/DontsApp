@@ -10,10 +10,12 @@ Future<void> showKeyboardShortcuts(BuildContext context) {
     context: context,
     builder: (dialogContext) => ensureDaShadTheme(
       dialogContext,
-      child: ShadDialog(
+      child: DaDialog(
         constraints: const BoxConstraints(maxWidth: 540, maxHeight: 620),
         title: const Text('快捷键'),
         description: const Text('快捷键按所在页面或编辑器生效。'),
+        scrollable: false,
+        closeIcon: const SizedBox.shrink(),
         actions: <Widget>[
           ShadButton.outline(
             size: ShadButtonSize.sm,
@@ -21,19 +23,8 @@ Future<void> showKeyboardShortcuts(BuildContext context) {
             child: const Text('关闭'),
           ),
         ],
-        child: Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: (MediaQuery.sizeOf(dialogContext).height * 0.72).clamp(
-                240.0,
-                420.0,
-              ),
-            ),
-            child: const SingleChildScrollView(
-              child: ShortcutsSettings(showHeader: false),
-            ),
-          ),
+        child: const DaDialogScrollBody(
+          child: ShortcutsSettings(showHeader: false),
         ),
       ),
     ),

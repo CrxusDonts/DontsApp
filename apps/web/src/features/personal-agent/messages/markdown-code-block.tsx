@@ -67,7 +67,7 @@ function CopyCodeButton({ text }: { text: string }) {
       aria-label="复制代码"
       data-copied={copied ? 'true' : undefined}
       onClick={() => void copy(text)}
-      className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-amber data-[copied=true]:bg-da-success-tint data-[copied=true]:text-da-success [&_svg]:size-3"
+      className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-accent data-[copied=true]:bg-da-success-tint data-[copied=true]:text-da-success [&_svg]:size-3"
     >
       {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
       <span>{copied ? '已复制' : state === 'error' ? '复制失败，请重试' : '复制'}</span>
@@ -121,7 +121,7 @@ function InteractiveVisualCodeCard({
           <Icon aria-hidden className="size-3.5 shrink-0 text-da-ink-2" />
           <span className="truncate font-semibold text-da-ink">{title}</span>
           {badge && (
-            <span className="hidden rounded-full bg-da-well px-2 py-0.5 font-da-mono text-[10.5px] text-da-ink-2 sm:inline-block">
+            <span className="hidden rounded-da-ribbon bg-da-well px-2 py-0.5 font-da-mono text-[10.5px] text-da-ink-2 sm:inline-block">
               {badge}
             </span>
           )}
@@ -147,7 +147,7 @@ function InteractiveVisualCodeCard({
               aria-pressed={wrapped}
               title="超长行按代码块宽度折行，不改变内容"
               onClick={() => setWrapped(value => !value)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-amber aria-pressed:bg-da-well aria-pressed:text-da-ink [&_svg]:size-3"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 py-1 text-[11.5px] text-da-ink-2 transition-colors hover:bg-da-well hover:text-da-ink focus-visible:outline-2 focus-visible:outline-da-accent aria-pressed:bg-da-well aria-pressed:text-da-ink [&_svg]:size-3"
             >
               <WrapText aria-hidden />
               <span>自动换行</span>

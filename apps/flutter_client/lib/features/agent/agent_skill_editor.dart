@@ -451,9 +451,10 @@ class _AgentSkillEditorState extends State<AgentSkillEditor> {
               if (_readOnly) const ShadBadge.secondary(child: Text('只读')),
             ],
           ),
+          contentPadding: DaDialogScrollBody.insets,
           content: SizedBox(
             width: 650,
-            child: SingleChildScrollView(
+            child: DaDialogScrollBody(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
@@ -565,16 +566,18 @@ class _AgentSkillEditorState extends State<AgentSkillEditor> {
           ),
           actions: <Widget>[
             if (_id != null && !_loading && (!_ready || _revisionConflict))
-              ShadButton.outline(
+              daButton(
+                variant: ShadButtonVariant.outline,
                 onPressed: _saving ? null : _load,
                 child: const Text('重新载入'),
               ),
-            ShadButton.ghost(
+            daButton(
+              variant: ShadButtonVariant.ghost,
               onPressed: _saving ? null : () => Navigator.pop(context),
               child: Text(_readOnly ? '关闭' : '取消'),
             ),
             if (!_readOnly && _ready)
-              ShadButton(
+              daButton(
                 onPressed: _loading || _saving || _revisionConflict
                     ? null
                     : _save,

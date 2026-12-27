@@ -3,12 +3,24 @@ import {
   applyMindMapThemeVariables,
   buildMindElixirTheme,
   fromMindElixirData,
+  resolveWorkspaceMindMapTheme,
   toMindElixirData,
 } from '@dontsapp/editor/browser/mindmap-adapter';
 import { parseMindMapMarkdown } from '@dontsapp/editor/rich-blocks';
 import { describe, expect, it } from 'vitest';
 
 describe('mindmap-adapter conversions and theming', () => {
+  it('uses Soft colors for unmounted and embedded mind maps without overriding the host palette', () => {
+    expect(resolveWorkspaceMindMapTheme().tokens.accent).toBe('#155fc4');
+    const host = document.createElement('div');
+    const doc = document.implementation.createHTMLDocument();
+    doc.documentElement.dataset.theme = 'dark';
+    doc.body.append(host);
+    expect(resolveWorkspaceMindMapTheme(host).tokens).toMatchObject({ bg: '#181818', accent: '#80b4ff' });
+    host.style.setProperty('--da-accent-fg', '#4466cc');
+    expect(resolveWorkspaceMindMapTheme(host).tokens.accent).toBe('#4466cc');
+  });
+
   it('converts MindMapBlockData <-> MindElixirData while preserving notes and both-side balance', () => {
     const parsed = parseMindMapMarkdown(
       [

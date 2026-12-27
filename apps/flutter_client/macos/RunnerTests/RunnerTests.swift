@@ -25,6 +25,104 @@ final class RunnerTests: XCTestCase {
     response { CoverImageInput.readClipboard(pasteboard, window: nil, result: $0) }
   }
 
+  private final class TestWindow: MainFlutterWindow {
+    override var isKeyWindow: Bool { true }
+  }
+
+  private final class FocusableView: NSView {
+    override var acceptsFirstResponder: Bool { true }
+  }
+
+  @MainActor
+  func testFullScreenKeepsTheEditorFocusedUntilFocusActuallyChanges() {
+    let rect = NSRect(x: 0, y: 0, width: 320, height: 240)
+    let window = TestWindow(contentRect: rect, styleMask: [.titled], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    defer { window.close() }
+    let controller = NSViewController()
+    controller.view = NSView(frame: rect)
+    window.contentViewController = controller
+    let flutter = FocusableView(frame: rect)
+    let field = FocusableView(frame: rect)
+    let web = WorkspaceWebView(frame: rect)
+    controller.view.addSubview(flutter)
+    flutter.addSubview(web)
+    controller.view.addSubview(field)
+    XCTAssertTrue(window.makeFirstResponder(web))
+
+    // The engine can request focus again after AppKit finishes the transition.
+    window.windowWillEnterFullScreen(Notification(name: NSWindow.willEnterFullScreenNotification, object: window))
+    XCTAssertFalse(window.makeFirstResponder(flutter))
+    window.windowDidEnterFullScreen(Notification(name: NSWindow.didEnterFullScreenNotification, object: window))
+    XCTAssertFalse(window.makeFirstResponder(flutter))
+    XCTAssertTrue(window.firstResponder === web)
+
+    XCTAssertTrue(window.makeFirstResponder(field))
+    XCTAssertTrue(window.makeFirstResponder(web))
+    XCTAssertTrue(window.makeFirstResponder(flutter))
+
+    XCTAssertTrue(window.makeFirstResponder(web))
+    window.windowWillExitFullScreen(Notification(name: NSWindow.willExitFullScreenNotification, object: window))
+    XCTAssertFalse(window.makeFirstResponder(flutter))
+    window.windowDidFailToExitFullScreen(window)
+    XCTAssertTrue(window.makeFirstResponder(flutter))
+
+    XCTAssertTrue(window.makeFirstResponder(web))
+    window.windowWillExitFullScreen(Notification(name: NSWindow.willExitFullScreenNotification, object: window))
+    window.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification, object: window))
+    XCTAssertTrue(window.makeFirstResponder(flutter))
+  }
+
+  @MainActor
+  func testLeavingAnEmbeddedEditorOnlyReturnsAbandonedFocusToFlutter() async {
+    let rect = NSRect(x: 0, y: 0, width: 320, height: 240)
+    let window = TestWindow(contentRect: rect, styleMask: [.titled], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    defer { window.close() }
+    let controller = NSViewController()
+    controller.view = NSView(frame: rect)
+    window.contentViewController = controller
+    let flutter = FocusableView(frame: rect)
+    let field = FocusableView(frame: rect)
+    let web = WorkspaceWebView(frame: rect)
+    controller.view.addSubview(flutter)
+    controller.view.addSubview(field)
+    flutter.addSubview(web)
+    func nextTurn() async {
+      await withCheckedContinuation { done in
+        DispatchQueue.main.async { done.resume() }
+      }
+    }
+
+    // Opening settings by keyboard removes the platform view without a click.
+    XCTAssertTrue(window.makeFirstResponder(web))
+    web.removeFromSuperview()
+    await nextTurn()
+    XCTAssertTrue(window.firstResponder === flutter)
+
+    // A newly focused field owns the next keystroke, even on the same turn.
+    flutter.addSubview(web)
+    XCTAssertTrue(window.makeFirstResponder(web))
+    web.removeFromSuperview()
+    XCTAssertTrue(window.makeFirstResponder(field))
+    await nextTurn()
+    XCTAssertTrue(window.firstResponder === field)
+
+    // Reparenting the same web view should not transfer focus to Flutter.
+    flutter.addSubview(web)
+    XCTAssertTrue(window.makeFirstResponder(web))
+    web.removeFromSuperview()
+    flutter.addSubview(web)
+    await nextTurn()
+    XCTAssertFalse(window.firstResponder === flutter)
+
+    // A blur within a live editor is not a navigation.
+    XCTAssertTrue(window.makeFirstResponder(web))
+    XCTAssertTrue(window.makeFirstResponder(nil))
+    await nextTurn()
+    XCTAssertTrue(window.firstResponder === window)
+  }
+
   func testPastedScreenshotAndFinderFile() throws {
     let png = try XCTUnwrap(Data(base64Encoded:
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZegAAAABJRU5ErkJggg=="))

@@ -141,121 +141,141 @@ class _AgentModelProviderEditorState extends State<AgentModelProviderEditor> {
     final editable = !busy && !conflict && pending == null;
     return ensureDaShadTheme(
       context,
-      child: AlertDialog(
-        title: Text(widget.provider == null ? '添加服务商' : '编辑服务商'),
-        content: SizedBox(
-          width: 520,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: name,
-                  enabled: editable,
-                  maxLength: 80,
-                  decoration: const InputDecoration(labelText: '服务商名称'),
-                ),
-                DaSelect<String>(
-                  key: const ValueKey('agent-provider-api-style'),
-                  label: 'API 协议',
-                  value: style,
-                  enabled: editable,
-                  options: const <DaSelectOption<String>>[
-                    DaSelectOption<String>(
-                      value: 'responses',
-                      label: 'OpenAI Responses',
-                    ),
-                    DaSelectOption<String>(
-                      value: 'gemini',
-                      label: 'Google Gemini',
-                    ),
-                  ],
-                  onChanged: editable
-                      ? (v) {
-                          if (v == null) return;
-                          setState(() {
-                            style = v;
-                            if (v == 'gemini' && endpoint.text.isEmpty) {
-                              endpoint.text = _googleBase;
-                            }
-                            if (v == 'responses') {
-                              if (endpoint.text == _googleBase) {
-                                endpoint.clear();
-                              }
-                            }
-                            if (!_supportsOutboundProxy(v, endpoint.text)) {
-                              useProxy = false;
-                            }
-                          });
-                        }
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: endpoint,
-                  enabled: editable,
-                  maxLength: 2048,
-                  onChanged: (value) {
-                    setState(() {
-                      if (!_supportsOutboundProxy(style, value)) {
-                        useProxy = false;
-                      }
-                    });
-                  },
-                  decoration: InputDecoration(
-                    labelText: 'API 基础地址',
-                    hintText: style == 'gemini'
-                        ? _googleBase
-                        : 'https://api.openai.com/v1',
-                  ),
-                ),
-                TextField(
-                  controller: secret,
-                  enabled: editable,
-                  obscureText: true,
-                  enableSuggestions: false,
-                  autocorrect: false,
-                  maxLength: 4096,
-                  decoration: InputDecoration(
-                    labelText: 'API Key',
-                    helperText: widget.provider == null
-                        ? null
-                        : '留空沿用当前密钥。变更端点或协议时须重新填写。',
-                  ),
-                ),
-                if (_supportsOutboundProxy(style, endpoint.text))
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('通过 Cloudflare 出站代理'),
-                    subtitle: const Text('将模型密钥和请求内容发送给账号配置的代理。'),
-                    value: useProxy,
-                    onChanged: editable
-                        ? (v) => setState(() => useProxy = v)
-                        : null,
-                  ),
-                if (error case final message?)
-                  Text(
-                    message,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          ShadButton.ghost(
-            onPressed: busy ? null : () => Navigator.pop(context),
-            child: const Text('取消'),
-          ),
-          ShadButton(
-            onPressed: busy || conflict ? null : save,
-            child: Text(pending == null ? '保存服务商' : '重试原保存'),
-          ),
-        ],
+      child: DaDraftGuard(
+        busy: busy,
+        changed: () =>
+            pending != null ||
+            name.text != (widget.provider?['name'] ?? '') ||
+            endpoint.text != (widget.provider?['baseUrl'] ?? '') ||
+            secret.text.isNotEmpty ||
+            style != (widget.provider?['apiStyle'] ?? 'responses') ||
+            useProxy != (widget.provider?['useProxy'] == true),
+        confirmDiscard: (context) =>
+            confirmAgentSettingsDiscard(context, pending: pending != null),
+        child: _dialog(context, editable),
       ),
     );
   }
+
+  Widget _dialog(BuildContext context, bool editable) => AlertDialog(
+    title: Text(widget.provider == null ? '添加服务商' : '编辑服务商'),
+    contentPadding: DaDialogScrollBody.insets,
+    content: SizedBox(
+      width: 520,
+      child: DaDialogScrollBody(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            DaLabeledField(
+              label: '服务商名称',
+              child: TextField(
+                style: Theme.of(context).textTheme.bodyMedium,
+                controller: name,
+                enabled: editable,
+                maxLength: 80,
+              ),
+            ),
+            DaSelect<String>(
+              key: const ValueKey('agent-provider-api-style'),
+              label: 'API 协议',
+              value: style,
+              enabled: editable,
+              options: const <DaSelectOption<String>>[
+                DaSelectOption<String>(
+                  value: 'responses',
+                  label: 'OpenAI Responses',
+                ),
+                DaSelectOption<String>(value: 'gemini', label: 'Google Gemini'),
+              ],
+              onChanged: editable
+                  ? (v) {
+                      if (v == null) return;
+                      setState(() {
+                        style = v;
+                        if (v == 'gemini' && endpoint.text.isEmpty) {
+                          endpoint.text = _googleBase;
+                        }
+                        if (v == 'responses') {
+                          if (endpoint.text == _googleBase) {
+                            endpoint.clear();
+                          }
+                        }
+                        if (!_supportsOutboundProxy(v, endpoint.text)) {
+                          useProxy = false;
+                        }
+                      });
+                    }
+                  : null,
+            ),
+            const SizedBox(height: 12),
+            DaLabeledField(
+              label: 'API 基础地址',
+              child: TextField(
+                style: Theme.of(context).textTheme.bodyMedium,
+                controller: endpoint,
+                enabled: editable,
+                maxLength: 2048,
+                onChanged: (value) {
+                  setState(() {
+                    if (!_supportsOutboundProxy(style, value)) {
+                      useProxy = false;
+                    }
+                  });
+                },
+                decoration: InputDecoration(
+                  hintText: style == 'gemini'
+                      ? _googleBase
+                      : 'https://api.openai.com/v1',
+                ),
+              ),
+            ),
+            DaLabeledField(
+              label: 'API Key',
+              child: TextField(
+                style: Theme.of(context).textTheme.bodyMedium,
+                controller: secret,
+                enabled: editable,
+                obscureText: true,
+                enableSuggestions: false,
+                autocorrect: false,
+                maxLength: 4096,
+                decoration: InputDecoration(
+                  helperText: widget.provider == null
+                      ? null
+                      : '留空沿用当前密钥。变更端点或协议时须重新填写。',
+                ),
+              ),
+            ),
+            if (_supportsOutboundProxy(style, endpoint.text))
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('通过 Cloudflare 出站代理'),
+                subtitle: const Text('将模型密钥和请求内容发送给账号配置的代理。'),
+                value: useProxy,
+                onChanged: editable
+                    ? (v) => setState(() => useProxy = v)
+                    : null,
+              ),
+            if (error case final message?)
+              Text(
+                message,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      daButton(
+        variant: ShadButtonVariant.ghost,
+        onPressed: busy ? null : () => Navigator.maybePop(context),
+        child: const Text('取消'),
+      ),
+      daButton(
+        onPressed: busy || conflict ? null : save,
+        child: Text(pending == null ? '保存服务商' : '重试原保存'),
+      ),
+    ],
+  );
 }

@@ -301,12 +301,12 @@ export function QuickCaptureBar({
     <div
       data-quick-capture
       data-expanded={isExpanded ? 'true' : 'false'}
-      className={`da-glass-panel @container rounded-da-panel text-da-ink transition-[box-shadow,background-color] duration-(--da-dur-overlay) motion-reduce:transition-none ${
+      className={`da-soft-composer @container text-da-ink motion-reduce:transition-none ${
         dragging
-          ? 'bg-da-accent-soft/35 px-5 py-4 ring-2 ring-da-amber/45'
+          ? 'bg-da-accent-soft/35 px-5 py-4 ring-2 ring-da-accent-fg/45'
           : isExpanded
-            ? 'px-5 py-4 focus-within:ring-2 focus-within:ring-da-ring'
-            : 'min-h-[54px] px-5 hover:bg-da-surface/85 focus-within:ring-2 focus-within:ring-da-ring'
+            ? 'px-4 py-4'
+            : 'min-h-[54px] px-4 hover:border-da-control'
       }`}
       onClick={() => {
         if (!isExpanded && !locked) openInline();

@@ -285,9 +285,10 @@ class _AgentMcpConnectionFormState extends State<AgentMcpConnectionForm> {
       context,
       child: AlertDialog(
         title: Text(_created == null ? '添加服务连接' : '完成服务连接'),
+        contentPadding: DaDialogScrollBody.insets,
         content: SizedBox(
           width: 380,
-          child: SingleChildScrollView(
+          child: DaDialogScrollBody(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -317,17 +318,23 @@ class _AgentMcpConnectionFormState extends State<AgentMcpConnectionForm> {
                   ),
                   const SizedBox(height: 12),
                   if (_profile == 'custom') ...[
-                    TextField(
-                      controller: _name,
-                      enabled: !disabled,
-                      decoration: const InputDecoration(labelText: '连接名称'),
+                    DaLabeledField(
+                      label: '连接名称',
+                      child: TextField(
+                        style: Theme.of(context).textTheme.bodyMedium,
+                        controller: _name,
+                        enabled: !disabled,
+                      ),
                     ),
                     const SizedBox(height: 10),
-                    TextField(
-                      controller: _endpoint,
-                      enabled: !disabled,
-                      keyboardType: TextInputType.url,
-                      decoration: const InputDecoration(labelText: 'MCP 服务地址'),
+                    DaLabeledField(
+                      label: 'MCP 服务地址',
+                      child: TextField(
+                        style: Theme.of(context).textTheme.bodyMedium,
+                        controller: _endpoint,
+                        enabled: !disabled,
+                        keyboardType: TextInputType.url,
+                      ),
                     ),
                     const SizedBox(height: 12),
                   ],
@@ -361,13 +368,16 @@ class _AgentMcpConnectionFormState extends State<AgentMcpConnectionForm> {
                   ),
                   const SizedBox(height: 12),
                   if (_mode == 'bearer')
-                    TextField(
-                      controller: _credential,
-                      enabled: !disabled,
-                      obscureText: true,
-                      enableSuggestions: false,
-                      autocorrect: false,
-                      decoration: const InputDecoration(labelText: '令牌'),
+                    DaLabeledField(
+                      label: '令牌',
+                      child: TextField(
+                        style: Theme.of(context).textTheme.bodyMedium,
+                        controller: _credential,
+                        enabled: !disabled,
+                        obscureText: true,
+                        enableSuggestions: false,
+                        autocorrect: false,
+                      ),
                     ),
                 ],
                 if (_authorization != null) ...[
@@ -384,11 +394,12 @@ class _AgentMcpConnectionFormState extends State<AgentMcpConnectionForm> {
           ),
         ),
         actions: [
-          ShadButton.ghost(
+          daButton(
+            variant: ShadButtonVariant.ghost,
             onPressed: _busy ? null : () => Navigator.pop(context),
             child: const Text('关闭'),
           ),
-          ShadButton(
+          daButton(
             onPressed: _busy || _authorization != null || _profile.isEmpty
                 ? null
                 : _connect,

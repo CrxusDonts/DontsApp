@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/data/api_client.dart';
 import 'package:dontsapp_client/features/agent/agent_conversation_list.dart';
+import 'package:dontsapp_client/features/agent/agent_execution_step.dart';
 import 'package:dontsapp_client/features/agent/agent_execution_terminal.dart';
 import 'package:dontsapp_client/features/agent/agent_proposal_inline_diff.dart';
 import 'package:dontsapp_client/features/agent/agent_soft_theme.dart';
@@ -14,6 +15,7 @@ import 'package:dontsapp_client/ui/core/ui_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_ui/shadcn_ui.dart' show LucideIcons;
 
 const step = <String, dynamic>{
   'id': 'step',
@@ -57,39 +59,47 @@ void main() {
   setUp(() => DaMotion.disableContinuousAnimations = true);
   tearDown(() => DaMotion.disableContinuousAnimations = false);
 
-  testWidgets('history placeholders fit a short desktop sidebar', (
-    tester,
-  ) async {
-    final search = TextEditingController();
-    addTearDown(search.dispose);
-    await tester.pumpWidget(
-      _wrap(
-        SizedBox(
-          width: 288,
-          height: 200,
-          child: AgentConversationList(
-            conversations: const [],
-            selectedId: null,
-            searchController: search,
-            expandedGroups: const {},
-            collapsedSearchGroups: const {},
-            onCreateConversation: () {},
-            onSelectConversation: (_) {},
-            onLocateAttention: (_, _) {},
-            onSearchChanged: (_) {},
-            onToggleGroup: (_) {},
-            loading: true,
-            touchMode: false,
+  for (final height in [200.0, 540.0]) {
+    testWidgets('history placeholders align below controls at $height points', (
+      tester,
+    ) async {
+      final search = TextEditingController();
+      addTearDown(search.dispose);
+      for (final loading in [true, false]) {
+        await tester.pumpWidget(
+          _wrap(
+            SizedBox(
+              width: 288,
+              height: height,
+              child: AgentConversationList(
+                conversations: const [],
+                selectedId: null,
+                searchController: search,
+                expandedGroups: const {},
+                collapsedSearchGroups: const {},
+                onCreateConversation: () {},
+                onSelectConversation: (_) {},
+                onLocateAttention: (_, _) {},
+                onSearchChanged: (_) {},
+                onToggleGroup: (_) {},
+                loading: loading,
+                touchMode: false,
+              ),
+            ),
           ),
-        ),
-      ),
-    );
-    expect(
-      find.byKey(const ValueKey('agent-history-skeleton')),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
+        );
+        await tester.pump(const Duration(milliseconds: 250));
+        final status = find.byKey(
+          ValueKey(loading ? 'agent-history-skeleton' : 'agent-history-empty'),
+        );
+        expect(status, findsOneWidget);
+        final top = tester.getTopLeft(status).dy;
+        final bottom = tester.getBottomLeft(find.text('新对话').first).dy;
+        expect(top - bottom, inInclusiveRange(0, 65));
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
 
   test(
     'inline diff preserves both versions, combined glyphs and separate edits',
@@ -151,6 +161,69 @@ void main() {
       '超时 3 → 6 秒，上限 13.5 → 16.5 秒',
     );
   });
+
+  testWidgets('a missing required delivery never shows a success check', (
+    tester,
+  ) async {
+    final api = _Api();
+    Future<void> show(String status, {bool required = true}) async {
+      await tester.pumpWidget(
+        _wrap(
+          AgentTaskExecution(
+            task: {
+              'id': 'task',
+              'status': 'completed',
+              'deliveries': [
+                {
+                  'kind': 'answer',
+                  'label': '回答问题',
+                  'status': status,
+                  'required': required,
+                },
+              ],
+            },
+            api: api,
+            historyVersion: 0,
+            onOpenFile: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show('incomplete');
+    expect(find.text('回答问题 · 未完成'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.triangleAlert), findsOneWidget);
+    expect(find.byIcon(LucideIcons.circleCheck), findsNothing);
+    await show('incomplete', required: false);
+    expect(find.byIcon(LucideIcons.circleCheck), findsOneWidget);
+    await show('delivered');
+    expect(find.byIcon(LucideIcons.circleCheck), findsOneWidget);
+  });
+
+  testWidgets(
+    'a delegation summary shows the assignment without the model instructions',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          AgentExecutionStep(
+            api: _Api(),
+            item: {
+              ...step,
+              'name': 'delegate_tasks',
+              'preview': '核对文章中的引用',
+              'outputPreview': '请根据子任务结果生成最终回复',
+            },
+            taskId: 'task',
+            historyVersion: 0,
+            onOpenFile: (_) {},
+          ),
+        ),
+      );
+      expect(find.text('核对文章中的引用'), findsOneWidget);
+      expect(find.textContaining('根据子任务结果'), findsNothing);
+    },
+  );
 
   testWidgets(
     'a finished trace folds after a pause unless a step was inspected',

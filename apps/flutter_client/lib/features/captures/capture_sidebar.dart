@@ -45,100 +45,133 @@ class CaptureSidebar extends StatelessWidget {
     final selectedViewIndex = _views.indexWhere((entry) => entry.$1 == view);
     return Material(
       color: Colors.transparent,
-      child: CustomScrollView(
-        key: const PageStorageKey('capture-sidebar-scroll'),
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _sectionLabel(context, '视图筛选'),
-                  DaSlidingTrack(
-                    key: const ValueKey('capture-sidebar-views-track'),
-                    axis: Axis.vertical,
-                    spacing: 2,
-                    selectedIndex: selectedViewIndex,
-                    thumb: DecoratedBox(
-                      key: const ValueKey('capture-sidebar-views-pill'),
-                      decoration: BoxDecoration(
-                        color: da.well,
-                        borderRadius: da.borderRadiusFull,
-                      ),
-                    ),
-                    children: [
-                      for (final (id, label, icon, countKey) in _views)
-                        _SidebarRow(
-                          key: ValueKey('capture-filter-view-$id'),
-                          icon: icon,
-                          label: label,
-                          selected: view == id,
-                          managedSelectionBackground: true,
-                          count: counts[countKey],
-                          onTap: onView == null ? null : () => onView!(id),
+      child: DaScrollFade(
+        child: CustomScrollView(
+          key: const PageStorageKey('capture-sidebar-scroll'),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _sectionLabel(context, '视图筛选'),
+                    DaSlidingTrack(
+                      key: const ValueKey('capture-sidebar-views-track'),
+                      axis: Axis.vertical,
+                      spacing: 2,
+                      selectedIndex: selectedViewIndex,
+                      thumb: DecoratedBox(
+                        key: const ValueKey('capture-sidebar-views-pill'),
+                        decoration: BoxDecoration(
+                          color: da.accentSoft,
+                          borderRadius: da.borderRadiusRibbon,
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _sectionLabel(context, '类型'),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
+                      ),
                       children: [
-                        for (final (id, label, icon) in _kinds)
-                          _KindPill(
-                            key: ValueKey('capture-filter-kind-$id'),
+                        for (final (id, label, icon, countKey) in _views)
+                          _SidebarRow(
+                            key: ValueKey('capture-filter-view-$id'),
                             icon: icon,
                             label: label,
-                            selected: kind == id,
-                            onTap: onKind == null
-                                ? null
-                                : () => onKind!(kind == id ? '' : id),
+                            selected: view == id,
+                            managedSelectionBackground: true,
+                            count: counts[countKey],
+                            onTap: onView == null ? null : () => onView!(id),
                           ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(child: _sectionLabel(context, '标签')),
-                      if (tag.isNotEmpty)
-                        Tooltip(
-                          message: '清除标签筛选',
-                          child: _ClearTagButton(
-                            onTap: onTag == null ? null : () => onTag!(''),
+                    const SizedBox(height: 12),
+                    _sectionLabel(context, '类型'),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: LayoutBuilder(
+                        builder: (context, bounds) {
+                          const gap = 4.0;
+                          final minCell =
+                              27 +
+                              2 * MediaQuery.textScalerOf(context).scale(12);
+                          final columns =
+                              ((bounds.maxWidth + gap) / (minCell + gap))
+                                  .floor();
+                          return DaReflowGrid(
+                            crossAxisCount: columns >= 4
+                                ? 4
+                                : columns >= 2
+                                ? 2
+                                : 1,
+                            crossAxisSpacing: gap,
+                            mainAxisSpacing: gap,
+                            children: [
+                              for (final (id, label, icon) in _kinds)
+                                _KindPill(
+                                  key: ValueKey('capture-filter-kind-$id'),
+                                  icon: icon,
+                                  label: label,
+                                  selected: kind == id,
+                                  onTap: onKind == null
+                                      ? null
+                                      : () => onKind!(kind == id ? '' : id),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(child: _sectionLabel(context, '标签')),
+                        if (tag.isNotEmpty)
+                          DaIconButton(
+                            tooltip: '清除标签筛选',
+                            icon: LucideIcons.x,
+                            size: 26,
+                            iconSize: 14,
+                            onPressed: onTag == null ? null : () => onTag!(''),
                           ),
-                        ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
-            sliver: SliverList.builder(
-              itemCount: tags.length,
-              itemBuilder: (context, index) {
-                final item = tags[index];
-                final selected = item.name.toLowerCase() == tag.toLowerCase();
-                return _SidebarRow(
-                  key: ValueKey('capture-filter-tag-${item.name}'),
-                  icon: LucideIcons.hash,
-                  label: item.name,
-                  selected: selected,
-                  count: item.count,
-                  onTap: onTag == null
-                      ? null
-                      : () => onTag!(selected ? '' : item.name),
-                );
-              },
+            if (tags.isEmpty && tag.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 12, 12),
+                  child: Text(
+                    '卡片的 #标签 会显示在这里',
+                    style: da.uiTextStyle(
+                      fontSize: 12,
+                      color: da.ink2,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+              ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+              sliver: SliverList.builder(
+                itemCount: tags.length,
+                itemBuilder: (context, index) {
+                  final item = tags[index];
+                  final selected = item.name.toLowerCase() == tag.toLowerCase();
+                  return _SidebarRow(
+                    key: ValueKey('capture-filter-tag-${item.name}'),
+                    icon: LucideIcons.hash,
+                    label: item.name,
+                    selected: selected,
+                    count: item.count,
+                    onTap: onTag == null
+                        ? null
+                        : () => onTag!(selected ? '' : item.name),
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -190,7 +223,9 @@ class _SidebarRowState extends State<_SidebarRow> {
     final da = context.da;
     final enabled = widget.onTap != null;
     final bg = widget.selected
-        ? (widget.managedSelectionBackground ? Colors.transparent : da.well)
+        ? (widget.managedSelectionBackground
+              ? Colors.transparent
+              : da.accentSoft)
         : _hovered && enabled
         ? da.hover
         : Colors.transparent;
@@ -200,7 +235,7 @@ class _SidebarRowState extends State<_SidebarRow> {
         ? da.ink
         : da.ink3;
     final iconColor = widget.selected
-        ? da.amber
+        ? da.accentFg
         : enabled
         ? da.ink2
         : da.ink3;
@@ -210,6 +245,7 @@ class _SidebarRowState extends State<_SidebarRow> {
       selected: widget.selected,
       enabled: enabled,
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusRibbon,
         variant: DaPressVariant.row,
         enabled: enabled,
         onHoverChanged: (v) => setState(() => _hovered = v),
@@ -221,7 +257,7 @@ class _SidebarRowState extends State<_SidebarRow> {
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: da.borderRadiusFull,
+            borderRadius: da.borderRadiusRibbon,
           ),
           child: Row(
             children: [
@@ -306,30 +342,31 @@ class _KindPillState extends State<_KindPill> {
       selected: widget.selected,
       enabled: enabled,
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusRibbon,
         enabled: enabled,
         onHoverChanged: (v) => setState(() => _hovered = v),
         onTap: widget.onTap,
         child: DaAnimatedSurface(
           duration: DaMotion.fadeFastOf(context),
           curve: DaMotion.snappyCurve,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: da.borderRadiusFull,
+            borderRadius: da.borderRadiusRibbon,
             border: widget.selected
                 ? Border.all(color: da.rimFlat, width: 0.5)
                 : null,
             boxShadow: widget.selected ? da.shadowSegment : null,
           ),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 widget.icon,
                 size: 13,
-                color: widget.selected ? da.amber : da.ink2,
+                color: widget.selected ? da.accentFg : da.ink2,
               ),
-              const SizedBox(width: 5),
+              const SizedBox(width: 4),
               Text(
                 widget.label,
                 style: da.uiTextStyle(
@@ -344,42 +381,6 @@ class _KindPillState extends State<_KindPill> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ClearTagButton extends StatefulWidget {
-  const _ClearTagButton({required this.onTap});
-
-  final VoidCallback? onTap;
-
-  @override
-  State<_ClearTagButton> createState() => _ClearTagButtonState();
-}
-
-class _ClearTagButtonState extends State<_ClearTagButton> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final da = context.da;
-    final enabled = widget.onTap != null;
-    return DaPressFeedback(
-      enabled: enabled,
-      onHoverChanged: (v) => setState(() => _hovered = v),
-      onTap: widget.onTap,
-      child: DaAnimatedSurface(
-        duration: DaMotion.fadeFastOf(context),
-        curve: DaMotion.snappyCurve,
-        width: 24,
-        height: 24,
-        decoration: BoxDecoration(
-          color: _hovered && enabled ? da.hover : Colors.transparent,
-          borderRadius: da.borderRadiusFull,
-        ),
-        alignment: Alignment.center,
-        child: Icon(LucideIcons.x, size: 13, color: da.ink2),
       ),
     );
   }

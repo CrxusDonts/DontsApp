@@ -47,7 +47,7 @@ function Composer({
         if (canSend && showSend) onSubmit(!!(event.nativeEvent as SubmitEvent).submitter);
       }}
       className={cn(
-        'da-glass-panel relative grid min-w-0 grid-cols-1 gap-1 rounded-da-hero-panel p-2.5 transition-[box-shadow,transform] duration-(--da-spring-snappy-dur) ease-(--da-spring-snappy) focus-within:ring-1 focus-within:ring-da-ring data-[over]:ring-2 data-[over]:ring-da-glow motion-safe:data-[over]:scale-[1.006]',
+        'da-soft-composer grid min-w-0 grid-cols-1 gap-2 p-3 data-[over]:ring-2 data-[over]:ring-da-action motion-safe:data-[over]:scale-[1.006]',
         className,
       )}
       {...props}
@@ -56,7 +56,7 @@ function Composer({
       <textarea
         {...textarea}
         className={cn(
-          'block max-h-[184px] min-h-11 w-full resize-none border-0 bg-transparent px-1.5 py-1 text-sm leading-relaxed text-da-ink caret-da-glow outline-none placeholder:text-da-fg-muted [field-sizing:content] max-md:text-base',
+          'block max-h-[184px] min-h-11 w-full resize-none border-0 bg-transparent px-1 py-1 text-sm leading-relaxed text-da-ink caret-da-action outline-none placeholder:text-da-ink-3 [field-sizing:content] max-md:text-base',
           textarea.className,
         )}
         onKeyDown={event => {
@@ -68,7 +68,7 @@ function Composer({
           }
         }}
       />
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 @max-[380px]:gap-1 pointer-coarse:gap-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 @max-[380px]:gap-1 @min-[380px]:pointer-coarse:gap-2">
         {toolbar}
         {busy && onStop && (
           <motion.button
@@ -92,7 +92,10 @@ function Composer({
             title={sendLabel}
             {...(!canSend || reduced ? {} : { whileTap: { scale: 0.97, opacity: 0.7 } })}
             transition={DA_SPRINGS.tactile}
-            className={cn(action, 'bg-da-glow text-da-on-glow hover:bg-da-glow-hover')}
+            className={cn(
+              action,
+              'bg-da-action text-da-on-action enabled:hover:bg-da-action-hover disabled:bg-da-well disabled:text-da-ink-3',
+            )}
           >
             <SendIcon aria-hidden className="size-[18px]" />
           </motion.button>

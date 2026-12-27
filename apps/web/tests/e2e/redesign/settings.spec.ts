@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { loginAsOwner } from '../support/auth';
+import { selectSettingsCategory } from '../support/settings-navigation';
+import { captureRedesign } from './capture';
 
-const shots = process.env.REDESIGN_SHOTS_DIR ?? 'test-results/redesign';
 test.skip(!process.env.DONTSAPP_TEST_PASSWORD, 'Requires DONTSAPP_TEST_PASSWORD and the existing Java test backend.');
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 
@@ -21,8 +22,10 @@ test('general settings fit desktop and mobile without writing account preference
   const selected = await settings.getByRole('radio', { checked: true }).allTextContents();
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  const categories = settings.getByRole('navigation', { name: '设置分类' });
-  await expect(categories).toHaveCSS('width', '190px');
+  const categories = page.getByRole('navigation', { name: '设置分类' });
+  await expect(categories).toBeVisible();
+  await expect(settings.getByRole('navigation', { name: '设置分类' })).toHaveCount(0);
+  await expect(categories.getByRole('searchbox', { name: '搜索设置' })).toBeVisible();
   await expect(categories.getByRole('button', { name: '通用', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(settings.getByRole('link', { name: '返回', exact: true })).toHaveAttribute('href', '/');
   await page.keyboard.press('Escape');
@@ -30,31 +33,47 @@ test('general settings fit desktop and mobile without writing account preference
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'light';
   });
-  await expect(categories.getByRole('button', { name: '通用', exact: true })).toHaveCSS(
-    'background-color',
-    'rgb(236, 236, 233)',
-  );
-  await page.screenshot({ path: `${shots}/settings-general-1280-light.png` });
+  await expect(
+    categories.getByRole('button', { name: '通用', exact: true }).locator('[data-slot="selection-indicator"]'),
+  ).toHaveCSS('background-color', 'rgb(234, 242, 255)');
+  await captureRedesign(page, 'settings-general-1280-light.png');
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'dark';
   });
-  await expect(categories.getByRole('button', { name: '通用', exact: true })).toHaveCSS(
-    'background-color',
-    'rgb(57, 68, 83)',
-  );
+  await expect(
+    categories.getByRole('button', { name: '通用', exact: true }).locator('[data-slot="selection-indicator"]'),
+  ).toHaveCSS('background-color', 'rgb(23, 41, 66)');
   await expect(
     settings.getByRole('radiogroup', { name: '主题', exact: true }).getByRole('radio', { checked: true }),
-  ).toHaveCSS('background-color', 'rgb(57, 68, 83)');
-  await page.screenshot({ path: `${shots}/settings-general-1280-dark.png` });
+  ).toHaveCSS('background-color', 'rgb(23, 41, 66)');
+  await captureRedesign(page, 'settings-general-1280-dark.png');
 
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'light';
   });
+  const filter = categories.getByRole('searchbox', { name: '搜索设置' });
+  await filter.fill('快捷');
+  await expect(categories.getByRole('button', { name: '快捷键' })).toBeVisible();
+  await page.getByRole('button', { name: '折叠侧栏', exact: true }).click();
+  await expect(settings.getByRole('searchbox', { name: '搜索设置' })).toHaveValue('快捷');
+  await page.getByRole('button', { name: '展开侧栏', exact: true }).click();
+  await expect(filter).toHaveValue('快捷');
+  await categories.getByRole('button', { name: '清空设置筛选' }).click();
+  await expect(filter).toBeFocused();
+  await page.setViewportSize({ width: 820, height: 540 });
+  await expect(page.getByRole('combobox', { name: '设置分类' })).toHaveText('通用');
+  await expect(settings.getByRole('radiogroup', { name: '主题', exact: true })).toBeInViewport();
+
   await page.setViewportSize({ width: 375, height: 800 });
   const select = settings.getByRole('combobox', { name: '设置分类' });
   await expect(select).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: `${shots}/settings-general-375-light.png` });
+  const systemLabel = settings
+    .getByRole('radio', { name: '跟随系统', exact: true })
+    .getByText('跟随系统', { exact: true });
+  await expect(systemLabel).toBeVisible();
+  expect(await systemLabel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await captureRedesign(page, 'settings-general-375-light.png');
   await select.focus();
   await select.dispatchEvent('compositionstart');
   await select.dispatchEvent('keydown', { key: 'Enter', isComposing: true, keyCode: 229 });
@@ -98,6 +117,19 @@ test('Agent, connections and devices use independent settings groups without acc
       await route.abort();
     } else await route.continue();
   });
+  // New preferences are now collected in chat. Supply one editable row so
+  // the correction menu and IME guard are exercised even in an empty account.
+  const savedNote = '显示日期时使用年月日';
+  await page.route('**/api/v1/agent/memories', route => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    return route.fulfill({
+      json: {
+        code: 'success',
+        desc: '成功',
+        data: [{ id: 'e2e-note', content: savedNote, revision: 1, updatedAt: '2026-11-08T00:00:00Z' }],
+      },
+    });
+  });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/settings?section=agent');
   await page.evaluate(() => {
@@ -107,30 +139,26 @@ test('Agent, connections and devices use independent settings groups without acc
   await expect(settings.getByRole('heading').first()).toBeVisible();
   const memory = settings.getByRole('group', { name: '长期记忆', exact: true });
   await expect(memory.getByRole('switch', { name: '长期记忆' })).toBeEnabled();
-  await expect(settings.getByRole('tab')).toHaveCount(0);
-  await page.screenshot({ path: `${shots}/settings-agent-1280-light.png` });
-  await memory.getByRole('button', { name: '添加记忆', exact: true }).click();
-  const newMemory = memory.getByRole('textbox', { name: '新增记忆' });
-  await newMemory.fill('redesign-settings 输入法检查');
-  await newMemory.dispatchEvent('compositionstart');
-  await newMemory.dispatchEvent('keydown', { key: 'Enter', keyCode: 229, isComposing: true });
-  await newMemory.dispatchEvent('keydown', { key: 'Escape', keyCode: 229, isComposing: true });
-  await newMemory.dispatchEvent('compositionend');
-  await expect(newMemory).toHaveValue('redesign-settings 输入法检查');
-  await newMemory.fill('');
-  await memory.getByRole('button', { name: '取消', exact: true }).click();
-
-  const correction = memory.getByRole('button', { name: '纠正', exact: true });
-  if (await correction.count()) {
-    await correction.first().click();
-    const input = memory.getByRole('textbox', { name: '纠正内容' });
-    await input.dispatchEvent('compositionstart');
-    await input.dispatchEvent('keydown', { key: 'Enter', keyCode: 229, isComposing: true });
-    await input.dispatchEvent('compositionend');
-    await expect(input).toBeVisible();
-    await memory.getByRole('button', { name: '取消纠正', exact: true }).click();
+  const tabs = settings.getByRole('tablist', { name: 'Agent 设置分区' });
+  await expect(tabs.getByRole('tab')).toHaveText(['长期记忆', '技能', '执行与安全']);
+  await expect(tabs.getByRole('tab', { selected: true })).toHaveText('长期记忆');
+  await captureRedesign(page, 'settings-agent-1280-light.png');
+  const manage = memory.getByRole('button', { name: '管理记忆 ' + savedNote, exact: true });
+  await manage.click();
+  await page.getByRole('menuitem', { name: '纠正', exact: true }).click();
+  const correction = memory.getByRole('textbox', { name: '纠正内容' });
+  await expect(correction).toBeFocused();
+  await correction.fill('redesign-settings 输入法检查');
+  await correction.dispatchEvent('compositionstart');
+  for (const key of ['Enter', 'Escape']) {
+    await correction.dispatchEvent('keydown', { key, keyCode: 229, isComposing: true });
   }
-  await settings.getByRole('button', { name: '连接与授权', exact: true }).click();
+  await correction.dispatchEvent('compositionend');
+  await expect(correction).toHaveValue('redesign-settings 输入法检查');
+  await memory.getByRole('button', { name: '取消纠正', exact: true }).click();
+  await expect(correction).toHaveCount(0);
+  await expect(manage).toBeVisible();
+  await selectSettingsCategory(page, '连接与授权');
   const connections = settings.getByRole('group', { name: '服务连接', exact: true });
   const capture = settings.getByRole('group', { name: '收集授权', exact: true });
   await expect(connections).toBeVisible();
@@ -140,7 +168,8 @@ test('Agent, connections and devices use independent settings groups without acc
   const create = connections.getByRole('button', { name: '添加连接', exact: true });
   if (await create.count()) {
     await create.click();
-    await connections.getByRole('combobox', { name: '服务' }).selectOption('custom');
+    await connections.getByRole('combobox', { name: '服务', exact: true }).click();
+    await page.getByRole('option', { name: '自定义 MCP', exact: true }).click();
     const input = connections.getByRole('textbox', { name: '连接名称' });
     await input.fill('redesign-settings-ime');
     await input.dispatchEvent('compositionstart');
@@ -149,7 +178,7 @@ test('Agent, connections and devices use independent settings groups without acc
     await input.fill('');
     await connections.getByRole('button', { name: '取消', exact: true }).click();
   }
-  await page.screenshot({ path: `${shots}/settings-connections-1280-light.png` });
+  await captureRedesign(page, 'settings-connections-1280-light.png');
   const conversationPicker = capture.getByRole('combobox', { name: '授权会话' });
   if (await conversationPicker.isEnabled()) {
     await conversationPicker.click();
@@ -163,11 +192,11 @@ test('Agent, connections and devices use independent settings groups without acc
     await expect(capture.getByRole('button', { name: '授权此设备一小时', exact: true })).toBeVisible();
   }
 
-  await settings.getByRole('button', { name: '设备与会话', exact: true }).click();
+  await selectSettingsCategory(page, '设备与会话');
   await expect(settings.getByRole('heading', { name: '设备与会话', exact: true })).toBeVisible();
   await expect(settings.getByText('正在读取已授权设备…')).toHaveCount(0);
   await expect(settings.getByRole('alert')).toHaveCount(0);
-  await page.screenshot({ path: `${shots}/settings-devices-1280-light.png` });
+  await captureRedesign(page, 'settings-devices-1280-light.png');
 
   // 只读夹具检查延迟撑开布局的情况，不配置真实连接。
   let releaseConnections!: () => void;
@@ -209,7 +238,10 @@ test('Agent, connections and devices use independent settings groups without acc
   expect(writes).toBe(0);
 });
 
-test('data, trash and shortcut categories retain dialog focus and route utility entries', async ({ page }) => {
+test('data, trash and shortcut categories retain dialog focus and route utility entries', async ({
+  page,
+  browserName,
+}) => {
   await loginAsOwner(page);
   let writes = 0;
   await page.route('**/api/v1/**', async route => {
@@ -225,7 +257,7 @@ test('data, trash and shortcut categories retain dialog focus and route utility 
   });
   const settings = page.getByRole('region', { name: '设置', exact: true });
   await expect(settings.getByRole('heading', { name: '数据管理', exact: true })).toBeVisible();
-  await page.screenshot({ path: `${shots}/settings-data-1280-light.png` });
+  await captureRedesign(page, 'settings-data-1280-light.png');
   const importButton = settings.getByRole('button', { name: '导入…', exact: true });
   await importButton.click();
   const importing = page.getByRole('dialog', { name: '导入 Markdown 与 HTML' });
@@ -234,6 +266,9 @@ test('data, trash and shortcut categories retain dialog focus and route utility 
   await expect(page).toHaveURL(/section=data/);
   await expect(importing).toBeVisible();
   await page.keyboard.press('Shift+Tab');
+  await expect(importing.getByRole('button', { name: '关闭', exact: true })).toBeFocused();
+  // Option+Tab includes buttons in Safari with keyboard navigation off.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
   await expect(importing.getByRole('button', { name: '取消', exact: true })).toBeFocused();
   await importing.dispatchEvent('keydown', { key: 'Escape', isComposing: true, keyCode: 229 });
   await expect(importing).toBeVisible();
@@ -245,6 +280,7 @@ test('data, trash and shortcut categories retain dialog focus and route utility 
   await expect(exporting).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(exporting).toHaveCount(0);
+  await expect(settings.getByRole('button', { name: '导出…', exact: true })).toBeFocused();
 
   await page.getByRole('button', { name: '账户与设置' }).click();
   await page.getByRole('menuitem', { name: '回收站', exact: true }).click();
@@ -253,21 +289,21 @@ test('data, trash and shortcut categories retain dialog focus and route utility 
   await expect(settings.getByText('正在加载页面回收站…')).toHaveCount(0);
   await expect(settings.getByRole('alert')).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: '回收站' })).toHaveCount(0);
-  await page.screenshot({ path: `${shots}/settings-trash-1280-light.png` });
+  await captureRedesign(page, 'settings-trash-1280-light.png');
   await settings.getByRole('radio', { name: '收集', exact: true }).click();
   await expect(settings.getByText('正在加载收集回收站…')).toHaveCount(0);
   await expect(settings.getByRole('alert')).toHaveCount(0);
-  await page.screenshot({ path: `${shots}/settings-trash-captures-1280-light.png` });
+  await captureRedesign(page, 'settings-trash-captures-1280-light.png');
   await page.locator('body').dispatchEvent('keydown', { key: '/', ctrlKey: true, isComposing: true });
   await expect(page).toHaveURL(/section=trash/);
   await page.keyboard.press('Control+/');
   await expect(page).toHaveURL(/section=shortcuts&returnTo=%2F$/);
   await expect(settings.getByRole('group', { name: '写作' })).toBeVisible();
-  await page.screenshot({ path: `${shots}/settings-shortcuts-1280-light.png` });
+  await captureRedesign(page, 'settings-shortcuts-1280-light.png');
   const command = settings.getByText('命令面板', { exact: true });
   await command.scrollIntoViewIfNeeded();
   await expect(command).toBeVisible();
-  await page.screenshot({ path: `${shots}/settings-shortcuts-navigation-1280-light.png`, animations: 'disabled' });
+  await captureRedesign(page, 'settings-shortcuts-navigation-1280-light.png');
   await page.keyboard.press('Control+k');
   const palette = page.getByRole('dialog');
   await expect(palette).toBeVisible();
@@ -317,22 +353,26 @@ test('blog settings guard category navigation and expose all available categorie
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'light';
   });
-  await page.screenshot({ path: `${shots}/settings-general.png` });
+  await captureRedesign(page, 'settings-general.png');
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'dark';
   });
   await expect(
-    settings.getByRole('navigation', { name: '设置分类' }).getByRole('button', { name: '通用', exact: true }),
-  ).toHaveCSS('background-color', 'rgb(57, 68, 83)');
+    page
+      .getByRole('navigation', { name: '设置分类' })
+      .getByRole('button', { name: '通用', exact: true })
+      .locator('[data-slot="selection-indicator"]'),
+  ).toHaveCSS('background-color', 'rgb(23, 41, 66)');
   await expect(
     settings.getByRole('radiogroup', { name: '主题', exact: true }).getByRole('radio', { checked: true }),
-  ).toHaveCSS('background-color', 'rgb(57, 68, 83)');
-  await page.screenshot({ path: `${shots}/settings-general-dark.png` });
+  ).toHaveCSS('background-color', 'rgb(23, 41, 66)');
+  await captureRedesign(page, 'settings-general-dark.png');
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'light';
   });
-  const categories = settings.getByRole('navigation', { name: '设置分类' });
+  const categories = page.getByRole('navigation', { name: '设置分类' });
   const allCategories = [
+    ['profile', '个人资料'],
     ['general', '通用'],
     ['shortcuts', '快捷键'],
     ['agent', 'Agent'],
@@ -347,15 +387,14 @@ test('blog settings guard category navigation and expose all available categorie
   for (const [slug, label] of available) {
     await categories.getByRole('button', { name: label!, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`section=${slug}`));
-    await expect(settings.getByRole('heading', { name: label!, exact: true })).toBeVisible();
+    await expect(settings.getByRole('heading', { name: label!, exact: true, level: 1 })).toBeVisible();
     await expect(categories.getByRole('button', { name: label!, exact: true })).toHaveAttribute('aria-current', 'page');
-    await expect(categories.getByRole('button', { name: label!, exact: true })).toHaveCSS(
-      'background-color',
-      'rgb(236, 236, 233)',
-    );
+    await expect(
+      categories.getByRole('button', { name: label!, exact: true }).locator('[data-slot="selection-indicator"]'),
+    ).toHaveCSS('background-color', 'rgb(234, 242, 255)');
     if (['devices', 'trash', 'shortcuts'].includes(slug!)) {
       await expect(settings.getByText(/正在读取|正在加载/)).toHaveCount(0);
-      await page.screenshot({ path: `${shots}/settings-${slug}.png` });
+      await captureRedesign(page, `settings-${slug}.png`);
     }
   }
   await page.getByRole('button', { name: '账户与设置', exact: true }).click();
@@ -372,7 +411,7 @@ test('blog settings guard category navigation and expose all available categorie
   await expect(field).toBeVisible();
   await expect(field).toBeEnabled();
   await expect(blog.getByRole('button', { name: '重新读取', exact: true })).toBeEnabled();
-  await page.screenshot({ path: `${shots}/settings-blog.png` });
+  await captureRedesign(page, 'settings-blog.png');
   await expect(blog.getByRole('textbox', { name: '关于页正文', includeHidden: true })).toBeHidden();
   const original = await field.inputValue();
   await field.fill(`redesign-settings-${Date.now()}`);
@@ -454,7 +493,7 @@ test('blog settings guard category navigation and expose all available categorie
   await expect(page).toHaveURL(/section=general/);
   await expect(settings.getByRole('heading', { name: '通用', exact: true })).toBeVisible();
   await expect(page.getByText('设置', { exact: true })).toHaveCount(1);
-  await page.screenshot({ path: `${shots}/settings-mobile.png` });
+  await captureRedesign(page, 'settings-mobile.png');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await settings.getByRole('link', { name: '返回', exact: true }).click();
   await expect(page).toHaveURL(url => url.pathname === '/publishing');

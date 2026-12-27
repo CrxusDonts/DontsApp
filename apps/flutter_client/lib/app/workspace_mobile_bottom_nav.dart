@@ -5,11 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../ui/core/ui_core.dart';
 import 'workspace_navigation.dart';
 
-/// Iconic Native floating mobile bottom bar (`DESIGN.md` §4):
-/// - Left: 62px floating frosted-glass capsule (`首页 / 收集箱 / Agent`) with
-///   inset `well` active pill and amber selected icon + 10px/w600 label.
-/// - Right (10px gap): detached 62px floating glass circle (Search by default,
-///   or custom [trailingAction] such as Glow `+` on `/captures`).
+/// Shares destinations with the sidebar, with a separate search or create action.
 class WorkspaceMobileBottomNav extends StatelessWidget {
   const WorkspaceMobileBottomNav({
     super.key,
@@ -19,7 +15,6 @@ class WorkspaceMobileBottomNav extends StatelessWidget {
     this.captureCount = 0,
     this.agentHasAttention = false,
     this.trailingAction,
-    this.enableBlur = true,
     this.showBottomScrim = false,
   });
 
@@ -29,14 +24,7 @@ class WorkspaceMobileBottomNav extends StatelessWidget {
   final int captureCount;
   final bool agentHasAttention;
   final WorkspaceMobileTrailingAction? trailingAction;
-  final bool enableBlur;
   final bool showBottomScrim;
-
-  static const _destinations = <(String, String, IconData, String)>[
-    ('/documents', '首页', LucideIcons.house, 'mobile-nav-documents'),
-    ('/captures', '收集箱', LucideIcons.inbox, 'mobile-nav-captures'),
-    ('/agent', 'Agent', LucideIcons.sparkles, 'mobile-nav-agent'),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -58,9 +46,8 @@ class WorkspaceMobileBottomNav extends StatelessWidget {
                     material: DaGlassMaterial.chrome,
                     height: kWorkspaceMobileBottomNavHeight,
                     padding: const EdgeInsets.all(4),
-                    enableBlur: enableBlur,
                     child: DaSlidingTrack(
-                      selectedIndex: _destinations.indexWhere(
+                      selectedIndex: workspacePrimarySections.indexWhere(
                         (d) => d.$1 == currentPath,
                       ),
                       expand: true,
@@ -68,15 +55,15 @@ class WorkspaceMobileBottomNav extends StatelessWidget {
                       thumb: DecoratedBox(
                         key: const ValueKey('mobile-nav-active-pill'),
                         decoration: BoxDecoration(
-                          color: da.well,
-                          borderRadius: da.borderRadiusFull,
+                          color: da.accentSoft,
+                          borderRadius: da.borderRadiusTile,
                         ),
                       ),
                       children: <Widget>[
                         for (final (route, label, icon, keyName)
-                            in _destinations)
+                            in workspacePrimarySections)
                           _FloatingMobileTab(
-                            key: ValueKey(keyName),
+                            key: ValueKey('mobile-$keyName'),
                             label: label,
                             icon: icon,
                             selected: currentPath == route,
@@ -99,7 +86,6 @@ class WorkspaceMobileBottomNav extends StatelessWidget {
                     size: kWorkspaceMobileBottomNavHeight,
                     iconSize: 24,
                     glow: trailing.glow,
-                    enableBlur: enableBlur,
                     onPressed: trailing.onPressed,
                   )
                 else
@@ -110,7 +96,6 @@ class WorkspaceMobileBottomNav extends StatelessWidget {
                     icon: LucideIcons.search,
                     size: kWorkspaceMobileBottomNavHeight,
                     iconSize: 22,
-                    enableBlur: enableBlur,
                     onPressed: onSearch,
                   ),
               ],
@@ -172,7 +157,7 @@ class _FloatingMobileTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final fg = selected ? da.amber : da.ink;
+    final fg = selected ? da.accentFg : da.ink2;
 
     final pill = TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: fg),
@@ -195,7 +180,7 @@ class _FloatingMobileTab extends StatelessWidget {
                       dimension: 6,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: da.amber,
+                          color: da.accentFg,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -225,6 +210,7 @@ class _FloatingMobileTab extends StatelessWidget {
       selected: selected,
       label: label,
       child: DaPressFeedback(
+        focusRadius: context.da.borderRadiusRibbon,
         variant: DaPressVariant.capsule,
         onTap: onTap,
         child: pill,

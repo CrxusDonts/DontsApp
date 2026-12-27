@@ -151,7 +151,7 @@ function PromptCacheBlock({ cache }: { cache: ConversationPromptCacheUsage }) {
       {isHit ? (
         <div
           data-slot="prompt-cache-bar"
-          className="h-[3px] w-full overflow-hidden rounded-full bg-da-well"
+          className="h-[3px] w-full overflow-hidden rounded-da-ribbon bg-da-well"
           aria-hidden="true"
         >
           <div
@@ -330,7 +330,7 @@ export function ConversationCompactionPopover({
   const promptCache = contextUsage?.promptCache;
 
   const headerBadge = contextUsage ? (
-    <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+    <span className="rounded-da-ribbon bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
       {contextUsage.estimationMode === 'exact' ? '实测' : '估算'}
     </span>
   ) : undefined;
@@ -382,7 +382,7 @@ export function ConversationCompactionPopover({
           <div
             role="status"
             data-slot="context-meter-auto-compacting"
-            className="flex items-center gap-1.5 px-1 py-1 text-left text-[11.5px] text-da-amber"
+            className="flex items-center gap-1.5 px-1 py-1 text-left text-[11.5px] text-da-accent-fg"
           >
             <Sparkles
               aria-hidden="true"

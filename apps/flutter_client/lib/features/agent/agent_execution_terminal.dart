@@ -92,7 +92,7 @@ class AgentExecutionTerminal extends StatelessWidget {
                               style: da.monoTextStyle(
                                 fontSize: 12,
                                 height: 1.8,
-                                color: da.amber,
+                                color: da.accentFg,
                               ),
                             ),
                           ),

@@ -124,7 +124,7 @@ export function WorkspaceActivity({
               opacity: { duration: DA_DURATIONS.overlay, ease: 'easeOut' },
             }
       }
-      className="da-glass-clear grid min-w-0 gap-4 rounded-da-hero-panel p-5 sm:p-6"
+      className="da-soft-panel grid min-w-0 gap-4 rounded-da-panel p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex min-w-0 items-center gap-2">

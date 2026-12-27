@@ -4,13 +4,14 @@ export {
   describePieSlice,
   formatMetricValue,
 } from '@dontsapp/editor/rich-blocks';
+
 import type { ChartBlockData, ChartBlockMultiData } from '@dontsapp/editor/rich-blocks';
 
 export const CHART_PALETTE = [
-  'var(--da-amber)',
+  'var(--da-accent-fg)',
   'var(--da-ink)',
   'var(--da-ink-2)',
-  'var(--da-glow)',
+  'var(--da-action)',
   'var(--da-ink-3)',
   'var(--da-accent-fg)',
 ] as const;

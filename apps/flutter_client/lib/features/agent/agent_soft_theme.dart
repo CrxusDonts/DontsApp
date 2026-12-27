@@ -2,9 +2,10 @@
 import 'package:flutter/material.dart';
 
 import '../../app/workspace_theme.dart';
+import '../../ui/core/da_icon_button.dart';
 import '../../ui/core/da_tokens.dart';
 
-/// 沿用工作区的明暗主题。只调整 Agent 内卡片层级和代码排版。
+/// 沿用工作区的明暗主题。只为代码和终端补充等宽字体。
 class AgentSoftTheme extends StatelessWidget {
   const AgentSoftTheme({super.key, required this.child});
   final Widget child;
@@ -16,9 +17,6 @@ class AgentSoftTheme extends StatelessWidget {
     const mono = 'Agent JetBrains Mono';
     if (da.fontMono == mono) return ensureDaShadTheme(context, child: child);
     final local = da.copyWith(
-      radiusPanel: 20,
-      radiusTile: 14,
-      radiusRibbon: 10,
       fontMono: mono,
       fontMonoFallback: [...da.fontMonoFallback, ...da.fontUiFallback],
     );
@@ -38,9 +36,9 @@ class AgentSoftTheme extends StatelessWidget {
 extension AgentSoftTokens on DaTokens {
   /// 浮层可能覆盖 WebView，使用不透明阅读底色。
   BoxDecoration agentPanel({bool floating = false}) => BoxDecoration(
-    color: floating ? readingSurfaceSolid : glass,
+    color: floating ? glassChrome : surface,
     borderRadius: borderRadiusPanel,
-    border: Border.all(color: rimFlat, width: .5),
+    border: Border.all(color: hairline),
     boxShadow: floating ? shadowOverlay : shadowGlass,
   );
 }
@@ -83,39 +81,13 @@ class AgentSoftPanel extends StatelessWidget {
   }
 }
 
-class AgentSoftIconButton extends StatelessWidget {
+class AgentSoftIconButton extends DaIconButton {
   const AgentSoftIconButton({
     super.key,
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-    this.size = 32,
-    this.iconSize = 16,
+    required super.tooltip,
+    required super.icon,
+    required super.onPressed,
+    super.size,
+    super.iconSize,
   });
-
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final double size;
-  final double iconSize;
-
-  @override
-  Widget build(BuildContext context) {
-    final da = context.da;
-    return SizedBox.square(
-      dimension: size,
-      child: IconButton(
-        tooltip: tooltip,
-        padding: EdgeInsets.zero,
-        onPressed: onPressed,
-        style: IconButton.styleFrom(
-          foregroundColor: da.ink2,
-          hoverColor: da.well,
-          disabledForegroundColor: da.ink3,
-          focusColor: da.well,
-        ),
-        icon: Icon(icon, size: iconSize, semanticLabel: tooltip),
-      ),
-    );
-  }
 }

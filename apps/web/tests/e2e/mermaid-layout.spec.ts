@@ -15,9 +15,10 @@ for (const theme of ['light', 'dark']) {
     const viewer = page.getByRole('dialog', { name: 'Mermaid 图表' });
     await expect(viewer).toBeVisible();
     const colors = await viewer.evaluate(el => ({
-      surface: getComputedStyle(el).backgroundColor,
+      surface: getComputedStyle(el.querySelector('[data-slot="dialog-surface"]')!).backgroundColor,
       canvas: getComputedStyle(el.querySelector('.image-viewer-canvas')!).backgroundColor,
     }));
+    expect(colors.surface).not.toBe('rgba(0, 0, 0, 0)');
     expect(colors.canvas).toBe(colors.surface);
     await viewer.getByRole('button', { name: '放大', exact: true }).click();
     await viewer.getByRole('button', { name: '适应窗口', exact: true }).click();

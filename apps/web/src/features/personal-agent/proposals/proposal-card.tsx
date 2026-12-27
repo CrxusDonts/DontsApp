@@ -186,14 +186,14 @@ export function ProposalCard({
             {document && <DiffStatPills stats={diffStats} />}
             {service && (
               <span
-                className={`rounded-full px-2 py-0.5 text-[11px] font-medium no-underline ${riskLabel ? riskTone : 'bg-da-subtle text-da-fg-muted'}`}
+                className={`rounded-da-ribbon px-2 py-0.5 text-[11px] font-medium no-underline ${riskLabel ? riskTone : 'bg-da-subtle text-da-fg-muted'}`}
               >
                 {riskLabel ?? '风险未提供'}
               </span>
             )}
             <span
               role="status"
-              className={`rounded-full px-2 py-0.5 text-[11px] font-medium no-underline ${tones[status]}`}
+              className={`rounded-da-ribbon px-2 py-0.5 text-[11px] font-medium no-underline ${tones[status]}`}
             >
               {labels[status]}
             </span>
@@ -274,7 +274,7 @@ export function ProposalCard({
           )}
           {(proposal.receipt?.action === 'document_edit' || proposal.receipt?.action === 'document_create') && (
             <Link
-              className="text-xs text-da-amber underline"
+              className="text-xs text-da-accent-fg underline"
               to="/documents/$documentId"
               params={{ documentId: proposal.receipt.targetId }}
             >
@@ -283,7 +283,7 @@ export function ProposalCard({
           )}
           {proposal.receipt?.action === 'capture_note' && (
             <Link
-              className="text-xs text-da-amber underline"
+              className="text-xs text-da-accent-fg underline"
               to="/captures/$captureId"
               params={{ captureId: proposal.receipt.targetId }}
             >

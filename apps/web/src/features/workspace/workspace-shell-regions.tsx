@@ -171,7 +171,10 @@ export function WorkspaceSidebarSlot({
           />
         }
         context={
-          (contentLayout === 'collection' || contentLayout === 'agent' || contentLayout === 'subscriptions') &&
+          (contentLayout === 'collection' ||
+            contentLayout === 'agent' ||
+            contentLayout === 'subscriptions' ||
+            contentLayout === 'settings') &&
           sidebarContext != null ? (
             typeof sidebarContext === 'function' ? (
               sidebarContext(() => dispatch({ type: 'setDrawer', open: false }))
@@ -283,12 +286,12 @@ export function WorkspaceDocumentCanvas({
       {focusMode && (
         <div className="fixed top-3.5 right-4 z-30">
           <Button
-            variant="glass"
+            variant="secondary"
             size="sm"
             type="button"
             aria-label="退出专注模式"
             onClick={onExitFocusMode}
-            className="h-9 gap-1.5 rounded-full px-3.5 text-xs text-da-ink-2 opacity-85 transition-opacity duration-(--da-dur-overlay) hover:text-da-ink hover:opacity-100 focus-visible:opacity-100"
+            className="h-9 gap-1.5 rounded-da-control px-3.5 text-xs text-da-ink-2 opacity-85 transition-opacity duration-(--da-dur-overlay) hover:text-da-ink hover:opacity-100 focus-visible:opacity-100"
           >
             <Minimize2 size={13} aria-hidden="true" />
             <span>退出专注</span>

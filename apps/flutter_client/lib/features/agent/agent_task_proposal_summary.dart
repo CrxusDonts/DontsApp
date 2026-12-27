@@ -156,7 +156,11 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                     ),
                     child: Row(
                       children: [
-                        Icon(LucideIcons.fileText, size: 20, color: da.amber),
+                        Icon(
+                          LucideIcons.fileText,
+                          size: 20,
+                          color: da.accentFg,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -281,7 +285,7 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                         child: Icon(
                           pending ? LucideIcons.shieldQuestion : icon,
                           size: 19,
-                          color: pending ? da.amber : da.ink2,
+                          color: pending ? da.accentFg : da.ink2,
                         ),
                       ),
                     ),
@@ -356,7 +360,7 @@ class _AgentTaskProposalSummaryState extends State<AgentTaskProposalSummary> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: da.well,
-                                    borderRadius: da.borderRadiusFull,
+                                    borderRadius: da.borderRadiusRibbon,
                                   ),
                                   child: Text(
                                     'v$baseRevision',

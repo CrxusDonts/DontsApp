@@ -1,6 +1,11 @@
+import { isFindShortcut } from '@dontsapp/editor/browser/find-shortcut';
 import { isImeComposing } from '@dontsapp/editor/browser/ime';
 import { revealDetailsAt } from '@dontsapp/editor/browser/reveal-details';
-import { placeCaretAfterFindResult, revealFindResult } from '@dontsapp/editor/browser/reveal-find-result';
+import {
+  keepFindPanelFocus,
+  placeCaretAfterFindResult,
+  revealFindResult,
+} from '@dontsapp/editor/browser/reveal-find-result';
 import { Button, IconButton } from '@dontsapp/ui/kit/button';
 import { Checkbox } from '@dontsapp/ui/kit/checkbox';
 import { Input } from '@dontsapp/ui/kit/input';
@@ -67,6 +72,7 @@ export function FindReplacePanel({
     if (direction > 0) editor.commands.goToNextResult();
     else editor.commands.goToPreviousResult();
     revealCurrent(true);
+    keepFindPanelFocus(editor, panel.current);
   };
   const replace = (all: boolean) => {
     if (!editor.isEditable || composing.current || isComposing() || !state.results.length) return;
@@ -81,6 +87,7 @@ export function FindReplacePanel({
     editor.view.dispatch(closeHistory(editor.state.tr).setMeta('addToHistory', false));
     setNotice(`已${deleting ? '删除' : '替换'} ${count} 处，可撤销`);
     revealCurrent(true);
+    keepFindPanelFocus(editor, panel.current);
   };
   const close = () => {
     if (composing.current || isComposing()) return;
@@ -94,12 +101,13 @@ export function FindReplacePanel({
   return (
     <section
       ref={panel}
+      tabIndex={-1}
       data-find-replace
       className="find-replace-panel pointer-coarse:[&_button:not([role=checkbox])]:min-h-11 sticky top-2 z-30 mb-3 ml-auto w-[26rem] max-w-full max-h-[46dvh] overflow-y-auto rounded-da-panel da-glass-chrome [--da-elevation:var(--da-shadow-overlay)] p-3 font-da-ui text-xs text-da-ink-2 transition-none"
       aria-label="查找与替换"
       onKeyDown={event => {
         if (isImeComposing(event) || composing.current || isComposing()) return;
-        if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'f') {
+        if (isFindShortcut(event)) {
           event.preventDefault();
           input.current?.focus({ preventScroll: true });
           input.current?.select();
@@ -188,18 +196,27 @@ export function FindReplacePanel({
           </Button>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <output aria-label="查找结果" aria-live="polite" className="tabular-nums">
+          <output
+            hidden={!!notice && !state.results.length}
+            aria-label="查找结果"
+            aria-live="polite"
+            className="tabular-nums"
+          >
             {state.results.length
               ? `${(state.index ?? 0) + 1} / ${state.results.length}`
               : query
                 ? '无匹配结果'
                 : '输入查找内容'}
           </output>
+          <span role="status" className="text-da-success empty:hidden">
+            {notice}
+          </span>
           <label className="flex items-center gap-1.5">
             <Checkbox
               checked={state.caseSensitive}
               onCheckedChange={checked => {
                 if (composing.current || isComposing()) return;
+                setNotice('');
                 editor.commands.setCaseSensitive(checked === true);
                 revealCurrent();
               }}
@@ -217,9 +234,6 @@ export function FindReplacePanel({
             在此编辑
           </Button>
         </div>
-        <span role="status" className="text-da-success empty:hidden">
-          {notice}
-        </span>
       </motion.div>
     </section>
   );

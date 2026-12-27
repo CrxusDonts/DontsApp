@@ -109,7 +109,7 @@ export function CommandInput({
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(
-          'h-full w-full min-w-0 border-0 bg-transparent p-0 text-[14px] max-md:text-base text-da-ink caret-da-amber outline-none placeholder:text-da-ink-3 disabled:cursor-not-allowed disabled:opacity-50',
+          'h-full w-full min-w-0 border-0 bg-transparent p-0 text-[14px] max-md:text-base text-da-ink caret-da-accent outline-none placeholder:text-da-ink-3 disabled:cursor-not-allowed disabled:opacity-50',
           className,
         )}
         {...props}
@@ -197,7 +197,7 @@ export function CommandItem({
       }}
       className={cn(
         'relative flex min-h-9 cursor-default select-none items-center gap-2 rounded-da-ribbon px-3 py-1.5 text-[13px] outline-none pointer-coarse:min-h-11',
-        'data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:font-medium data-[selected=true]:text-da-ink data-[selected=true]:[&_svg]:text-da-amber',
+        'data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:font-medium data-[selected=true]:text-da-ink data-[selected=true]:[&_svg]:text-da-accent-fg',
         'forced-colors:data-[selected=true]:outline-solid forced-colors:data-[selected=true]:outline-2 forced-colors:data-[selected=true]:outline-current',
         '[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-da-ink-2',
         className,

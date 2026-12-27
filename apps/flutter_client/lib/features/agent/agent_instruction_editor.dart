@@ -142,74 +142,83 @@ class _InstructionEditorState extends State<_InstructionEditor> {
         child: AlertDialog(
           backgroundColor: da.surface,
           shape: RoundedRectangleBorder(borderRadius: da.borderRadiusPanel),
-          scrollable: true,
           title: Text(_child ? '追加指令' : '编辑消息'),
+          contentPadding: DaDialogScrollBody.insets,
           content: SizedBox(
             width: 540,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                if (widget.childTitle case final title?)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      title,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: da.uiTextStyle(fontSize: 13, color: da.fgMuted),
+            child: DaDialogScrollBody(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (widget.childTitle case final title?)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        title,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: da.uiTextStyle(fontSize: 13, color: da.fgMuted),
+                      ),
+                    ),
+                  DaLabeledField(
+                    label: _child ? '仅补充给这个只读子任务' : '新的排队目标',
+                    child: TextField(
+                      style: Theme.of(context).textTheme.bodyMedium,
+                      key: ValueKey(
+                        _child
+                            ? 'agent-child-instruction'
+                            : 'agent-queued-goal',
+                      ),
+                      controller: _input,
+                      autofocus: true,
+                      readOnly: _frozen || _saving,
+                      minLines: 3,
+                      maxLines: 8,
+                      inputFormatters: <TextInputFormatter>[
+                        LengthLimitingTextInputFormatter(_limit),
+                      ],
+                      decoration: da.textAreaDecoration,
+                      onChanged: (_) => setState(() => _outcome = null),
                     ),
                   ),
-                TextField(
-                  key: ValueKey(
-                    _child ? 'agent-child-instruction' : 'agent-queued-goal',
-                  ),
-                  controller: _input,
-                  autofocus: true,
-                  readOnly: _frozen || _saving,
-                  minLines: 3,
-                  maxLines: 8,
-                  inputFormatters: <TextInputFormatter>[
-                    LengthLimitingTextInputFormatter(_limit),
-                  ],
-                  decoration: da.textAreaDecoration.copyWith(
-                    labelText: _child ? '仅补充给这个只读子任务' : '新的排队目标',
-                  ),
-                  onChanged: (_) => setState(() => _outcome = null),
-                ),
-                if (_frozen ||
-                    _outcome == AgentGoalOutcome.rejected ||
-                    !_validLength)
-                  DaBanner(
-                    message: switch (_outcome) {
-                      AgentGoalOutcome.unknown =>
-                        _child
-                            ? '指令尚未确认。重试将沿用同一条指令和操作标识。'
-                            : '上次编辑尚未确认。重试将使用原目标版本和操作标识。',
-                      AgentGoalOutcome.rejected =>
-                        _child
-                            ? '未能追加指令。请检查子任务是否仍在运行。'
-                            : '未能更新排队目标。已保留输入，请检查任务状态和目标版本。',
-                      _ => '${_child ? '追加指令' : '排队目标'}最多 $_limit 个字符。',
-                    },
-                    tone: _frozen ? DaStatusTone.warning : DaStatusTone.danger,
-                    margin: const EdgeInsets.only(top: 10),
-                    rounded: true,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 9,
+                  if (_frozen ||
+                      _outcome == AgentGoalOutcome.rejected ||
+                      !_validLength)
+                    DaBanner(
+                      message: switch (_outcome) {
+                        AgentGoalOutcome.unknown =>
+                          _child
+                              ? '指令尚未确认。重试将沿用同一条指令和操作标识。'
+                              : '上次编辑尚未确认。重试将使用原目标版本和操作标识。',
+                        AgentGoalOutcome.rejected =>
+                          _child
+                              ? '未能追加指令。请检查子任务是否仍在运行。'
+                              : '未能更新排队目标。已保留输入，请检查任务状态和目标版本。',
+                        _ => '${_child ? '追加指令' : '排队目标'}最多 $_limit 个字符。',
+                      },
+                      tone: _frozen
+                          ? DaStatusTone.warning
+                          : DaStatusTone.danger,
+                      margin: const EdgeInsets.only(top: 10),
+                      rounded: true,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 9,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
           actions: <Widget>[
-            ShadButton.ghost(
+            daButton(
+              variant: ShadButtonVariant.ghost,
               size: ShadButtonSize.sm,
               onPressed: _saving ? null : () => Navigator.pop(context),
               child: const Text('关闭'),
             ),
-            ShadButton(
+            daButton(
               size: ShadButtonSize.sm,
               onPressed: _saving || !_validLength || _input.text.trim().isEmpty
                   ? null

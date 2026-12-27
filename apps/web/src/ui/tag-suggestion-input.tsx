@@ -147,7 +147,7 @@ export function TagSuggestionInput({
                   tabIndex={-1}
                   aria-selected={activeIndex === index}
                   className={cn(
-                    'h-auto min-h-9 min-w-0 justify-start whitespace-normal rounded-da-ribbon px-2.5 py-2 text-left text-xs font-normal wrap-anywhere aria-selected:bg-da-well aria-selected:text-da-amber',
+                    'h-auto min-h-9 min-w-0 justify-start whitespace-normal rounded-da-ribbon px-2.5 py-2 text-left text-xs font-normal wrap-anywhere aria-selected:bg-da-well aria-selected:text-da-accent-fg',
                     compact && 'gap-1.5',
                   )}
                   onMouseDown={event => event.preventDefault()}

@@ -9,7 +9,6 @@ import '../../app/workspace_shell.dart';
 import '../../data/api_client.dart';
 import '../../data/session.dart';
 import '../../ui/core/ui_core.dart';
-import 'settings_ui_helpers.dart';
 
 class ProfilePasswordForm extends StatefulWidget {
   const ProfilePasswordForm({
@@ -133,7 +132,7 @@ class _ProfilePasswordFormState extends State<ProfilePasswordForm> {
   }) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
-      SettingsFieldLabel(label),
+      DaFieldLabel(label),
       ShadInput(
         key: fieldKey,
         controller: controller,

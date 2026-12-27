@@ -93,9 +93,9 @@ export function WorkspaceActivityDay({
               <li key={`${item.kind}:${item.id}`}>
                 <Link
                   {...itemTarget(item)}
-                  className="flex items-center gap-2.5 rounded-da-ribbon px-2.5 py-2.5 text-da-ink no-underline transition-colors hover:bg-da-well focus-visible:outline-2 focus-visible:outline-da-amber"
+                  className="flex items-center gap-2.5 rounded-da-ribbon px-2.5 py-2.5 text-da-ink no-underline transition-colors hover:bg-da-well focus-visible:outline-2 focus-visible:outline-da-accent"
                 >
-                  <span className="shrink-0 rounded-full bg-da-well px-2 py-0.5 text-[11px] font-medium text-da-ink-2">
+                  <span className="shrink-0 rounded-da-ribbon bg-da-well px-2 py-0.5 text-[11px] font-medium text-da-ink-2">
                     {itemLabels[item.kind]}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-[14px]">{item.title}</span>

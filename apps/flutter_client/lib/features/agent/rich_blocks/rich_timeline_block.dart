@@ -55,7 +55,7 @@ class _TimelineRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final da = context.da;
     final dotColor = switch (item.status) {
-      RichTimelineStatus.active => da.amber,
+      RichTimelineStatus.active => da.accentFg,
       RichTimelineStatus.done => da.success,
       RichTimelineStatus.upcoming || null => da.fgFaint,
     };

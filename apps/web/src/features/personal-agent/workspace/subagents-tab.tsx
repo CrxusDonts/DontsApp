@@ -244,7 +244,7 @@ export function SubagentInspector({
         {/* Collapsible Context */}
         {contextText && (
           <Collapsible defaultOpen={false} className="min-w-0">
-            <CollapsibleTrigger className="group/ctx flex min-h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-full border-0 bg-da-well/65 px-3.5 py-2 text-left text-xs text-da-ink-2 transition-colors hover:bg-da-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-amber pointer-coarse:min-h-11">
+            <CollapsibleTrigger className="group/ctx flex min-h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-da-control border-0 bg-da-well/65 px-3.5 py-2 text-left text-xs text-da-ink-2 transition-colors hover:bg-da-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-accent-fg pointer-coarse:min-h-11">
               <ChevronRight
                 aria-hidden
                 className="size-3.5 shrink-0 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy) group-data-[state=open]/ctx:rotate-90"
@@ -317,7 +317,7 @@ export function SubagentInspector({
               onOpenChange={open => setTraceOverride({ childId: effectiveTask.id, open })}
               className="min-w-0"
             >
-              <CollapsibleTrigger className="group/trace flex min-h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-full border-0 bg-da-well/65 px-3.5 py-2 text-left text-xs text-da-ink-2 transition-colors hover:bg-da-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-amber pointer-coarse:min-h-11">
+              <CollapsibleTrigger className="group/trace flex min-h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-da-control border-0 bg-da-well/65 px-3.5 py-2 text-left text-xs text-da-ink-2 transition-colors hover:bg-da-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-da-accent-fg pointer-coarse:min-h-11">
                 <ChevronRight
                   aria-hidden
                   className="size-3.5 shrink-0 motion-safe:transition-transform motion-safe:duration-(--da-spring-snappy-dur) motion-safe:ease-(--da-spring-snappy) group-data-[state=open]/trace:rotate-90"
@@ -346,7 +346,7 @@ export function SubagentInspector({
         {outputText && (
           <section aria-label="子任务产出" className="grid min-w-0 grid-cols-1 gap-2.5">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="da-tabular inline-flex max-w-full items-center rounded-full bg-da-well px-2.5 py-0.5 text-[11px] text-da-ink-2">
+              <span className="da-tabular inline-flex max-w-full items-center rounded-da-ribbon bg-da-well px-2.5 py-0.5 text-[11px] text-da-ink-2">
                 完整正文{outputChars ? `（${outputChars.toLocaleString('zh-CN')} 字）` : ''}
                 {effectiveTask.truncated ? ' · 摘要已回传主对话' : ''}
               </span>

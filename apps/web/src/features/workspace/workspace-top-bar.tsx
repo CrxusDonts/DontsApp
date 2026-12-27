@@ -9,8 +9,8 @@ import { lazy, type ReactNode, type RefObject, Suspense, useEffect, useRef } fro
 import { LoadingPlaceholder } from '../../ui/loading-placeholder';
 import type { DocumentApi } from '../documents/use-document';
 import type { ToolbarBinding } from '../editor/toolbars/format-toolbar';
-import { documentPageMenuItemClass } from '../shell/page-action-slot';
 import { FavoriteButton } from '../navigation/favorite-pages';
+import { documentPageMenuItemClass } from '../shell/page-action-slot';
 import type { ShellLayoutAction } from '../shell/shell-layout-state';
 import { TopBar } from '../shell/top-bar';
 import { DocumentBreadcrumbs } from './navigation/document-breadcrumbs';
@@ -146,7 +146,7 @@ export function WorkspaceTopBar({
             <div className="hidden md:block">
               <Tooltip content="专注模式" shortcut="⌘⇧F">
                 <IconButton
-                  variant="glass"
+                  variant="ghost"
                   size="lg"
                   className="size-9"
                   label="进入专注模式"
@@ -160,12 +160,12 @@ export function WorkspaceTopBar({
             <div className="hidden md:block">
               <Tooltip content="详情" shortcut="⌘⇧I">
                 <IconButton
-                  variant="glass"
+                  variant="ghost"
                   size="lg"
                   label={contextOpen ? '收起页面详情' : '展开页面详情'}
                   icon={<PanelRight size={17} aria-hidden="true" />}
                   aria-expanded={contextOpen}
-                  className={cn('size-9', contextOpen && 'text-da-amber')}
+                  className={cn('size-9', contextOpen && 'text-da-accent-fg')}
                   onClick={() => dispatch({ type: 'togglePanel', panel: 'details' })}
                 />
               </Tooltip>
@@ -180,7 +180,7 @@ export function WorkspaceTopBar({
               <PopoverTrigger asChild>
                 <IconButton
                   ref={moreTrigger}
-                  variant="glass"
+                  variant="ghost"
                   size="lg"
                   className="size-9 max-md:size-11"
                   label="更多页面操作"

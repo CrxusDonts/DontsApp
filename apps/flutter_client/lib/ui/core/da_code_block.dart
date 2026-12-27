@@ -180,7 +180,8 @@ class _DaCodeBlockState extends State<DaCodeBlock> {
     final da = context.da;
     final trimmedLanguage = widget.language.trim();
     final label =
-        widget.headerLabel ?? (trimmedLanguage.isEmpty ? 'text' : trimmedLanguage);
+        widget.headerLabel ??
+        (trimmedLanguage.isEmpty ? 'text' : trimmedLanguage);
     final containerColor = widget.isCodeSurface
         ? da.codeBg
         : da.readingSurfaceSolid;
@@ -336,7 +337,7 @@ class _DaCodeBlockHeaderButtonState extends State<DaCodeBlockHeaderButton> {
     final fg = widget.success
         ? da.success
         : widget.active
-        ? (widget.codeSurface ? da.accentFg : da.amber)
+        ? (widget.codeSurface ? da.accentFg : da.accentFg)
         : (_hovered ? strongFg : baseFg);
 
     return MouseRegion(
@@ -350,7 +351,7 @@ class _DaCodeBlockHeaderButtonState extends State<DaCodeBlockHeaderButton> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: da.borderRadiusFull,
+            borderRadius: da.borderRadiusControl,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
