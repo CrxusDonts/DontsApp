@@ -27,6 +27,7 @@ import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.durable.DurableException;
 import io.agentscope.durable.DurableRuntime;
 import io.agentscope.durable.DurableTypes.Lease;
+import io.agentscope.durable.DurableTypes.RunStatus;
 import io.agentscope.durable.DurableTypes.SessionKey;
 import io.agentscope.durable.DurableTypes.ThreadKey;
 import io.agentscope.durable.DurableTypes.TurnStatus;
@@ -138,6 +139,8 @@ class CloudTaskAdapterTest {
       assertThat(backend.turn(MAIN, turn).status()).isEqualTo(TurnStatus.WAITING);
       runtime.tick(MAIN);
       assertThat(bindings).hasSize(1);
+      assertThat(backend.run(MAIN, turn, "run_" + bindings.getFirst().runId()).status())
+          .isEqualTo(RunStatus.STOPPED);
     }
     task = task.toBuilder().status(TaskStatus.QUEUED).build();
     try (SessionBackend backend = LocalBackend.open(directory);
@@ -147,6 +150,9 @@ class CloudTaskAdapterTest {
       runtime.tick(MAIN);
       assertThat(backend.turn(MAIN, turn).status()).isEqualTo(TurnStatus.SUCCEEDED);
       assertResumed();
+      assertThat(backend.run(MAIN, turn, "run_" + bindings.getLast().runId()).status())
+          .isEqualTo(RunStatus.COMPLETED);
+      assertThat(backend.runs(MAIN, turn, null, 10).items()).hasSize(2);
     }
   }
 
@@ -338,8 +344,7 @@ class CloudTaskAdapterTest {
   }
 
   private DurableRuntime runtime(SessionBackend backend) {
-    return new CloudRuntimeConfiguration()
-        .agentDurableRuntime(backend, adapter(backend), List.of());
+    return new CloudRuntimeConfiguration().agentDurableRuntime(adapter(backend), List.of());
   }
 
   private static AgentState state(String summary) {

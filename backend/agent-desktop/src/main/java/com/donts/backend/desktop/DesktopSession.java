@@ -1,24 +1,19 @@
 package com.donts.backend.desktop;
 
-import com.donts.backend.agent.application.execution.dto.EngineRunResult;
-import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
-import com.donts.backend.agent.domain.task.model.TaskStatus;
-import com.donts.backend.agent.infrastructure.engine.checkpoint.DurableCheckpoint;
 import com.donts.backend.agent.infrastructure.engine.durable.DurableTurns;
-import com.donts.backend.agent.infrastructure.engine.durable.MainTurnHarness;
+import com.donts.backend.agent.infrastructure.engine.durable.MainTurn;
 import com.donts.backend.desktop.Conversation.Input;
 import com.donts.backend.desktop.Conversation.Turn;
 import com.donts.backend.desktop.DesktopEngine.Binding;
 import com.donts.backend.desktop.DesktopEngine.Credentials;
+import com.donts.backend.desktop.DesktopMainTurn.Command;
 import com.donts.backend.desktop.mcp.DesktopMcp;
 import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
 import io.agentscope.durable.DurableException;
 import io.agentscope.durable.DurableRuntime;
 import io.agentscope.durable.DurableTypes.SessionKey;
-import io.agentscope.durable.DurableTypes.ThreadBinding;
 import io.agentscope.durable.DurableTypes.TurnReceipt;
 import io.agentscope.durable.DurableTypes.TurnStatus;
-import io.agentscope.durable.HarnessContext;
 import io.agentscope.durable.SessionBackend;
 import java.time.Duration;
 import java.util.List;
@@ -30,10 +25,7 @@ import java.util.function.Function;
 import lombok.Getter;
 
 /** 会话只在原账号和项目重新授权后启动，主回答和后台续跑由同一个 Durable 主线程串行执行。 */
-final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
-  /** 执行定义和检查点版本。 */
-  private static final ThreadBinding DEFINITION = new ThreadBinding("donts-local", "1", "1");
-
+final class DesktopSession implements AutoCloseable {
   /** 由账户私有目录持有的会话投影。 */
   @Getter private final DesktopJournal journal;
 
@@ -46,9 +38,6 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
   /** 两端共用的主线程准入。 */
   private final DurableTurns main;
 
-  /** 已绑定本机工具的共享模型循环。 */
-  private final DesktopEngine engine;
-
   /** 当前会话的只读后台能力。 */
   @Getter private final DesktopDelegation delegation;
 
@@ -59,15 +48,7 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
   private boolean started;
 
   /** 主动关闭时保持安全的中断点。 */
-  private volatile boolean closed;
-
-  /**
-   * @param taskId 原业务任务
-   * @param operationId 对应用户输入或一次整批唤醒的稳定受理号
-   * @param wakeFrom 发起分工的上一轮操作号，用户输入为空
-   */
-  record Command(String taskId, String operationId, String wakeFrom)
-      implements DurableTurns.Command {}
+  @Getter private volatile boolean closed;
 
   DesktopSession(
       DesktopStore store,
@@ -76,20 +57,18 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
       Consumer<Map<String, Object>> output,
       DesktopMemory memory,
       Function<Input, CommandMode> verifyGrant) {
-    super(DEFINITION, Command.class);
-    this.engine = engine;
     journal = new DesktopJournal(store, output, before);
     bindings = new DesktopTaskBindings(journal, engine, memory, verifyGrant);
     backend = DesktopState.open(store.directory(), before.id());
     delegation = new DesktopDelegation(backend, journal, bindings.getActive(), this::afterProgress);
     try {
-      main = DurableTurns.open(backend, new SessionKey("desktop", before.id()), DEFINITION);
+      DesktopMainTurn adapter = new DesktopMainTurn(backend, this, engine);
+      main =
+          DurableTurns.open(
+              backend, new SessionKey("desktop", before.id()), DesktopMainTurn.DEFINITION);
       runtime =
-          DurableRuntime.builder()
-              .backend(backend)
-              .harness(DEFINITION.harness(), DEFINITION.definitionVersion(), this)
-              .harness(delegation.getJobs())
-              .allowCompletionWakeups(true)
+          adapter
+              .runtimeBuilder(List.of(delegation.getJobs()))
               .parallelism(5)
               .leaseDuration(Duration.ofSeconds(5))
               .pollInterval(Duration.ofMillis(200))
@@ -271,28 +250,7 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
     return started ? Map.of() : startWhenReady();
   }
 
-  @Override
-  protected void invoke(HarnessContext context, Command cmd, TurnStatus settlement) {
-    Binding binding = prepare(cmd, context, settlement);
-    if (closed) {
-      return;
-    }
-    if (binding != null) {
-      executeMain(context, binding, settlement);
-    }
-    if (!closed) {
-      Turn turn = journal.current().turn(cmd.taskId());
-      TaskStatus status =
-          cmd.operationId().equals(turn.operation()) ? turn.taskStatus() : TaskStatus.CANCELLED;
-      DurableTurns.finish(context, settlement, status, turn.code(), false, turn.deadlineMillis());
-      if (binding != null && status == TaskStatus.WAITING_CONFIRMATION) {
-        binding.run().approvals().publish();
-      }
-      afterProgress(cmd.taskId());
-    }
-  }
-
-  private synchronized Binding prepare(Command cmd, HarnessContext context, TurnStatus settlement) {
+  synchronized Binding prepare(Command cmd, MainTurn execution) {
     if (closed) {
       return null;
     }
@@ -315,8 +273,8 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
       return null;
     }
     // 已变更的工作区不能继承旧授权，停止意图和失租优先于续跑。
-    if (settlement != null
-        || context.verifyControl().cancellationRequested()
+    if (execution.settling()
+        || execution.verifyControl().cancellationRequested()
         || !binding.run().keepWorking()) {
       stopWake(turn);
       return null;
@@ -339,54 +297,20 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
     bindings.release(turn.taskId());
   }
 
-  private void executeMain(HarnessContext context, Binding binding, TurnStatus settlement) {
-    LocalRun run = binding.run();
-    String answer = null;
-    String failure = null;
-    boolean paused = false;
-    run.approvals().acquire(() -> context.verifyControl().cancellationRequested());
-    try {
-      TaskBlockerCode blocker = recoveryBlocker(context.initialFrame(), run.lease(), settlement);
-      if (blocker != null) {
-        failure =
-            switch (blocker) {
-              case EXECUTION_STOPPED -> DesktopFailure.CANCELLED;
-              case EXTERNAL_OUTCOME_UNKNOWN -> DesktopFailure.UNCERTAIN;
-              default -> Conversation.INTERRUPTED;
-            };
-      } else {
-        run.assertActive(run.lease());
-        if (Conversation.AWAITING.equals(run.turn().status())) {
-          bindings.verify(run);
-        }
-        DurableCheckpoint state =
-            new DurableCheckpoint(backend, context, run.lease(), run.turn().wakeFrom());
-        EngineRunResult result =
-            engine.execute(binding, state, delegation.tool(run), delegation.completion(run.turn()));
-        switch (result) {
-          case EngineRunResult.Completed(String text, _) when text != null && !text.isBlank() ->
-              answer = text;
-          case EngineRunResult.PausedForDecision _ ->
-              paused = Conversation.AWAITING.equals(run.turn().status());
-          default -> failure = DesktopFailure.MODEL;
-        }
-      }
-    } catch (DurableException failureInRuntime) {
-      throw failureInRuntime;
-    } catch (RuntimeException | LinkageError error) {
-      failure = DesktopFailure.modelError(error);
-    } finally {
-      run.approvals().release();
+  /** 审批只能在框架已释放执行权后对外可见。 */
+  synchronized void committed(Command cmd, TurnStatus status) {
+    if (closed) {
+      return;
     }
-    if (!closed) {
-      if (context.verifyControl().cancellationRequested()) {
-        run.cancel();
-      }
-      if (!paused || !run.keepRunning()) {
-        run.finish(
-            answer, answer == null && failure == null ? "internal_error" : failure, () -> {});
+    if (status == TurnStatus.WAITING) {
+      LocalRun run = bindings.current();
+      if (run != null
+          && cmd.taskId().equals(run.lease().taskId())
+          && cmd.operationId().equals(run.getOperationId())) {
+        run.approvals().publish();
       }
     }
+    afterProgress(cmd.taskId());
   }
 
   @Override

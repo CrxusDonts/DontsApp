@@ -1,7 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine.durable.cloud;
 
 import io.agentscope.durable.DurableRuntime;
-import io.agentscope.durable.DurableTypes.ThreadBinding;
 import io.agentscope.durable.SessionBackend;
 import io.agentscope.extensions.durable.jdbc.PostgresBackend;
 import java.time.Duration;
@@ -33,22 +32,14 @@ public class CloudRuntimeConfiguration {
 
   @Bean(destroyMethod = "close")
   DurableRuntime agentDurableRuntime(
-      SessionBackend backend,
-      CloudTaskAdapter adapter,
-      List<DurableRuntime.HarnessModule> modules) {
-    ThreadBinding binding = CloudTaskHandoff.BINDING;
-    DurableRuntime.Builder builder =
-        DurableRuntime.builder()
-            .backend(backend)
-            .harness(binding.harness(), binding.definitionVersion(), adapter)
-            .allowCompletionWakeups(true)
-            .parallelism(8)
-            .pollInterval(Duration.ofSeconds(1))
-            .leaseDuration(Duration.ofSeconds(30))
-            .onError(
-                (session, error) ->
-                    log.warn("Agent 持久执行失败，cause={}", error.getClass().getSimpleName()));
-    modules.forEach(builder::harness);
-    return builder.build();
+      CloudTaskAdapter adapter, List<DurableRuntime.HarnessModule> modules) {
+    return adapter
+        .runtimeBuilder(modules)
+        .parallelism(8)
+        .pollInterval(Duration.ofSeconds(1))
+        .leaseDuration(Duration.ofSeconds(30))
+        .onError(
+            (session, error) -> log.warn("Agent 持久执行失败，cause={}", error.getClass().getSimpleName()))
+        .build();
   }
 }
