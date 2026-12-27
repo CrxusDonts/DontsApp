@@ -49,16 +49,16 @@ import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.model.ExecutionLimits;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
-import com.donts.backend.agent.infrastructure.engine.AgentScopeEngine;
-import com.donts.backend.agent.infrastructure.engine.AgentScopeToolBridge;
+import com.donts.backend.agent.infrastructure.engine.EnginePersistencePorts;
 import com.donts.backend.agent.infrastructure.engine.ToolSearch;
 import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
 import com.donts.backend.agent.infrastructure.engine.approval.UserInputTools;
+import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeEngine;
+import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeToolBridge;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DiagramRenderTool;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.mcp.McpCallToolHandler;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
-import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
 import com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution;
@@ -436,58 +436,60 @@ class UserInputHitlTest {
     var taskCheckpoint = new InMemoryAgentStateStore();
     AgentScopeEngine engine =
         new AgentScopeEngine(
-            memory,
-            new ToolSearch(
-                new com.donts.backend.agent.infrastructure.engine.mcp.McpToolDirectory(
-                    mock(McpConnectionStore.class), fence),
-                null,
-                Schedulers.immediate()),
-            new McpCallToolHandler(
-                mock(McpConnectionStore.class),
-                mock(McpGateway.class),
-                fence,
-                materialStore,
-                materials,
-                approvalService,
-                org.mockito.Mockito.mock(
-                    com.donts.backend.agent.application.mcp.McpBusinessAccess.class),
-                org.mockito.Mockito.mock(
-                    com.donts.backend.agent.application.mcp.McpAccessRequests.class),
-                Schedulers.immediate()),
-            new DocumentAuthoringTools(
-                mock(DocumentAuthoringService.class),
-                mock(KnowledgeApi.class),
-                fence,
-                null,
-                Schedulers.immediate(),
-                mock()),
-            new DiagramRenderTool(
-                mock(ArtifactSources.class),
-                mock(ArtifactRenderer.class),
-                null,
-                fence,
-                Schedulers.immediate()),
-            tavily,
-            new ApprovalResumption(approvalStore, null),
+            EnginePersistencePorts.builder()
+                .personalMemory(memory)
+                .fence(fence)
+                .budgets(budgets)
+                .streams(streams)
+                .history(history)
+                .agentBlockingScheduler(Schedulers.immediate())
+                .build(),
             ignored -> taskCheckpoint,
-            fence,
-            budgets,
-            streams,
-            history,
-            materialStore,
-            Schedulers.immediate(),
             factory,
-            mock(SandboxExecution.class),
             selections,
             new AgentModelGate(),
-            null,
-            userInputTools,
-            dispatcher,
-            bridge,
-            mock(com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages.class),
-            null,
-            null,
-            AgentTracer.noop());
+            mock(SandboxExecution.class),
+            CurrentEngineFixtures.materials(materialStore, history),
+            new ApprovalResumption(approvalStore, null),
+            CurrentEngineFixtures.cloudTools()
+                .toolSearch(
+                    new ToolSearch(
+                        new com.donts.backend.agent.infrastructure.engine.mcp.McpToolDirectory(
+                            mock(McpConnectionStore.class), fence),
+                        null,
+                        Schedulers.immediate()))
+                .mcpCallTool(
+                    new McpCallToolHandler(
+                        mock(McpConnectionStore.class),
+                        mock(McpGateway.class),
+                        fence,
+                        materialStore,
+                        materials,
+                        approvalService,
+                        org.mockito.Mockito.mock(
+                            com.donts.backend.agent.application.mcp.McpBusinessAccess.class),
+                        org.mockito.Mockito.mock(
+                            com.donts.backend.agent.application.mcp.McpAccessRequests.class),
+                        Schedulers.immediate()))
+                .documentAuthoringTools(
+                    new DocumentAuthoringTools(
+                        mock(DocumentAuthoringService.class),
+                        mock(KnowledgeApi.class),
+                        fence,
+                        null,
+                        Schedulers.immediate(),
+                        mock()))
+                .diagramRenderTool(
+                    new DiagramRenderTool(
+                        mock(ArtifactSources.class),
+                        mock(ArtifactRenderer.class),
+                        null,
+                        fence,
+                        Schedulers.immediate()))
+                .tavilyTools(tavily)
+                .userInputTools(userInputTools)
+                .toolBridge(bridge)
+                .build());
 
     // Run 1: suspends cleanly with PausedForDecision and records waiting_confirmation trace
     EngineRunResult first =

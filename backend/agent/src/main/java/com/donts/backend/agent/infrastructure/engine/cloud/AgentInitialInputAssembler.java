@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine;
+package com.donts.backend.agent.infrastructure.engine.cloud;
 
 import com.donts.backend.agent.application.conversation.MaterialCitationCanonicalizer;
 import com.donts.backend.agent.application.conversation.dto.DocumentDraftRequest;
@@ -33,20 +33,22 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Component;
 
 /** 将云端的工作对象、材料、技能和交付诉求补入共享运行时构造的上下文。 */
+@Component
 @RequiredArgsConstructor
-class AgentInitialInputAssembler {
+public class AgentInitialInputAssembler {
   /** 首轮由用户明确选定的产物资料。 */
   private final OutputInputMessages outputInputs;
 
   /** 任务冻结材料清单读取端口。 */
   private final TaskMaterialStore materialStore;
 
-  /** 任务执行轨迹读取端口（用于断点续跑时感知上次输出截断状态），可为空。 */
+  /** 任务执行轨迹读取端口（用于断点续跑时感知上次输出截断状态）。 */
   private final ExecutionHistoryStore history;
 
-  void append(RunInput runInput, List<Msg> input, boolean first, DemandSandbox session) {
+  public void append(RunInput runInput, List<Msg> input, boolean first, DemandSandbox session) {
     RunLease lease = runInput.lease();
     CapabilitySnapshot snapshot = runInput.capabilities();
     if (first) {
@@ -96,8 +98,7 @@ class AgentInitialInputAssembler {
               .build();
       input.add(pinned);
     }
-    if (runInput.capabilities() != null
-        && !runInput.capabilities().executionInputs().deliveries().isEmpty()) {
+    if (!snapshot.executionInputs().deliveries().isEmpty()) {
       Msg targets =
           Msg.builder()
               .role(MsgRole.USER)
@@ -117,9 +118,6 @@ class AgentInitialInputAssembler {
   }
 
   private void addTruncationContext(List<Msg> input, RunLease lease) {
-    if (history == null || lease == null) {
-      return;
-    }
     ExecutionItemPage page = history.executionItems(lease.ownerId(), lease.taskId(), null);
     if (page == null || page.items() == null || page.items().isEmpty()) {
       return;

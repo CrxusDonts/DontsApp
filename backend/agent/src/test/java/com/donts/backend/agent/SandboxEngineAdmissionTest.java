@@ -20,8 +20,9 @@ import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.DeliveryVerdict;
 import com.donts.backend.agent.infrastructure.engine.*;
 import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
+import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeEngine;
+import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeToolBridge;
 import com.donts.backend.agent.infrastructure.engine.model.*;
-import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
 import com.donts.backend.agent.infrastructure.engine.sandbox.*;
@@ -80,32 +81,29 @@ class SandboxEngineAdmissionTest {
             handlers, fixture.budgets, fixture.history, null, null, java.time.Clock.systemUTC());
     var bridge = new AgentScopeToolBridge(dispatcher, Schedulers.immediate());
     return new AgentScopeEngine(
-        memory,
-        fixture.toolSearch,
-        fixture.mcpCall,
-        fixture.authoringTools,
-        fixture.diagramRenderTool,
-        fixture.tavily,
-        new ApprovalResumption(approvals, null),
+        EnginePersistencePorts.builder()
+            .personalMemory(memory)
+            .fence(fixture.fence)
+            .budgets(fixture.budgets)
+            .streams(fixture.streams)
+            .history(fixture.history)
+            .agentBlockingScheduler(Schedulers.immediate())
+            .build(),
         ignored -> new InMemoryAgentStateStore(),
-        fixture.fence,
-        fixture.budgets,
-        fixture.streams,
-        fixture.history,
-        fixture.materialStore,
-        Schedulers.immediate(),
         models,
-        sandbox,
         selections(),
         new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate(),
-        null,
-        null,
-        dispatcher,
-        bridge,
-        mock(com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages.class),
-        null,
-        null,
-        AgentTracer.noop());
+        sandbox,
+        CurrentEngineFixtures.materials(fixture.materialStore, fixture.history),
+        new ApprovalResumption(approvals, null),
+        CurrentEngineFixtures.cloudTools()
+            .toolSearch(fixture.toolSearch)
+            .mcpCallTool(fixture.mcpCall)
+            .documentAuthoringTools(fixture.authoringTools)
+            .diagramRenderTool(fixture.diagramRenderTool)
+            .tavilyTools(fixture.tavily)
+            .toolBridge(bridge)
+            .build());
   }
 
   @Test

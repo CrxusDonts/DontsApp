@@ -15,8 +15,8 @@ import com.donts.backend.agent.application.task.port.StreamSink;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.infrastructure.engine.*;
 import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
+import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeEngine;
 import com.donts.backend.agent.infrastructure.engine.model.*;
-import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.sandbox.*;
 import com.donts.backend.agent.infrastructure.sandbox.*;
 import com.donts.backend.agent.infrastructure.sandbox.workspace.SandboxSkillProjector;
@@ -177,32 +177,29 @@ class SandboxFatalToolTest {
     RunInput input = fixture.runInput(snapshot);
     var engine =
         new AgentScopeEngine(
-            memory,
-            CurrentEngineFixtures.toolSearch(fixture.lease),
-            CurrentEngineFixtures.mcpCall(fixture.lease),
-            authoring,
-            CurrentEngineFixtures.diagramRenderTool(fixture.lease),
-            fixture.tavily,
-            new ApprovalResumption(mock(ApprovalStore.class), null),
+            EnginePersistencePorts.builder()
+                .personalMemory(memory)
+                .fence(fixture.fence)
+                .budgets(fixture.budgets)
+                .streams(fixture.streams)
+                .history(fixture.history)
+                .agentBlockingScheduler(Schedulers.immediate())
+                .build(),
             ignored -> state,
-            fixture.fence,
-            fixture.budgets,
-            fixture.streams,
-            fixture.history,
-            fixture.materialStore,
-            Schedulers.immediate(),
             factory,
-            execution,
             CurrentEngineFixtures.selections(fixture.lease),
             CurrentEngineFixtures.gate(),
-            null,
-            null,
-            CurrentEngineFixtures.emptyDispatcher(),
-            CurrentEngineFixtures.emptyBridge(),
-            mock(com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages.class),
-            null,
-            null,
-            AgentTracer.noop());
+            execution,
+            CurrentEngineFixtures.materials(fixture.materialStore, fixture.history),
+            new ApprovalResumption(mock(ApprovalStore.class), null),
+            CurrentEngineFixtures.cloudTools()
+                .toolSearch(CurrentEngineFixtures.toolSearch(fixture.lease))
+                .mcpCallTool(CurrentEngineFixtures.mcpCall(fixture.lease))
+                .documentAuthoringTools(authoring)
+                .diagramRenderTool(CurrentEngineFixtures.diagramRenderTool(fixture.lease))
+                .tavilyTools(fixture.tavily)
+                .toolBridge(CurrentEngineFixtures.emptyBridge())
+                .build());
     StreamSink sink =
         new StreamSink() {
           @Override

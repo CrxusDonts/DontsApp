@@ -5,12 +5,22 @@ import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.capability.port.CapabilityStore;
 import com.donts.backend.agent.application.execution.dto.DeliveryProgress;
+import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.execution.tool.ToolDispatcher;
+import com.donts.backend.agent.application.material.port.TaskMaterialStore;
+import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
+import com.donts.backend.agent.application.skill.port.SkillRuntimePort;
 import com.donts.backend.agent.application.task.dto.*;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.DeliveryVerdict;
 import com.donts.backend.agent.infrastructure.engine.*;
+import com.donts.backend.agent.infrastructure.engine.approval.UserInputTools;
+import com.donts.backend.agent.infrastructure.engine.cloud.AgentInitialInputAssembler;
+import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeToolBridge;
+import com.donts.backend.agent.infrastructure.engine.cloud.CloudTools;
 import com.donts.backend.agent.infrastructure.engine.contentedit.*;
+import com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages;
+import com.donts.backend.agent.infrastructure.engine.delegation.cloud.DelegateTasksTool;
 import com.donts.backend.agent.infrastructure.engine.mcp.*;
 import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.tool.*;
@@ -21,6 +31,20 @@ import reactor.core.scheduler.Schedulers;
 
 final class CurrentEngineFixtures {
   private CurrentEngineFixtures() {}
+
+  /** 提供当前场景未启用的服务。准入工具仍按生产流程注册和核对。 */
+  static CloudTools.CloudToolsBuilder cloudTools() {
+    return CloudTools.builder()
+        .externalActions(mock(ExternalActionStore.class))
+        .agentSkills(mock(SkillRuntimePort.class))
+        .userInputTools(mock(UserInputTools.class))
+        .delegateTasks(mock(DelegateTasksTool.class));
+  }
+
+  static AgentInitialInputAssembler materials(
+      TaskMaterialStore store, ExecutionHistoryStore history) {
+    return new AgentInitialInputAssembler(mock(OutputInputMessages.class), store, history);
+  }
 
   static Set<String> initialTools(Set<String> admitted) {
     Set<String> visible = new HashSet<>(admitted);

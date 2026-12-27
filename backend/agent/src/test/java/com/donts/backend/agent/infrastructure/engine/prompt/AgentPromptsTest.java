@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
-import com.donts.backend.agent.infrastructure.engine.AgentPromptConfiguration;
 import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
+import com.donts.backend.agent.infrastructure.engine.cloud.AgentPromptConfiguration;
 import io.agentscope.core.model.Model;
 import io.agentscope.core.state.InMemoryAgentStateStore;
 import java.io.ByteArrayInputStream;

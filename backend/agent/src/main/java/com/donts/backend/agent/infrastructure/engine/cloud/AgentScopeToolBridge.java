@@ -1,9 +1,10 @@
-package com.donts.backend.agent.infrastructure.engine;
+package com.donts.backend.agent.infrastructure.engine.cloud;
 
 import com.donts.backend.agent.application.conversation.dto.OpenReferenceResult;
 import com.donts.backend.agent.application.execution.dto.ToolAccessMode;
 import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.execution.port.RunControl;
+import com.donts.backend.agent.application.execution.port.ToolDispatchRegistry;
 import com.donts.backend.agent.application.execution.tool.ToolDispatcher;
 import com.donts.backend.agent.application.execution.tool.ToolHandler;
 import com.donts.backend.agent.application.sandbox.port.SandboxFiles;
@@ -49,6 +50,11 @@ public class AgentScopeToolBridge {
 
   /** 隔离阻塞 I/O 与数据库读写的有界调度器。 */
   private final Scheduler agentBlockingScheduler;
+
+  /** 工具注册和调度拦截使用同一份权威处理器目录。 */
+  ToolDispatchRegistry registry() {
+    return dispatcher;
+  }
 
   /**
    * 按当前冻结能力快照将所有由 ToolDispatcher 管理的工具处理器注册进 AgentScope Toolkit。

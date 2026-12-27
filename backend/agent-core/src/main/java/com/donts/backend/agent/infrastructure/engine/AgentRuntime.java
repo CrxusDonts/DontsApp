@@ -80,7 +80,7 @@ public final class AgentRuntime {
   }
 
   /** 宿主申请外部资源前也必须核验同一份冻结授权。 */
-  static void validate(RunInput input, Host host) {
+  public static void validate(RunInput input, Host host) {
     RunLease lease = input.lease();
     CapabilitySnapshot snapshot = input.capabilities();
     if (lease.childId() != null

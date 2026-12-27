@@ -1,131 +1,73 @@
-package com.donts.backend.agent.infrastructure.engine;
+package com.donts.backend.agent.infrastructure.engine.cloud;
 
 import com.donts.backend.agent.application.execution.dto.DeliveryProgress;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
-import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.execution.port.RunControl;
 import com.donts.backend.agent.application.execution.port.ToolDispatchRegistry;
-import com.donts.backend.agent.application.material.port.TaskMaterialStore;
-import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
-import com.donts.backend.agent.application.skill.port.SkillRuntimePort;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.AgentEngine;
 import com.donts.backend.agent.application.task.port.StreamSink;
-import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
+import com.donts.backend.agent.infrastructure.engine.AgentRuntime;
+import com.donts.backend.agent.infrastructure.engine.EnginePersistencePorts;
+import com.donts.backend.agent.infrastructure.engine.LeaseExecutionContext;
+import com.donts.backend.agent.infrastructure.engine.RunBindings;
+import com.donts.backend.agent.infrastructure.engine.RunToolRegistry;
 import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
-import com.donts.backend.agent.infrastructure.engine.approval.UserInputTools;
-import com.donts.backend.agent.infrastructure.engine.contentedit.DiagramRenderTool;
-import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
-import com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages;
-import com.donts.backend.agent.infrastructure.engine.delegation.cloud.DelegateTasksTool;
 import com.donts.backend.agent.infrastructure.engine.durable.cloud.CloudCheckpoint;
-import com.donts.backend.agent.infrastructure.engine.mcp.McpCallToolHandler;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
-import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution;
-import com.donts.backend.agent.infrastructure.engine.tavily.TavilyTools;
 import com.donts.backend.agent.infrastructure.execution.task.AgentModelGate;
 import com.donts.backend.agent.infrastructure.sandbox.DemandSandbox;
+import io.agentscope.core.message.ContentBlock;
+import io.agentscope.core.message.Msg;
+import io.agentscope.core.message.ToolUseBlock;
+import io.agentscope.core.tool.AgentTool;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CancellationException;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import reactor.core.Disposable;
 import reactor.core.publisher.Mono;
-import reactor.core.scheduler.Scheduler;
 
 /** 云端为共享执行入口提供业务工具、持久化端口、审批和受控沙箱生命周期。 */
 @Component
 @RequiredArgsConstructor
 public class AgentScopeEngine implements AgentEngine {
-  /** 用户主动确认的个人记忆存储，每次模型请求实时读取。 */
-  private final PersonalMemoryStore personalMemory;
+  /** 云端存储和阻塞调度端口。 */
+  private final EnginePersistencePorts ports;
 
-  /** 内置与外部工具的统一发现入口。 */
-  private final ToolSearch toolSearch;
-
-  /** MCP 统一调用与授权申请工具（mcp_call）。 */
-  private final McpCallToolHandler mcpCallTool;
-
-  /** 无状态文档读写与局部编辑工具（read_doc / write_doc / edit_doc）。 */
-  private final DocumentAuthoringTools documentAuthoringTools;
-
-  /** E2B 离线图表与 HTML 渲染自检工具（render_diagram）。 */
-  private final DiagramRenderTool diagramRenderTool;
-
-  /** 按配置装配的精简联网工具（web_search / web_fetch）。 */
-  private final TavilyTools tavilyTools;
-
-  /** 将产品审批决议与正式回执接回框架断点。 */
-  private final ApprovalResumption approvalResumption;
-
-  /** 框架状态的持久化存储，执行时另加租约隔离。 */
+  /** 当前 Durable 回合的原生状态存储。 */
   private final CloudCheckpoint.Factory checkpoints;
 
-  /** 任务租约围栏端口。 */
-  private final TaskFence fence;
-
-  /** 任务预算查询、预留与结算端口。 */
-  private final TaskBudgetStore budgets;
-
-  /** 任务流式增量与重试重置端口。 */
-  private final TaskStreamStore streams;
-
-  /** 任务阶段进展与执行轨迹存储端口。 */
-  private final ExecutionHistoryStore history;
-
-  /** 任务冻结材料清单读取端口。 */
-  private final TaskMaterialStore materialStore;
-
-  /** 隔离阻塞模型与工具调用的有界调度器。 */
-  private final Scheduler agentBlockingScheduler;
-
-  /** 通过官方公开 Builder 装配模型。 */
+  /** 按每次请求的选型构造模型。 */
   private final AgentModelFactory modelFactory;
 
-  /** 显式授权任务的远端沙箱生命周期与作品交付。 */
-  private final SandboxExecution sandboxExecution;
-
-  /** 按请求提交会话模型选择与预算事务的应用端口。 */
+  /** 按请求提交会话模型选择与预算事务。 */
   private final TaskModelRequestPort modelSelections;
 
-  /** 同进程全部模型请求共享的有界准入。 */
+  /** 服务内共享的模型并发门。 */
   private final AgentModelGate modelGate;
 
-  /** 标准 Agent Skills 运行期读取端口。 */
-  private final SkillRuntimePort agentSkills;
+  /** 远端沙箱的授权和资源生命周期。 */
+  private final SandboxExecution sandboxExecution;
 
-  /** 向用户发起结构化确认的原生 HITL 工具。 */
-  private final UserInputTools userInputTools;
+  /** 任务材料与交付要求。 */
+  private final AgentInitialInputAssembler materials;
 
-  /** 应用层统一工具调度目录端口（提供已接管工具名与防空转守卫）。 */
-  private final ToolDispatchRegistry toolDispatcher;
+  /** 正式提案与回执。 */
+  private final ApprovalResumption approvalResumption;
 
-  /** 应用层 ToolHandler 到 AgentScope ToolBase 的桥接器。 */
-  private final AgentScopeToolBridge toolBridge;
-
-  /** 首轮由用户明确选定的产物资料。 */
-  private final OutputInputMessages outputInputs;
-
-  /** 按父运行权限与预算装配原生子 Agent。 */
-  private final DelegateTasksTool delegateTasks;
-
-  /** Bypass 模式下标记可自动入队的 MCP 操作的可选存储端口。 */
-  private final ObjectProvider<ExternalActionStore> externalActions;
-
-  /** Langfuse OpenTelemetry 追踪门面。 */
-  private final AgentTracer tracer;
+  /** 已注册的业务工具提供者。 */
+  private final CloudTools tools;
 
   @Override
   public EngineRunResult execute(
@@ -225,36 +167,6 @@ public class AgentScopeEngine implements AgentEngine {
       Function<String, DeliveryProgress> deliveryCheck,
       DemandSandbox session) {
     RunLease lease = runInput.lease();
-    EnginePersistencePorts ports =
-        EnginePersistencePorts.builder()
-            .personalMemory(personalMemory)
-            .fence(fence)
-            .budgets(budgets)
-            .history(history)
-            .streams(streams)
-            .agentBlockingScheduler(agentBlockingScheduler)
-            .tracer(tracer)
-            .build();
-    EngineToolset toolset =
-        EngineToolset.builder()
-            .toolSearch(toolSearch)
-            .mcpCallTool(mcpCallTool)
-            .documentAuthoringTools(documentAuthoringTools)
-            .diagramRenderTool(diagramRenderTool)
-            .tavilyTools(tavilyTools)
-            .approvalResumption(approvalResumption)
-            .sandboxExecution(sandboxExecution)
-            .agentSkills(agentSkills)
-            .userInputTools(userInputTools)
-            .toolDispatcher(toolDispatcher)
-            .toolBridge(toolBridge)
-            .delegateTasks(delegateTasks)
-            .build();
-    AgentInitialInputAssembler materials =
-        new AgentInitialInputAssembler(outputInputs, materialStore, history);
-    ExternalActionStore actions = externalActions == null ? null : externalActions.getIfAvailable();
-    CloudRunTools bindings =
-        new CloudRunTools(materials, ports, toolset, session, actions, deliveryCheck);
     AgentRuntime runtime =
         AgentRuntime.builder()
             .lease(lease)
@@ -264,6 +176,66 @@ public class AgentScopeEngine implements AgentEngine {
             .gate(modelGate)
             .ports(ports)
             .build();
-    return runtime.execute(runInput, stream, checkpoints.open(lease), bindings);
+    return runtime.execute(
+        runInput, stream, checkpoints.open(lease), new Bindings(session, deliveryCheck));
+  }
+
+  /** 只有沙箱会话和输出核验函数随当前运行变化。 */
+  @RequiredArgsConstructor
+  private final class Bindings implements RunBindings, RunBindings.Approvals {
+    /** 仅已获沙箱权限的运行绑定。 */
+    private final DemandSandbox session;
+
+    /** 当前任务的交付核验。 */
+    private final Function<String, DeliveryProgress> delivery;
+
+    @Override
+    public Optional<Function<String, DeliveryProgress>> deliveryCheck() {
+      return Optional.ofNullable(delivery);
+    }
+
+    @Override
+    public Optional<Approvals> approvals() {
+      return Optional.of(this);
+    }
+
+    @Override
+    public Optional<Sandbox> sandbox(RunInput input, RunControl control) {
+      return session == null
+          ? Optional.empty()
+          : Optional.of(sandboxExecution.bind(input, session, control::keepRunning));
+    }
+
+    @Override
+    public Host host() {
+      return Host.CLOUD;
+    }
+
+    @Override
+    public void appendContext(RunInput input, List<Msg> messages, boolean first) {
+      materials.append(input, messages, first, session);
+    }
+
+    @Override
+    public void register(LeaseExecutionContext context, RunToolRegistry registry) {
+      tools.register(context, registry, session, ports.agentBlockingScheduler());
+    }
+
+    @Override
+    public Optional<ToolDispatchRegistry> dispatcher() {
+      return Optional.of(tools.toolBridge().registry());
+    }
+
+    @Override
+    public List<ContentBlock> receipts(
+        RunLease lease, List<ToolUseBlock> calls, List<AgentTool> registered) {
+      return ports.fence().fenced(lease, () -> approvalResumption.resolve(lease, calls));
+    }
+
+    @Override
+    public Optional<EngineRunResult.PausedForDecision> pending(
+        RunLease lease, List<ToolUseBlock> calls) {
+      return ports.fence().fenced(lease, () -> approvalResumption.pending(lease, calls));
+    }
   }
 }

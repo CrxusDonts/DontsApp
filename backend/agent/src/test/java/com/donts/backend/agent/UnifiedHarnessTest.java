@@ -47,11 +47,12 @@ import com.donts.backend.agent.infrastructure.engine.*;
 import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
 import com.donts.backend.agent.infrastructure.engine.approval.UserInputTools;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.FencedAgentStateStore;
+import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeEngine;
+import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeToolBridge;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DiagramRenderTool;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.mcp.*;
 import com.donts.backend.agent.infrastructure.engine.model.*;
-import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool;
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
@@ -292,33 +293,32 @@ class UnifiedHarnessTest {
             java.time.Clock.systemUTC());
     var bridge = new AgentScopeToolBridge(dispatcher, Schedulers.immediate());
     return new AgentScopeEngine(
-        memory,
-        toolSearch,
-        mcpCall,
-        authoringTools,
-        diagramRenderTool,
-        tavily,
-        new ApprovalResumption(approvalStore, null),
+        EnginePersistencePorts.builder()
+            .personalMemory(memory)
+            .fence(fence)
+            .budgets(budgets)
+            .streams(streams)
+            .history(history)
+            .agentBlockingScheduler(Schedulers.immediate())
+            .build(),
         ignored -> checkpoint,
-        fence,
-        budgets,
-        streams,
-        history,
-        materialStore,
-        Schedulers.immediate(),
         factory,
-        sandbox,
         selections,
         new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate(),
-        null,
-        new UserInputTools(
-            mock(ApprovalService.class), mock(ApprovalStore.class), Schedulers.immediate()),
-        dispatcher,
-        bridge,
-        mock(com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages.class),
-        null,
-        null,
-        AgentTracer.noop());
+        sandbox,
+        CurrentEngineFixtures.materials(materialStore, history),
+        new ApprovalResumption(approvalStore, null),
+        CurrentEngineFixtures.cloudTools()
+            .toolSearch(toolSearch)
+            .mcpCallTool(mcpCall)
+            .documentAuthoringTools(authoringTools)
+            .diagramRenderTool(diagramRenderTool)
+            .tavilyTools(tavily)
+            .userInputTools(
+                new UserInputTools(
+                    mock(ApprovalService.class), mock(ApprovalStore.class), Schedulers.immediate()))
+            .toolBridge(bridge)
+            .build());
   }
 
   private static ToolBase stubTool(String name, String description) {

@@ -20,10 +20,10 @@ import com.donts.backend.agent.application.tavily.port.TavilyGateway;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.*;
 import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
+import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeEngine;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.mcp.*;
 import com.donts.backend.agent.infrastructure.engine.model.*;
-import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.tavily.TavilyTools;
 import com.donts.backend.common.error.*;
 import io.agentscope.core.message.*;
@@ -136,32 +136,29 @@ class TavilyHarnessTest {
     when(authoring.toolkit(eq(lease), any(), any(), any(), any(), any())).thenReturn(core);
     ApprovalResumption approval = mock(ApprovalResumption.class);
     return new AgentScopeEngine(
-        memory,
-        CurrentEngineFixtures.toolSearch(lease),
-        CurrentEngineFixtures.mcpCall(lease),
-        authoring,
-        CurrentEngineFixtures.diagramRenderTool(lease),
-        tavily,
-        approval,
+        EnginePersistencePorts.builder()
+            .personalMemory(memory)
+            .fence(fence)
+            .budgets(budgets)
+            .streams(streams)
+            .history(history)
+            .agentBlockingScheduler(Schedulers.immediate())
+            .build(),
         ignored -> new InMemoryAgentStateStore(),
-        fence,
-        budgets,
-        streams,
-        history,
-        materialStore,
-        Schedulers.immediate(),
         factory,
-        mock(com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution.class),
         CurrentEngineFixtures.selections(lease),
         CurrentEngineFixtures.gate(),
-        null,
-        null,
-        CurrentEngineFixtures.emptyDispatcher(),
-        CurrentEngineFixtures.emptyBridge(),
-        mock(com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages.class),
-        null,
-        null,
-        AgentTracer.noop());
+        mock(com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution.class),
+        CurrentEngineFixtures.materials(materialStore, history),
+        approval,
+        CurrentEngineFixtures.cloudTools()
+            .toolSearch(CurrentEngineFixtures.toolSearch(lease))
+            .mcpCallTool(CurrentEngineFixtures.mcpCall(lease))
+            .documentAuthoringTools(authoring)
+            .diagramRenderTool(CurrentEngineFixtures.diagramRenderTool(lease))
+            .tavilyTools(tavily)
+            .toolBridge(CurrentEngineFixtures.emptyBridge())
+            .build());
   }
 
   @Test

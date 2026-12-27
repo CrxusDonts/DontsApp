@@ -19,10 +19,10 @@ import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
-import com.donts.backend.agent.infrastructure.engine.AgentScopeEngine;
+import com.donts.backend.agent.infrastructure.engine.EnginePersistencePorts;
 import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
+import com.donts.backend.agent.infrastructure.engine.cloud.AgentScopeEngine;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
-import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.execution.task.AgentRunGuard;
 import com.donts.backend.agent.infrastructure.execution.task.AgentWorker;
 import com.donts.backend.agent.infrastructure.execution.task.BoundedAgentIo;
@@ -144,36 +144,34 @@ class AgentWorkerReactorCancellationTest {
         when(selections.beginRequest(eq(lease), anyString(), anyBoolean())).thenReturn(binding);
         var engine =
             new AgentScopeEngine(
-                mock(com.donts.backend.agent.application.memory.port.PersonalMemoryStore.class),
-                CurrentEngineFixtures.toolSearch(lease),
-                CurrentEngineFixtures.mcpCall(lease),
-                authoring,
-                CurrentEngineFixtures.diagramRenderTool(lease),
-                fixture.tavily,
+                EnginePersistencePorts.builder()
+                    .personalMemory(
+                        mock(
+                            com.donts.backend.agent.application.memory.port.PersonalMemoryStore
+                                .class))
+                    .fence(fence)
+                    .budgets(budgets)
+                    .streams(streams)
+                    .history(history)
+                    .agentBlockingScheduler(scheduler)
+                    .build(),
+                ignored -> new InMemoryAgentStateStore(),
+                factory,
+                selections,
+                new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate(),
+                mock(com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution.class),
+                CurrentEngineFixtures.materials(materialStore, history),
                 new ApprovalResumption(
                     mock(com.donts.backend.agent.application.approval.port.ApprovalStore.class),
                     null),
-                ignored -> new InMemoryAgentStateStore(),
-                fence,
-                budgets,
-                streams,
-                history,
-                materialStore,
-                scheduler,
-                factory,
-                mock(com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution.class),
-                selections,
-                new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate(),
-                null,
-                null,
-                CurrentEngineFixtures.emptyDispatcher(),
-                CurrentEngineFixtures.emptyBridge(),
-                mock(
-                    com.donts.backend.agent.infrastructure.engine.context.OutputInputMessages
-                        .class),
-                null,
-                null,
-                AgentTracer.noop());
+                CurrentEngineFixtures.cloudTools()
+                    .toolSearch(CurrentEngineFixtures.toolSearch(lease))
+                    .mcpCallTool(CurrentEngineFixtures.mcpCall(lease))
+                    .documentAuthoringTools(authoring)
+                    .diagramRenderTool(CurrentEngineFixtures.diagramRenderTool(lease))
+                    .tavilyTools(fixture.tavily)
+                    .toolBridge(CurrentEngineFixtures.emptyBridge())
+                    .build());
         var delivery = mock(TaskDelivery.class);
         when(delivery.ensureRequirements(any())).thenReturn(List.of());
         @SuppressWarnings("unchecked")

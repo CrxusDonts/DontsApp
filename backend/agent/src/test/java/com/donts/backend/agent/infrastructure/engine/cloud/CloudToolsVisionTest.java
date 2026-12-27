@@ -1,4 +1,4 @@
-package com.donts.backend.agent.infrastructure.engine;
+package com.donts.backend.agent.infrastructure.engine.cloud;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -7,27 +7,27 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.execution.port.RunControl;
+import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
+import com.donts.backend.agent.application.skill.port.SkillRuntimePort;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.AnswerControl;
 import com.donts.backend.agent.application.task.port.StreamSink;
-import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
-import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
+import com.donts.backend.agent.infrastructure.engine.LeaseExecutionContext;
+import com.donts.backend.agent.infrastructure.engine.RunToolRegistry;
+import com.donts.backend.agent.infrastructure.engine.ToolSearch;
 import com.donts.backend.agent.infrastructure.engine.approval.UserInputTools;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.FencedAgentStateStore;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DiagramRenderTool;
 import com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools;
 import com.donts.backend.agent.infrastructure.engine.delegation.cloud.DelegateTasksTool;
-import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
-import com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution;
+import com.donts.backend.agent.infrastructure.engine.mcp.McpCallToolHandler;
+import com.donts.backend.agent.infrastructure.engine.tavily.TavilyTools;
 import com.donts.backend.agent.infrastructure.sandbox.DemandSandbox;
 import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.Toolkit;
@@ -40,7 +40,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import reactor.core.scheduler.Schedulers;
 
-class LeaseStreamVisionTest {
+class CloudToolsVisionTest {
   @ParameterizedTest
   @ValueSource(booleans = {true, false})
   void documentAndDiagramUseTheSameModelVisionCapability(boolean supportsVision) {
@@ -98,35 +98,21 @@ class LeaseStreamVisionTest {
             .sandbox(java.util.Optional.empty())
             .visionSupported(() -> supportsVision)
             .build();
-    EnginePersistencePorts ports =
-        EnginePersistencePorts.builder()
-            .fence(mock(TaskFence.class))
-            .budgets(mock(TaskBudgetStore.class))
-            .history(mock(ExecutionHistoryStore.class))
-            .streams(mock(AnswerControl.class))
-            .agentBlockingScheduler(Schedulers.immediate())
-            .tracer(AgentTracer.noop())
-            .build();
-    EngineToolset tools =
-        EngineToolset.builder()
+    CloudTools tools =
+        CloudTools.builder()
             .documentAuthoringTools(docTools)
             .toolSearch(ToolSearch.local(Schedulers.immediate()))
             .diagramRenderTool(diagramTools)
-            .approvalResumption(mock(ApprovalResumption.class))
-            .sandboxExecution(mock(SandboxExecution.class))
             .userInputTools(userInputTools)
             .delegateTasks(delegateTools)
+            .externalActions(mock(ExternalActionStore.class))
+            .agentSkills(mock(SkillRuntimePort.class))
+            .mcpCallTool(mock(McpCallToolHandler.class))
+            .tavilyTools(mock(TavilyTools.class))
+            .toolBridge(mock(AgentScopeToolBridge.class))
             .build();
-
-    var bindings =
-        new CloudRunTools(
-            mock(AgentInitialInputAssembler.class),
-            ports,
-            tools,
-            mock(DemandSandbox.class),
-            null,
-            null);
-    bindings.register(context, new RunToolRegistry(snapshot));
+    tools.register(
+        context, new RunToolRegistry(snapshot), mock(DemandSandbox.class), Schedulers.immediate());
 
     ArgumentCaptor<BooleanSupplier> docVision = ArgumentCaptor.forClass(BooleanSupplier.class);
     verify(docTools).toolkit(eq(lease), any(), any(), any(), any(), docVision.capture());

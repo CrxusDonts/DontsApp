@@ -57,7 +57,7 @@ public final class RunToolRegistry {
   }
 
   /** 一个宿主工具组可以提供多项能力，只取已准入的子集。 */
-  void addAvailable(Toolkit source) {
+  public void addAvailable(Toolkit source) {
     for (String name : source.getToolNames()) {
       if (snapshot.toolNames().contains(name)) {
         add(source.getTool(name));
@@ -66,7 +66,7 @@ public final class RunToolRegistry {
   }
 
   /** 应用调度器自行计时，不重复包裹。 */
-  void addDispatched(Toolkit source) {
+  public void addDispatched(Toolkit source) {
     for (String name : source.getToolNames()) {
       register(source.getTool(name), false);
     }
