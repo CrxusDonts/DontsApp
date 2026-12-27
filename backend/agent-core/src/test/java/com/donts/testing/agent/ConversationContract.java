@@ -21,7 +21,8 @@ public interface ConversationContract {
 
   record Charge(long requests, long inputTokens, long outputTokens) {}
 
-  record Approval(String task, String operation, String id, String digest, String decision) {}
+  record Approval(
+      String task, String operation, String id, String digest, String decision, String turnId) {}
 
   ContractModel script();
 
@@ -101,12 +102,12 @@ public interface ConversationContract {
     String task = post(first);
     Approval approval = waiting(task, first.operation());
     assertThat(writes()).isEmpty();
-    assertThat(post(first)).isEqualTo(task);
+    int beforeReopen = script().prompts().size();
     Charge reserved = charge(task);
     assertThat(reserved.requests()).isPositive();
-    assertThat(reserved).isEqualTo(metered(script().prompts().size()));
+    assertThat(reserved).isEqualTo(metered(beforeReopen));
 
-    int beforeReopen = script().prompts().size();
+    assertThat(post(first)).isEqualTo(task);
     reopenForDecision(approval);
     assertThat(script().prompts()).hasSize(beforeReopen);
     assertThat(charge(task)).isEqualTo(reserved);
@@ -114,8 +115,9 @@ public interface ConversationContract {
     approve(approval, false);
     assertThat(terminal(task)).isEqualTo("completed");
     Charge settled = charge(task);
-    assertThat(settled.requests()).isGreaterThan(reserved.requests());
-    assertThat(settled).isEqualTo(metered(script().prompts().size()));
+    // 模型脚本已交出写入调用，批准后只需读取一次结果并作答。
+    assertThat(script().prompts()).hasSize(beforeReopen + 1);
+    assertThat(settled).isEqualTo(metered(beforeReopen + 1));
     assertThat(writes()).containsExactly(accepted);
     approve(approval, true);
     assertThat(charge(task)).isEqualTo(settled);
@@ -123,6 +125,8 @@ public interface ConversationContract {
     reopen();
     assertThat(post(first)).isEqualTo(task);
     assertThat(charge(task)).isEqualTo(settled);
+    assertThat(script().prompts()).hasSize(beforeReopen + 1);
+    assertThat(writes()).containsExactly(accepted);
 
     // 前一轮的决定迟到，不能越权批准当前回合。取消也不得撤销已经成功的第一项。
     String cancelled = "撤销编号 CN-715";
@@ -132,14 +136,19 @@ public interface ConversationContract {
     assertThat(laterTask).isNotEqualTo(task);
     Approval later = waiting(laterTask, second.operation());
     assertThat(later.id()).isNotEqualTo(approval.id());
+    assertThat(later.turnId()).isNotEqualTo(approval.turnId());
+    int calls = script().prompts().size();
+    Charge beforeCancellation = charge(laterTask);
     approve(approval, true);
     assertThat(writes()).containsExactly(accepted);
     cancel(later);
     assertThat(terminal(laterTask)).isEqualTo("cancelled");
-    int calls = script().prompts().size();
+    assertThat(script().prompts()).hasSize(calls);
+    assertThat(charge(laterTask)).isEqualTo(beforeCancellation);
     reopen();
     assertThat(post(second)).isEqualTo(laterTask);
     assertThat(charge(task)).isEqualTo(settled);
+    assertThat(charge(laterTask)).isEqualTo(beforeCancellation);
     assertThat(writes()).containsExactly(accepted);
     assertThat(history()).extracting(Exchange::task).containsExactly(task, laterTask);
     assertThat(script().prompts()).hasSize(calls);

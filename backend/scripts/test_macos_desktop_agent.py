@@ -184,6 +184,7 @@ def approval_restart(args, temp, key, *, start):
         route = dict(conversationId=cid, taskId=task, operationId=operation)
         proposal = approval_event(app, route, "approval")
         require(plain_shell(proposal, script) and not target.exists(), "exact append awaiting consent")
+        decision = dict(route, approvalId=proposal["approvalId"], approved=True)
         prior = approval_ledger(app, route)
         require(prior["status"] == "awaiting_approval" and prior["state"] == "PENDING"
                 and prior["id"] == proposal["approvalId"] and prior["call_id"] and prior["approved"] is None
@@ -192,6 +193,7 @@ def approval_restart(args, temp, key, *, start):
 
     with start(args, account, key, selected=False) as app:
         require_denied(app, "capabilities", "workspace_unavailable", workspace=str(project))
+        require_denied(app, "decide", "approval_expired", **decision)
         parked = app.call("get", conversationId=cid)
         view = json.dumps(parked)
         require(parked.get("resumable") and parked["status"] == "awaiting_approval"
@@ -204,6 +206,7 @@ def approval_restart(args, temp, key, *, start):
 
     with start(args, account, key) as app:
         require(project_identity(app, project) == auth["workspaceIdentity"], "same authorized project")
+        require_denied(app, "decide", "approval_expired", **decision)
         require(app.call("get", conversationId=cid) == parked, "project grant alone cannot restore an approval")
         restored = approval_event(app, route, "approval", app.request("resume", **auth))
         bound = app.call("get", conversationId=cid)
@@ -211,7 +214,6 @@ def approval_restart(args, temp, key, *, start):
                 and all(bound["approval"][k] == proposal[k] for k in ("approvalId", "preview", "commandMode"))
                 and approval_ledger(app, route) == prior and not target.exists(),
                 "same approval and frozen budget without model replay")
-        decision = dict(route, approvalId=proposal["approvalId"], approved=True)
         done = approval_event(app, route, "done", app.request("decide", **decision))
         if done["status"] != "completed":
             ledger = approval_ledger(app, route)
@@ -234,6 +236,11 @@ def approval_restart(args, temp, key, *, start):
                 and answer["requests"] == answer["settled"] == final["requests"] == final["settled"]
                 == prior["requests"] + 1 and final["input_tokens"] > 0 and final["output_tokens"] > 0,
                 "only one follow-up model request after dispatch")
+
+    with start(args, account, key) as app:
+        require_denied(app, "decide", "approval_expired", **decision)
+        require(app.call("get", conversationId=cid) == saved and approval_ledger(app, route) == final
+                and target.read_text() == code + "\n", "cold replay preserves one append and its original receipt")
         print(json.dumps(dict(model=auth["model"], suspendedRequests=prior["requests"],
                               requests=final["requests"], settled=final["settled"], appends=1)), flush=True)
 

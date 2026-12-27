@@ -38,6 +38,7 @@ import com.donts.testing.agent.ConversationContract;
 import io.agentscope.durable.DurableRuntime;
 import io.agentscope.durable.DurableTypes.SessionKey;
 import io.agentscope.durable.DurableTypes.ThreadKey;
+import io.agentscope.durable.DurableTypes.TurnStatus;
 import io.agentscope.durable.SessionBackend;
 import io.agentscope.extensions.durable.jdbc.PostgresBackend;
 import java.util.ArrayList;
@@ -142,9 +143,13 @@ class AgentConversationContractAcceptanceIT implements ConversationContract {
     if (backend != null) backend.close();
   }
 
+  private ThreadKey main() {
+    return new ThreadKey(new SessionKey(session.ownerId(), conversation), "main");
+  }
+
   private void run() {
     handoff.flush();
-    tick(new ThreadKey(new SessionKey(session.ownerId(), conversation), "main"));
+    tick(main());
   }
 
   private void tick(ThreadKey thread) {
@@ -253,13 +258,25 @@ class AgentConversationContractAcceptanceIT implements ConversationContract {
     assertThat(view.status()).as("阻塞原因 %s", view.blocker()).isEqualTo("waiting_confirmation");
     assertThat(view.proposals()).hasSize(1);
     var proposal = view.proposals().getFirst();
-    return new Approval(task, operation, proposal.id(), proposal.digest(), uuid());
+    // 云端先提交业务提案。这里手动推进的 tick 已返回，框架也应已挂起原回合。
+    var row = mapper.task(session.ownerId(), task);
+    String request = row.getWakeId() == null ? task + ":" + row.getBudgetEpoch() : row.getWakeId();
+    var thread = main();
+    var receipt = backend.admission(thread, request).orElseThrow();
+    var parked = backend.turn(thread, receipt.turnId());
+    assertThat(parked.status()).isEqualTo(TurnStatus.WAITING);
+    assertThat(parked.waiting()).isNotNull();
+    return new Approval(
+        task, operation, proposal.id(), proposal.digest(), uuid(), receipt.turnId());
   }
 
   @Override
   public void reopenForDecision(Approval approval) {
     reopen();
+    // 未收到决定时，即使推进一次主线程，也不能重新派发工具或进入模型循环。
+    tick(main());
     Approval restored = waiting(approval.task(), approval.operation());
+    assertThat(restored.turnId()).isEqualTo(approval.turnId());
     assertThat(restored.id()).isEqualTo(approval.id());
     assertThat(restored.digest()).isEqualTo(approval.digest());
   }

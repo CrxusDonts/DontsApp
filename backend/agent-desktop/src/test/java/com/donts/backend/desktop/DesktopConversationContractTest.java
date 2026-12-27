@@ -136,21 +136,22 @@ class DesktopConversationContractTest extends DesktopScenario implements Convers
     var pending = client.event("approval");
     assertThat(pending.get("taskId").asString()).isEqualTo(task);
     assertThat(pending.get("operationId").asString()).isEqualTo(operation);
-    return new Approval(task, operation, pending.get("approvalId").asString(), null, null);
-  }
-
-  @Override
-  public void reopenForDecision(Approval approval) throws Exception {
-    close();
+    // 在预览可操作时核对，不能等进程退出后才证明执行权已经交还。
     try (var durable = DesktopState.open(profile, id)) {
       var main = new ThreadKey(new SessionKey("desktop", id), "main");
-      var receipt = durable.admission(main, approval.operation()).orElseThrow();
+      var receipt = durable.admission(main, operation).orElseThrow();
       var parked = durable.turn(main, receipt.turnId());
       assertThat(parked.status()).isEqualTo(TurnStatus.WAITING);
       assertThat(parked.waiting().deadline()).isGreaterThan(System.currentTimeMillis());
       assertThat(durable.claim(main, "unrelated", Duration.ofSeconds(1))).isEmpty();
+      return new Approval(
+          task, operation, pending.get("approvalId").asString(), null, null, receipt.turnId());
     }
-    client = new Client(profile);
+  }
+
+  @Override
+  public void reopenForDecision(Approval approval) throws Exception {
+    reopen();
     var stored = client.get();
     assertThat(stored.path("resumable").asBoolean()).isTrue();
     assertThat(stored.has("approval")).isFalse();
