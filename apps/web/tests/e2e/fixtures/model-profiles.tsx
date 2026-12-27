@@ -16,7 +16,7 @@ const profile: ModelProfile = {
   enabled: true,
   archived: false,
   reasoningSummary: false,
-  options: { maxOutputTokens: 16384, requestTimeoutSeconds: 180 },
+  options: { maxOutputTokens: 16384, requestTimeoutSeconds: 180, outputCapSource: 'explicit' },
   supportedEfforts: [],
 };
 let catalog: ModelCatalog = {

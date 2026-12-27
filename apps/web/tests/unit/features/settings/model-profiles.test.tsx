@@ -23,7 +23,7 @@ const a: Profile = {
   enabled: true,
   archived: false,
   reasoningSummary: false,
-  options: { maxOutputTokens: 16384, requestTimeoutSeconds: 180 },
+  options: { maxOutputTokens: 16384, requestTimeoutSeconds: 180, outputCapSource: 'explicit' },
   supportedEfforts: [],
 };
 const b: Profile = {
@@ -734,7 +734,7 @@ it('disables reasoning controls on non-reasoning Gemini models and unlocks prese
     name: 'Gemini 4 Neon',
     modelName: 'gemini-4-neon',
     reasoningSummary: true,
-    options: { maxOutputTokens: 16384, requestTimeoutSeconds: 180, reasoningEffort: 'high' },
+    options: { ...b.options, reasoningEffort: 'high' },
     supportedEfforts: ['low', 'medium', 'high'],
   };
   const updateGemini = vi.fn().mockResolvedValue({ ...geminiProfile, enabled: false });
@@ -851,7 +851,7 @@ it('validates, saves, displays, preserves on toggle, and recovers contextWindowT
       id: 'c',
       name: '长窗模型',
       modelName: 'long-ctx',
-      options: { maxOutputTokens: 16384, requestTimeoutSeconds: 180, contextWindowTokens: 200000 },
+      options: { ...b.options, outputCapSource: 'model_default', contextWindowTokens: 200000 },
     });
   const first = setup({ create });
   fireEvent.click(await screen.findByRole('button', { name: '添加模型' }));
@@ -905,7 +905,7 @@ it('validates, saves, displays, preserves on toggle, and recovers contextWindowT
   first.unmount();
   const withLongCtx: Profile = {
     ...b,
-    options: { maxOutputTokens: 16384, requestTimeoutSeconds: 180, contextWindowTokens: 200000 },
+    options: { ...b.options, outputCapSource: 'model_default', contextWindowTokens: 200000 },
   };
   const update = vi.fn().mockResolvedValue({ ...withLongCtx, enabled: false });
   setup({
@@ -925,7 +925,10 @@ it('validates, saves, displays, preserves on toggle, and recovers contextWindowT
   const row = screen.getByText('模型B').closest('[data-settings-row]') as HTMLElement;
   fireEvent.click(within(row).getByRole('button', { name: '暂停新任务' }));
   await waitFor(() =>
-    expect(update).toHaveBeenCalledWith('b', expect.objectContaining({ enabled: false, contextWindowTokens: 200000 })),
+    expect(update).toHaveBeenCalledWith(
+      'b',
+      expect.objectContaining({ enabled: false, contextWindowTokens: 200000, maxOutputTokens: null }),
+    ),
   );
 });
 
