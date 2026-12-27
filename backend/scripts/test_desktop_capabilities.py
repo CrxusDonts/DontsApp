@@ -197,8 +197,9 @@ def delegation(args, root, key, *, start=Desktop, interrupt=False):
                 require(frame["status"] == "completed", "terminal " + frame.get("code", "failure"))
                 completed.append(frame)
         require(not interrupt or parked is not None, "actual crash while working")
-        require(approved is not None and "read_file" not in actions and "delegate_tasks" in actions,
-                "actual background work and one approved write")
+        require("delegate_tasks" in actions, "parent dispatched background readers")
+        require(approved is not None, "continuation proposed a write for approval")
+        require("read_file" not in actions, "only workers read the sources")
         require(target.is_file() and all(target.read_text().count(code) == 1 for code in codes.values()),
                 "all facts in saved article")
         before = target.stat().st_mtime_ns
