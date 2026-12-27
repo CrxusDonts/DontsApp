@@ -137,13 +137,21 @@ test('generates path-filtered release notes with optional highlights and --write
   git(repo, ['tag', 'android-v0.1.1']);
   await commitFile(repo, 'backend/agent-local/src/main/java/Local.java', 'class Local {}', 'feat(agent): 本机项目确认');
   await commitFile(repo, 'backend/agent-core/src/main/resources/prompt.md', '继续', 'fix(agent): 修正接续提示');
-  const macNotes = tag =>
+  const clientNotes = tag =>
     execFileSync(process.execPath, [generatorScript, '--cwd', repo, '--tag', tag], { encoding: 'utf8' });
-  const stable = macNotes('flutter-macos-v0.1.1');
+  const stable = clientNotes('flutter-macos-v0.1.1');
   assert.match(stable, /本机项目确认/);
   assert.match(stable, /修正接续提示/);
   assert.match(stable, /无需手动下载 `\.delta`/);
-  assert.doesNotMatch(macNotes('flutter-macos-v0.1.1-abcdef123'), /`\.delta`/);
+  assert.doesNotMatch(clientNotes('flutter-macos-v0.1.1-abcdef123'), /`\.delta`/);
+  await commitFile(repo, 'apps/flutter_client/lib/agent.dart', 'class Agent {}', 'feat(flutter): Mac 项目访问');
+  const androidPath = path.join(repo, 'docs/releases/android-v0.1.2.md');
+  await mkdir(path.dirname(androidPath), { recursive: true });
+  assert.match(clientNotes('android-v0.1.2'), /Mac 项目访问/);
+  await writeFile(androidPath, '<!-- release:curated -->\n## 本次更新\n\n- 继续云端对话。\n');
+  const android = clientNotes('android-v0.1.2');
+  assert.match(android, /继续云端对话。[\s\S]*安装与产物[\s\S]*完整变更/);
+  assert.doesNotMatch(android, /release:curated|## 变更内容|Mac 项目访问/);
 
   await commitFile(repo, 'apps/cli/src/update.ts', 'export const ok = true;\n', 'feat(cli): 支持自更新检查');
   await commitFile(repo, 'apps/cli/src/fix.ts', 'export const fix = true;\n', 'fix(cli): 修复路径转义');

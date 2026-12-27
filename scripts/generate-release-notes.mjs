@@ -323,10 +323,11 @@ export function renderReleaseNotes({
     changeParts.push(`${heading}\n\n${items.map(entry => formatCommitBullet(entry, repo)).join('\n')}`);
   }
 
-  if (changeParts.length > 0) {
-    blocks.push(`## 变更内容\n\n${changeParts.join('\n\n')}`);
-  } else {
-    blocks.push('## 变更内容\n\n- 本次为版本同步或打包维护发布，无新增功能变更。');
+  // Shared Flutter changes can describe features available on just one platform.
+  const curated = cleanedHighlights && highlights.trimStart().startsWith('<!-- release:curated -->');
+  if (!curated) {
+    const changes = changeParts.join('\n\n') || '- 本次为版本同步或打包维护发布，无新增功能变更。';
+    blocks.push(`## 变更内容\n\n${changes}`);
   }
 
   blocks.push(`## 安装与产物\n\n${buildInstallSection(parsedTag, { repo, apiOrigin, signed })}`);
