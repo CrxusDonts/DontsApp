@@ -1,8 +1,8 @@
 package com.donts.backend.integration;
 
-import com.donts.backend.agent.application.task.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.dto.TaskRunBinding;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.dto.TaskRunBinding;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import java.time.Instant;
 import java.util.Optional;

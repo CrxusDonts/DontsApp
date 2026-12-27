@@ -364,7 +364,8 @@ class ApprovalResumptionAuditTest {
   @Test
   void approvalCreatedByAResumesWithBInOneHopWithoutReplayingTheWrite() {
     var state = new InMemoryAgentStateStore();
-    var selections = mock(com.donts.backend.agent.application.model.TaskModelSelections.class);
+    var selections =
+        mock(com.donts.backend.agent.application.model.cloud.TaskModelSelections.class);
     var factory = mock(com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory.class);
     var a =
         com.donts.backend.agent.application.model.dto.ModelRequestBinding.builder()

@@ -17,7 +17,7 @@ import com.donts.backend.agent.application.approval.dto.SystemActionProposalCont
 import com.donts.backend.agent.application.approval.dto.UserInputDetail;
 import com.donts.backend.agent.application.approval.dto.UserInputProposalContent;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
-import com.donts.backend.agent.application.mcp.dto.McpActionContent;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpActionContent;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.capture.api.CaptureAgentApi.Note;
 import com.donts.backend.common.json.JsonUtils;

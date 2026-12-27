@@ -31,9 +31,9 @@
 
 ### 一条消息可以触发多次模型调用
 
-[Web 发送逻辑](../apps/web/src/features/personal-agent/runtime/use-agent-task-actions.ts)和 [Flutter 发送逻辑](../apps/flutter_client/lib/features/agent/agent_task_requests.dart)给请求附上 `operationId`。[ConversationMessageService](../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationMessageService.java) 检查重复提交，在一个事务里记录用户消息并创建任务。此时客户端收到的成功响应只说明请求已经受理。
+[Web 发送逻辑](../apps/web/src/features/personal-agent/runtime/use-agent-task-actions.ts)和 [Flutter 发送逻辑](../apps/flutter_client/lib/features/agent/agent_task_requests.dart)给请求附上 `operationId`。[ConversationMessageService](../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/cloud/ConversationMessageService.java) 检查重复提交，在一个事务里记录用户消息并创建任务。此时客户端收到的成功响应只说明请求已经受理。
 
-云端把待执行的工作交给 AgentScope Durable。框架取得执行租约后，[CloudTaskAdapter](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapter.java) 把它绑定到账号和任务。[AgentWorker](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java) 接入任务流，[TaskRunner](../backend/agent/src/main/java/com/donts/backend/agent/application/execution/TaskRunner.java) 根据任务种类选择执行器。整理收集卡片和替换文章图表有专门的工作流。
+云端把待执行的工作交给 AgentScope Durable。框架取得执行租约后，[CloudTaskAdapter](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapter.java) 把它绑定到账号和任务。[AgentWorker](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java) 接入任务流，[TaskRunner](../backend/agent/src/main/java/com/donts/backend/agent/application/execution/cloud/TaskRunner.java) 根据任务种类选择执行器。整理收集卡片和替换文章图表有专门的工作流。
 
 通用对话由云端 [AgentScopeEngine](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeEngine.java) 或本机 [DesktopEngine](../backend/agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) 提供本轮可访问的工具、存储和权限。两端都从 [AgentRuntime](../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) 进入同一个模型循环。
 
@@ -72,7 +72,7 @@
 - **拒绝**这份文章提案时，本次修改不会写入。原任务受阻，其他待审批提案也会失效。此前已经提交的操作会保留。
 - **另一台设备先保存**时，旧提案与新修订冲突。先查看最新正文，再要求 Agent 基于新版重做。
 
-最终，[TaskDelivery](../backend/agent/src/main/java/com/donts/backend/agent/application/execution/TaskDelivery.java) 根据已读材料、提案和已交付文件等记录核验结果。判断文章是否保存，应看操作回执与文章历史。模型回答的事实和措辞仍需要你审阅。
+最终，[TaskDelivery](../backend/agent/src/main/java/com/donts/backend/agent/application/execution/cloud/TaskDelivery.java) 根据已读材料、提案和已交付文件等记录核验结果。判断文章是否保存，应看操作回执与文章历史。模型回答的事实和措辞仍需要你审阅。
 
 ### 什么算完成
 

@@ -1,10 +1,10 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
-import com.donts.backend.agent.application.conversation.dto.MemoryUpdateItem;
-import com.donts.backend.agent.application.memory.dto.MemoryReviewSource;
-import com.donts.backend.agent.application.memory.dto.PreferenceReviewSnapshot;
-import com.donts.backend.agent.application.memory.dto.PreferenceSuggestion;
-import com.donts.backend.agent.application.memory.port.PreferenceReviewStore;
+import com.donts.backend.agent.application.conversation.cloud.dto.MemoryUpdateItem;
+import com.donts.backend.agent.application.memory.cloud.dto.MemoryReviewSource;
+import com.donts.backend.agent.application.memory.cloud.dto.PreferenceReviewSnapshot;
+import com.donts.backend.agent.application.memory.cloud.dto.PreferenceSuggestion;
+import com.donts.backend.agent.application.memory.cloud.port.PreferenceReviewStore;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;

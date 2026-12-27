@@ -10,9 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.donts.backend.agent.application.conversation.ConversationCompactionService;
-import com.donts.backend.agent.application.conversation.ConversationMessageService;
-import com.donts.backend.agent.application.task.AgentService;
+import com.donts.backend.agent.application.conversation.cloud.ConversationCompactionService;
+import com.donts.backend.agent.application.conversation.cloud.ConversationMessageService;
+import com.donts.backend.agent.application.task.cloud.AgentService;
 import com.donts.backend.agent.interfaces.http.conversation.AgentController;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;

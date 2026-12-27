@@ -1,7 +1,9 @@
 package com.donts.backend.agent.infrastructure.sandbox.workspace;
 
-import com.donts.backend.agent.application.sandbox.dto.*;
-import com.donts.backend.agent.application.sandbox.port.WorkspaceArchives;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailureCode;
+import com.donts.backend.agent.application.sandbox.cloud.dto.WorkspaceFile;
+import com.donts.backend.agent.application.sandbox.cloud.port.WorkspaceArchives;
 import com.donts.backend.agent.infrastructure.sandbox.shared.WorkspacePaths;
 import java.io.*;
 import java.util.*;

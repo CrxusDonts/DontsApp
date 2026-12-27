@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
-import com.donts.backend.agent.application.memory.dto.PendingPreferenceCandidate;
+import com.donts.backend.agent.application.memory.cloud.dto.PendingPreferenceCandidate;
 import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;

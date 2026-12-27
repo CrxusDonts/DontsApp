@@ -3,17 +3,17 @@ package com.donts.backend.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.donts.backend.agent.application.conversation.ConversationCoordinator;
-import com.donts.backend.agent.application.conversation.port.ConversationDeletionStore;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.execution.TaskDelivery;
+import com.donts.backend.agent.application.conversation.cloud.ConversationCoordinator;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationDeletionStore;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
+import com.donts.backend.agent.application.execution.cloud.TaskDelivery;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
-import com.donts.backend.agent.application.task.TaskCoordinator;
-import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.dto.EnqueueTaskCommand;
+import com.donts.backend.agent.application.task.cloud.dto.TaskRunBinding;
+import com.donts.backend.agent.application.task.cloud.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.dto.TaskRunBinding;
-import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
@@ -60,7 +60,7 @@ import org.springframework.transaction.support.TransactionTemplate;
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
 class AgentQueueSignalIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
-  com.donts.backend.agent.application.model.ModelProviders modelProviders;
+  com.donts.backend.agent.application.model.cloud.ModelProviders modelProviders;
 
   @Autowired TaskCoordinator tasks;
   @Autowired ConversationCoordinator conversations;
@@ -68,7 +68,7 @@ class AgentQueueSignalIT extends ManualTaskRuns {
   @Autowired TaskMaterialStore taskMaterials;
   @Autowired TaskStreamStore streams;
   @Autowired TaskDelivery taskDelivery;
-  @Autowired com.donts.backend.agent.application.model.ModelProfiles modelProfiles;
+  @Autowired com.donts.backend.agent.application.model.cloud.ModelProfiles modelProfiles;
   @Autowired IdentityApi identity;
   @Autowired com.donts.backend.knowledge.api.KnowledgeApi knowledge;
   @Autowired com.donts.backend.agent.application.approval.ApprovalService approvals;
@@ -76,7 +76,7 @@ class AgentQueueSignalIT extends ManualTaskRuns {
   @Autowired com.donts.backend.agent.application.task.port.TaskFence fence;
 
   @Autowired
-  com.donts.backend.agent.application.conversation.ConversationDocumentReads documentReads;
+  com.donts.backend.agent.application.conversation.cloud.ConversationDocumentReads documentReads;
 
   @Autowired com.donts.backend.agent.application.material.KnowledgeMaterials materials;
   @Autowired TaskMapper handoffs;

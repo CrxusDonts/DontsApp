@@ -1,6 +1,6 @@
 package com.donts.backend.agent.interfaces.http.memory;
 
-import com.donts.backend.agent.application.memory.PersonalMemoryService;
+import com.donts.backend.agent.application.memory.cloud.PersonalMemoryService;
 import com.donts.backend.agent.application.memory.dto.MemorySettings;
 import com.donts.backend.agent.application.memory.dto.PersonalMemory;
 import com.donts.backend.agent.interfaces.http.memory.dto.MemoryMutation;

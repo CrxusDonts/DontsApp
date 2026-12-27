@@ -3,8 +3,8 @@ package com.donts.backend.agent;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.mcp.dto.ExternalActionLease;
-import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
+import com.donts.backend.agent.application.mcp.cloud.dto.ExternalActionLease;
+import com.donts.backend.agent.application.mcp.cloud.port.McpConnectionStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.agent.infrastructure.persistence.approval.ApprovalMapper;
@@ -81,7 +81,7 @@ class ExternalActionBudgetTest {
             mock(McpGateway.class),
             mock(ExecutionIdentity.class),
             org.mockito.Mockito.mock(
-                com.donts.backend.agent.application.mcp.port.McpBusinessAccessStore.class),
+                com.donts.backend.agent.application.mcp.cloud.port.McpBusinessAccessStore.class),
             event -> {});
 
     assertThat(store.claim()).isEmpty();

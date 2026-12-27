@@ -2,11 +2,11 @@ package com.donts.backend.integration;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.conversation.ConversationCoordinator;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.model.ModelProfiles;
-import com.donts.backend.agent.application.task.TaskCoordinator;
-import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
+import com.donts.backend.agent.application.conversation.cloud.ConversationCoordinator;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
+import com.donts.backend.agent.application.model.cloud.ModelProfiles;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.infrastructure.events.EventSignal;
 import com.donts.backend.identity.api.IdentityApi;
@@ -35,7 +35,7 @@ import org.testcontainers.utility.DockerImageName;
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
 class AgentStreamingStoreIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
-  com.donts.backend.agent.application.model.ModelProviders modelProviders;
+  com.donts.backend.agent.application.model.cloud.ModelProviders modelProviders;
 
   @Container
   static final PostgreSQLContainer POSTGRES =

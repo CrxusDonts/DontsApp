@@ -1,14 +1,16 @@
 package com.donts.backend.agent.infrastructure.engine.memory.cloud;
 
-import com.donts.backend.agent.application.memory.dto.*;
-import com.donts.backend.agent.application.memory.port.PreferenceAnalysisException;
-import com.donts.backend.agent.application.memory.port.PreferenceAnalysisException.Reason;
-import com.donts.backend.agent.application.memory.port.PreferenceAnalyzer;
-import com.donts.backend.agent.application.model.ModelProfiles;
+import com.donts.backend.agent.application.memory.cloud.dto.MemoryReviewSource;
+import com.donts.backend.agent.application.memory.cloud.dto.PendingPreferenceCandidate;
+import com.donts.backend.agent.application.memory.cloud.dto.PreferenceSuggestion;
+import com.donts.backend.agent.application.memory.cloud.port.PreferenceAnalysisException;
+import com.donts.backend.agent.application.memory.cloud.port.PreferenceAnalysisException.Reason;
+import com.donts.backend.agent.application.memory.cloud.port.PreferenceAnalyzer;
+import com.donts.backend.agent.application.model.cloud.ModelProfiles;
+import com.donts.backend.agent.application.model.cloud.dto.ModelSelection;
+import com.donts.backend.agent.application.model.cloud.port.TaskModelSelectionStore;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
-import com.donts.backend.agent.application.model.dto.ModelSelection;
 import com.donts.backend.agent.application.model.dto.ModelView;
-import com.donts.backend.agent.application.model.port.TaskModelSelectionStore;
 import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
 import com.donts.backend.agent.domain.memory.model.PreferenceEvidence;
 import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;

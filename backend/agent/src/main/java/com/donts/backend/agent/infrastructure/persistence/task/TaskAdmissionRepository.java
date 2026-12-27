@@ -1,16 +1,16 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.EventPayload;
 import com.donts.backend.agent.application.conversation.dto.ConversationContextUsage;
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
-import com.donts.backend.agent.application.conversation.dto.EventPayload;
 import com.donts.backend.agent.application.material.dto.MaterialCard;
 import com.donts.backend.agent.application.material.dto.MaterialContent;
 import com.donts.backend.agent.application.model.dto.ModelView;
 import com.donts.backend.agent.application.schedule.dto.ScheduleTrigger;
+import com.donts.backend.agent.application.task.cloud.dto.EnqueueTaskCommand;
+import com.donts.backend.agent.application.task.cloud.dto.TaskAdmissionRecord;
+import com.donts.backend.agent.application.task.cloud.dto.TaskView;
 import com.donts.backend.agent.application.task.dto.DocumentWorkflowSource;
-import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
-import com.donts.backend.agent.application.task.dto.TaskAdmissionRecord;
-import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.domain.conversation.service.ConversationTitleFormatter;
 import com.donts.backend.agent.domain.task.cloud.service.ResearchPolicy;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;

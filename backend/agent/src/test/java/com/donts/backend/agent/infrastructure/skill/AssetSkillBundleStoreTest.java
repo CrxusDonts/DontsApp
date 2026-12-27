@@ -3,8 +3,8 @@ package com.donts.backend.agent.infrastructure.skill;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.skill.SkillBundleArchive;
-import com.donts.backend.agent.application.skill.port.SkillBundleStore;
+import com.donts.backend.agent.application.skill.cloud.SkillBundleArchive;
+import com.donts.backend.agent.application.skill.cloud.port.SkillBundleStore;
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;

@@ -19,7 +19,7 @@
 | --- | --- |
 | `AgentScopeEngine` 共 793 行，既创建模型和 Harness、组装工具、消费 SDK 事件，也检查文章候选和作品能否收口。`AgentWorker` 另行选择文档工作流、检查设备会话并决定何时提交结果。 | 修改“已交付文件、仍有草稿”该怎样结束，必须同时理解 SDK 循环与 worker 的结束路径。[引擎](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeEngine.java) · [worker](../../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java) |
 | `MybatisTaskStore` 共 957 行，承担会话快照、任务领取、预算、流、执行历史和材料读写。`TaskStore` 通过多层接口继承组合这些能力。现有架构测试要求一个适配器实现生产调用方依赖的这些接口。 | 调用方类型已经变窄，实际实现仍很难独立替换。增加一个材料查询，也可能牵动整个任务存储的装配和测试。[存储实现](../../agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/MybatisTaskStore.java) · [现有架构测试](../../backend-app/src/test/java/com/donts/backend/bootstrap/TaskCapabilityArchitectureTest.java) |
-| `WorkspaceCheckpoints` 和 `AgentSkills` 分别返回定义在基础设施包中的 `ArchiveRestoreTarget` 和 `SkillMountTarget`。`SkillContentValidator` 直接调用 AgentScope 的 Markdown 解析器。 | 调整沙箱传输或替换解析器会影响应用层签名或校验测试。这三处可以独立修正。[检查点](../../agent/src/main/java/com/donts/backend/agent/application/sandbox/WorkspaceCheckpoints.java) · [技能服务](../../agent/src/main/java/com/donts/backend/agent/application/skill/AgentSkills.java) · [技能校验](../../agent-core/src/main/java/com/donts/backend/agent/application/skill/SkillContentValidator.java) |
+| `WorkspaceCheckpoints` 和 `AgentSkills` 分别返回定义在基础设施包中的 `ArchiveRestoreTarget` 和 `SkillMountTarget`。`SkillContentValidator` 直接调用 AgentScope 的 Markdown 解析器。 | 调整沙箱传输或替换解析器会影响应用层签名或校验测试。这三处可以独立修正。[检查点](../../agent/src/main/java/com/donts/backend/agent/application/sandbox/cloud/WorkspaceCheckpoints.java) · [技能服务](../../agent/src/main/java/com/donts/backend/agent/application/skill/cloud/AgentSkills.java) · [技能校验](../../agent-core/src/main/java/com/donts/backend/agent/application/skill/SkillContentValidator.java) |
 | `AgentCaptureAiEnricher` 共 1,282 行，在一个类里处理收集卡片上下文、模型选择、回退、Tavily 调用及结构化结果解析。它实现的是收集模块的 `CaptureAiEnricher`。 | 修改标签解析需要装配模型执行依赖；复用联网能力时又容易把聊天任务的预算、审批、租约整套引进后台卡片处理。[收集增强实现](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/capture/AgentCaptureAiEnricher.java) |
 
 ## 先定对象，再决定放在哪个包
@@ -148,7 +148,7 @@ infrastructure/
 
 1. **业务读取。** 在 `application.conversation` 解析本轮可见的带类型引用，核对来源任务、归属和版本。材料引用交给 `application.material` 分页读取；文章交给知识模块公开 API；工作区产物交给沙箱产物查询。复用已有的 `MaterialContentReader`。若缺少查询能力，只在所属功能补一个有真实消费者的方法。[现有材料读取](../../agent/src/main/java/com/donts/backend/agent/application/material/MaterialContentReader.java)
 2. **框架接入。** 在 `infrastructure.engine` 增加对应工具绑定，定义输入 schema，把业务结果映射成模型可读内容、引用和结构化错误。每组内置工具显式参与装配。组装器按冻结快照取允许的工具，校验重名及缺失实现；一次运行的租约、快照、沙箱句柄只存在于本次绑定中。可复用的 Spring 单例不保存本次用户的上下文。
-3. **能力与装配。** 工具实现负责定义工具，准入策略负责授权。单一工具目录拒绝重名和缺失实现，每项任务仅获准使用冻结的工具集合，恢复时也要检查当前权限。删除旧工具目录的版本选择分支。应用执行循环、worker、审批处理与 E2B 驱动无需新增该工具的专属分支。[能力准入](../../agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java) · [当前目录校验](../../agent-core/src/main/java/com/donts/backend/agent/application/capability/TaskToolCatalog.java)
+3. **能力与装配。** 工具实现负责定义工具，准入策略负责授权。单一工具目录拒绝重名和缺失实现，每项任务仅获准使用冻结的工具集合，恢复时也要检查当前权限。删除旧工具目录的版本选择分支。应用执行循环、worker、审批处理与 E2B 驱动无需新增该工具的专属分支。[能力准入](../../agent/src/main/java/com/donts/backend/agent/application/capability/cloud/CapabilityAdmission.java) · [当前目录校验](../../agent-core/src/main/java/com/donts/backend/agent/application/capability/TaskToolCatalog.java)
 4. **回归。** 应用层覆盖类型、版本、分页、归属与不可访问的原因；绑定测试覆盖 SDK schema 和结果映射；隔离集成测试验证跨任务引用同一份材料、恢复后权限没有扩大。工具执行和历史记录消费同一份结构化结果。
 
 ## 哪些约束用测试守住

@@ -1,7 +1,7 @@
 package com.donts.backend.agent.interfaces.http.sandbox;
 
-import com.donts.backend.agent.application.sandbox.SandboxCapabilitiesService;
-import com.donts.backend.agent.application.sandbox.dto.SandboxCapabilityView;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxCapabilitiesService;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxCapabilityView;
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import lombok.RequiredArgsConstructor;

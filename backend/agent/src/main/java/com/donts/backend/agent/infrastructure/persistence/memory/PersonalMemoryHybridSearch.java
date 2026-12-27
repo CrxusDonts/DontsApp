@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
-import com.donts.backend.agent.application.embedding.dto.QueryEmbeddings;
-import com.donts.backend.agent.application.embedding.port.QueryEmbeddingResolver;
+import com.donts.backend.agent.application.embedding.cloud.dto.QueryEmbeddings;
+import com.donts.backend.agent.application.embedding.cloud.port.QueryEmbeddingResolver;
 import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
 import com.donts.backend.agent.domain.memory.model.PreferenceListPage;
 import com.donts.backend.agent.domain.memory.search.HybridRankFusion;

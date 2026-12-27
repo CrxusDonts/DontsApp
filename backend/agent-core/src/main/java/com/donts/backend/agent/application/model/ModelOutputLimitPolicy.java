@@ -135,9 +135,8 @@ public final class ModelOutputLimitPolicy {
     if (options != null && SOURCE_EXPLICIT.equals(options.outputCapSource())) {
       return options.maxOutputTokens();
     }
-    int defaultLimit = defaultMaxOutputTokens(modelName);
-    Integer contextWindow = options == null ? null : options.contextWindowTokens();
-    return clampToContextWindow(defaultLimit, contextWindow);
+    return defaultMaxOutputTokens(
+        modelName, options == null ? null : options.contextWindowTokens());
   }
 
   /**
@@ -167,11 +166,12 @@ public final class ModelOutputLimitPolicy {
   /**
    * 当显式上下文窗口合法时，将自动推断的输出上限夹紧至不超过窗口一半（至少 {@value #MIN_CLAMPED_OUTPUT_TOKENS}）。
    *
-   * @param maxOutputTokens 自动推断的输出上限（tokens）
+   * @param modelName 模型名称，可为空
    * @param contextWindowTokens 可选显式上下文窗口上限（tokens）
    * @return 夹紧后的输出上限（tokens）
    */
-  static int clampToContextWindow(int maxOutputTokens, Integer contextWindowTokens) {
+  public static int defaultMaxOutputTokens(String modelName, Integer contextWindowTokens) {
+    int maxOutputTokens = defaultMaxOutputTokens(modelName);
     if (contextWindowTokens == null
         || contextWindowTokens < ModelExecutionOptions.MIN_CONTEXT_WINDOW_TOKENS) {
       return maxOutputTokens;

@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.execution.embedding;
 
-import com.donts.backend.agent.application.embedding.port.EmbeddingIndexWakeup;
-import com.donts.backend.agent.application.embedding.port.EmbeddingSettingsStore;
+import com.donts.backend.agent.application.embedding.cloud.port.EmbeddingIndexWakeup;
+import com.donts.backend.agent.application.embedding.cloud.port.EmbeddingSettingsStore;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.Semaphore;

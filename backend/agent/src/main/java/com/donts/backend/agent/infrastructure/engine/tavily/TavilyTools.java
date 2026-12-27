@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.engine.tavily;
 
-import com.donts.backend.agent.application.conversation.MaterialCitationCanonicalizer;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.cloud.MaterialCitationCanonicalizer;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.execution.tool.ToolSchemas;
 import com.donts.backend.agent.application.material.KnowledgeMaterials;

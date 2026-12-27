@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.sandbox;
 
 import com.donts.backend.agent.application.content.artifact.port.ActiveRenderSession;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailure;
 import com.donts.backend.agent.application.skill.port.SkillMount;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.sandbox.shared.WorkspacePaths;

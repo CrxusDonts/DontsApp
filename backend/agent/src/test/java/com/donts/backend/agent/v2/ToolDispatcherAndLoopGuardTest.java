@@ -15,6 +15,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.donts.backend.agent.application.execution.LoopProgressGuard;
+import com.donts.backend.agent.application.execution.cloud.tool.ToolDispatcher;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemStatus;
 import com.donts.backend.agent.application.execution.dto.ToolAccessMode;
@@ -23,7 +24,6 @@ import com.donts.backend.agent.application.execution.dto.ToolFailureCategory;
 import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.execution.port.RunControl;
-import com.donts.backend.agent.application.execution.tool.ToolDispatcher;
 import com.donts.backend.agent.application.execution.tool.ToolHandler;
 import com.donts.backend.agent.application.execution.tool.ToolInputSchema;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;

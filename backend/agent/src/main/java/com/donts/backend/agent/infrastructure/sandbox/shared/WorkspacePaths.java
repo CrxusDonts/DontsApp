@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.sandbox.shared;
 
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailure;
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailureCode;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailureCode;
 import com.donts.backend.agent.application.sandbox.port.SandboxFiles;
 import com.donts.backend.asset.api.placement.PlacementPaths;
 import java.util.*;

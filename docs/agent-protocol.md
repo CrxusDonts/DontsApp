@@ -287,7 +287,7 @@ data:{"schemaVersion":2,"eventId":"00000000-0000-4000-8000-000000000047","conver
 
 | 想验证的行为 | 实现位置 |
 | --- | --- |
-| 消息和任务怎样在同一事务受理 | [ConversationMessageService](../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationMessageService.java) · [TaskAdmissionRepository](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/TaskAdmissionRepository.java) |
+| 消息和任务怎样在同一事务受理 | [ConversationMessageService](../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/cloud/ConversationMessageService.java) · [TaskAdmissionRepository](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/TaskAdmissionRepository.java) |
 | 如何判断确认、冲突和恢复 | [ProposalDecisions](../backend/agent/src/main/java/com/donts/backend/agent/application/approval/ProposalDecisions.java) · [AgentTask](../backend/agent/src/main/java/com/donts/backend/agent/domain/task/cloud/model/AgentTask.java) |
 | 回答如何落库、发给观察者 | [StreamMessageSupport](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/StreamMessageSupport.java) · [ConversationEvents](../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/conversation/ConversationEvents.java) · [AgentEventsController](../backend/agent/src/main/java/com/donts/backend/agent/interfaces/http/conversation/AgentEventsController.java) |
 | 两端如何合并事件 | [Web](../apps/web/src/features/personal-agent/runtime/task-stream.ts) · [Flutter](../apps/flutter_client/lib/features/agent/agent_snapshot_reducer.dart) · [示例回放测试](../apps/web/tests/unit/features/personal-agent/protocol-example.test.ts) · [Web 回归用例](../apps/web/tests/unit/features/personal-agent/task-stream.test.ts) |

@@ -2,8 +2,13 @@ package com.donts.backend.integration;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.sandbox.WorkspaceOutputs;
-import com.donts.backend.agent.application.sandbox.dto.*;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceOutputs;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxRun;
+import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
+import com.donts.backend.agent.application.sandbox.dto.SandboxCommandView;
+import com.donts.backend.agent.application.sandbox.dto.SandboxEventKind;
+import com.donts.backend.agent.application.sandbox.dto.SandboxEventView;
+import com.donts.backend.agent.application.sandbox.dto.WorkspaceOutputView;
 import com.donts.backend.agent.domain.task.model.OutputRef;
 import com.donts.backend.agent.infrastructure.persistence.asset.AgentAssetReferenceContributor;
 import com.donts.backend.agent.infrastructure.persistence.asset.AgentAssetReferenceMapper;
@@ -177,7 +182,7 @@ class SandboxPersistenceTest {
           active.toBuilder().deadline(active.deadline().plusSeconds(500)).revision(2).build();
       var racedStore =
           org.mockito.Mockito.mock(
-              com.donts.backend.agent.application.sandbox.port.SandboxStore.class,
+              com.donts.backend.agent.application.sandbox.cloud.port.SandboxStore.class,
               org.mockito.AdditionalAnswers.delegatesTo(sandboxes));
       var race = new java.util.concurrent.atomic.AtomicBoolean();
       org.mockito.Mockito.doAnswer(
@@ -194,15 +199,15 @@ class SandboxPersistenceTest {
           .save(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyLong());
       var remote =
           org.mockito.Mockito.mock(
-              com.donts.backend.agent.application.sandbox.port.SandboxControl.class);
+              com.donts.backend.agent.application.sandbox.cloud.port.SandboxControl.class);
       var runs =
-          new com.donts.backend.agent.application.sandbox.SandboxRuns(
+          new com.donts.backend.agent.application.sandbox.cloud.SandboxRuns(
               org.mockito.Mockito.mock(
                   com.donts.backend.agent.application.task.port.TaskFence.class),
               racedStore,
               org.mockito.Mockito.mock(com.donts.backend.identity.api.ExecutionIdentity.class),
               org.mockito.Mockito.mock(
-                  com.donts.backend.agent.application.sandbox.port.SandboxAvailability.class),
+                  com.donts.backend.agent.application.sandbox.cloud.port.SandboxAvailability.class),
               remote,
               java.time.Clock.systemUTC());
       runs.requestClose(owner, active.id(), "session_closed");
@@ -663,7 +668,7 @@ class SandboxPersistenceTest {
       events.append(
           taskRow,
           SandboxEventKind.WORKSPACE_OUTPUT,
-          com.donts.backend.agent.application.conversation.dto.EventPayload.builder()
+          com.donts.backend.agent.application.conversation.cloud.dto.EventPayload.builder()
               .sandbox(outputEvent)
               .build());
       var cmdView =
@@ -682,7 +687,7 @@ class SandboxPersistenceTest {
       events.append(
           taskRow,
           SandboxEventKind.SANDBOX_COMMAND,
-          com.donts.backend.agent.application.conversation.dto.EventPayload.builder()
+          com.donts.backend.agent.application.conversation.cloud.dto.EventPayload.builder()
               .sandbox(cmdEvent)
               .build());
       try (Connection check = source.getConnection();

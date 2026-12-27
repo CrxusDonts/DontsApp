@@ -1,12 +1,12 @@
 package com.donts.backend.agent.infrastructure.engine.sandbox;
 
-import com.donts.backend.agent.application.conversation.MaterialCitationCanonicalizer;
+import com.donts.backend.agent.application.conversation.cloud.MaterialCitationCanonicalizer;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
 import com.donts.backend.agent.application.conversation.dto.WorkRefSummary;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
 import com.donts.backend.agent.application.execution.tool.ToolSchemas;
-import com.donts.backend.agent.application.sandbox.WorkspaceOutputs;
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailure;
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailureCode;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceOutputs;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailureCode;
 import com.donts.backend.agent.application.sandbox.dto.WorkspaceOutputView;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.OutputRef;

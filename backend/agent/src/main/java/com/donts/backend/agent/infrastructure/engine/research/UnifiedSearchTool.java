@@ -1,9 +1,9 @@
 package com.donts.backend.agent.infrastructure.engine.research;
 
-import com.donts.backend.agent.application.conversation.OpenReference;
-import com.donts.backend.agent.application.conversation.dto.SearchCandidate;
+import com.donts.backend.agent.application.conversation.cloud.OpenReference;
+import com.donts.backend.agent.application.conversation.cloud.dto.SearchCandidate;
+import com.donts.backend.agent.application.conversation.cloud.port.SearchHandleIndex;
 import com.donts.backend.agent.application.conversation.dto.VisibleWorkRef;
-import com.donts.backend.agent.application.conversation.port.SearchHandleIndex;
 import com.donts.backend.agent.application.execution.dto.ToolAccessMode;
 import com.donts.backend.agent.application.execution.dto.ToolCall;
 import com.donts.backend.agent.application.execution.dto.ToolOutcome;

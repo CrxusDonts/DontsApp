@@ -2,7 +2,8 @@ package com.donts.backend.agent.infrastructure.content.source;
 
 import static com.donts.backend.agent.infrastructure.content.source.NativeArtifactSources.issue;
 
-import com.donts.backend.agent.application.content.artifact.dto.*;
+import com.donts.backend.agent.application.content.artifact.cloud.dto.ArtifactIssueCode;
+import com.donts.backend.agent.application.content.artifact.cloud.dto.SourcePage;
 import java.io.*;
 import java.net.URLDecoder;
 import java.nio.ByteBuffer;

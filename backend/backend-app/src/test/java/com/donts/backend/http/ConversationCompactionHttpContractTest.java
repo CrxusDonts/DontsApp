@@ -15,15 +15,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.donts.backend.agent.application.conversation.ConversationCompactionService;
-import com.donts.backend.agent.application.conversation.ConversationMessageService;
-import com.donts.backend.agent.application.conversation.dto.CompactConversationCommand;
-import com.donts.backend.agent.application.conversation.dto.ConversationCompactionView;
+import com.donts.backend.agent.application.conversation.cloud.ConversationCompactionService;
+import com.donts.backend.agent.application.conversation.cloud.ConversationMessageService;
+import com.donts.backend.agent.application.conversation.cloud.dto.CompactConversationCommand;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationCompactionView;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationSnapshot;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationView;
 import com.donts.backend.agent.application.conversation.dto.ConversationContextBreakdown;
 import com.donts.backend.agent.application.conversation.dto.ConversationContextUsage;
-import com.donts.backend.agent.application.conversation.dto.ConversationSnapshot;
-import com.donts.backend.agent.application.conversation.dto.ConversationView;
-import com.donts.backend.agent.application.task.AgentService;
+import com.donts.backend.agent.application.task.cloud.AgentService;
 import com.donts.backend.agent.interfaces.http.conversation.AgentController;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;

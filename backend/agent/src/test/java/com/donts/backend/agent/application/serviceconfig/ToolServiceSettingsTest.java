@@ -7,7 +7,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
-import com.donts.backend.agent.application.sandbox.SandboxAdmissions;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxAdmissions;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.serviceconfig.dto.*;
 import com.donts.backend.agent.application.serviceconfig.port.*;

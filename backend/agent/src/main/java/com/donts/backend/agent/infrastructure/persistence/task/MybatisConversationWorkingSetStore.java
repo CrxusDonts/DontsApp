@@ -1,10 +1,10 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
-import com.donts.backend.agent.application.conversation.dto.FrozenConversationContext;
+import com.donts.backend.agent.application.conversation.cloud.dto.FrozenConversationContext;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationWorkingSetStore;
 import com.donts.backend.agent.application.conversation.dto.WorkRefSummary;
-import com.donts.backend.agent.application.conversation.port.ConversationWorkingSetStore;
+import com.donts.backend.agent.application.task.cloud.dto.TaskView;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;

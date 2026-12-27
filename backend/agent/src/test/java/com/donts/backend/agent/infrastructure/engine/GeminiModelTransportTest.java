@@ -9,7 +9,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
-import com.donts.backend.agent.application.model.TaskModelSelections;
+import com.donts.backend.agent.application.model.cloud.TaskModelSelections;
 import com.donts.backend.agent.application.model.dto.ModelConfiguration;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelRequestBinding;

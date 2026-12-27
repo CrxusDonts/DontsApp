@@ -3,13 +3,22 @@ package com.donts.backend.integration;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.conversation.ConversationCoordinator;
+import com.donts.backend.agent.application.conversation.cloud.ConversationCoordinator;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.sandbox.*;
-import com.donts.backend.agent.application.sandbox.dto.*;
-import com.donts.backend.agent.application.sandbox.port.*;
-import com.donts.backend.agent.application.task.TaskCoordinator;
-import com.donts.backend.agent.application.task.dto.*;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxCommands;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceCheckpoints;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceFingerprint;
+import com.donts.backend.agent.application.sandbox.cloud.dto.CheckpointView;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxRun;
+import com.donts.backend.agent.application.sandbox.cloud.dto.WorkspaceFile;
+import com.donts.backend.agent.application.sandbox.cloud.port.CheckpointStore;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxStore;
+import com.donts.backend.agent.application.sandbox.cloud.port.WorkspaceArchives;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.dto.EnqueueTaskCommand;
+import com.donts.backend.agent.application.task.cloud.dto.TaskView;
+import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskBudgetLimitResolver;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
@@ -36,7 +45,7 @@ import org.springframework.test.context.*;
     matches = "jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/agent_sandbox_test_[a-f0-9]+")
 class SandboxSafetyPersistenceTest extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
-  com.donts.backend.agent.application.model.ModelProviders modelProviders;
+  com.donts.backend.agent.application.model.cloud.ModelProviders modelProviders;
 
   @Autowired TaskCoordinator tasks;
   @Autowired TaskMapper taskMapper;
@@ -45,12 +54,15 @@ class SandboxSafetyPersistenceTest extends ManualTaskRuns {
   @Autowired ExecutionHistoryStore history;
   @Autowired SandboxStore sandboxes;
   @Autowired SandboxCommands commands;
-  @Autowired com.donts.backend.agent.application.sandbox.port.SandboxCommandStore commandStore;
+
+  @Autowired
+  com.donts.backend.agent.application.sandbox.cloud.port.SandboxCommandStore commandStore;
+
   @Autowired WorkspaceCheckpoints checkpoints;
   @Autowired CheckpointStore checkpointStore;
   @Autowired WorkspaceArchives archives;
   @Autowired IdentityApi identity;
-  @Autowired com.donts.backend.agent.application.model.ModelProfiles modelProfiles;
+  @Autowired com.donts.backend.agent.application.model.cloud.ModelProfiles modelProfiles;
   @Autowired AssetMaintenanceApi temporary;
   @Autowired ObjectStorage storage;
   @Autowired EphemeralObjects objects;
@@ -226,7 +238,7 @@ class SandboxSafetyPersistenceTest extends ManualTaskRuns {
             SandboxDatabase.provider(AssetMaintenanceApi.class, temporary),
             archives,
             Clock.systemUTC(),
-            mock(com.donts.backend.agent.application.sandbox.port.SandboxCommandStore.class));
+            mock(com.donts.backend.agent.application.sandbox.cloud.port.SandboxCommandStore.class));
     String key =
         objects.find(value.owner(), saved.temporaryObjectId()).orElseThrow().asset().objectKey();
     cleanup.expireDue();

@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
-import com.donts.backend.agent.application.task.dto.TaskView;
+import com.donts.backend.agent.application.task.cloud.dto.TaskView;
 import java.time.Instant;
 import lombok.Builder;
 

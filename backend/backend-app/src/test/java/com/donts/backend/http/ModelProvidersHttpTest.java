@@ -4,9 +4,9 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import com.donts.backend.agent.application.model.ModelProviders;
-import com.donts.backend.agent.application.model.dto.ModelProviderList;
-import com.donts.backend.agent.application.model.dto.ModelProviderView;
+import com.donts.backend.agent.application.model.cloud.ModelProviders;
+import com.donts.backend.agent.application.model.cloud.dto.ModelProviderList;
+import com.donts.backend.agent.application.model.cloud.dto.ModelProviderView;
 import com.donts.backend.agent.interfaces.http.model.ModelProvidersController;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import java.util.List;

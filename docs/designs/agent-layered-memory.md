@@ -39,7 +39,7 @@
 只有云端运行后台归并。保存用户任务或引导消息时登记消息 ID，聊天可以继续。默认每 5 秒检查队列，等账号安静 30 秒再处理。持续输入时，最早消息至多等 4 个静默窗口。每条消息最多尝试 3 次。
 
 1. 领取后检查来源和前台写入记录。来源任务已通过工具修改记忆时，跳过后台模型分析。
-2. [归并器](../../backend/agent/src/main/java/com/donts/backend/agent/application/memory/PreferenceConsolidation.java) 从用户原话中剔除引用块、代码块、HTML 和含凭据的行。过长时截取首尾，合计最多 8,192 字符。助手回答另取最多 600 字符帮助理解指代，只有用户原话能充当证据。
+2. [归并器](../../backend/agent/src/main/java/com/donts/backend/agent/application/memory/cloud/PreferenceConsolidation.java) 从用户原话中剔除引用块、代码块、HTML 和含凭据的行。过长时截取首尾，合计最多 8,192 字符。助手回答另取最多 600 字符帮助理解指代，只有用户原话能充当证据。
 3. [分析器](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/cloud/AgentPreferenceAnalyzer.java) 使用来源任务绑定且仍匹配的模型配置。输入连同生效和待印证条目限制在 120,000 字符内。分析不带工具，最多 45 秒、2,048 个输出 token，接收最多两项符合约定的 JSON 建议。
 4. 明确的规则可保存、纠正或遗忘。重复表述不新增。隐含习惯先记为 `pending`，经另一独立任务印证后才转为 `active`。待印证条目 90 天后失效。后台推理期间释放账号锁，提交前复查领取令牌、来源、前台修改、设置和记忆快照。建议中的目标和修订必须来自本次快照。
 
@@ -62,7 +62,7 @@
 | `memory(action="list", query=...)` | 在生效偏好中按关键词查找。启用向量后融合子串与语义候选，不按年代降权，同分时先看近期更新 |
 | `memory(action="recall", query=...)` | 可合并 `query` 和 `queries[]`，去重后最多 4 组近义查询。可用 `recentDays` 限制最近 1 至 365 天。只传天数时直接按更新时间浏览。每次最多 8 个任务，每项附来源会话、任务标识、摘录和至多 4 项交付 |
 
-[经历检索](../../backend/agent/src/main/java/com/donts/backend/agent/application/memory/EpisodeMemorySearch.java)按结构取最多 40 个词项。单字符拉丁字母或数字不参与匹配。两字符词如 `Go`、`UI` 按词边界查找，更长的词和连续汉字可做子串匹配。关键词与向量各取前 30 个候选，向量查询合并时取每个任务的最佳排名，跳过余弦距离大于 0.78 的结果。倒数排名融合中，缺席一路就将该项计为零。只有任务经历再乘以 30 天的时间权重。
+[经历检索](../../backend/agent/src/main/java/com/donts/backend/agent/application/memory/cloud/EpisodeMemorySearch.java)按结构取最多 40 个词项。单字符拉丁字母或数字不参与匹配。两字符词如 `Go`、`UI` 按词边界查找，更长的词和连续汉字可做子串匹配。关键词与向量各取前 30 个候选，向量查询合并时取每个任务的最佳排名，跳过余弦距离大于 0.78 的结果。倒数排名融合中，缺席一路就将该项计为零。只有任务经历再乘以 30 天的时间权重。
 
 $$
 \mathrm{rrf}=\frac{1}{60+r_{\mathrm{sparse}}}+\frac{1}{60+r_{\mathrm{dense}}}

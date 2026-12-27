@@ -1,7 +1,10 @@
 package com.donts.backend.agent.interfaces.http.model;
 
-import com.donts.backend.agent.application.model.ModelProviders;
-import com.donts.backend.agent.application.model.dto.*;
+import com.donts.backend.agent.application.model.cloud.ModelProviders;
+import com.donts.backend.agent.application.model.cloud.dto.ModelArchiveCommand;
+import com.donts.backend.agent.application.model.cloud.dto.ModelProviderCommand;
+import com.donts.backend.agent.application.model.cloud.dto.ModelProviderList;
+import com.donts.backend.agent.application.model.cloud.dto.ModelProviderView;
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import jakarta.servlet.http.HttpServletResponse;

@@ -2,9 +2,11 @@ package com.donts.backend.agent;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.conversation.dto.EventPayload;
-import com.donts.backend.agent.application.sandbox.dto.*;
-import com.donts.backend.agent.application.task.dto.TaskView;
+import com.donts.backend.agent.application.conversation.cloud.dto.EventPayload;
+import com.donts.backend.agent.application.sandbox.dto.SandboxEventKind;
+import com.donts.backend.agent.application.sandbox.dto.SandboxEventView;
+import com.donts.backend.agent.application.sandbox.dto.SandboxTaskView;
+import com.donts.backend.agent.application.task.cloud.dto.TaskView;
 import com.donts.backend.common.json.JsonUtils;
 import org.junit.jupiter.api.Test;
 

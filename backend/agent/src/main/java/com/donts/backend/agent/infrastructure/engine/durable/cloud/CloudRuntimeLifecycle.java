@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.engine.durable.cloud;
 
-import com.donts.backend.agent.application.task.TaskCoordinator;
-import com.donts.backend.agent.application.task.dto.TaskQueueWakeRequestedEvent;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.dto.TaskQueueWakeRequestedEvent;
 import io.agentscope.durable.DurableRuntime;
 import java.time.Duration;
 import java.time.Instant;

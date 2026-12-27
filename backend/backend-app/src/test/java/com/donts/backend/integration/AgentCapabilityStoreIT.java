@@ -2,12 +2,12 @@ package com.donts.backend.integration;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.capability.port.CapabilityStore;
-import com.donts.backend.agent.application.conversation.ConversationCoordinator;
+import com.donts.backend.agent.application.capability.cloud.port.CapabilityStore;
+import com.donts.backend.agent.application.conversation.cloud.ConversationCoordinator;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
-import com.donts.backend.agent.application.task.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
-import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.identity.api.IdentityApi;
@@ -36,7 +36,7 @@ import org.testcontainers.utility.DockerImageName;
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
 class AgentCapabilityStoreIT {
   @org.springframework.beans.factory.annotation.Autowired
-  com.donts.backend.agent.application.model.ModelProviders modelProviders;
+  com.donts.backend.agent.application.model.cloud.ModelProviders modelProviders;
 
   @Container
   static final PostgreSQLContainer POSTGRES =
@@ -50,7 +50,7 @@ class AgentCapabilityStoreIT {
 
   @Autowired TaskCoordinator tasks;
   @Autowired ConversationCoordinator conversations;
-  @Autowired com.donts.backend.agent.application.model.ModelProfiles modelProfiles;
+  @Autowired com.donts.backend.agent.application.model.cloud.ModelProfiles modelProfiles;
   @Autowired CapabilityStore capabilities;
   @Autowired IdentityApi identity;
   @Autowired PlatformTransactionManager transactionManager;

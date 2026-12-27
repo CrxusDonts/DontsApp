@@ -2,7 +2,7 @@ package com.donts.backend.agent.infrastructure.content.source;
 
 import static com.donts.backend.agent.infrastructure.content.source.NativeArtifactSources.issue;
 
-import com.donts.backend.agent.application.content.artifact.dto.ArtifactIssueCode;
+import com.donts.backend.agent.application.content.artifact.cloud.dto.ArtifactIssueCode;
 import java.util.*;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Element;

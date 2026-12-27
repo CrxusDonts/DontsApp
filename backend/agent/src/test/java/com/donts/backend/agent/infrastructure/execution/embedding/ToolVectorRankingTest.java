@@ -3,9 +3,13 @@ package com.donts.backend.agent.infrastructure.execution.embedding;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.embedding.EmbeddingConfigResolver;
-import com.donts.backend.agent.application.embedding.dto.*;
-import com.donts.backend.agent.application.embedding.port.EmbeddingClient;
+import com.donts.backend.agent.application.embedding.cloud.EmbeddingConfigResolver;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingApiStyle;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingBatchResult;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingCallException;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingTaskType;
+import com.donts.backend.agent.application.embedding.cloud.dto.ResolvedEmbeddingConfig;
+import com.donts.backend.agent.application.embedding.cloud.port.EmbeddingClient;
 import com.donts.backend.agent.infrastructure.persistence.embedding.ToolSimilarityMapper;
 import java.util.*;
 import org.junit.jupiter.api.Test;

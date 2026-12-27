@@ -3,9 +3,9 @@ package com.donts.backend.agent;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.sandbox.SandboxAdmissions;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxAdmissions;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxAvailability;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
-import com.donts.backend.agent.application.sandbox.port.SandboxAvailability;
 import com.donts.backend.asset.api.AssetApi;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;

@@ -2,9 +2,9 @@ package com.donts.backend.integration;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.conversation.ConversationCoordinator;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.task.TaskCoordinator;
+import com.donts.backend.agent.application.conversation.cloud.ConversationCoordinator;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.identity.api.IdentityApi;
 import java.net.URI;
@@ -30,7 +30,7 @@ class AgentModelHttpAcceptanceIT extends ManualTaskRuns {
   @Autowired TaskCoordinator tasks;
   @Autowired ConversationCoordinator conversationCoordinator;
   @Autowired ConversationStore conversations;
-  @Autowired com.donts.backend.agent.application.model.TaskModelSelections selections;
+  @Autowired com.donts.backend.agent.application.model.cloud.TaskModelSelections selections;
   @LocalServerPort int port;
   final HttpClient http = HttpClient.newHttpClient();
 

@@ -1,9 +1,9 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
-import com.donts.backend.agent.application.conversation.dto.EventPayload;
-import com.donts.backend.agent.application.conversation.dto.MemoryUpdateEvent;
-import com.donts.backend.agent.application.conversation.dto.MemoryUpdateItem;
-import com.donts.backend.agent.application.memory.port.ConversationMemoryUpdateStore;
+import com.donts.backend.agent.application.conversation.cloud.dto.EventPayload;
+import com.donts.backend.agent.application.conversation.cloud.dto.MemoryUpdateEvent;
+import com.donts.backend.agent.application.conversation.cloud.dto.MemoryUpdateItem;
+import com.donts.backend.agent.application.memory.cloud.port.ConversationMemoryUpdateStore;
 import com.donts.backend.common.json.JsonUtils;
 import java.time.Instant;
 import java.util.ArrayList;

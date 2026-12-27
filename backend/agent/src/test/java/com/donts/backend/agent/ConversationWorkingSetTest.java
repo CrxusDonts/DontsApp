@@ -5,13 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.approval.dto.ProposalSummary;
-import com.donts.backend.agent.application.conversation.ConversationWorkingSet;
-import com.donts.backend.agent.application.conversation.dto.ConversationContextSnapshot;
-import com.donts.backend.agent.application.conversation.dto.FrozenConversationContext;
+import com.donts.backend.agent.application.conversation.cloud.ConversationWorkingSet;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationContextSnapshot;
+import com.donts.backend.agent.application.conversation.cloud.dto.FrozenConversationContext;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationWorkingSetStore;
 import com.donts.backend.agent.application.conversation.dto.WorkRefSummary;
-import com.donts.backend.agent.application.conversation.port.ConversationWorkingSetStore;
 import com.donts.backend.agent.application.material.dto.MaterialView;
-import com.donts.backend.agent.application.task.dto.TaskView;
+import com.donts.backend.agent.application.task.cloud.dto.TaskView;
 import com.donts.backend.agent.domain.task.model.CaptureRef;
 import com.donts.backend.agent.domain.task.model.ConversationExchange;
 import com.donts.backend.agent.domain.task.model.DocumentRef;

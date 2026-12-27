@@ -1,9 +1,9 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageView;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationMessageView;
+import com.donts.backend.agent.application.task.cloud.dto.TaskRunBinding;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion.Outcome;
-import com.donts.backend.agent.application.task.dto.TaskRunBinding;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMessageRow;

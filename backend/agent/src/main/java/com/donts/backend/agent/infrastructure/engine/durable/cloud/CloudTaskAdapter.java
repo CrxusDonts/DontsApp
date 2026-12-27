@@ -1,9 +1,9 @@
 package com.donts.backend.agent.infrastructure.engine.durable.cloud;
 
-import com.donts.backend.agent.application.task.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.dto.TaskRunBinding;
+import com.donts.backend.agent.application.task.cloud.port.TaskStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.dto.TaskRunBinding;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.domain.task.cloud.model.AgentTask;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.agent.domain.task.model.TaskStatus;

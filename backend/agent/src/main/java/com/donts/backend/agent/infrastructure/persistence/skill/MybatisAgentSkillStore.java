@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.persistence.skill;
 
+import com.donts.backend.agent.application.skill.cloud.dto.StoredAgentSkill;
+import com.donts.backend.agent.application.skill.cloud.port.AgentSkillStore;
 import com.donts.backend.agent.application.skill.dto.AgentSkillSummary;
-import com.donts.backend.agent.application.skill.dto.StoredAgentSkill;
-import com.donts.backend.agent.application.skill.port.AgentSkillStore;
 import com.donts.backend.agent.infrastructure.persistence.settings.AgentAccountSettingValues.SkillPreferencesValue;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;

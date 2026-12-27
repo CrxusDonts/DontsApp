@@ -1,14 +1,14 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.EventPayload;
 import com.donts.backend.agent.application.conversation.dto.ConversationContextUsage;
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
-import com.donts.backend.agent.application.conversation.dto.EventPayload;
-import com.donts.backend.agent.application.task.dto.PreparedControlAction;
-import com.donts.backend.agent.application.task.dto.PreparedQueueAction;
-import com.donts.backend.agent.application.task.dto.QueueAction;
-import com.donts.backend.agent.application.task.dto.TaskTransitionCommit;
-import com.donts.backend.agent.application.task.dto.TaskView;
-import com.donts.backend.agent.application.task.port.TaskViewHydrator;
+import com.donts.backend.agent.application.task.cloud.dto.PreparedControlAction;
+import com.donts.backend.agent.application.task.cloud.dto.PreparedQueueAction;
+import com.donts.backend.agent.application.task.cloud.dto.QueueAction;
+import com.donts.backend.agent.application.task.cloud.dto.TaskTransitionCommit;
+import com.donts.backend.agent.application.task.cloud.dto.TaskView;
+import com.donts.backend.agent.application.task.cloud.port.TaskViewHydrator;
 import com.donts.backend.agent.domain.task.cloud.model.AgentTask;
 import com.donts.backend.agent.domain.task.cloud.model.TaskActionKind;
 import com.donts.backend.agent.domain.task.cloud.model.TaskEventIntent;

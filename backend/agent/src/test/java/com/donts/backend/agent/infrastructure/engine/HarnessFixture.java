@@ -3,13 +3,13 @@ package com.donts.backend.agent.infrastructure.engine;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.model.ModelProfiles;
-import com.donts.backend.agent.application.model.TaskModelSelections;
-import com.donts.backend.agent.application.model.dto.ConversationModelSelection;
+import com.donts.backend.agent.application.model.cloud.ModelProfiles;
+import com.donts.backend.agent.application.model.cloud.TaskModelSelections;
+import com.donts.backend.agent.application.model.cloud.dto.ConversationModelSelection;
+import com.donts.backend.agent.application.model.cloud.dto.ModelSelection;
+import com.donts.backend.agent.application.model.cloud.port.TaskModelSelectionStore;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
-import com.donts.backend.agent.application.model.dto.ModelSelection;
 import com.donts.backend.agent.application.model.dto.ModelView;
-import com.donts.backend.agent.application.model.port.TaskModelSelectionStore;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;

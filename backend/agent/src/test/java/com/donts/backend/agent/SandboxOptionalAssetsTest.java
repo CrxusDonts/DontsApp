@@ -4,9 +4,14 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.sandbox.*;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxAdmissions;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceCheckpoints;
+import com.donts.backend.agent.application.sandbox.cloud.port.CheckpointStore;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxAvailability;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxCommandStore;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxStore;
+import com.donts.backend.agent.application.sandbox.cloud.port.WorkspaceArchives;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
-import com.donts.backend.agent.application.sandbox.port.*;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import java.time.Clock;
 import org.junit.jupiter.api.Test;

@@ -1,13 +1,13 @@
 package com.donts.backend.agent.interfaces.http.skill;
 
-import com.donts.backend.agent.application.skill.AgentSkills;
-import com.donts.backend.agent.application.skill.SkillArchiveReader;
+import com.donts.backend.agent.application.skill.cloud.AgentSkills;
+import com.donts.backend.agent.application.skill.cloud.SkillArchiveReader;
+import com.donts.backend.agent.application.skill.cloud.dto.AgentSkillUrlInspection;
+import com.donts.backend.agent.application.skill.cloud.dto.CreateAgentSkillCommand;
+import com.donts.backend.agent.application.skill.cloud.dto.UpdateAgentSkillCommand;
 import com.donts.backend.agent.application.skill.dto.AgentSkillDetail;
 import com.donts.backend.agent.application.skill.dto.AgentSkillFile;
 import com.donts.backend.agent.application.skill.dto.AgentSkillSummary;
-import com.donts.backend.agent.application.skill.dto.AgentSkillUrlInspection;
-import com.donts.backend.agent.application.skill.dto.CreateAgentSkillCommand;
-import com.donts.backend.agent.application.skill.dto.UpdateAgentSkillCommand;
 import com.donts.backend.agent.interfaces.http.skill.dto.CreateAgentSkillRequest;
 import com.donts.backend.agent.interfaces.http.skill.dto.ImportAgentSkillUrlRequest;
 import com.donts.backend.agent.interfaces.http.skill.dto.InspectAgentSkillUrlRequest;

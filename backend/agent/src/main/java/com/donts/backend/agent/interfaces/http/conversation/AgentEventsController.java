@@ -1,9 +1,9 @@
 package com.donts.backend.agent.interfaces.http.conversation;
 
-import com.donts.backend.agent.application.conversation.ConversationEventsService;
-import com.donts.backend.agent.application.conversation.dto.AgentEventView;
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
-import com.donts.backend.agent.application.conversation.dto.ConversationEventSubscription;
+import com.donts.backend.agent.application.conversation.cloud.ConversationEventsService;
+import com.donts.backend.agent.application.conversation.cloud.dto.AgentEventView;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventSubscription;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;

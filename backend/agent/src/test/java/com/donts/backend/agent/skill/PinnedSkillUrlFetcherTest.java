@@ -2,7 +2,7 @@ package com.donts.backend.agent.skill;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.skill.port.SkillUrlFetcher;
+import com.donts.backend.agent.application.skill.cloud.port.SkillUrlFetcher;
 import com.donts.backend.agent.infrastructure.skill.AgentSkillProperties;
 import com.donts.backend.agent.infrastructure.skill.PinnedSkillUrlFetcher;
 import com.donts.backend.common.error.BusinessException;

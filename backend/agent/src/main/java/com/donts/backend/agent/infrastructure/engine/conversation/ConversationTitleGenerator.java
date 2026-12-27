@@ -1,17 +1,17 @@
 package com.donts.backend.agent.infrastructure.engine.conversation;
 
-import com.donts.backend.agent.application.conversation.port.ConversationAutoTitleStore;
-import com.donts.backend.agent.application.conversation.port.ConversationTitleGenerationTrigger;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationAutoTitleStore;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationTitleGenerationTrigger;
 import com.donts.backend.agent.application.execution.TraceText;
-import com.donts.backend.agent.application.model.ModelProfiles;
 import com.donts.backend.agent.application.model.ModelReasoningEffortPolicy;
-import com.donts.backend.agent.application.model.dto.ConversationModelSelection;
+import com.donts.backend.agent.application.model.cloud.ModelProfiles;
+import com.donts.backend.agent.application.model.cloud.dto.ConversationModelSelection;
+import com.donts.backend.agent.application.model.cloud.dto.ModelSelection;
+import com.donts.backend.agent.application.model.cloud.port.TaskModelSelectionStore;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
-import com.donts.backend.agent.application.model.dto.ModelSelection;
 import com.donts.backend.agent.application.model.dto.ModelView;
-import com.donts.backend.agent.application.model.port.TaskModelSelectionStore;
-import com.donts.backend.agent.application.task.dto.TaskCompletedForTitleEvent;
+import com.donts.backend.agent.application.task.cloud.dto.TaskCompletedForTitleEvent;
 import com.donts.backend.agent.domain.conversation.service.ConversationTitleFormatter;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;

@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.conversation;
 
-import com.donts.backend.agent.application.conversation.port.ConversationDeletionStore;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationDeletionStore;
 import com.donts.backend.agent.infrastructure.events.EventSignal;
 import com.donts.backend.agent.infrastructure.persistence.checkpoint.DurableSessionRecords;
 import com.donts.backend.common.error.BusinessException;

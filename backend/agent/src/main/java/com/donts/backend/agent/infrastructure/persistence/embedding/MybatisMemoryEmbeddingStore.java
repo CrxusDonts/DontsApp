@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.embedding;
 
-import com.donts.backend.agent.application.embedding.port.EmbeddingProgressReader;
+import com.donts.backend.agent.application.embedding.cloud.port.EmbeddingProgressReader;
 import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingWorkItem.IndexScope;
 import java.time.Instant;
 import java.util.List;

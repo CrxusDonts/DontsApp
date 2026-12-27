@@ -1,15 +1,15 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
-import com.donts.backend.agent.application.conversation.dto.EventPayload;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.EventPayload;
+import com.donts.backend.agent.application.task.cloud.dto.TaskView;
+import com.donts.backend.agent.application.task.cloud.port.TaskViewHydrator;
 import com.donts.backend.agent.application.task.dto.DeltaPart;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.StreamDeltaBatch;
 import com.donts.backend.agent.application.task.dto.StreamMessagePage;
-import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
-import com.donts.backend.agent.application.task.port.TaskViewHydrator;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.common.digest.DigestUtils;

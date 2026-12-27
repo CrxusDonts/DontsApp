@@ -1,7 +1,7 @@
 package com.donts.backend.agent.interfaces.http.approval;
 
 import com.donts.backend.agent.application.approval.dto.ProposalSummary;
-import com.donts.backend.agent.application.mcp.McpAccessRequests;
+import com.donts.backend.agent.application.mcp.cloud.McpAccessRequests;
 import com.donts.backend.agent.interfaces.http.approval.dto.McpAccessAuthorizeRequest;
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.identity.api.ExecutionIdentity;

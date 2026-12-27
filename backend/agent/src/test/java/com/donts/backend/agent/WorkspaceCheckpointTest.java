@@ -82,7 +82,8 @@ class WorkspaceCheckpointTest {
     var validator = new BoundedWorkspaceArchive();
     var files = validator.unpack(out.toByteArray());
     assertThat(files)
-        .extracting(com.donts.backend.agent.application.sandbox.dto.WorkspaceFile::relativePath)
+        .extracting(
+            com.donts.backend.agent.application.sandbox.cloud.dto.WorkspaceFile::relativePath)
         .containsExactly("outputs/piagent_architecture.png", "draw.py");
   }
 

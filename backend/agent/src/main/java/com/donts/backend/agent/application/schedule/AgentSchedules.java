@@ -1,6 +1,6 @@
 package com.donts.backend.agent.application.schedule;
 
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
 import com.donts.backend.agent.application.schedule.dto.*;
 import com.donts.backend.agent.application.schedule.port.ScheduleStore;
 import com.donts.backend.agent.application.task.dto.RunLease;

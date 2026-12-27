@@ -4,12 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
-import com.donts.backend.agent.application.conversation.ConversationCoordinator;
-import com.donts.backend.agent.application.mcp.dto.McpOAuthPending;
-import com.donts.backend.agent.application.mcp.dto.McpOAuthTokens;
-import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
-import com.donts.backend.agent.application.task.TaskCoordinator;
-import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
+import com.donts.backend.agent.application.conversation.cloud.ConversationCoordinator;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpOAuthPending;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpOAuthTokens;
+import com.donts.backend.agent.application.mcp.cloud.port.McpConnectionStore;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
@@ -49,16 +49,16 @@ import reactor.core.publisher.Mono;
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
 class AgentMcpAcceptanceIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
-  com.donts.backend.agent.application.model.ModelProviders modelProviders;
+  com.donts.backend.agent.application.model.cloud.ModelProviders modelProviders;
 
   @Autowired TaskCoordinator tasks;
   @Autowired ConversationCoordinator conversations;
-  @Autowired com.donts.backend.agent.application.model.ModelProfiles modelProfiles;
+  @Autowired com.donts.backend.agent.application.model.cloud.ModelProfiles modelProfiles;
   @Autowired McpConnectionStore connections;
   @Autowired McpOAuthStates oauthStates;
   @Autowired ToolSearch toolSearch;
   @Autowired McpCallToolHandler mcpCall;
-  @Autowired com.donts.backend.agent.application.mcp.McpBusinessAccess businessAccess;
+  @Autowired com.donts.backend.agent.application.mcp.cloud.McpBusinessAccess businessAccess;
   @Autowired IdentityApi identity;
   @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
   String owner;

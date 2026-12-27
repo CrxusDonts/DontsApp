@@ -1,17 +1,17 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
 import com.donts.backend.agent.application.approval.dto.ProposalStatus;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationMessageView;
+import com.donts.backend.agent.application.conversation.cloud.dto.EventPayload;
 import com.donts.backend.agent.application.conversation.dto.ConversationContextUsage;
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageView;
-import com.donts.backend.agent.application.conversation.dto.EventPayload;
-import com.donts.backend.agent.application.task.dto.ClaimedRunCandidate;
-import com.donts.backend.agent.application.task.dto.ExpiredTaskRecoveryItem;
-import com.donts.backend.agent.application.task.dto.RunInputBase;
+import com.donts.backend.agent.application.task.cloud.dto.ClaimedRunCandidate;
+import com.donts.backend.agent.application.task.cloud.dto.ExpiredTaskRecoveryItem;
+import com.donts.backend.agent.application.task.cloud.dto.RunInputBase;
+import com.donts.backend.agent.application.task.cloud.dto.TaskFinishCommit;
+import com.donts.backend.agent.application.task.cloud.dto.TaskRunBinding;
+import com.donts.backend.agent.application.task.cloud.dto.TaskView;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.dto.TaskFinishCommit;
-import com.donts.backend.agent.application.task.dto.TaskRunBinding;
-import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.domain.task.cloud.model.AgentTask;
 import com.donts.backend.agent.domain.task.cloud.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.cloud.model.TaskTransition;

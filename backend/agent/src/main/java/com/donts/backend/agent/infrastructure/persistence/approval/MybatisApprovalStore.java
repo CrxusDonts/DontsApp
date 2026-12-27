@@ -26,10 +26,10 @@ import com.donts.backend.agent.application.approval.dto.UserInputProposalContent
 import com.donts.backend.agent.application.approval.dto.UserInputResponse;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.approval.port.ProposalBlobPort;
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
-import com.donts.backend.agent.application.mcp.dto.McpActionContent;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpActionContent;
+import com.donts.backend.agent.application.task.cloud.dto.TaskQueueWakeRequestedEvent;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.dto.TaskQueueWakeRequestedEvent;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.CreateDocumentRequirement;
 import com.donts.backend.agent.domain.task.model.DeliveryRequirement;

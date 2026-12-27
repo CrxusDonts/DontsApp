@@ -10,10 +10,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.donts.backend.agent.application.content.artifact.cloud.dto.RenderOutcome;
+import com.donts.backend.agent.application.content.artifact.cloud.dto.RenderedPage;
+import com.donts.backend.agent.application.content.artifact.cloud.port.ArtifactRenderer;
 import com.donts.backend.agent.application.content.artifact.dto.ArtifactKind;
-import com.donts.backend.agent.application.content.artifact.dto.RenderOutcome;
-import com.donts.backend.agent.application.content.artifact.dto.RenderedPage;
-import com.donts.backend.agent.application.content.artifact.port.ArtifactRenderer;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;

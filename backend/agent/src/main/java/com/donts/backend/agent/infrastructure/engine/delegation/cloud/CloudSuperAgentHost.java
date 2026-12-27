@@ -1,12 +1,12 @@
 package com.donts.backend.agent.infrastructure.engine.delegation.cloud;
 
-import com.donts.backend.agent.application.capability.port.CapabilityStore;
+import com.donts.backend.agent.application.capability.cloud.port.CapabilityStore;
 import com.donts.backend.agent.application.material.ExecutionResults;
+import com.donts.backend.agent.application.task.cloud.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskOutcome;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;

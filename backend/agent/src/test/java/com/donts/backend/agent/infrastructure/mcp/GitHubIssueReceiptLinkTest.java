@@ -2,7 +2,7 @@ package com.donts.backend.agent.infrastructure.mcp;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.donts.backend.agent.application.mcp.dto.McpActionContent;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpActionContent;
 import com.donts.backend.agent.domain.mcp.model.McpToolResult;
 import com.donts.backend.common.json.JsonUtils;
 import java.util.List;

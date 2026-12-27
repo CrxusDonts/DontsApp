@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.sandbox.e2b;
 
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailure;
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailureCode;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailureCode;
 import com.donts.backend.agent.application.serviceconfig.dto.ToolServiceProvider;
 import com.donts.backend.agent.application.serviceconfig.port.ToolServiceConnection;
 import com.donts.backend.agent.application.serviceconfig.port.ToolServiceConnections;

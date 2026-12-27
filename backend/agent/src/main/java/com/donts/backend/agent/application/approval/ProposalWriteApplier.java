@@ -16,7 +16,7 @@ import com.donts.backend.agent.application.approval.dto.SystemActionPayload;
 import com.donts.backend.agent.application.approval.dto.SystemActionProposalContent;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.capture.port.CaptureGrantStore;
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.capture.api.CaptureAgentApi;
 import com.donts.backend.capture.api.CaptureAgentApi.Note;

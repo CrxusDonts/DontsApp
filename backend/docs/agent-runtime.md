@@ -25,12 +25,12 @@
 
 | 从哪里开始读 | 这一层做什么 |
 | --- | --- |
-| [ConversationMessageService](../agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationMessageService.java) · [CapabilityAdmission](../agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java) | 校验操作号、归属和输入，冻结本次任务的能力，原子保存用户消息与排队任务。 |
+| [ConversationMessageService](../agent/src/main/java/com/donts/backend/agent/application/conversation/cloud/ConversationMessageService.java) · [CapabilityAdmission](../agent/src/main/java/com/donts/backend/agent/application/capability/cloud/CapabilityAdmission.java) | 校验操作号、归属和输入，冻结本次任务的能力，原子保存用户消息与排队任务。 |
 | [CloudTaskHandoff](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskHandoff.java) · [CloudTaskAdapter](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapter.java) | 将已提交的输入交给 Durable。取得执行权后，按原会话、目标修订与预算周期绑定运行。 |
-| [AgentWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java) · [TaskRunner](../agent/src/main/java/com/donts/backend/agent/application/execution/TaskRunner.java) | 准备历史与工作材料。普通任务进入模型循环，收集整理和文章改图走各自的固定工作流。 |
+| [AgentWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java) · [TaskRunner](../agent/src/main/java/com/donts/backend/agent/application/execution/cloud/TaskRunner.java) | 准备历史与工作材料。普通任务进入模型循环，收集整理和文章改图走各自的固定工作流。 |
 | [AgentScopeEngine](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeEngine.java) · [DesktopEngine](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) | 宿主提供这轮可访问的材料、模型、工具和审批记录，云端还可提供已授权的沙箱。 |
 | [AgentRuntime](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) · [AgentScopeLoop](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java) | 核验租约与能力快照，恢复框架上下文，处理模型流、工具结果、审批暂停、后台接续和交付检查。 |
-| [DocumentAuthoringService](../agent/src/main/java/com/donts/backend/agent/application/content/DocumentAuthoringService.java) · [ProposalDecisions](../agent/src/main/java/com/donts/backend/agent/application/approval/ProposalDecisions.java) · [TaskDelivery](../agent/src/main/java/com/donts/backend/agent/application/execution/TaskDelivery.java) | 云端生成待审稿，按用户决定提交或拒绝，核对写入、引用与交付记录后再结束任务。 |
+| [DocumentAuthoringService](../agent/src/main/java/com/donts/backend/agent/application/content/DocumentAuthoringService.java) · [ProposalDecisions](../agent/src/main/java/com/donts/backend/agent/application/approval/ProposalDecisions.java) · [TaskDelivery](../agent/src/main/java/com/donts/backend/agent/application/execution/cloud/TaskDelivery.java) | 云端生成待审稿，按用户决定提交或拒绝，核对写入、引用与交付记录后再结束任务。 |
 
 ### 工具如何进入模型循环
 
@@ -39,7 +39,7 @@
 1. 宿主通过 [RunBindings](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/RunBindings.java) 提供本轮上下文、工具与审批处理。模型版本和凭据由各自的 `ModelAccess` 解析。共享运行入口见[在 Java 宿主中执行一轮](designs/agent-core.md#在-java-宿主中执行一轮)。
 2. [LeaseStream](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java) 让宿主向 [RunToolRegistry](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/RunToolRegistry.java) 注册工具，拒绝越权注册和同名覆盖。云端的 [CloudTools](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/CloudTools.java) 同时接入应用层工具和 [DocumentAuthoringTools](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/contentedit/DocumentAuthoringTools.java) 等框架原生工具。
 3. 无论是否使用沙箱，均由 [HarnessFactory](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/HarnessFactory.java) 构建主任务的 `HarnessAgent`。它先比对业务工具与能力快照，再核验框架补入文件工具后的完整目录。云端沙箱提供文件环境、路径校验和同步回调，本机工具不能借此取得云端能力。
-4. [AgentScopeToolBridge](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeToolBridge.java) 把应用层调用送往 [ToolDispatcher](../agent/src/main/java/com/donts/backend/agent/application/execution/tool/ToolDispatcher.java)。[TaskExecutionMiddleware](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/TaskExecutionMiddleware.java) 在执行前检查权限，按分发器已接管的工具名划分计费和追踪职责，避免一次调用扣两次额度。
+4. [AgentScopeToolBridge](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeToolBridge.java) 把应用层调用送往 [ToolDispatcher](../agent/src/main/java/com/donts/backend/agent/application/execution/cloud/tool/ToolDispatcher.java)。[TaskExecutionMiddleware](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/TaskExecutionMiddleware.java) 在执行前检查权限，按分发器已接管的工具名划分计费和追踪职责，避免一次调用扣两次额度。
 
 模型提出写入文章的请求后，主循环可能因等待决定而挂起。恢复时，[ApprovalResumption](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/approval/ApprovalResumption.java) 先查业务回执，按原工具调用号向检查点提交结果。实际写入只在审批处理路径执行。若外部操作已经发出却没有确定结果，保留 `external_outcome_unknown` 供用户核对，不再经分派器重试或重复计费。
 
@@ -104,7 +104,7 @@
 
 云端新任务和显式继续任务在受理时冻结当期策略。按 `budget_epoch` 可在 `agent_tasks.attributes.executionPolicies` 找到对应配置。通过 `GET /api/v1/agent/execution-settings` 查看个人默认额度和 `limitedFields`，用同一路径的 `PUT` 在部署范围内修改。
 
-| 预算维度 | [个人默认额度](../agent-core/src/main/java/com/donts/backend/agent/domain/task/model/ExecutionLimits.java) | [部署默认硬上限](../agent/src/main/java/com/donts/backend/agent/application/task/ExecutionPolicyBounds.java) | `backend.agent.execution-bounds.*` |
+| 预算维度 | [个人默认额度](../agent-core/src/main/java/com/donts/backend/agent/domain/task/model/ExecutionLimits.java) | [部署默认硬上限](../agent/src/main/java/com/donts/backend/agent/application/task/cloud/ExecutionPolicyBounds.java) | `backend.agent.execution-bounds.*` |
 | --- | --- | --- | --- |
 | 主动执行时间 | 1 小时 | 4 小时 | `active-millis` |
 | 模型请求次数 | 128 | 512 | `model-requests` |
@@ -185,12 +185,12 @@
 
 ### 工具输出和摘要
 
-云端首次执行某一目标修订时，[TaskLeaseOrchestrator](../agent/src/main/java/com/donts/backend/agent/application/task/TaskLeaseOrchestrator.java) 在同一事务中读取候选历史，冻结历史窗口和工作集。审批恢复、重新取得租约或收到分工结果时，沿用已冻结的内容。本机收到分工结果后，[DesktopEngine](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) 从 Durable 检查点接回原任务，不再读取插问后的 SQLite 会话尾部。
+云端首次执行某一目标修订时，[TaskLeaseOrchestrator](../agent/src/main/java/com/donts/backend/agent/application/task/cloud/TaskLeaseOrchestrator.java) 在同一事务中读取候选历史，冻结历史窗口和工作集。审批恢复、重新取得租约或收到分工结果时，沿用已冻结的内容。本机收到分工结果后，[DesktopEngine](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) 从 Durable 检查点接回原任务，不再读取插问后的 SQLite 会话尾部。
 
 先限制每次工具返回的内容，再决定是否压缩。文件文本默认每页 16 KiB，材料和网页片段最多 32 KiB。沙箱命令保留开头 4 KiB 和结尾 12 KiB。内联图片超过 16 张时缩减至最近 4 张。
 
 - [ContextCompactionMiddleware](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/ContextCompactionMiddleware.java) 在主模型请求前估算输入。达到有效输入窗口的 80% 时尝试压缩较早轮次，保留配对的工具调用和结果。上游在可见输出前报告超窗时，最多再做一次应急压缩重试。
-- [ConversationCompactionService](../agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationCompactionService.java) 处理云端手动 `/compact`，本机通过 `compact` 管道请求发起。空闲时生成摘要，提交前复核历史。两端复用[摘要生成器](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/AgentConversationCompactionSummarizer.java)。原文留在会话历史中，后续模型请求读取摘要和较新的轮次。
+- [ConversationCompactionService](../agent/src/main/java/com/donts/backend/agent/application/conversation/cloud/ConversationCompactionService.java) 处理云端手动 `/compact`，本机通过 `compact` 管道请求发起。空闲时生成摘要，提交前复核历史。两端复用[摘要生成器](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/AgentConversationCompactionSummarizer.java)。原文留在会话历史中，后续模型请求读取摘要和较新的轮次。
 
 页面分页和模型上下文分别读取历史。计算方法见[上下文压缩](../../docs/designs/agent-context-compaction.md)与[本机历史窗口](designs/agent-core.md#页面和模型分别读取哪些历史)。
 

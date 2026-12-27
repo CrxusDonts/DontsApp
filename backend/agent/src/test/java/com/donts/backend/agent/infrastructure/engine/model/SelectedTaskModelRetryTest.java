@@ -13,7 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.donts.backend.agent.application.memory.port.MemoryRecall;
-import com.donts.backend.agent.application.model.TaskModelSelections;
+import com.donts.backend.agent.application.model.cloud.TaskModelSelections;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
 import com.donts.backend.agent.application.model.dto.ModelView;

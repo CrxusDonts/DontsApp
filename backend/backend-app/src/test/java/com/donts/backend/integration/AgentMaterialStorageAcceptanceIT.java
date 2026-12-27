@@ -3,11 +3,11 @@ package com.donts.backend.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.donts.backend.agent.application.conversation.ConversationCoordinator;
+import com.donts.backend.agent.application.conversation.cloud.ConversationCoordinator;
 import com.donts.backend.agent.application.material.KnowledgeMaterials;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
-import com.donts.backend.agent.application.task.TaskCoordinator;
-import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.dto.EnqueueTaskCommand;
 import com.donts.backend.asset.api.AssetUploadApi;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.identity.api.IdentityApi;
@@ -27,12 +27,12 @@ import org.springframework.test.context.DynamicPropertySource;
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=true"})
 class AgentMaterialStorageAcceptanceIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
-  com.donts.backend.agent.application.model.ModelProviders modelProviders;
+  com.donts.backend.agent.application.model.cloud.ModelProviders modelProviders;
 
   @Autowired TaskCoordinator tasks;
   @Autowired ConversationCoordinator conversations;
   @Autowired TaskMaterialStore taskMaterials;
-  @Autowired com.donts.backend.agent.application.model.ModelProfiles modelProfiles;
+  @Autowired com.donts.backend.agent.application.model.cloud.ModelProfiles modelProfiles;
   @Autowired KnowledgeMaterials materials;
   @Autowired KnowledgeApi knowledge;
   @Autowired IdentityApi identity;

@@ -1,7 +1,7 @@
 package com.donts.backend.agent.interfaces.http.sandbox;
 
-import com.donts.backend.agent.application.sandbox.WorkspaceOutputs;
-import com.donts.backend.agent.application.sandbox.dto.TaskWorkspaceView;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceOutputs;
+import com.donts.backend.agent.application.sandbox.cloud.dto.TaskWorkspaceView;
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.common.http.SecurityHttpHeaders;
 import com.donts.backend.identity.api.ExecutionIdentity;

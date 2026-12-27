@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
-import com.donts.backend.agent.application.memory.dto.MemoryReviewSource;
-import com.donts.backend.agent.application.memory.port.MemoryReviewSubmissions;
+import com.donts.backend.agent.application.memory.cloud.dto.MemoryReviewSource;
+import com.donts.backend.agent.application.memory.cloud.port.MemoryReviewSubmissions;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.identity.api.OwnerLockApi;
 import org.springframework.beans.factory.ObjectProvider;

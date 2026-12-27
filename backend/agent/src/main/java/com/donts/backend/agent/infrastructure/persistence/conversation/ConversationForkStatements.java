@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.conversation;
 
-import com.donts.backend.agent.application.conversation.dto.ForkAnchor;
+import com.donts.backend.agent.application.conversation.cloud.dto.ForkAnchor;
 import java.util.List;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Select;

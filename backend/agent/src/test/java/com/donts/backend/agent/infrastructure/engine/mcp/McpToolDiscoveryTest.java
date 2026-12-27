@@ -3,7 +3,7 @@ package com.donts.backend.agent.infrastructure.engine.mcp;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.mcp.dto.McpConnectionData;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpConnectionData;
 import com.donts.backend.agent.application.mcp.dto.McpScope;
 import com.donts.backend.agent.application.mcp.dto.McpToolView;
 import com.donts.backend.agent.application.task.dto.RunLease;

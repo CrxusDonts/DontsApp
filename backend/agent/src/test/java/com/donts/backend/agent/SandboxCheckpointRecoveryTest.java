@@ -5,9 +5,12 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.sandbox.WorkspaceCheckpoints;
-import com.donts.backend.agent.application.sandbox.dto.*;
-import com.donts.backend.agent.application.sandbox.port.*;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceCheckpoints;
+import com.donts.backend.agent.application.sandbox.cloud.dto.CheckpointView;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxRun;
+import com.donts.backend.agent.application.sandbox.cloud.port.CheckpointStore;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxStore;
+import com.donts.backend.agent.application.sandbox.cloud.port.WorkspaceArchives;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.asset.api.*;
@@ -47,7 +50,7 @@ class SandboxCheckpointRecoveryTest {
             SandboxFixtures.provider(AssetMaintenanceApi.class, assets),
             mock(WorkspaceArchives.class),
             Clock.systemUTC(),
-            mock(com.donts.backend.agent.application.sandbox.port.SandboxCommandStore.class));
+            mock(com.donts.backend.agent.application.sandbox.cloud.port.SandboxCommandStore.class));
     assertThatCode(service::expireDue).doesNotThrowAnyException();
     verify(assets).expireTemporary(eq("owner"), any(), eq("tmp2"));
     verify(store).save(argThat(v -> v.id().equals("second") && v.state().equals("expired")));
@@ -128,7 +131,7 @@ class SandboxCheckpointRecoveryTest {
             SandboxFixtures.provider(AssetMaintenanceApi.class, assets),
             archives,
             Clock.systemUTC(),
-            mock(com.donts.backend.agent.application.sandbox.port.SandboxCommandStore.class));
+            mock(com.donts.backend.agent.application.sandbox.cloud.port.SandboxCommandStore.class));
     assertThatThrownBy(() -> checkpoints.save(lease, run.id(), "pause", new byte[] {1, 2, 3}))
         .isInstanceOf(BusinessException.class);
     assertThat(saved.get().state()).isNotEqualTo("saved");
@@ -163,7 +166,7 @@ class SandboxCheckpointRecoveryTest {
             SandboxFixtures.provider(AssetMaintenanceApi.class, assets),
             mock(WorkspaceArchives.class),
             Clock.systemUTC(),
-            mock(com.donts.backend.agent.application.sandbox.port.SandboxCommandStore.class));
+            mock(com.donts.backend.agent.application.sandbox.cloud.port.SandboxCommandStore.class));
     checkpoints.expireDue();
     verify(assets).expireTemporary(eq(view.ownerId()), anyString(), eq("original-object"));
     verify(store).save(argThat(v -> "expired".equals(v.state())));

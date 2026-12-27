@@ -1,9 +1,12 @@
 package com.donts.backend.agent.infrastructure.persistence.sandbox;
 
-import com.donts.backend.agent.application.conversation.dto.EventPayload;
-import com.donts.backend.agent.application.sandbox.dto.*;
-import com.donts.backend.agent.application.sandbox.port.SandboxStore;
-import com.donts.backend.agent.application.task.dto.TaskView;
+import com.donts.backend.agent.application.conversation.cloud.dto.EventPayload;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxRun;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxStore;
+import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
+import com.donts.backend.agent.application.sandbox.dto.SandboxEventKind;
+import com.donts.backend.agent.application.sandbox.dto.SandboxEventView;
+import com.donts.backend.agent.application.task.cloud.dto.TaskView;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskBudgetLimitResolver;

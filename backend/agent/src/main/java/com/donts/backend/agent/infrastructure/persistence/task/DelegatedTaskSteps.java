@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskStepView;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.DelegatedStepKind;

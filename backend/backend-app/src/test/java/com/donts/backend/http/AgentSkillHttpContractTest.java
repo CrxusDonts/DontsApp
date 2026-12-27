@@ -5,13 +5,13 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import com.donts.backend.agent.application.skill.AgentSkills;
+import com.donts.backend.agent.application.skill.cloud.AgentSkills;
+import com.donts.backend.agent.application.skill.cloud.dto.AgentSkillUrlCandidate;
+import com.donts.backend.agent.application.skill.cloud.dto.AgentSkillUrlInspection;
 import com.donts.backend.agent.application.skill.dto.AgentSkillDetail;
 import com.donts.backend.agent.application.skill.dto.AgentSkillFile;
 import com.donts.backend.agent.application.skill.dto.AgentSkillFileSummary;
 import com.donts.backend.agent.application.skill.dto.AgentSkillSummary;
-import com.donts.backend.agent.application.skill.dto.AgentSkillUrlCandidate;
-import com.donts.backend.agent.application.skill.dto.AgentSkillUrlInspection;
 import com.donts.backend.agent.interfaces.http.skill.AgentSkillController;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
@@ -180,7 +180,7 @@ class AgentSkillHttpContractTest {
             "huge.zip",
             MediaType.APPLICATION_OCTET_STREAM_VALUE,
             new byte
-                [com.donts.backend.agent.application.skill.SkillArchiveReader.MAX_UPLOAD_BYTES
+                [com.donts.backend.agent.application.skill.cloud.SkillArchiveReader.MAX_UPLOAD_BYTES
                     + 1]);
     mvc.perform(multipart("/api/v1/agent/skills/import").file(oversized))
         .andExpect(status().isContentTooLarge())

@@ -2,7 +2,7 @@ package com.donts.backend.agent;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.sandbox.port.SandboxControl;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxControl;
 import com.donts.backend.agent.application.tavily.port.TavilyGateway;
 import com.donts.backend.agent.infrastructure.sandbox.shared.SandboxProperties;
 import com.donts.backend.agent.infrastructure.sandbox.shared.SandboxSessionSpec;

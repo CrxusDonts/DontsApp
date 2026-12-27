@@ -44,7 +44,7 @@
 
 例如硬窗口 128,000，预留输出 16,000，工具定义约 2,000，主动阈值就是 88,000。会话表盘计算触发线时没有本次调用的工具定义，按 0 估算。执行时再计入实际工具，触发点可能比表盘提示得早。
 
-[ConversationContextBudget](../../backend/agent-core/src/main/java/com/donts/backend/agent/application/conversation/ConversationContextBudget.java) 统一计算窗口预算、历史用量和可压缩轮数。本机通过 `get`、`done` 和 `compact` 返回 `contextUsage`，显示估算值。云端由 [ConversationContextUsageCalculator](../../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationContextUsageCalculator.java) 组织快照和事件中的用量。最近一次主模型调用有完整输入用量时，可按实际输入校准。估算的当前占用、历次调用累计消耗和提示词缓存命中率是三个指标。
+[ConversationContextBudget](../../backend/agent-core/src/main/java/com/donts/backend/agent/application/conversation/ConversationContextBudget.java) 统一计算窗口预算、历史用量和可压缩轮数。本机通过 `get`、`done` 和 `compact` 返回 `contextUsage`，显示估算值。云端由 [ConversationContextUsageCalculator](../../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/cloud/ConversationContextUsageCalculator.java) 组织快照和事件中的用量。最近一次主模型调用有完整输入用量时，可按实际输入校准。估算的当前占用、历次调用累计消耗和提示词缓存命中率是三个指标。
 
 ## 自动压缩如何保留最近的操作
 
@@ -62,10 +62,10 @@
 
 Mac 本机通过私有管道提交 `compact`。客户端传入当前模型、项目身份、操作号和可选要求，独立线程调用摘要模型，用户仍可翻页。保存前复核会话修订和上次压缩位置。摘要单独存入 `agent.db`，不会插入聊天记录。原样重试同一操作可取回原结果。没有新增轮次时返回 `history_too_short`，用原操作号更换模型或改写要求会遇到 `operation_conflict`。失败后仍可阅读原消息。详见[本机执行端](../../backend/docs/designs/agent-core.md#页面和模型分别读取哪些历史)。
 
-云端客户端提交 `POST /api/v1/agent/conversations/{id}/compactions`，附带 `operationId` 和可选的 `instruction`。[ConversationCompactionService](../../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationCompactionService.java) 分三步工作。
+云端客户端提交 `POST /api/v1/agent/conversations/{id}/compactions`，附带 `operationId` 和可选的 `instruction`。[ConversationCompactionService](../../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/cloud/ConversationCompactionService.java) 分三步工作。
 
 1. 在短事务内锁定会话，检查账号、设备会话和重复请求。仍有活动任务会返回 `409`，没有可压缩的新历史会返回 `400`。
 2. 释放锁，用会话绑定模型总结上次锚点之后的已结束任务和分支历史。相同操作 ID 的在途请求合并处理。
 3. 提交前复查会话状态与取消标记。若期间有人发起新任务，旧摘要不能直接覆盖新进度。成功后同时保存 `agent_conversation_compactions` 与系统消息，并通过会话事件更新表盘。
 
-下次执行时，[ConversationHistory](../../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationHistory.java) 从最近的锚点读取摘要，再拼接此后的轮次。工作集里的引用仍可用。如需逐字引用旧文，可让 Agent 再读一次原材料。
+下次执行时，[ConversationHistory](../../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/cloud/ConversationHistory.java) 从最近的锚点读取摘要，再拼接此后的轮次。工作集里的引用仍可用。如需逐字引用旧文，可让 Agent 再读一次原材料。

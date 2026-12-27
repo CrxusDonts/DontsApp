@@ -7,7 +7,7 @@ import static org.mockito.Mockito.*;
 import com.donts.backend.agent.application.approval.ProposalDecisions;
 import com.donts.backend.agent.application.approval.dto.CaptureNoteContent;
 import com.donts.backend.agent.application.capture.port.CaptureGrantStore;
-import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
+import com.donts.backend.agent.application.mcp.cloud.port.ExternalActionStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.infrastructure.persistence.approval.ApprovalMapper;
 import com.donts.backend.agent.infrastructure.persistence.approval.MybatisApprovalStore;

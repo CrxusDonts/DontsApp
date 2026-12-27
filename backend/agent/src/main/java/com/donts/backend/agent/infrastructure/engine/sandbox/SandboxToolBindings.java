@@ -6,7 +6,7 @@ import static com.donts.backend.agent.infrastructure.engine.AgentTool.READ_FILE;
 import static com.donts.backend.agent.infrastructure.engine.AgentTool.WRITE_FILE;
 
 import com.donts.backend.agent.application.execution.tool.ToolInputSchema;
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailureCode;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailureCode;
 import com.donts.backend.agent.application.skill.dto.FrozenSkill;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.context.BoundedToolOutput;

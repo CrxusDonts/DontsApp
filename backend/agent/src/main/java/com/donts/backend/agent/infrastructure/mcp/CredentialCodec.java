@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.mcp;
 
-import com.donts.backend.agent.application.mcp.dto.McpConnectionData;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpConnectionData;
 import com.donts.backend.agent.infrastructure.mcp.credential.McpCredentialCipher;
 import io.agentscope.core.message.*;
 import java.net.http.HttpRequest;

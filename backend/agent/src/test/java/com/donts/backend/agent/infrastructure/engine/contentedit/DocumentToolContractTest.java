@@ -7,7 +7,7 @@ import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.content.DocumentAuthoringService;
 import com.donts.backend.agent.application.content.dto.DocumentWriteResult;
-import com.donts.backend.agent.application.conversation.ConversationDocumentReads;
+import com.donts.backend.agent.application.conversation.cloud.ConversationDocumentReads;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;

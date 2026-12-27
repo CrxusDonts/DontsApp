@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine.model.cloud;
 
-import com.donts.backend.agent.application.model.port.ModelDefaults;
+import com.donts.backend.agent.application.model.cloud.port.ModelDefaults;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;

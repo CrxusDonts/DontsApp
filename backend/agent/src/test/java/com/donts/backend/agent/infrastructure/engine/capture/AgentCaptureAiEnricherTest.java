@@ -9,12 +9,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.donts.backend.agent.application.model.dto.ModelCatalogHead;
+import com.donts.backend.agent.application.model.cloud.dto.ModelCatalogHead;
+import com.donts.backend.agent.application.model.cloud.port.ModelCredentials;
+import com.donts.backend.agent.application.model.cloud.port.ModelProfileStore;
 import com.donts.backend.agent.application.model.dto.ModelConfiguration;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
-import com.donts.backend.agent.application.model.port.ModelCredentials;
-import com.donts.backend.agent.application.model.port.ModelProfileStore;
 import com.donts.backend.agent.application.serviceconfig.dto.ToolServiceProvider;
 import com.donts.backend.agent.application.serviceconfig.port.ToolServiceConnection;
 import com.donts.backend.agent.application.serviceconfig.port.ToolServiceConnections;

@@ -1,9 +1,12 @@
 package com.donts.backend.agent.infrastructure.sandbox;
 
-import com.donts.backend.agent.application.sandbox.SandboxCommands;
-import com.donts.backend.agent.application.sandbox.SandboxRuns;
-import com.donts.backend.agent.application.sandbox.dto.*;
-import com.donts.backend.agent.application.sandbox.port.SandboxStore;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxCommands;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxRuns;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailureCode;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxRun;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxRunStatus;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.sandbox.e2b.E2bExecutionSession;
 import com.donts.backend.agent.infrastructure.sandbox.e2b.E2bRuntime;

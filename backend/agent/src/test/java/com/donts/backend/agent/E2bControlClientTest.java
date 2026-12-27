@@ -364,7 +364,7 @@ class E2bControlClientTest {
       assertThat(control.inspect("owner", "version", "original")).isEqualTo(end);
       assertThat(inspectCalls).hasValue(2);
       assertThat(control.findCreation("owner", "version", "op-1"))
-          .extracting(com.donts.backend.agent.application.sandbox.dto.RemoteSandboxRef::id)
+          .extracting(com.donts.backend.agent.application.sandbox.cloud.dto.RemoteSandboxRef::id)
           .containsExactly("found-1");
       assertThat(listCalls).hasValue(2);
     } finally {
@@ -427,7 +427,7 @@ class E2bControlClientTest {
                         "https://proxy.example.com", "e2b-proxy-token")));
     try {
       assertThat(control.findCreation("owner", "version", "op-proxy"))
-          .extracting(com.donts.backend.agent.application.sandbox.dto.RemoteSandboxRef::id)
+          .extracting(com.donts.backend.agent.application.sandbox.cloud.dto.RemoteSandboxRef::id)
           .containsExactly("sbx-1");
       assertThat(control.renew("owner", "version", "sbx-1", 400)).isEqualTo(end);
       control.kill("owner", "version", "sbx-1");

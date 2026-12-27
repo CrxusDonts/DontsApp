@@ -10,7 +10,7 @@ import com.donts.backend.agent.application.approval.dto.ProposalStatus;
 import com.donts.backend.agent.application.approval.dto.ProposalSummary;
 import com.donts.backend.agent.application.approval.dto.UserInputDetail;
 import com.donts.backend.agent.application.approval.dto.UserInputResponse;
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import java.util.List;
 import java.util.Optional;

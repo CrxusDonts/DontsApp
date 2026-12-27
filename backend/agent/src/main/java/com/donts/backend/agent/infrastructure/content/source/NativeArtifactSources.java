@@ -1,7 +1,11 @@
 package com.donts.backend.agent.infrastructure.content.source;
 
-import com.donts.backend.agent.application.content.artifact.dto.*;
-import com.donts.backend.agent.application.content.artifact.port.ArtifactSources;
+import com.donts.backend.agent.application.content.artifact.cloud.dto.ArtifactIssueCode;
+import com.donts.backend.agent.application.content.artifact.cloud.dto.ArtifactSourceException;
+import com.donts.backend.agent.application.content.artifact.cloud.dto.HtmlWarningCode;
+import com.donts.backend.agent.application.content.artifact.cloud.dto.ValidatedSource;
+import com.donts.backend.agent.application.content.artifact.cloud.port.ArtifactSources;
+import com.donts.backend.agent.application.content.artifact.dto.ArtifactKind;
 import com.donts.backend.knowledge.api.draft.DraftIssue;
 import com.donts.backend.knowledge.api.edit.MarkdownWarning;
 import java.nio.charset.StandardCharsets;

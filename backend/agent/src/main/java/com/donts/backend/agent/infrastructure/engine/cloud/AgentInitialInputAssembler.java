@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine.cloud;
 
-import com.donts.backend.agent.application.conversation.MaterialCitationCanonicalizer;
+import com.donts.backend.agent.application.conversation.cloud.MaterialCitationCanonicalizer;
 import com.donts.backend.agent.application.conversation.dto.DocumentDraftRequest;
 import com.donts.backend.agent.application.conversation.dto.VisibleWorkRef;
 import com.donts.backend.agent.application.execution.dto.ExecutionItem;

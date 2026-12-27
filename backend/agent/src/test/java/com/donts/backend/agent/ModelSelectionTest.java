@@ -2,7 +2,7 @@ package com.donts.backend.agent;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.model.dto.ModelSelection;
+import com.donts.backend.agent.application.model.cloud.dto.ModelSelection;
 import org.junit.jupiter.api.Test;
 
 class ModelSelectionTest {
@@ -45,7 +45,7 @@ class ModelSelectionTest {
   void defaultReceiptsCannotPublishRetiredModelSources() {
     assertThatThrownBy(
             () ->
-                new com.donts.backend.agent.application.model.dto.ModelCatalogHead(
+                new com.donts.backend.agent.application.model.cloud.dto.ModelCatalogHead(
                     "deployment", null))
         .isInstanceOf(IllegalArgumentException.class);
   }

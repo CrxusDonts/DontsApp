@@ -2,7 +2,7 @@ package com.donts.backend.agent.interfaces.http.conversation.dto;
 
 import com.donts.backend.agent.application.conversation.dto.DocumentDraftRequest;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
-import com.donts.backend.agent.application.task.dto.DocumentWorkflowInput;
+import com.donts.backend.agent.application.task.cloud.dto.DocumentWorkflowInput;
 import com.donts.backend.agent.domain.task.model.WorkRef;
 import java.util.List;
 import lombok.Builder;

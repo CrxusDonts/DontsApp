@@ -11,32 +11,34 @@ import com.donts.backend.agent.application.approval.dto.ProposalSummary;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.capability.TaskToolCatalog;
 import com.donts.backend.agent.application.content.DocumentAuthoringService;
-import com.donts.backend.agent.application.content.artifact.dto.*;
-import com.donts.backend.agent.application.content.artifact.port.ArtifactRenderer;
-import com.donts.backend.agent.application.content.artifact.port.ArtifactSources;
+import com.donts.backend.agent.application.content.artifact.cloud.port.ArtifactRenderer;
+import com.donts.backend.agent.application.content.artifact.cloud.port.ArtifactSources;
 import com.donts.backend.agent.application.content.dto.DocumentWriteResult;
-import com.donts.backend.agent.application.conversation.OpenReference;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.conversation.port.SearchHandleIndex;
+import com.donts.backend.agent.application.conversation.cloud.OpenReference;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.cloud.port.SearchHandleIndex;
 import com.donts.backend.agent.application.execution.LoopProgressGuard;
-import com.donts.backend.agent.application.execution.TaskDelivery;
+import com.donts.backend.agent.application.execution.cloud.TaskDelivery;
+import com.donts.backend.agent.application.execution.cloud.tool.ToolDispatcher;
 import com.donts.backend.agent.application.execution.dto.DeliveryProgress;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.execution.tool.ToolDispatcher;
 import com.donts.backend.agent.application.material.KnowledgeMaterials;
 import com.donts.backend.agent.application.material.dto.MaterialContent;
 import com.donts.backend.agent.application.material.dto.MaterialView;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
-import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
+import com.donts.backend.agent.application.mcp.cloud.port.McpConnectionStore;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
-import com.donts.backend.agent.application.sandbox.*;
-import com.donts.backend.agent.application.sandbox.port.WorkspaceOutputStore;
-import com.donts.backend.agent.application.task.dto.*;
+import com.donts.backend.agent.application.sandbox.cloud.port.WorkspaceOutputStore;
+import com.donts.backend.agent.application.task.cloud.port.TaskStore;
+import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
+import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
+import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
+import com.donts.backend.agent.application.task.dto.RunInput;
+import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.StreamSink;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.application.tavily.dto.TavilyOperation;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
@@ -140,8 +142,10 @@ class UnifiedHarnessTest {
           materialStore,
           materials,
           approvals,
-          org.mockito.Mockito.mock(com.donts.backend.agent.application.mcp.McpBusinessAccess.class),
-          org.mockito.Mockito.mock(com.donts.backend.agent.application.mcp.McpAccessRequests.class),
+          org.mockito.Mockito.mock(
+              com.donts.backend.agent.application.mcp.cloud.McpBusinessAccess.class),
+          org.mockito.Mockito.mock(
+              com.donts.backend.agent.application.mcp.cloud.McpAccessRequests.class),
           Schedulers.immediate());
 
   @SuppressWarnings("unchecked")
@@ -208,8 +212,10 @@ class UnifiedHarnessTest {
             mock(ObjectProvider.class),
             mock(com.donts.backend.knowledge.api.KnowledgeManageApi.class),
             mock(com.donts.backend.identity.api.AccountPreferencesApi.class),
-            mock(com.donts.backend.agent.application.skill.AgentSkills.class),
-            mock(com.donts.backend.agent.application.conversation.port.ConversationStore.class),
+            mock(com.donts.backend.agent.application.skill.cloud.AgentSkills.class),
+            mock(
+                com.donts.backend.agent.application.conversation.cloud.port.ConversationStore
+                    .class),
             mock(com.donts.backend.agent.application.schedule.port.ScheduleStore.class),
             mock(OpenReference.class),
             approvals));
@@ -261,7 +267,8 @@ class UnifiedHarnessTest {
       com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution sandbox,
       PersonalMemoryStore memory,
       InMemoryAgentStateStore checkpoint) {
-    var selections = mock(com.donts.backend.agent.application.model.TaskModelSelections.class);
+    var selections =
+        mock(com.donts.backend.agent.application.model.cloud.TaskModelSelections.class);
     when(selections.initialOptions(any(), any()))
         .thenReturn(com.donts.backend.agent.application.model.dto.ModelExecutionOptions.defaults());
     when(selections.beginRequest(any(), anyString(), anyBoolean()))

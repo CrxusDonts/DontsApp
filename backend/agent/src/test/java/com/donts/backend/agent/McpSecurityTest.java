@@ -3,7 +3,7 @@ package com.donts.backend.agent;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.donts.backend.agent.application.mcp.dto.McpConnectionData;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpConnectionData;
 import com.donts.backend.agent.infrastructure.mcp.credential.McpCredentialCipher;
 import com.donts.backend.agent.infrastructure.mcp.transport.McpEndpointPolicy;
 import com.donts.backend.agent.interfaces.http.mcp.dto.McpCreateRequest;

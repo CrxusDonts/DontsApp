@@ -6,9 +6,17 @@ import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
-import com.donts.backend.agent.application.sandbox.*;
-import com.donts.backend.agent.application.sandbox.dto.*;
-import com.donts.backend.agent.application.sandbox.port.*;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxCommands;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxRunArchives;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxRuns;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceCheckpoints;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceOutputs;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxRun;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxAvailability;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxControl;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxStore;
+import com.donts.backend.agent.application.sandbox.dto.SandboxCommand;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.StreamSink;
@@ -253,7 +261,7 @@ class SandboxFatalToolTest {
         new FencedSandbox(
             sdk, lease, run, mock(SandboxRuns.class), mock(SandboxFileTransfer.class), commands);
     remote.bindCheckpoints(
-        mock(com.donts.backend.agent.application.sandbox.WorkspaceCheckpoints.class));
+        mock(com.donts.backend.agent.application.sandbox.cloud.WorkspaceCheckpoints.class));
     when(commands.begin(any(), any(), any(), any(), any()))
         .thenThrow(new SandboxFailure("sandbox_command_unknown"));
     var context =

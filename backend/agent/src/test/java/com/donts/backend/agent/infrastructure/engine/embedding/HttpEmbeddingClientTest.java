@@ -6,11 +6,11 @@ import static org.assertj.core.api.Assertions.within;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.donts.backend.agent.application.embedding.dto.EmbeddingApiStyle;
-import com.donts.backend.agent.application.embedding.dto.EmbeddingBatchResult;
-import com.donts.backend.agent.application.embedding.dto.EmbeddingCallException;
-import com.donts.backend.agent.application.embedding.dto.EmbeddingTaskType;
-import com.donts.backend.agent.application.embedding.dto.ResolvedEmbeddingConfig;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingApiStyle;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingBatchResult;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingCallException;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingTaskType;
+import com.donts.backend.agent.application.embedding.cloud.dto.ResolvedEmbeddingConfig;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.common.net.OutboundProxyConfig;
 import com.donts.backend.common.net.OutboundProxyResolver;

@@ -3,14 +3,18 @@ package com.donts.backend.agent;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.capability.port.CapabilityStore;
+import com.donts.backend.agent.application.capability.cloud.port.CapabilityStore;
+import com.donts.backend.agent.application.execution.cloud.tool.ToolDispatcher;
 import com.donts.backend.agent.application.execution.dto.DeliveryProgress;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.execution.tool.ToolDispatcher;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
-import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
+import com.donts.backend.agent.application.mcp.cloud.port.ExternalActionStore;
 import com.donts.backend.agent.application.skill.port.SkillRuntimePort;
-import com.donts.backend.agent.application.task.dto.*;
+import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
+import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
+import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
+import com.donts.backend.agent.application.task.dto.RunInput;
+import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.DeliveryVerdict;
 import com.donts.backend.agent.infrastructure.engine.*;
@@ -130,8 +134,10 @@ final class CurrentEngineFixtures {
     return new AgentScopeToolBridge(emptyDispatcher(), Schedulers.immediate());
   }
 
-  static com.donts.backend.agent.application.model.TaskModelSelections selections(RunLease lease) {
-    var selections = mock(com.donts.backend.agent.application.model.TaskModelSelections.class);
+  static com.donts.backend.agent.application.model.cloud.TaskModelSelections selections(
+      RunLease lease) {
+    var selections =
+        mock(com.donts.backend.agent.application.model.cloud.TaskModelSelections.class);
     when(selections.beginRequest(eq(lease), anyString(), anyBoolean()))
         .thenAnswer(
             i ->

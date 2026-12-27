@@ -1,10 +1,10 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
-import com.donts.backend.agent.application.embedding.dto.QueryEmbeddings;
-import com.donts.backend.agent.application.embedding.port.QueryEmbeddingResolver;
-import com.donts.backend.agent.application.memory.dto.EpisodeMemoryHit;
-import com.donts.backend.agent.application.memory.dto.EpisodeSearchQuery;
-import com.donts.backend.agent.application.memory.port.EpisodeMemoryStore;
+import com.donts.backend.agent.application.embedding.cloud.dto.QueryEmbeddings;
+import com.donts.backend.agent.application.embedding.cloud.port.QueryEmbeddingResolver;
+import com.donts.backend.agent.application.memory.cloud.dto.EpisodeMemoryHit;
+import com.donts.backend.agent.application.memory.cloud.dto.EpisodeSearchQuery;
+import com.donts.backend.agent.application.memory.cloud.port.EpisodeMemoryStore;
 import com.donts.backend.agent.domain.memory.search.HybridRankFusion;
 import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;
 import com.donts.backend.agent.infrastructure.engine.embedding.EmbeddingVectors;

@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
-import com.donts.backend.agent.application.embedding.dto.QueryEmbeddings;
+import com.donts.backend.agent.application.embedding.cloud.dto.QueryEmbeddings;
+import com.donts.backend.agent.application.memory.cloud.dto.PendingPreferenceCandidate;
 import com.donts.backend.agent.application.memory.dto.MemorySettings;
-import com.donts.backend.agent.application.memory.dto.PendingPreferenceCandidate;
 import com.donts.backend.agent.application.memory.dto.PersonalMemory;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.task.dto.RunLease;

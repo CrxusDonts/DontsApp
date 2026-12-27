@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.content.render;
 
-import com.donts.backend.agent.application.content.artifact.dto.ArtifactIssueCode;
-import com.donts.backend.agent.application.content.artifact.dto.ArtifactSourceException;
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailure;
+import com.donts.backend.agent.application.content.artifact.cloud.dto.ArtifactIssueCode;
+import com.donts.backend.agent.application.content.artifact.cloud.dto.ArtifactSourceException;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.security.SecretRedactor;
 import io.agentscope.harness.agent.sandbox.SandboxException;

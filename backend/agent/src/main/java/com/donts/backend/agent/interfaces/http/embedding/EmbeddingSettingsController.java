@@ -1,9 +1,9 @@
 package com.donts.backend.agent.interfaces.http.embedding;
 
-import com.donts.backend.agent.application.embedding.EmbeddingSettingsService;
-import com.donts.backend.agent.application.embedding.dto.EmbeddingSettingsCommand;
-import com.donts.backend.agent.application.embedding.dto.EmbeddingSettingsView;
-import com.donts.backend.agent.application.embedding.dto.EmbeddingTestResult;
+import com.donts.backend.agent.application.embedding.cloud.EmbeddingSettingsService;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingSettingsCommand;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingSettingsView;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingTestResult;
 import com.donts.backend.agent.interfaces.http.embedding.dto.SaveEmbeddingSettingsRequest;
 import com.donts.backend.agent.interfaces.http.embedding.dto.TestEmbeddingSettingsRequest;
 import com.donts.backend.common.dto.ApiResponse;

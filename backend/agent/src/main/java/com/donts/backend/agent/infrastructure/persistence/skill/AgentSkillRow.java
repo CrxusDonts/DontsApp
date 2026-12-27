@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.persistence.skill;
 
+import com.donts.backend.agent.application.skill.cloud.dto.StoredAgentSkill;
 import com.donts.backend.agent.application.skill.dto.AgentSkillFileSummary;
 import com.donts.backend.agent.application.skill.dto.AgentSkillSummary;
-import com.donts.backend.agent.application.skill.dto.StoredAgentSkill;
 import com.donts.backend.common.json.JsonUtils;
 import java.time.Instant;
 import java.util.List;

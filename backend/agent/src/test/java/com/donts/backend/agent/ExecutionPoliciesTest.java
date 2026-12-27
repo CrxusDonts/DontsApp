@@ -3,9 +3,9 @@ package com.donts.backend.agent;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.donts.backend.agent.application.model.dto.ModelView;
-import com.donts.backend.agent.application.task.ExecutionPolicies;
+import com.donts.backend.agent.application.task.cloud.ExecutionPolicies;
+import com.donts.backend.agent.application.task.cloud.policy.port.ExecutionPolicyStore;
 import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
-import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyStore;
 import com.donts.backend.agent.domain.task.model.ExecutionLimits;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -29,7 +29,7 @@ class ExecutionPoliciesTest {
         return 0;
       }
 
-      public Optional<com.donts.backend.agent.application.task.dto.ExecutionSettingsReceipt>
+      public Optional<com.donts.backend.agent.application.task.cloud.dto.ExecutionSettingsReceipt>
           operation(String owner, String operation) {
         return Optional.empty();
       }
@@ -39,7 +39,7 @@ class ExecutionPoliciesTest {
       public void record(
           String owner,
           String operation,
-          com.donts.backend.agent.application.task.dto.ExecutionSettingsReceipt receipt) {}
+          com.donts.backend.agent.application.task.cloud.dto.ExecutionSettingsReceipt receipt) {}
 
       public void insert(ExecutionPolicySnapshot snapshot) {
         saved = snapshot;
@@ -50,7 +50,7 @@ class ExecutionPoliciesTest {
       }
     }
     Store store = new Store();
-    var bounds = new com.donts.backend.agent.application.task.ExecutionPolicyBounds();
+    var bounds = new com.donts.backend.agent.application.task.cloud.ExecutionPolicyBounds();
     ExecutionPolicies policies = new ExecutionPolicies(store, bounds);
     ModelView model = new ModelView("model", "name", "v1", true, "responses");
     ExecutionPolicySnapshot first =

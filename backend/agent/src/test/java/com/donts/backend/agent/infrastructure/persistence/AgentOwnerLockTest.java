@@ -69,7 +69,7 @@ class AgentOwnerLockTest {
             properties,
             identity,
             ownerLocks,
-            mock(com.donts.backend.agent.application.mcp.port.McpBusinessAccessStore.class),
+            mock(com.donts.backend.agent.application.mcp.cloud.port.McpBusinessAccessStore.class),
             mock(com.donts.backend.agent.infrastructure.mcp.oauth.McpOAuthAuthorization.class));
     SessionReference session = new SessionReference("missing", "session-digest");
     when(identity.isActive(any())).thenReturn(true);

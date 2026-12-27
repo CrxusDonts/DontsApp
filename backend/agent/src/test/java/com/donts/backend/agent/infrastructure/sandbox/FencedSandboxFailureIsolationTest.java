@@ -8,10 +8,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
-import com.donts.backend.agent.application.sandbox.SandboxRuns;
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailure;
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailureCode;
-import com.donts.backend.agent.application.sandbox.dto.SandboxRun;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxRuns;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailureCode;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxRun;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;

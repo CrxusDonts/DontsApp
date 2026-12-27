@@ -2,13 +2,17 @@ package com.donts.backend.integration;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.conversation.ConversationCoordinator;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.model.*;
-import com.donts.backend.agent.application.model.dto.*;
+import com.donts.backend.agent.application.conversation.cloud.ConversationCoordinator;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
+import com.donts.backend.agent.application.model.cloud.ModelProfiles;
+import com.donts.backend.agent.application.model.cloud.TaskModelSelections;
+import com.donts.backend.agent.application.model.cloud.dto.ModelDefaultCommand;
+import com.donts.backend.agent.application.model.cloud.dto.ModelProfileCommand;
+import com.donts.backend.agent.application.model.cloud.dto.ModelSelection;
+import com.donts.backend.agent.application.model.cloud.dto.ModelSelectionCommand;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
-import com.donts.backend.agent.application.task.TaskCoordinator;
-import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.dto.EnqueueTaskCommand;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.identity.api.IdentityApi;
 import java.util.*;
@@ -28,7 +32,7 @@ import org.springframework.test.context.DynamicPropertySource;
     })
 class AgentModelSwitchingAcceptanceIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
-  com.donts.backend.agent.application.model.ModelProviders modelProviders;
+  com.donts.backend.agent.application.model.cloud.ModelProviders modelProviders;
 
   @Autowired TaskCoordinator tasks;
   @Autowired ConversationCoordinator conversationCoordinator;

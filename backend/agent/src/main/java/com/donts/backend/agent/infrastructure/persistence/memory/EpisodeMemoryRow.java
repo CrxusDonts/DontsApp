@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
-import com.donts.backend.agent.application.memory.dto.EpisodeMemoryDelivery;
-import com.donts.backend.agent.application.memory.dto.EpisodeMemoryHit;
+import com.donts.backend.agent.application.memory.cloud.dto.EpisodeMemoryDelivery;
+import com.donts.backend.agent.application.memory.cloud.dto.EpisodeMemoryHit;
 import com.donts.backend.common.json.JsonUtils;
 import java.time.Instant;
 import java.util.List;

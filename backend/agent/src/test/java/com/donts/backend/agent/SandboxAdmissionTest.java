@@ -12,11 +12,11 @@ class SandboxAdmissionTest {
   void acceptedTaskUsesItsFrozenTemplateEvenAfterSettingsRotate() {
     var availability =
         org.mockito.Mockito.mock(
-            com.donts.backend.agent.application.sandbox.port.SandboxAvailability.class);
+            com.donts.backend.agent.application.sandbox.cloud.port.SandboxAvailability.class);
     org.mockito.Mockito.when(availability.templateId("owner")).thenReturn("new-template");
     org.mockito.Mockito.when(availability.taskTemplate("owner", "task")).thenReturn("old-template");
     var admissions =
-        new com.donts.backend.agent.application.sandbox.SandboxAdmissions(
+        new com.donts.backend.agent.application.sandbox.cloud.SandboxAdmissions(
             SandboxFixtures.provider(com.donts.backend.asset.api.AssetApi.class, null),
             availability);
     assertThat(admissions.template("owner", "task", ExecutionInputs.empty()))
@@ -29,10 +29,10 @@ class SandboxAdmissionTest {
   void unconfiguredEnvironmentDoesNotFreezeAnInvalidEmptyTemplate() {
     var availability =
         org.mockito.Mockito.mock(
-            com.donts.backend.agent.application.sandbox.port.SandboxAvailability.class);
+            com.donts.backend.agent.application.sandbox.cloud.port.SandboxAvailability.class);
     org.mockito.Mockito.when(availability.taskTemplate("owner", "task")).thenReturn("");
     var admissions =
-        new com.donts.backend.agent.application.sandbox.SandboxAdmissions(
+        new com.donts.backend.agent.application.sandbox.cloud.SandboxAdmissions(
             SandboxFixtures.provider(com.donts.backend.asset.api.AssetApi.class, null),
             availability);
     assertThat(admissions.template("owner", "task", ExecutionInputs.empty())).isNull();
@@ -60,9 +60,9 @@ class SandboxAdmissionTest {
   void executionAvailabilityDoesNotBlockTaskAdmission() {
     var availability =
         org.mockito.Mockito.mock(
-            com.donts.backend.agent.application.sandbox.port.SandboxAvailability.class);
+            com.donts.backend.agent.application.sandbox.cloud.port.SandboxAvailability.class);
     var admissions =
-        new com.donts.backend.agent.application.sandbox.SandboxAdmissions(
+        new com.donts.backend.agent.application.sandbox.cloud.SandboxAdmissions(
             SandboxFixtures.provider(
                 com.donts.backend.asset.api.AssetApi.class,
                 org.mockito.Mockito.mock(com.donts.backend.asset.api.AssetApi.class)),

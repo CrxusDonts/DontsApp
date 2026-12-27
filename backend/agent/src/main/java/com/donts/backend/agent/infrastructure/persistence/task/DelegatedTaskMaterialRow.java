@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
-import com.donts.backend.agent.application.task.dto.DelegatedTaskMaterialView;
+import com.donts.backend.agent.application.task.cloud.dto.DelegatedTaskMaterialView;
 import lombok.Builder;
 
 /**

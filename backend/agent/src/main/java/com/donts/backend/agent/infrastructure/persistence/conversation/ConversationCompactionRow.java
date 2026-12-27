@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.conversation;
 
-import com.donts.backend.agent.application.conversation.dto.ConversationCompactionRecord;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationCompactionRecord;
 import java.time.Instant;
 import lombok.Builder;
 

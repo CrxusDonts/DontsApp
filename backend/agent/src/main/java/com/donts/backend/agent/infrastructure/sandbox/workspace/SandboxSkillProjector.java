@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.sandbox.workspace;
 
-import com.donts.backend.agent.application.skill.AgentSkills;
+import com.donts.backend.agent.application.skill.cloud.AgentSkills;
+import com.donts.backend.agent.application.skill.cloud.dto.SkillMountTarget;
 import com.donts.backend.agent.application.skill.dto.FrozenSkill;
-import com.donts.backend.agent.application.skill.dto.SkillMountTarget;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.sandbox.E2bRunSession;
 import com.donts.backend.common.error.BusinessException;

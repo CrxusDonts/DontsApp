@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
-import com.donts.backend.agent.application.capability.dto.FrozenMcpScope;
-import com.donts.backend.agent.application.capability.port.CapabilityStore;
+import com.donts.backend.agent.application.capability.cloud.dto.FrozenMcpScope;
+import com.donts.backend.agent.application.capability.cloud.port.CapabilityStore;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;

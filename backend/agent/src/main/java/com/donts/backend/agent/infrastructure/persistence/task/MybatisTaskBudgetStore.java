@@ -1,18 +1,18 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.EventPayload;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationContextUsageResolver;
 import com.donts.backend.agent.application.conversation.dto.ConversationContextUsage;
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
 import com.donts.backend.agent.application.conversation.dto.ConversationPromptCacheUsage;
-import com.donts.backend.agent.application.conversation.dto.EventPayload;
-import com.donts.backend.agent.application.conversation.port.ConversationContextUsageResolver;
+import com.donts.backend.agent.application.task.cloud.dto.TaskView;
+import com.donts.backend.agent.application.task.cloud.policy.port.ExecutionPolicyAccess;
+import com.donts.backend.agent.application.task.cloud.port.TaskViewHydrator;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.dto.TaskView;
-import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyAccess;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.application.task.port.TaskViewHydrator;
 import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.TaskStatus;

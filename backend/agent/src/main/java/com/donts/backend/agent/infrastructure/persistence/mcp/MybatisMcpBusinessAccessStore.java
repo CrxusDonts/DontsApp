@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.mcp;
 
-import com.donts.backend.agent.application.mcp.dto.McpBusinessGrantView;
-import com.donts.backend.agent.application.mcp.port.McpBusinessAccessStore;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpBusinessGrantView;
+import com.donts.backend.agent.application.mcp.cloud.port.McpBusinessAccessStore;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;

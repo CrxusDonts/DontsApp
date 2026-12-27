@@ -4,13 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.donts.backend.agent.application.approval.dto.ProposalKind;
-import com.donts.backend.agent.application.capability.port.CapabilityStore;
+import com.donts.backend.agent.application.capability.cloud.port.CapabilityStore;
+import com.donts.backend.agent.application.execution.cloud.tool.ToolDispatcher;
 import com.donts.backend.agent.application.execution.dto.ToolFailureCategory;
 import com.donts.backend.agent.application.execution.dto.ToolOutcome;
-import com.donts.backend.agent.application.execution.tool.ToolDispatcher;
-import com.donts.backend.agent.application.model.ModelProfiles;
-import com.donts.backend.agent.application.model.ModelProviders;
-import com.donts.backend.agent.application.task.TaskCoordinator;
+import com.donts.backend.agent.application.model.cloud.ModelProfiles;
+import com.donts.backend.agent.application.model.cloud.ModelProviders;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.cloud.model.DeliveryAssessment;

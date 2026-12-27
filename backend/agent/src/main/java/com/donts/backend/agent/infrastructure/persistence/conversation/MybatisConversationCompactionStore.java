@@ -1,14 +1,14 @@
 package com.donts.backend.agent.infrastructure.persistence.conversation;
 
-import com.donts.backend.agent.application.conversation.dto.ConversationCompactionRecord;
-import com.donts.backend.agent.application.conversation.dto.ConversationCompactionView;
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageKind;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageRole;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageView;
-import com.donts.backend.agent.application.conversation.dto.EventPayload;
-import com.donts.backend.agent.application.conversation.dto.SaveConversationCompactionCommand;
-import com.donts.backend.agent.application.conversation.port.ConversationCompactionStore;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationCompactionRecord;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationCompactionView;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationMessageKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationMessageRole;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationMessageView;
+import com.donts.backend.agent.application.conversation.cloud.dto.EventPayload;
+import com.donts.backend.agent.application.conversation.cloud.dto.SaveConversationCompactionCommand;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationCompactionStore;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;

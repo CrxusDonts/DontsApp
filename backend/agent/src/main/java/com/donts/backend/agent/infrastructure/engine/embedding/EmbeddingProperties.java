@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine.embedding;
 
-import com.donts.backend.agent.application.embedding.port.EmbeddingNetworkPolicy;
+import com.donts.backend.agent.application.embedding.cloud.port.EmbeddingNetworkPolicy;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;

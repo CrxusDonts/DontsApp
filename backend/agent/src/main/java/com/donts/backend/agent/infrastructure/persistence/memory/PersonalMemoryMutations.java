@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
+import com.donts.backend.agent.application.memory.cloud.dto.PendingPreferenceCandidate;
 import com.donts.backend.agent.application.memory.dto.MemorySettings;
-import com.donts.backend.agent.application.memory.dto.PendingPreferenceCandidate;
 import com.donts.backend.agent.application.memory.dto.PersonalMemory;
 import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
 import com.donts.backend.agent.domain.memory.model.PreferenceEvidence;

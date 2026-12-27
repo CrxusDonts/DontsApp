@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
-import com.donts.backend.agent.application.memory.dto.MemoryReviewSource;
+import com.donts.backend.agent.application.memory.cloud.dto.MemoryReviewSource;
 import java.time.Instant;
 import lombok.Builder;
 

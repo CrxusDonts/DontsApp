@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.mcp.dto.McpConnectionData;
-import com.donts.backend.agent.application.mcp.dto.McpOAuthPending;
-import com.donts.backend.agent.application.mcp.dto.McpOAuthTokens;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpConnectionData;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpOAuthPending;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpOAuthTokens;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.agent.infrastructure.mcp.McpProperties;
 import com.donts.backend.agent.infrastructure.mcp.McpProperties.OAuthClient;

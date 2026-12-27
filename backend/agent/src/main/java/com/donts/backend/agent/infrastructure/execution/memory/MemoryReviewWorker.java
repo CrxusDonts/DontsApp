@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.execution.memory;
 
-import com.donts.backend.agent.application.memory.dto.MemoryReviewSource;
-import com.donts.backend.agent.application.memory.port.MemoryReviewProcessor;
-import com.donts.backend.agent.application.memory.port.PreferenceAnalysisException;
+import com.donts.backend.agent.application.memory.cloud.dto.MemoryReviewSource;
+import com.donts.backend.agent.application.memory.cloud.port.MemoryReviewProcessor;
+import com.donts.backend.agent.application.memory.cloud.port.PreferenceAnalysisException;
 import com.donts.backend.agent.infrastructure.persistence.idempotency.AgentIdempotencyMaintenance;
 import com.donts.backend.agent.infrastructure.persistence.memory.DuplicatePreferenceCleanup;
 import com.donts.backend.agent.infrastructure.persistence.memory.MemoryReviewClaim;

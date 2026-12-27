@@ -1,9 +1,12 @@
 package com.donts.backend.agent.infrastructure.persistence.model;
 
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
-import com.donts.backend.agent.application.conversation.dto.EventPayload;
-import com.donts.backend.agent.application.model.dto.*;
-import com.donts.backend.agent.application.model.port.TaskModelSelectionStore;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.EventPayload;
+import com.donts.backend.agent.application.model.cloud.dto.ConversationModelSelection;
+import com.donts.backend.agent.application.model.cloud.dto.ModelSelection;
+import com.donts.backend.agent.application.model.cloud.dto.ModelSelectionReceipt;
+import com.donts.backend.agent.application.model.cloud.port.TaskModelSelectionStore;
+import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;

@@ -1,11 +1,11 @@
 package com.donts.backend.agent.interfaces.http.mcp;
 
-import com.donts.backend.agent.application.mcp.McpBusinessAccess;
-import com.donts.backend.agent.application.mcp.McpConnectionService;
-import com.donts.backend.agent.application.mcp.dto.McpBusinessGrantView;
-import com.donts.backend.agent.application.mcp.dto.McpConnectionOptions;
-import com.donts.backend.agent.application.mcp.dto.McpConnectionView;
-import com.donts.backend.agent.application.mcp.dto.McpOAuthStart;
+import com.donts.backend.agent.application.mcp.cloud.McpBusinessAccess;
+import com.donts.backend.agent.application.mcp.cloud.McpConnectionService;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpBusinessGrantView;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpConnectionOptions;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpConnectionView;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpOAuthStart;
 import com.donts.backend.agent.interfaces.http.mcp.dto.McpCreateRequest;
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.common.error.BusinessException;

@@ -1,6 +1,6 @@
 package com.donts.backend.agent.application.content;
 
-import com.donts.backend.agent.application.content.artifact.dto.ArtifactSourceException;
+import com.donts.backend.agent.application.content.artifact.cloud.dto.ArtifactSourceException;
 import com.donts.backend.knowledge.api.draft.DraftIssue;
 import java.util.LinkedHashMap;
 import java.util.List;

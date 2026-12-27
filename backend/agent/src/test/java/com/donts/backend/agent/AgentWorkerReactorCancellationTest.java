@@ -5,12 +5,12 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.execution.LoopProgressGuard;
-import com.donts.backend.agent.application.execution.TaskDelivery;
-import com.donts.backend.agent.application.execution.TaskRunner;
-import com.donts.backend.agent.application.execution.port.DocumentWorkflowRunner;
+import com.donts.backend.agent.application.execution.cloud.TaskDelivery;
+import com.donts.backend.agent.application.execution.cloud.TaskRunner;
+import com.donts.backend.agent.application.execution.cloud.port.DocumentWorkflowRunner;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
-import com.donts.backend.agent.application.task.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunInput;
@@ -128,7 +128,8 @@ class AgentWorkerReactorCancellationTest {
                 com.donts.backend.agent.infrastructure.engine.contentedit.DocumentAuthoringTools
                     .class);
         when(authoring.toolkit(eq(lease), any(), any(), any(), any(), any())).thenReturn(core);
-        var selections = mock(com.donts.backend.agent.application.model.TaskModelSelections.class);
+        var selections =
+            mock(com.donts.backend.agent.application.model.cloud.TaskModelSelections.class);
         var binding =
             com.donts.backend.agent.application.model.dto.ModelRequestBinding.builder()
                 .requestId("request")

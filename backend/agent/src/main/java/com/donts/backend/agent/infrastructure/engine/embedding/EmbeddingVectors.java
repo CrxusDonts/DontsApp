@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.engine.embedding;
 
-import com.donts.backend.agent.application.embedding.EmbeddingConfigResolver;
-import com.donts.backend.agent.application.embedding.dto.EmbeddingCallException;
+import com.donts.backend.agent.application.embedding.cloud.EmbeddingConfigResolver;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingCallException;
 import java.util.Set;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;

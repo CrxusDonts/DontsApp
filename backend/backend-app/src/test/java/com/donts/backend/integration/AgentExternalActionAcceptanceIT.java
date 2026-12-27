@@ -7,13 +7,13 @@ import static org.awaitility.Awaitility.await;
 import com.donts.backend.agent.application.approval.ApprovalService;
 import com.donts.backend.agent.application.approval.dto.ProposalSummary;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
-import com.donts.backend.agent.application.conversation.ConversationCoordinator;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.mcp.dto.McpActionContent;
-import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
-import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
-import com.donts.backend.agent.application.task.TaskCoordinator;
-import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
+import com.donts.backend.agent.application.conversation.cloud.ConversationCoordinator;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpActionContent;
+import com.donts.backend.agent.application.mcp.cloud.port.ExternalActionStore;
+import com.donts.backend.agent.application.mcp.cloud.port.McpConnectionStore;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
@@ -46,7 +46,7 @@ import org.springframework.transaction.support.TransactionTemplate;
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
 class AgentExternalActionAcceptanceIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
-  com.donts.backend.agent.application.model.ModelProviders modelProviders;
+  com.donts.backend.agent.application.model.cloud.ModelProviders modelProviders;
 
   /**
    * 记录锁竞态中启动的操作，清理前等待其完成，避免跨测试遗留数据库操作。
@@ -57,7 +57,7 @@ class AgentExternalActionAcceptanceIT extends ManualTaskRuns {
   @Autowired ConversationCoordinator conversationCoordinator;
   @Autowired ConversationStore conversations;
   @Autowired TaskBudgetStore budgets;
-  @Autowired com.donts.backend.agent.application.model.ModelProfiles modelProfiles;
+  @Autowired com.donts.backend.agent.application.model.cloud.ModelProfiles modelProfiles;
   @Autowired McpConnectionStore connections;
   @Autowired ExternalActionStore external;
   @Autowired ApprovalStore proposals;

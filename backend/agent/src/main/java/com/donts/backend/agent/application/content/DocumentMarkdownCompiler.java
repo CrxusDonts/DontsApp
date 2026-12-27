@@ -1,10 +1,10 @@
 package com.donts.backend.agent.application.content;
 
-import com.donts.backend.agent.application.conversation.MaterialCitationCanonicalizer;
-import com.donts.backend.agent.application.conversation.dto.IndexedWorkRef;
+import com.donts.backend.agent.application.conversation.cloud.MaterialCitationCanonicalizer;
+import com.donts.backend.agent.application.conversation.cloud.dto.IndexedWorkRef;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationWorkingSetStore;
 import com.donts.backend.agent.application.conversation.dto.WorkRefSummary;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.conversation.port.ConversationWorkingSetStore;
 import com.donts.backend.agent.application.material.dto.MaterialView;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
 import com.donts.backend.agent.application.sandbox.port.SandboxFiles;

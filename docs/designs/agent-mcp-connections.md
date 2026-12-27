@@ -15,7 +15,7 @@
 
 两端分别保管连接和凭据。模型按 `tool_search` 找到本任务能访问的定义，再通过 `mcp_call` 请求操作。远端名称、描述、只读提示和响应内容都不能扩大权限。实际派发处用 [McpCallGuard](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/mcp/McpCallGuard.java) 核对连接、工具与参数。
 
-云端将凭据按账号加密保存，连接通过出站策略校验。工具目录分页读取且有数量和大小上限。[任务开始时](../../backend/agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java)已有未撤销的连接或已授权范围，才会加入 `mcp_call`。账号尚无连接时先在设置中添加，再发送新任务。「本次只读」的云端任务不开放 MCP。[云端调用入口](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/mcp/cloud/McpCallToolHandler.java)区分三种操作。
+云端将凭据按账号加密保存，连接通过出站策略校验。工具目录分页读取且有数量和大小上限。[任务开始时](../../backend/agent/src/main/java/com/donts/backend/agent/application/capability/cloud/CapabilityAdmission.java)已有未撤销的连接或已授权范围，才会加入 `mcp_call`。账号尚无连接时先在设置中添加，再发送新任务。「本次只读」的云端任务不开放 MCP。[云端调用入口](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/mcp/cloud/McpCallToolHandler.java)区分三种操作。
 
 | `mode` | 会发生什么 |
 | --- | --- |

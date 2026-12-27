@@ -1,6 +1,6 @@
 package com.donts.backend.agent.interfaces.http.conversation.dto;
 
-import com.donts.backend.agent.application.model.dto.ModelSelection;
+import com.donts.backend.agent.application.model.cloud.dto.ModelSelection;
 
 /**
  * 创建会话的幂等输入。

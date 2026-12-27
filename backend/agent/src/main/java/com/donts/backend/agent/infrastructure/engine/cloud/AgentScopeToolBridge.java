@@ -1,11 +1,11 @@
 package com.donts.backend.agent.infrastructure.engine.cloud;
 
-import com.donts.backend.agent.application.conversation.dto.OpenReferenceResult;
+import com.donts.backend.agent.application.conversation.cloud.dto.OpenReferenceResult;
+import com.donts.backend.agent.application.execution.cloud.tool.ToolDispatcher;
 import com.donts.backend.agent.application.execution.dto.ToolAccessMode;
 import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.execution.port.RunControl;
 import com.donts.backend.agent.application.execution.port.ToolDispatchRegistry;
-import com.donts.backend.agent.application.execution.tool.ToolDispatcher;
 import com.donts.backend.agent.application.execution.tool.ToolHandler;
 import com.donts.backend.agent.application.sandbox.port.SandboxFiles;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;

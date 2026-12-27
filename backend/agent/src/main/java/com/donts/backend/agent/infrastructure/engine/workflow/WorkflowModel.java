@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine.workflow;
 
-import com.donts.backend.agent.application.model.TaskModelSelections;
+import com.donts.backend.agent.application.model.cloud.TaskModelSelections;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;

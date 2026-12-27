@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.conversation;
 
-import com.donts.backend.agent.application.conversation.port.SearchHandleIndex;
+import com.donts.backend.agent.application.conversation.cloud.port.SearchHandleIndex;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.WorkRef;

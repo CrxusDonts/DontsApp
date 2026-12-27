@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.execution.task;
 
-import com.donts.backend.agent.application.execution.TaskRunner;
+import com.donts.backend.agent.application.execution.cloud.TaskRunner;
 import com.donts.backend.agent.application.execution.port.RunControl;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;

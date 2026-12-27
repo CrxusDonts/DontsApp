@@ -2,7 +2,7 @@ package com.donts.backend.agent;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.conversation.dto.ConversationView;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationView;
 import com.donts.backend.common.json.JsonUtils;
 import org.junit.jupiter.api.Test;
 

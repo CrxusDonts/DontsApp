@@ -9,12 +9,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageCommand;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageKind;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageRole;
-import com.donts.backend.agent.application.conversation.dto.ConversationView;
-import com.donts.backend.agent.application.conversation.dto.EventPayload;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationMessageCommand;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationMessageKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationMessageRole;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationView;
+import com.donts.backend.agent.application.conversation.cloud.dto.EventPayload;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskMapper;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskStreamMapper;
 import com.donts.backend.common.error.BusinessException;

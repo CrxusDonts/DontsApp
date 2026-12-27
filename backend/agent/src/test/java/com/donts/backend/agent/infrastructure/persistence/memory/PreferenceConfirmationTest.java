@@ -10,7 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.donts.backend.agent.application.memory.dto.PendingPreferenceCandidate;
+import com.donts.backend.agent.application.memory.cloud.dto.PendingPreferenceCandidate;
 import com.donts.backend.agent.domain.memory.model.PreferenceEvidence;
 import com.donts.backend.agent.domain.memory.model.PreferenceOutcome;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;

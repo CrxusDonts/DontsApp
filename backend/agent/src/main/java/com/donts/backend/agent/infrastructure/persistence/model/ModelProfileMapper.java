@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.persistence.model;
 
+import com.donts.backend.agent.application.model.cloud.dto.ModelProviderRecord;
 import com.donts.backend.agent.application.model.dto.ModelConfiguration;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
-import com.donts.backend.agent.application.model.dto.ModelProviderRecord;
 import java.util.List;
 import org.apache.ibatis.annotations.*;
 

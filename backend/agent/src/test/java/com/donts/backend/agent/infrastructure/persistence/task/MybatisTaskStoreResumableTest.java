@@ -9,8 +9,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.donts.backend.agent.application.conversation.dto.ConversationSnapshot;
-import com.donts.backend.agent.application.task.TaskViewAssembler;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationSnapshot;
+import com.donts.backend.agent.application.task.cloud.TaskViewAssembler;
 import com.donts.backend.agent.application.task.dto.StreamMessagePage;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;

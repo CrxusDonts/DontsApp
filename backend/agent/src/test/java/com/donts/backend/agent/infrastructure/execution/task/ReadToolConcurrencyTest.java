@@ -3,9 +3,9 @@ package com.donts.backend.agent.infrastructure.execution.task;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.conversation.OpenReference;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.conversation.port.SearchHandleIndex;
+import com.donts.backend.agent.application.conversation.cloud.OpenReference;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.cloud.port.SearchHandleIndex;
 import com.donts.backend.agent.application.material.KnowledgeMaterials;
 import com.donts.backend.agent.application.material.dto.MaterialContent;
 import com.donts.backend.agent.application.material.dto.MaterialView;

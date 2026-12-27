@@ -11,10 +11,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.donts.backend.agent.application.conversation.ConversationEventsService;
-import com.donts.backend.agent.application.conversation.port.ConversationEventObserver;
-import com.donts.backend.agent.application.conversation.port.ConversationEventObserver.Subscription;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.cloud.ConversationEventsService;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationEventObserver;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationEventObserver.Subscription;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.time.Duration;

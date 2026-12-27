@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine.cloud;
 
-import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
+import com.donts.backend.agent.application.mcp.cloud.port.ExternalActionStore;
 import com.donts.backend.agent.application.skill.port.SkillRuntimePort;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.RunInput;

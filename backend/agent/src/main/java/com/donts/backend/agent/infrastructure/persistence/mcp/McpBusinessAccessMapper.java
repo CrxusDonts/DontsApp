@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.mcp;
 
-import com.donts.backend.agent.application.mcp.dto.McpBusinessGrantView;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpBusinessGrantView;
 import java.util.List;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;

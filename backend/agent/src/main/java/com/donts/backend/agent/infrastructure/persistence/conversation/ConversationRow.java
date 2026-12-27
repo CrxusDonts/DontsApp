@@ -1,6 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.conversation;
 
-import com.donts.backend.agent.application.conversation.dto.*;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationAttention;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationView;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.common.json.JsonUtils;
 import java.time.Instant;

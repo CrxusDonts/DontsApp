@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.execution.LoopProgressGuard;
-import com.donts.backend.agent.application.execution.TaskDelivery;
-import com.donts.backend.agent.application.execution.TaskRunner;
-import com.donts.backend.agent.application.execution.port.DocumentWorkflowRunner;
-import com.donts.backend.agent.application.task.TaskCoordinator;
+import com.donts.backend.agent.application.execution.cloud.TaskDelivery;
+import com.donts.backend.agent.application.execution.cloud.TaskRunner;
+import com.donts.backend.agent.application.execution.cloud.port.DocumentWorkflowRunner;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.AgentEngine;
@@ -243,8 +243,8 @@ class AgentSchedulingTest {
 
   @Test
   void cancelledQueuedModelNeverReservesOrDispatches() {
-    com.donts.backend.agent.application.model.TaskModelSelections selections =
-        mock(com.donts.backend.agent.application.model.TaskModelSelections.class);
+    com.donts.backend.agent.application.model.cloud.TaskModelSelections selections =
+        mock(com.donts.backend.agent.application.model.cloud.TaskModelSelections.class);
     com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory factory =
         mock(com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory.class);
     RunLease lease = RunLease.builder().ownerId("owner").build();

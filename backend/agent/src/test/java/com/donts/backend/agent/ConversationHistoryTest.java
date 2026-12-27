@@ -3,11 +3,11 @@ package com.donts.backend.agent;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.donts.backend.agent.application.conversation.CompactionTranscriptFormatter;
-import com.donts.backend.agent.application.conversation.ConversationHistory;
+import com.donts.backend.agent.application.conversation.cloud.ConversationHistory;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationCompactionRecord;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationMessageView;
 import com.donts.backend.agent.application.conversation.dto.CompactableHistory;
-import com.donts.backend.agent.application.conversation.dto.ConversationCompactionRecord;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageView;
-import com.donts.backend.agent.application.task.dto.TaskView;
+import com.donts.backend.agent.application.task.cloud.dto.TaskView;
 import com.donts.backend.agent.domain.task.model.ConversationExchange;
 import java.time.Instant;
 import java.util.List;

@@ -1,8 +1,8 @@
 package com.donts.backend.agent.interfaces.http.model;
 
-import com.donts.backend.agent.application.model.TaskModelSelections;
-import com.donts.backend.agent.application.model.dto.ConversationModelSelection;
-import com.donts.backend.agent.application.model.dto.ModelSelectionCommand;
+import com.donts.backend.agent.application.model.cloud.TaskModelSelections;
+import com.donts.backend.agent.application.model.cloud.dto.ConversationModelSelection;
+import com.donts.backend.agent.application.model.cloud.dto.ModelSelectionCommand;
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import jakarta.servlet.http.HttpServletResponse;

@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine.publishing;
 
-import com.donts.backend.agent.application.model.ModelProfiles;
+import com.donts.backend.agent.application.model.cloud.ModelProfiles;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;

@@ -12,13 +12,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.donts.backend.agent.application.memory.dto.MemoryReviewSource;
-import com.donts.backend.agent.application.memory.port.PreferenceAnalysisException;
-import com.donts.backend.agent.application.model.ModelProfiles;
+import com.donts.backend.agent.application.memory.cloud.dto.MemoryReviewSource;
+import com.donts.backend.agent.application.memory.cloud.port.PreferenceAnalysisException;
+import com.donts.backend.agent.application.model.cloud.ModelProfiles;
+import com.donts.backend.agent.application.model.cloud.dto.ModelSelection;
+import com.donts.backend.agent.application.model.cloud.port.TaskModelSelectionStore;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
-import com.donts.backend.agent.application.model.dto.ModelSelection;
 import com.donts.backend.agent.application.model.dto.ModelView;
-import com.donts.backend.agent.application.model.port.TaskModelSelectionStore;
 import com.donts.backend.agent.infrastructure.engine.memory.cloud.AgentPreferenceAnalyzer;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;

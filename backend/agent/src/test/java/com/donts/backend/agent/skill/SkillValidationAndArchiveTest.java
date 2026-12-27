@@ -2,11 +2,11 @@ package com.donts.backend.agent.skill;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.skill.SkillArchiveReader;
 import com.donts.backend.agent.application.skill.SkillContentValidator;
+import com.donts.backend.agent.application.skill.cloud.SkillArchiveReader;
+import com.donts.backend.agent.application.skill.cloud.dto.DiscoveredArchiveSkill;
 import com.donts.backend.agent.application.skill.dto.AgentSkillFileInput;
 import com.donts.backend.agent.application.skill.dto.AgentSkillSourceKind;
-import com.donts.backend.agent.application.skill.dto.DiscoveredArchiveSkill;
 import com.donts.backend.agent.application.skill.dto.ParsedSkillDocument;
 import com.donts.backend.agent.application.skill.port.SkillMarkdownParser;
 import com.donts.backend.agent.infrastructure.engine.skill.AgentScopeSkillMarkdownParser;

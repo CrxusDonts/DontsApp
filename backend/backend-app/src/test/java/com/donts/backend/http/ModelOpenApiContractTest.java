@@ -3,7 +3,9 @@ package com.donts.backend.http;
 import static org.assertj.core.api.Assertions.*;
 
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
-import com.donts.backend.agent.application.task.dto.*;
+import com.donts.backend.agent.application.task.cloud.dto.InFlightModelRequest;
+import com.donts.backend.agent.application.task.cloud.dto.SafeModelIdentity;
+import com.donts.backend.agent.application.task.cloud.dto.TaskView;
 import com.donts.backend.common.json.JsonUtils;
 import java.util.*;
 import org.junit.jupiter.api.Test;

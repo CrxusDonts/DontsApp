@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.sandbox;
 
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxCommandStore;
 import com.donts.backend.agent.application.sandbox.dto.SandboxCommand;
-import com.donts.backend.agent.application.sandbox.port.SandboxCommandStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.common.json.JsonUtils;
 import java.util.List;

@@ -10,10 +10,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
 import com.donts.backend.agent.application.material.dto.ExecutionResultContent;
 import com.donts.backend.agent.application.material.port.ExecutionResultReader;
-import com.donts.backend.agent.application.task.dto.DelegatedTaskDetailView;
+import com.donts.backend.agent.application.task.cloud.dto.DelegatedTaskDetailView;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.DelegatedRunCancellation;

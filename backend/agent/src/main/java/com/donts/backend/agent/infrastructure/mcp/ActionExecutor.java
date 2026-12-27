@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.mcp;
 
 import com.donts.backend.agent.application.execution.TraceText;
-import com.donts.backend.agent.application.mcp.dto.McpActionContent;
-import com.donts.backend.agent.application.mcp.dto.McpConnectionData;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpActionContent;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpConnectionData;
 import com.donts.backend.agent.application.mcp.dto.McpToolRisk;
 import com.donts.backend.agent.application.mcp.dto.McpToolView;
 import com.donts.backend.agent.domain.mcp.model.ExternalReceipt;

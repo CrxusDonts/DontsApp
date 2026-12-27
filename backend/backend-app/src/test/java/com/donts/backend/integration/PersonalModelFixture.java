@@ -1,7 +1,11 @@
 package com.donts.backend.integration;
 
-import com.donts.backend.agent.application.model.ModelProfiles;
-import com.donts.backend.agent.application.model.dto.*;
+import com.donts.backend.agent.application.model.cloud.ModelProfiles;
+import com.donts.backend.agent.application.model.cloud.dto.ModelDefaultCommand;
+import com.donts.backend.agent.application.model.cloud.dto.ModelProfileCommand;
+import com.donts.backend.agent.application.model.cloud.dto.ModelProviderCommand;
+import com.donts.backend.agent.application.model.cloud.dto.ModelProviderView;
+import com.donts.backend.agent.application.model.cloud.dto.ModelSelection;
 import java.util.UUID;
 
 /** 本次隔离账号通过正常模型用例保存并确认合成配置，不使用部署默认。 */
@@ -9,7 +13,7 @@ final class PersonalModelFixture {
   private PersonalModelFixture() {}
 
   static void select(
-      com.donts.backend.agent.application.model.ModelProviders providers,
+      com.donts.backend.agent.application.model.cloud.ModelProviders providers,
       ModelProfiles profiles,
       String owner) {
     var provider =
@@ -40,7 +44,7 @@ final class PersonalModelFixture {
   }
 
   static ModelProviderView createProvider(
-      com.donts.backend.agent.application.model.ModelProviders providers,
+      com.donts.backend.agent.application.model.cloud.ModelProviders providers,
       String owner,
       String url,
       String key) {

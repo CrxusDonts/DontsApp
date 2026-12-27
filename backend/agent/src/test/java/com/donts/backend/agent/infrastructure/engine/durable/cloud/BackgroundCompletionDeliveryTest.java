@@ -7,8 +7,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.donts.backend.agent.application.task.cloud.port.TaskStore;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion.Outcome;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Job;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Result;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Task;

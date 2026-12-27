@@ -2,8 +2,8 @@ package com.donts.backend.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.donts.backend.agent.application.memory.EpisodeMemorySearch;
-import com.donts.backend.agent.application.memory.dto.EpisodeMemoryHit;
+import com.donts.backend.agent.application.memory.cloud.EpisodeMemorySearch;
+import com.donts.backend.agent.application.memory.cloud.dto.EpisodeMemoryHit;
 import com.donts.backend.identity.api.IdentityApi;
 import java.util.Base64;
 import java.util.List;

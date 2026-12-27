@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.engine.context.cloud;
 
-import com.donts.backend.agent.application.sandbox.WorkspaceOutputs;
-import com.donts.backend.agent.application.sandbox.dto.OutputImage;
-import com.donts.backend.agent.application.sandbox.dto.WorkspaceOutputPage;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceOutputs;
+import com.donts.backend.agent.application.sandbox.cloud.dto.OutputImage;
+import com.donts.backend.agent.application.sandbox.cloud.dto.WorkspaceOutputPage;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.OutputRef;

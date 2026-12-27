@@ -3,8 +3,8 @@ package com.donts.backend.agent;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import com.donts.backend.agent.application.mcp.McpAccessRequests;
-import com.donts.backend.agent.application.mcp.McpBusinessAccess;
+import com.donts.backend.agent.application.mcp.cloud.McpAccessRequests;
+import com.donts.backend.agent.application.mcp.cloud.McpBusinessAccess;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;

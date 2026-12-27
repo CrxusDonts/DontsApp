@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine.durable.cloud;
 
-import com.donts.backend.agent.application.task.port.TaskStore;
+import com.donts.backend.agent.application.task.cloud.port.TaskStore;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Result;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Task;
 import com.donts.backend.agent.infrastructure.persistence.task.BackgroundJobMapper;

@@ -4,13 +4,13 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.sandbox.SandboxRuns;
-import com.donts.backend.agent.application.sandbox.dto.ArchiveRestoreTarget;
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailure;
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailureCode;
-import com.donts.backend.agent.application.sandbox.dto.SandboxRun;
-import com.donts.backend.agent.application.sandbox.dto.WorkspaceFile;
-import com.donts.backend.agent.application.skill.dto.SkillMountTarget;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxRuns;
+import com.donts.backend.agent.application.sandbox.cloud.dto.ArchiveRestoreTarget;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailureCode;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxRun;
+import com.donts.backend.agent.application.sandbox.cloud.dto.WorkspaceFile;
+import com.donts.backend.agent.application.skill.cloud.dto.SkillMountTarget;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.sandbox.e2b.E2bFiles;
 import com.donts.backend.common.digest.DigestUtils;
@@ -1041,7 +1041,7 @@ class E2bWorkspaceFilesTest {
     assertThat(unpacked1)
         .extracting(WorkspaceFile::relativePath)
         .containsExactlyInAnyOrder("draw.py", "outputs/chart.svg");
-    assertThat(com.donts.backend.agent.application.sandbox.WorkspaceFingerprint.of(unpacked1))
+    assertThat(com.donts.backend.agent.application.sandbox.cloud.WorkspaceFingerprint.of(unpacked1))
         .isEqualTo(fp1);
 
     // Unchanged with matching known_fp and double_scan=1 prints UNCHANGED and skips writing tar
@@ -1067,7 +1067,7 @@ class E2bWorkspaceFilesTest {
     assertThat(fp2).isNotEqualTo(fp1).matches("[0-9a-f]{64}");
     assertThat(changedTar).exists();
     assertThat(
-            com.donts.backend.agent.application.sandbox.WorkspaceFingerprint.of(
+            com.donts.backend.agent.application.sandbox.cloud.WorkspaceFingerprint.of(
                 readTarEntries(Files.readAllBytes(changedTar))))
         .isEqualTo(fp2);
 

@@ -4,15 +4,17 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.conversation.port.SearchHandleIndex;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.cloud.port.SearchHandleIndex;
+import com.donts.backend.agent.application.execution.cloud.tool.ToolDispatcher;
 import com.donts.backend.agent.application.execution.dto.DeliveryProgress;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
-import com.donts.backend.agent.application.execution.tool.ToolDispatcher;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
-import com.donts.backend.agent.application.sandbox.*;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxRunArchives;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxRuns;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceCheckpoints;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailure;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.port.StreamSink;
@@ -63,7 +65,8 @@ class SandboxEngineAdmissionTest {
       PersonalMemoryStore memory,
       AgentModelFactory models,
       SandboxExecution sandbox) {
-    var references = mock(com.donts.backend.agent.application.conversation.OpenReference.class);
+    var references =
+        mock(com.donts.backend.agent.application.conversation.cloud.OpenReference.class);
     ObjectProvider<CaptureSearchApi> captureSearch = mock(ObjectProvider.class);
     var approvals = mock(ApprovalStore.class);
     var handlers =
@@ -293,8 +296,9 @@ class SandboxEngineAdmissionTest {
     verify(fixture.streams, times(1)).retryAnswer(fixture.lease);
   }
 
-  private static com.donts.backend.agent.application.model.TaskModelSelections selections() {
-    var selections = mock(com.donts.backend.agent.application.model.TaskModelSelections.class);
+  private static com.donts.backend.agent.application.model.cloud.TaskModelSelections selections() {
+    var selections =
+        mock(com.donts.backend.agent.application.model.cloud.TaskModelSelections.class);
     when(selections.beginRequest(
             org.mockito.ArgumentMatchers.any(),
             org.mockito.ArgumentMatchers.anyString(),

@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.sandbox;
 
-import com.donts.backend.agent.application.sandbox.dto.CheckpointView;
-import com.donts.backend.agent.application.sandbox.port.CheckpointStore;
+import com.donts.backend.agent.application.sandbox.cloud.dto.CheckpointView;
+import com.donts.backend.agent.application.sandbox.cloud.port.CheckpointStore;
 import com.donts.backend.common.json.JsonUtils;
 import java.util.*;
 import lombok.RequiredArgsConstructor;

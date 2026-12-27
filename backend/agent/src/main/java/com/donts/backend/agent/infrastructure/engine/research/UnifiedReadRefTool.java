@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.engine.research;
 
-import com.donts.backend.agent.application.conversation.OpenReference;
-import com.donts.backend.agent.application.conversation.dto.OpenReferenceResult;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.cloud.OpenReference;
+import com.donts.backend.agent.application.conversation.cloud.dto.OpenReferenceResult;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
 import com.donts.backend.agent.application.execution.dto.ToolAccessMode;
 import com.donts.backend.agent.application.execution.dto.ToolCall;
 import com.donts.backend.agent.application.execution.dto.ToolFailureCategory;

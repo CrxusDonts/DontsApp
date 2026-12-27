@@ -4,13 +4,21 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.conversation.ConversationCoordinator;
-import com.donts.backend.agent.application.sandbox.*;
-import com.donts.backend.agent.application.sandbox.dto.*;
-import com.donts.backend.agent.application.sandbox.port.*;
-import com.donts.backend.agent.application.task.TaskCoordinator;
-import com.donts.backend.agent.application.task.dto.*;
-import com.donts.backend.agent.application.task.port.*;
+import com.donts.backend.agent.application.conversation.cloud.ConversationCoordinator;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxCommands;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxRunArchives;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxRuns;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceCheckpoints;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailureCode;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxAvailability;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxControl;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxStore;
+import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.dto.EnqueueTaskCommand;
+import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
+import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.infrastructure.engine.sandbox.SandboxExecution;
 import com.donts.backend.agent.infrastructure.sandbox.*;
 import com.donts.backend.agent.infrastructure.sandbox.e2b.*;
@@ -32,11 +40,11 @@ import org.springframework.test.context.*;
 @EnabledIfEnvironmentVariable(named = "TEST_REAL_E2B", matches = "true")
 class SandboxRecoveryE2bTest extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
-  com.donts.backend.agent.application.model.ModelProviders modelProviders;
+  com.donts.backend.agent.application.model.cloud.ModelProviders modelProviders;
 
   @Autowired TaskCoordinator tasks;
   @Autowired ConversationCoordinator conversations;
-  @Autowired com.donts.backend.agent.application.model.ModelProfiles profiles;
+  @Autowired com.donts.backend.agent.application.model.cloud.ModelProfiles profiles;
   @Autowired com.donts.backend.agent.application.serviceconfig.ToolServiceSettings serviceSettings;
   @Autowired TaskFence fence;
   @Autowired SandboxStore store;

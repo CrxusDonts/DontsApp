@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.sandbox;
 
+import com.donts.backend.agent.application.sandbox.cloud.port.WorkspaceOutputStore;
 import com.donts.backend.agent.application.sandbox.dto.WorkspaceOutputView;
-import com.donts.backend.agent.application.sandbox.port.WorkspaceOutputStore;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationReferenceRegistrar;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;

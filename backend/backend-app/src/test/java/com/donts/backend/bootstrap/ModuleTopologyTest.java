@@ -2,13 +2,20 @@ package com.donts.backend.bootstrap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.sun.source.util.JavacTask;
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import javax.tools.JavaCompiler;
+import javax.tools.ToolProvider;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.Test;
@@ -17,21 +24,39 @@ import org.w3c.dom.NodeList;
 
 class ModuleTopologyTest {
   @Test
-  void agentRuntimeAndCloudHostOwnSeparateInfrastructurePackages() throws IOException {
-    Set<Path> runtime = infrastructurePackages("agent-core");
-    Set<Path> cloud = infrastructurePackages("agent");
-    assertThat(runtime).isNotEmpty().doesNotContainAnyElementsOf(cloud);
-    assertThat(cloud).isNotEmpty();
-  }
-
-  private static Set<Path> infrastructurePackages(String module) throws IOException {
-    Path root = Path.of("..", module, "src/main/java/com/donts/backend/agent/infrastructure");
-    try (var files = Files.walk(root)) {
-      return files
-          .filter(file -> file.toString().endsWith(".java"))
-          .map(file -> root.relativize(file.getParent()))
-          .collect(Collectors.toSet());
+  void eachAgentProductionPackageBelongsToOneModule() throws IOException {
+    JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
+    assertThat(compiler).as("源码检查需要 JDK 25").isNotNull();
+    Map<String, Set<String>> owners = new TreeMap<>();
+    try (var files = compiler.getStandardFileManager(null, null, null)) {
+      for (String module : List.of("agent-core", "agent", "agent-desktop")) {
+        Path root = Path.of("..", module, "src/main/java").toAbsolutePath().normalize();
+        List<Path> sources;
+        try (var paths = Files.walk(root)) {
+          sources =
+              paths
+                  .filter(path -> path.toString().endsWith(".java"))
+                  .filter(path -> !path.getFileName().toString().equals("module-info.java"))
+                  .toList();
+        }
+        assertThat(sources).as("%s 的生产源码", module).isNotEmpty();
+        var units = files.getJavaFileObjectsFromPaths(sources);
+        JavacTask task =
+            (JavacTask)
+                compiler.getTask(
+                    null, files, null, List.of("-proc:none", "--release", "25"), null, units);
+        for (var unit : task.parse()) {
+          Path source = files.asPath(unit.getSourceFile());
+          String declared = Objects.toString(unit.getPackageName(), "");
+          String expected =
+              root.relativize(source.getParent()).toString().replace(File.separatorChar, '.');
+          assertThat(declared).as("%s 的包声明应与目录一致", source).isNotEmpty().isEqualTo(expected);
+          owners.computeIfAbsent(declared, ignored -> new TreeSet<>()).add(module);
+        }
+      }
     }
+    owners.values().removeIf(modules -> modules.size() == 1);
+    assertThat(owners).as("多个 Agent 构件共同声明的生产包及其所属模块").isEmpty();
   }
 
   @Test

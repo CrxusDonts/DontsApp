@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.sandbox.*;
-import com.donts.backend.agent.application.sandbox.dto.*;
-import com.donts.backend.agent.application.sandbox.port.*;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxRunArchives;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxCommandStore;
+import com.donts.backend.agent.application.sandbox.dto.SandboxCommand;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.asset.api.*;
 import com.donts.backend.asset.api.placement.*;

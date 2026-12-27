@@ -32,8 +32,8 @@ final class SandboxDatabase {
   }
 
   static void configureDefaultModel(
-      com.donts.backend.agent.application.model.ModelProviders providers,
-      com.donts.backend.agent.application.model.ModelProfiles profiles,
+      com.donts.backend.agent.application.model.cloud.ModelProviders providers,
+      com.donts.backend.agent.application.model.cloud.ModelProfiles profiles,
       String owner) {
     var provider =
         PersonalModelFixture.createProvider(
@@ -41,7 +41,7 @@ final class SandboxDatabase {
     var created =
         profiles.create(
             owner,
-            com.donts.backend.agent.application.model.dto.ModelProfileCommand.builder()
+            com.donts.backend.agent.application.model.cloud.dto.ModelProfileCommand.builder()
                 .operationId(java.util.UUID.randomUUID().toString())
                 .baseRevision(0L)
                 .name("isolated-test-model")
@@ -52,7 +52,7 @@ final class SandboxDatabase {
                 .build());
     var catalog = profiles.list(owner, null, 20);
     var selection =
-        new com.donts.backend.agent.application.model.dto.ModelSelection(
+        new com.donts.backend.agent.application.model.cloud.dto.ModelSelection(
             "personal",
             created.id(),
             created.configurationVersionId(),
@@ -60,7 +60,7 @@ final class SandboxDatabase {
             catalog.revision());
     profiles.selectDefault(
         owner,
-        new com.donts.backend.agent.application.model.dto.ModelDefaultCommand(
+        new com.donts.backend.agent.application.model.cloud.dto.ModelDefaultCommand(
             java.util.UUID.randomUUID().toString(), catalog.revision(), selection));
   }
 

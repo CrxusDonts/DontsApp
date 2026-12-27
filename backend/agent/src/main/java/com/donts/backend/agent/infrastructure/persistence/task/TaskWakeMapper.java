@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
+import com.donts.backend.agent.application.task.cloud.dto.TaskRunBinding;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion.Outcome;
-import com.donts.backend.agent.application.task.dto.TaskRunBinding;
 import java.util.List;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;

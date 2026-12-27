@@ -5,9 +5,11 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import com.donts.backend.agent.application.task.ExecutionPolicies;
-import com.donts.backend.agent.application.task.ExecutionSettingsValidationException;
-import com.donts.backend.agent.application.task.dto.*;
+import com.donts.backend.agent.application.task.cloud.ExecutionPolicies;
+import com.donts.backend.agent.application.task.cloud.ExecutionSettingsValidationException;
+import com.donts.backend.agent.application.task.cloud.dto.ExecutionSettingsCommand;
+import com.donts.backend.agent.application.task.cloud.dto.ExecutionSettingsValues;
+import com.donts.backend.agent.application.task.cloud.dto.ExecutionSettingsView;
 import com.donts.backend.agent.interfaces.http.task.ExecutionSettingsController;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.configuration.BackendConfiguration;

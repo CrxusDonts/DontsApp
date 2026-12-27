@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.engine.delegation.cloud;
 
+import com.donts.backend.agent.application.task.cloud.port.DelegatedInstructions;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.port.DelegatedInstructions;
 import com.donts.backend.agent.application.task.port.DelegatedRunCancellation;
 import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
 import com.donts.backend.agent.infrastructure.engine.durable.cloud.CloudHandoff;

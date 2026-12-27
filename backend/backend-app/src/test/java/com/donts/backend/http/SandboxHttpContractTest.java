@@ -6,11 +6,11 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import com.donts.backend.agent.application.conversation.ConversationCompactionService;
-import com.donts.backend.agent.application.conversation.ConversationMessageService;
-import com.donts.backend.agent.application.sandbox.SandboxCapabilitiesService;
-import com.donts.backend.agent.application.sandbox.port.SandboxAvailability;
-import com.donts.backend.agent.application.task.AgentService;
+import com.donts.backend.agent.application.conversation.cloud.ConversationCompactionService;
+import com.donts.backend.agent.application.conversation.cloud.ConversationMessageService;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxCapabilitiesService;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxAvailability;
+import com.donts.backend.agent.application.task.cloud.AgentService;
 import com.donts.backend.agent.interfaces.http.conversation.AgentController;
 import com.donts.backend.agent.interfaces.http.sandbox.SandboxController;
 import com.donts.backend.asset.api.*;
@@ -28,8 +28,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class SandboxHttpContractTest {
   final ExecutionIdentity identity = mock(ExecutionIdentity.class);
   final SandboxAvailability availability = mock(SandboxAvailability.class);
-  final com.donts.backend.agent.application.task.ExecutionPolicies executionPolicies =
-      mock(com.donts.backend.agent.application.task.ExecutionPolicies.class);
+  final com.donts.backend.agent.application.task.cloud.ExecutionPolicies executionPolicies =
+      mock(com.donts.backend.agent.application.task.cloud.ExecutionPolicies.class);
   final AgentService agent = mock(AgentService.class);
   final ConversationMessageService messages = mock(ConversationMessageService.class);
   final ConversationCompactionService compactions = mock(ConversationCompactionService.class);
@@ -37,10 +37,11 @@ class SandboxHttpContractTest {
 
   SandboxHttpContractTest() {
     var factory = new StaticListableBeanFactory();
-    var limits = com.donts.backend.agent.application.task.dto.ExecutionSettingsValues.defaults();
+    var limits =
+        com.donts.backend.agent.application.task.cloud.dto.ExecutionSettingsValues.defaults();
     when(executionPolicies.get("owner"))
         .thenReturn(
-            new com.donts.backend.agent.application.task.dto.ExecutionSettingsView(
+            new com.donts.backend.agent.application.task.cloud.dto.ExecutionSettingsView(
                 0, limits, limits, limits, List.of()));
     when(availability.missing("owner")).thenReturn(List.of("e2bService", "stateMasterKey"));
     mvc =
@@ -90,11 +91,11 @@ class SandboxHttpContractTest {
             .getContentAsString();
     assertThat(response).doesNotContain("sealedState", "envdAccessToken", "remoteId");
     var lowered =
-        new com.donts.backend.agent.application.task.dto.ExecutionSettingsValues(
+        new com.donts.backend.agent.application.task.cloud.dto.ExecutionSettingsValues(
             120000, 2, 3, 16384);
     when(executionPolicies.get("owner"))
         .thenReturn(
-            new com.donts.backend.agent.application.task.dto.ExecutionSettingsView(
+            new com.donts.backend.agent.application.task.cloud.dto.ExecutionSettingsView(
                 1, lowered, lowered, lowered, List.of()));
     mvc.perform(get("/api/v1/agent/sandbox/capabilities"))
         .andExpect(status().isOk())

@@ -21,28 +21,33 @@ import com.donts.backend.agent.application.approval.dto.UserInputResponse;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.capture.port.CaptureGrantStore;
 import com.donts.backend.agent.application.content.DocumentAuthoringService;
-import com.donts.backend.agent.application.content.artifact.port.ArtifactRenderer;
-import com.donts.backend.agent.application.content.artifact.port.ArtifactSources;
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.conversation.port.SearchHandleIndex;
+import com.donts.backend.agent.application.content.artifact.cloud.port.ArtifactRenderer;
+import com.donts.backend.agent.application.content.artifact.cloud.port.ArtifactSources;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
+import com.donts.backend.agent.application.conversation.cloud.port.SearchHandleIndex;
+import com.donts.backend.agent.application.execution.cloud.tool.ToolDispatcher;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.dto.ExecutionItem;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemKind;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemStatus;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.execution.tool.ToolDispatcher;
 import com.donts.backend.agent.application.material.KnowledgeMaterials;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
-import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
-import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
+import com.donts.backend.agent.application.mcp.cloud.port.ExternalActionStore;
+import com.donts.backend.agent.application.mcp.cloud.port.McpConnectionStore;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
-import com.donts.backend.agent.application.model.TaskModelSelections;
+import com.donts.backend.agent.application.model.cloud.TaskModelSelections;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelRequestBinding;
 import com.donts.backend.agent.application.model.dto.ModelView;
-import com.donts.backend.agent.application.task.dto.*;
+import com.donts.backend.agent.application.task.cloud.dto.TaskQueueWakeRequestedEvent;
+import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
+import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
+import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
+import com.donts.backend.agent.application.task.dto.RunInput;
+import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.StreamSink;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
@@ -413,7 +418,8 @@ class UserInputHitlTest {
                     .dispatchAllowed(true)
                     .build());
 
-    var references = mock(com.donts.backend.agent.application.conversation.OpenReference.class);
+    var references =
+        mock(com.donts.backend.agent.application.conversation.cloud.OpenReference.class);
     @SuppressWarnings("unchecked")
     ObjectProvider<CaptureSearchApi> captureSearch = mock(ObjectProvider.class);
     var handlers =
@@ -467,9 +473,9 @@ class UserInputHitlTest {
                         materials,
                         approvalService,
                         org.mockito.Mockito.mock(
-                            com.donts.backend.agent.application.mcp.McpBusinessAccess.class),
+                            com.donts.backend.agent.application.mcp.cloud.McpBusinessAccess.class),
                         org.mockito.Mockito.mock(
-                            com.donts.backend.agent.application.mcp.McpAccessRequests.class),
+                            com.donts.backend.agent.application.mcp.cloud.McpAccessRequests.class),
                         Schedulers.immediate()))
                 .documentAuthoringTools(
                     new DocumentAuthoringTools(

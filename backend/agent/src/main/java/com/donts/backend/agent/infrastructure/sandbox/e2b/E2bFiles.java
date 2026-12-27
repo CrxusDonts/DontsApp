@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.sandbox.e2b;
 
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailure;
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailureCode;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailureCode;
 import io.agentscope.extensions.sandbox.e2b.E2bSandboxState;
 import java.io.IOException;
 import lombok.RequiredArgsConstructor;

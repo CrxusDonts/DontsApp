@@ -1,6 +1,7 @@
 package com.donts.backend.agent.infrastructure.execution.sandbox;
 
-import com.donts.backend.agent.application.sandbox.*;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxRuns;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceCheckpoints;
 import java.util.concurrent.locks.LockSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

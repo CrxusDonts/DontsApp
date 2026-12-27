@@ -14,44 +14,44 @@ import com.donts.backend.agent.application.content.dto.DocumentEditCommand;
 import com.donts.backend.agent.application.content.dto.DocumentEditOp;
 import com.donts.backend.agent.application.content.dto.DocumentWriteCommand;
 import com.donts.backend.agent.application.content.dto.DocumentWriteResult;
-import com.donts.backend.agent.application.conversation.ConversationCoordinator;
-import com.donts.backend.agent.application.conversation.ConversationWorkingSet;
-import com.donts.backend.agent.application.conversation.dto.AgentEventView;
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageAction;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageCommand;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageKind;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageRole;
-import com.donts.backend.agent.application.conversation.dto.ForkAnchor;
-import com.donts.backend.agent.application.conversation.dto.SaveConversationCompactionCommand;
-import com.donts.backend.agent.application.conversation.port.ConversationCompactionStore;
-import com.donts.backend.agent.application.conversation.port.ConversationStore;
-import com.donts.backend.agent.application.execution.TaskDelivery;
+import com.donts.backend.agent.application.conversation.cloud.ConversationCoordinator;
+import com.donts.backend.agent.application.conversation.cloud.ConversationWorkingSet;
+import com.donts.backend.agent.application.conversation.cloud.dto.AgentEventView;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationMessageAction;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationMessageCommand;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationMessageKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationMessageRole;
+import com.donts.backend.agent.application.conversation.cloud.dto.ForkAnchor;
+import com.donts.backend.agent.application.conversation.cloud.dto.SaveConversationCompactionCommand;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationCompactionStore;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationStore;
+import com.donts.backend.agent.application.execution.cloud.TaskDelivery;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.dto.ExecutionItem;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemKind;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
-import com.donts.backend.agent.application.memory.dto.MemoryReviewSource;
-import com.donts.backend.agent.application.memory.dto.PreferenceSuggestion;
+import com.donts.backend.agent.application.memory.cloud.dto.MemoryReviewSource;
+import com.donts.backend.agent.application.memory.cloud.dto.PreferenceSuggestion;
+import com.donts.backend.agent.application.memory.cloud.port.PreferenceReviewStore;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
-import com.donts.backend.agent.application.memory.port.PreferenceReviewStore;
+import com.donts.backend.agent.application.sandbox.cloud.port.WorkspaceOutputStore;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.sandbox.dto.WorkspaceOutputView;
-import com.donts.backend.agent.application.sandbox.port.WorkspaceOutputStore;
-import com.donts.backend.agent.application.task.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.dto.DocumentWorkflowInput;
+import com.donts.backend.agent.application.task.cloud.dto.EnqueueTaskCommand;
+import com.donts.backend.agent.application.task.cloud.dto.QueueAction;
+import com.donts.backend.agent.application.task.cloud.dto.TaskAdmissionQuery;
+import com.donts.backend.agent.application.task.cloud.dto.TaskView;
+import com.donts.backend.agent.application.task.cloud.port.DelegatedTaskStore;
+import com.donts.backend.agent.application.task.cloud.port.TaskStore;
 import com.donts.backend.agent.application.task.dto.DeliveryTarget;
-import com.donts.backend.agent.application.task.dto.DocumentWorkflowInput;
-import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
-import com.donts.backend.agent.application.task.dto.QueueAction;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.application.task.dto.TaskAdmissionQuery;
-import com.donts.backend.agent.application.task.dto.TaskView;
-import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
-import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.memory.model.PreferenceEvidence;
 import com.donts.backend.agent.domain.memory.model.PreferenceOutcome;
@@ -100,7 +100,7 @@ import org.springframework.test.context.DynamicPropertySource;
     properties = {"backend.agent.worker-enabled=false", "backend.asset.enabled=false"})
 class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
   @org.springframework.beans.factory.annotation.Autowired
-  com.donts.backend.agent.application.model.ModelProviders modelProviders;
+  com.donts.backend.agent.application.model.cloud.ModelProviders modelProviders;
 
   @Autowired TaskCoordinator tasks;
   @Autowired TaskStore taskStore;
@@ -120,15 +120,17 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
   @Autowired TaskMaterialStore taskMaterials;
   @Autowired TaskDelivery taskDelivery;
   @Autowired WorkspaceOutputStore workspaceOutputs;
-  @Autowired com.donts.backend.agent.application.model.ModelProfiles modelProfiles;
+  @Autowired com.donts.backend.agent.application.model.cloud.ModelProfiles modelProfiles;
   private final AgentStateStore framework = new io.agentscope.core.state.InMemoryAgentStateStore();
   @Autowired IdentityApi identity;
   @Autowired JdbcTemplate jdbc;
 
   @Autowired
-  com.donts.backend.agent.application.conversation.ConversationDocumentReads documentReads;
+  com.donts.backend.agent.application.conversation.cloud.ConversationDocumentReads documentReads;
 
-  @Autowired com.donts.backend.agent.application.conversation.ConversationWorkingSet workingSets;
+  @Autowired
+  com.donts.backend.agent.application.conversation.cloud.ConversationWorkingSet workingSets;
+
   @Autowired org.springframework.transaction.PlatformTransactionManager transactionManager;
   @Autowired com.donts.backend.knowledge.api.KnowledgeApi knowledge;
   @Autowired com.donts.backend.agent.application.material.KnowledgeMaterials materials;
@@ -3359,7 +3361,7 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
     var provider =
         modelProviders.create(
             session,
-            com.donts.backend.agent.application.model.dto.ModelProviderCommand.builder()
+            com.donts.backend.agent.application.model.cloud.dto.ModelProviderCommand.builder()
                 .operationId(UUID.randomUUID().toString())
                 .baseRevision(0L)
                 .name("Window Provider")
@@ -3371,7 +3373,7 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
     var profile =
         modelProfiles.create(
             owner,
-            com.donts.backend.agent.application.model.dto.ModelProfileCommand.builder()
+            com.donts.backend.agent.application.model.cloud.dto.ModelProfileCommand.builder()
                 .operationId(UUID.randomUUID().toString())
                 .baseRevision(0L)
                 .name("Explicit Window Model")

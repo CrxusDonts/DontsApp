@@ -1,11 +1,11 @@
 package com.donts.backend.agent.infrastructure.execution.embedding;
 
-import com.donts.backend.agent.application.embedding.EmbeddingConfigResolver;
-import com.donts.backend.agent.application.embedding.dto.EmbeddingBatchResult;
-import com.donts.backend.agent.application.embedding.dto.EmbeddingCallException;
-import com.donts.backend.agent.application.embedding.dto.EmbeddingTaskType;
-import com.donts.backend.agent.application.embedding.dto.ResolvedEmbeddingConfig;
-import com.donts.backend.agent.application.embedding.port.EmbeddingClient;
+import com.donts.backend.agent.application.embedding.cloud.EmbeddingConfigResolver;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingBatchResult;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingCallException;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingTaskType;
+import com.donts.backend.agent.application.embedding.cloud.dto.ResolvedEmbeddingConfig;
+import com.donts.backend.agent.application.embedding.cloud.port.EmbeddingClient;
 import com.donts.backend.agent.application.embedding.port.ToolSemanticSearch;
 import com.donts.backend.agent.infrastructure.engine.embedding.EmbeddingVectors;
 import com.donts.backend.agent.infrastructure.persistence.embedding.ToolSimilarityMapper;

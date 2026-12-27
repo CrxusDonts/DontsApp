@@ -1,9 +1,9 @@
 package com.donts.backend.agent.infrastructure.persistence.mcp;
 
-import com.donts.backend.agent.application.mcp.dto.McpConnectionData;
-import com.donts.backend.agent.application.mcp.dto.McpOAuthPending;
-import com.donts.backend.agent.application.mcp.dto.McpOAuthTokens;
-import com.donts.backend.agent.application.mcp.port.McpOAuthStatePort;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpConnectionData;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpOAuthPending;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpOAuthTokens;
+import com.donts.backend.agent.application.mcp.cloud.port.McpOAuthStatePort;
 import com.donts.backend.agent.infrastructure.persistence.mcp.McpMapper.OAuthConsumedRow;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;

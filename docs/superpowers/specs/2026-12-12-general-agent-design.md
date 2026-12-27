@@ -44,7 +44,7 @@ flowchart TD
 
 比如“阻塞队列和非阻塞队列有什么区别”可以从模型直接走到答复。后端校验使用已有记录，正常路径只需一次模型请求。复杂任务可以检索、执行、修正多次，沿用同一套预算与暂停恢复机制。
 
-沿用 [ConversationMessageRouter](../../../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationMessageRouter.java) 处理新任务、补充、恢复和状态查询。用消息的 `executionInputs` 传递显式约束，保持现有会话入口。专用工作流继续由已有入口触发。
+沿用 [ConversationMessageRouter](../../../backend/agent/src/main/java/com/donts/backend/agent/application/conversation/cloud/ConversationMessageRouter.java) 处理新任务、补充、恢复和状态查询。用消息的 `executionInputs` 传递显式约束，保持现有会话入口。专用工作流继续由已有入口触发。
 
 ## 主提示词应该写什么
 
@@ -100,7 +100,7 @@ flowchart TD
 
 **普通对话**里，模型负责理解和核对整句话。系统不从文字推断文档、文件名或保存意图，也不要求模型事先登记一份清单。模型漏做某一步时，服务端不能仅凭一段自由回答识别所有遗漏。用户应以提案状态、正式回执和下载入口确认结果。评测要独立比对回答和实际写入。
 
-**知道确切目标的客户端**可在创建任务时传入 [`executionInputs.deliveries`](../../agent-protocol.md#同一份调研两种不同的要求)。[交付检查](../../../backend/agent/src/main/java/com/donts/backend/agent/application/execution/TaskDelivery.java)逐项核对证据，清单不会授予额外权限。
+**知道确切目标的客户端**可在创建任务时传入 [`executionInputs.deliveries`](../../agent-protocol.md#同一份调研两种不同的要求)。[交付检查](../../../backend/agent/src/main/java/com/donts/backend/agent/application/execution/cloud/TaskDelivery.java)逐项核对证据，清单不会授予额外权限。
 
 | 用户指定的目标 | 能证明完成的事实 | 仍未完成的例子 |
 | --- | --- | --- |

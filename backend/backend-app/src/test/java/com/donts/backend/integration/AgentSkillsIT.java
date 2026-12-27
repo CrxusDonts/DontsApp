@@ -3,7 +3,7 @@ package com.donts.backend.integration;
 import static org.assertj.core.api.Assertions.*;
 import static org.awaitility.Awaitility.await;
 
-import com.donts.backend.agent.application.skill.SkillBundleArchive;
+import com.donts.backend.agent.application.skill.cloud.SkillBundleArchive;
 import com.donts.backend.agent.application.skill.dto.AgentSkillFile;
 import com.donts.backend.common.digest.DigestUtils;
 import com.sun.net.httpserver.HttpServer;

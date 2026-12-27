@@ -2,7 +2,7 @@ package com.donts.backend.agent;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.sandbox.dto.WorkspaceFile;
+import com.donts.backend.agent.application.sandbox.cloud.dto.WorkspaceFile;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -10,7 +10,8 @@ import org.junit.jupiter.api.Test;
 class WorkspaceFingerprintTest {
   @Test
   void stableFingerprintIgnoresFileOrderingButIncludesPathsAndContents() throws Exception {
-    var type = Class.forName("com.donts.backend.agent.application.sandbox.WorkspaceFingerprint");
+    var type =
+        Class.forName("com.donts.backend.agent.application.sandbox.cloud.WorkspaceFingerprint");
     var method = type.getMethod("of", List.class);
     var first = new WorkspaceFile("a.txt", "one".getBytes(StandardCharsets.UTF_8));
     var second = new WorkspaceFile("dir/b.txt", "two".getBytes(StandardCharsets.UTF_8));

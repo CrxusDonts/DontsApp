@@ -3,9 +3,9 @@ package com.donts.backend.agent;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
-import com.donts.backend.agent.application.mcp.dto.ExternalActionLease;
-import com.donts.backend.agent.application.mcp.dto.McpActionContent;
-import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
+import com.donts.backend.agent.application.mcp.cloud.dto.ExternalActionLease;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpActionContent;
+import com.donts.backend.agent.application.mcp.cloud.port.ExternalActionStore;
 import com.donts.backend.agent.infrastructure.execution.externalaction.ExternalActionWorker;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.common.error.BusinessException;

@@ -36,5 +36,5 @@ DontsApp 把“文件字节本身”“正文里的内嵌媒体”和“页面�
 - **过期未完成上传票据自动回收**：上传票据有效期 10 分钟；过期超过 1 小时仍未完成的 `pending` 票据，会由后台定时认领并清理其随机对象键。一旦确认进入 `completed`，正式附件永远不会进入这个清理流程。
 - **Agent 沙箱临时对象独立回收**：代码沙箱的运行归档和检查点记在独立的临时对象账本（`runs`/`snapshots`）里，7 天到期后按原对象回收，不影响正式附件或已发布作品。
 - **用户已保存的附件长期保留**：从当前正文移除图片、解除手工附件关联、把文章移入回收站、恢复历史版本或重复上传同一文件，都不会删掉已确认的 `assets` 记录和 S3 原始字节，确保不可变历史和回执始终完整。当前不提供在线永久删附件或自动扫描清理孤立正式对象的接口。
-- **后台会单独处理少数失去引用的对象。** 例如转存封面成功但[快照未落库](../backend/capture/src/main/java/com/donts/backend/capture/application/snapshot/CaptureSnapshotService.java)，或[技能包被替换](../backend/agent/src/main/java/com/donts/backend/agent/application/skill/AgentSkills.java)，服务会[检查相关附件是否仍有引用](../backend/asset/src/main/java/com/donts/backend/asset/infrastructure/persistence/metadata/MybatisAssets.java)。这种清理只处理该操作涉及的对象。
+- **后台会单独处理少数失去引用的对象。** 例如转存封面成功但[快照未落库](../backend/capture/src/main/java/com/donts/backend/capture/application/snapshot/CaptureSnapshotService.java)，或[技能包被替换](../backend/agent/src/main/java/com/donts/backend/agent/application/skill/cloud/AgentSkills.java)，服务会[检查相关附件是否仍有引用](../backend/asset/src/main/java/com/donts/backend/asset/infrastructure/persistence/metadata/MybatisAssets.java)。这种清理只处理该操作涉及的对象。
 - **运维与备份边界**：[对象桶 CORS 与浏览器上传端点](../backend/docs/operations.md#s3直传端点与cors)需同时核对。停写联合备份（同步停写应用与资源清理后再备份数据库与对象存储）和空目标恢复见[生产运维手册](operations.md)。

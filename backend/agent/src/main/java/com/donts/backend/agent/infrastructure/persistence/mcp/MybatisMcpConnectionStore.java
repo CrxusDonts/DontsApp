@@ -1,14 +1,14 @@
 package com.donts.backend.agent.infrastructure.persistence.mcp;
 
-import com.donts.backend.agent.application.mcp.dto.McpConnectionData;
-import com.donts.backend.agent.application.mcp.dto.McpConnectionOptions;
-import com.donts.backend.agent.application.mcp.dto.McpConnectionView;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpConnectionData;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpConnectionOptions;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpConnectionView;
+import com.donts.backend.agent.application.mcp.cloud.port.McpBusinessAccessStore;
+import com.donts.backend.agent.application.mcp.cloud.port.McpConnectionStore;
 import com.donts.backend.agent.application.mcp.dto.McpScope;
 import com.donts.backend.agent.application.mcp.dto.McpToolCatalog;
 import com.donts.backend.agent.application.mcp.dto.McpToolRisk;
 import com.donts.backend.agent.application.mcp.dto.McpToolView;
-import com.donts.backend.agent.application.mcp.port.McpBusinessAccessStore;
-import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.agent.infrastructure.mcp.McpProperties;

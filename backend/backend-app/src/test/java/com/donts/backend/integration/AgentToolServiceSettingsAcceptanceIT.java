@@ -3,10 +3,10 @@ package com.donts.backend.integration;
 import static com.donts.backend.agent.application.serviceconfig.dto.ToolServiceProvider.*;
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.conversation.ConversationCoordinator;
-import com.donts.backend.agent.application.model.ModelProfiles;
+import com.donts.backend.agent.application.conversation.cloud.ConversationCoordinator;
+import com.donts.backend.agent.application.model.cloud.ModelProfiles;
 import com.donts.backend.agent.application.serviceconfig.ToolServiceSettings;
-import com.donts.backend.agent.application.task.TaskCoordinator;
+import com.donts.backend.agent.application.task.cloud.TaskCoordinator;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.identity.api.*;
 import java.net.URI;
@@ -28,7 +28,7 @@ import org.springframework.test.context.*;
     })
 class AgentToolServiceSettingsAcceptanceIT {
   @org.springframework.beans.factory.annotation.Autowired
-  com.donts.backend.agent.application.model.ModelProviders modelProviders;
+  com.donts.backend.agent.application.model.cloud.ModelProviders modelProviders;
 
   @Autowired IdentityApi identity;
   @Autowired ModelProfiles profiles;

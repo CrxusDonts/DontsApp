@@ -7,10 +7,21 @@ import static org.mockito.Mockito.*;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.material.MaterialContentReader;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
-import com.donts.backend.agent.application.sandbox.*;
-import com.donts.backend.agent.application.sandbox.dto.*;
-import com.donts.backend.agent.application.sandbox.port.*;
-import com.donts.backend.agent.application.task.dto.*;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxRunArchives;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxRuns;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceCheckpoints;
+import com.donts.backend.agent.application.sandbox.cloud.dto.ArchiveRestoreTarget;
+import com.donts.backend.agent.application.sandbox.cloud.dto.CheckpointView;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxCommandState;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxRun;
+import com.donts.backend.agent.application.sandbox.cloud.dto.WorkspaceFile;
+import com.donts.backend.agent.application.sandbox.cloud.port.CheckpointStore;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxStore;
+import com.donts.backend.agent.application.sandbox.cloud.port.WorkspaceArchives;
+import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
+import com.donts.backend.agent.application.sandbox.dto.SandboxCommand;
+import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.infrastructure.engine.sandbox.*;
 import com.donts.backend.agent.infrastructure.sandbox.*;
@@ -58,7 +69,7 @@ class WorkspaceRestoreOrderTest {
             SandboxFixtures.provider(AssetMaintenanceApi.class, assets),
             mock(WorkspaceArchives.class),
             Clock.systemUTC(),
-            mock(com.donts.backend.agent.application.sandbox.port.SandboxCommandStore.class));
+            mock(com.donts.backend.agent.application.sandbox.cloud.port.SandboxCommandStore.class));
     assertThatThrownBy(() -> checkpoints.restore(lease))
         .isInstanceOfSatisfying(
             SandboxFailure.class,
@@ -121,7 +132,7 @@ class WorkspaceRestoreOrderTest {
             SandboxFixtures.provider(AssetMaintenanceApi.class, maintenance),
             archives,
             Clock.systemUTC(),
-            mock(com.donts.backend.agent.application.sandbox.port.SandboxCommandStore.class));
+            mock(com.donts.backend.agent.application.sandbox.cloud.port.SandboxCommandStore.class));
     var workspace =
         new WorkspaceFiles(
             options,
@@ -260,7 +271,7 @@ class WorkspaceRestoreOrderTest {
             SandboxFixtures.provider(AssetMaintenanceApi.class, maintenance),
             archives,
             Clock.systemUTC(),
-            mock(com.donts.backend.agent.application.sandbox.port.SandboxCommandStore.class));
+            mock(com.donts.backend.agent.application.sandbox.cloud.port.SandboxCommandStore.class));
     var workspace =
         new WorkspaceFiles(
             options,
@@ -338,7 +349,7 @@ class WorkspaceRestoreOrderTest {
     var options = mock(SandboxStore.class);
     var maintenance = mock(AssetMaintenanceApi.class);
     var commandStore =
-        mock(com.donts.backend.agent.application.sandbox.port.SandboxCommandStore.class);
+        mock(com.donts.backend.agent.application.sandbox.cloud.port.SandboxCommandStore.class);
     var lease =
         RunLease.builder()
             .ownerId("owner")

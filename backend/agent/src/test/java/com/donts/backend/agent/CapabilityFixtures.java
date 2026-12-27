@@ -2,7 +2,7 @@ package com.donts.backend.agent;
 
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.capability.port.CapabilityStore;
+import com.donts.backend.agent.application.capability.cloud.port.CapabilityStore;
 
 final class CapabilityFixtures {
   private CapabilityFixtures() {}

@@ -5,9 +5,15 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.sandbox.WorkspaceCheckpoints;
-import com.donts.backend.agent.application.sandbox.dto.*;
-import com.donts.backend.agent.application.sandbox.port.*;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceCheckpoints;
+import com.donts.backend.agent.application.sandbox.cloud.dto.CheckpointView;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxRun;
+import com.donts.backend.agent.application.sandbox.cloud.dto.WorkspaceFile;
+import com.donts.backend.agent.application.sandbox.cloud.port.CheckpointStore;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxCommandStore;
+import com.donts.backend.agent.application.sandbox.cloud.port.SandboxStore;
+import com.donts.backend.agent.application.sandbox.cloud.port.WorkspaceArchives;
+import com.donts.backend.agent.application.sandbox.dto.SandboxCommand;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.asset.api.*;
@@ -91,7 +97,7 @@ class CheckpointReuseTest {
             Clock.fixed(now, ZoneOffset.UTC),
             commands);
     var fingerprint =
-        com.donts.backend.agent.application.sandbox.WorkspaceFingerprint.of(List.of(file));
+        com.donts.backend.agent.application.sandbox.cloud.WorkspaceFingerprint.of(List.of(file));
     var builder = old.toBuilder();
     builder.getClass().getMethod("contentFingerprint", String.class).invoke(builder, fingerprint);
     old = builder.build();
@@ -137,7 +143,7 @@ class CheckpointReuseTest {
     var changedFiles = List.of(new WorkspaceFile("a.txt", new byte[] {9}));
     when(archives.unpack(changed)).thenReturn(changedFiles);
     var changedFp =
-        com.donts.backend.agent.application.sandbox.WorkspaceFingerprint.of(changedFiles);
+        com.donts.backend.agent.application.sandbox.cloud.WorkspaceFingerprint.of(changedFiles);
     service.saveBeforeWithFingerprint(
         lease, "sandbox-run", "before:changed", changedFp, () -> changed);
     verify(api, times(1))

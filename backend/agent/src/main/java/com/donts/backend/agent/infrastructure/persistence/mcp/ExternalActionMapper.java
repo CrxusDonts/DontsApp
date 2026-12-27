@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.mcp;
 
-import com.donts.backend.agent.application.mcp.dto.ExternalActionLease;
+import com.donts.backend.agent.application.mcp.cloud.dto.ExternalActionLease;
 import com.donts.backend.agent.infrastructure.persistence.task.TaskBudgetMapper;
 import java.util.List;
 import org.apache.ibatis.annotations.*;

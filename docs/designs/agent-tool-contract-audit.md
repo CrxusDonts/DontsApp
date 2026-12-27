@@ -100,7 +100,7 @@
 
 [工具枚举](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentTool.java)列出两个宿主合计 27 个工具名。每段对话固定在一端，模型只看到当前任务有权使用的子集。
 
-- **云端**。[CapabilityAdmission](../../backend/agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java) 在受理时记录模型可用的工具、技能、连接和审批模式。[CloudTools](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/CloudTools.java) 按快照注册。「本次只读」按工具和具体动作限制整个任务，不能委派、写入、执行命令或调用 MCP。
+- **云端**。[CapabilityAdmission](../../backend/agent/src/main/java/com/donts/backend/agent/application/capability/cloud/CapabilityAdmission.java) 在受理时记录模型可用的工具、技能、连接和审批模式。[CloudTools](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/CloudTools.java) 按快照注册。「本次只读」按工具和具体动作限制整个任务，不能委派、写入、执行命令或调用 MCP。
 - **本机**。[DesktopEngine](../../backend/agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) 根据本轮项目授权、隔离能力、连接和记忆开关装配工具。项目「只读」只限制项目访问。它仍允许只读分工，记忆和外部查询另行授权。未选项目时没有文件和命令工具。
 - **共享校验**。[TaskToolCatalog](../../backend/agent-core/src/main/java/com/donts/backend/agent/application/capability/TaskToolCatalog.java) 检查宿主允许的工具及审批集合。模型可以发现尚未展示参数的工具，不能通过发现工具扩大权限。
 

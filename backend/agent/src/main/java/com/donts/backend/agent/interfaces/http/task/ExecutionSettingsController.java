@@ -1,8 +1,8 @@
 package com.donts.backend.agent.interfaces.http.task;
 
-import com.donts.backend.agent.application.task.ExecutionPolicies;
-import com.donts.backend.agent.application.task.dto.ExecutionSettingsCommand;
-import com.donts.backend.agent.application.task.dto.ExecutionSettingsView;
+import com.donts.backend.agent.application.task.cloud.ExecutionPolicies;
+import com.donts.backend.agent.application.task.cloud.dto.ExecutionSettingsCommand;
+import com.donts.backend.agent.application.task.cloud.dto.ExecutionSettingsView;
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import lombok.RequiredArgsConstructor;

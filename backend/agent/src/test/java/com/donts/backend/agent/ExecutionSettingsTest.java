@@ -2,9 +2,12 @@ package com.donts.backend.agent;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.task.ExecutionPolicies;
-import com.donts.backend.agent.application.task.dto.*;
-import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyStore;
+import com.donts.backend.agent.application.task.cloud.ExecutionPolicies;
+import com.donts.backend.agent.application.task.cloud.dto.ExecutionSettingsCommand;
+import com.donts.backend.agent.application.task.cloud.dto.ExecutionSettingsReceipt;
+import com.donts.backend.agent.application.task.cloud.dto.ExecutionSettingsValues;
+import com.donts.backend.agent.application.task.cloud.policy.port.ExecutionPolicyStore;
+import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.domain.task.model.ExecutionLimits;
 import com.donts.backend.common.error.BusinessException;
 import java.util.*;
@@ -52,7 +55,7 @@ class ExecutionSettingsTest {
     Store store = new Store();
     var service =
         new ExecutionPolicies(
-            store, new com.donts.backend.agent.application.task.ExecutionPolicyBounds());
+            store, new com.donts.backend.agent.application.task.cloud.ExecutionPolicyBounds());
     var requested = new ExecutionSettingsValues(60_000, 3, 4, 16_384);
     String operation = UUID.randomUUID().toString();
     var command = new ExecutionSettingsCommand(operation, 0L, requested);
@@ -78,7 +81,8 @@ class ExecutionSettingsTest {
                     "owner",
                     new ExecutionSettingsCommand(UUID.randomUUID().toString(), 1L, invalid)))
         .isInstanceOf(
-            com.donts.backend.agent.application.task.ExecutionSettingsValidationException.class)
+            com.donts.backend.agent.application.task.cloud.ExecutionSettingsValidationException
+                .class)
         .hasMessageContaining("modelRequests");
   }
 }

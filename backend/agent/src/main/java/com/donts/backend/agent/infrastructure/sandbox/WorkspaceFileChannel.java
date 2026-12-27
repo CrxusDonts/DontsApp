@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.sandbox;
 
-import com.donts.backend.agent.application.sandbox.dto.ArchiveRestoreTarget;
-import com.donts.backend.agent.application.sandbox.dto.WorkspaceFile;
-import com.donts.backend.agent.application.skill.dto.SkillMountTarget;
+import com.donts.backend.agent.application.sandbox.cloud.dto.ArchiveRestoreTarget;
+import com.donts.backend.agent.application.sandbox.cloud.dto.WorkspaceFile;
+import com.donts.backend.agent.application.skill.cloud.dto.SkillMountTarget;
 import io.agentscope.harness.agent.sandbox.SandboxFileTransfer;
 import java.util.List;
 import java.util.Set;

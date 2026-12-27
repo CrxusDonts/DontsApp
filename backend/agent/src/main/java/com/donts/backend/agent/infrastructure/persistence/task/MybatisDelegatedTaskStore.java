@@ -1,17 +1,17 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
-import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationEventKind;
 import com.donts.backend.agent.application.material.dto.ExecutionResultContent;
 import com.donts.backend.agent.application.material.port.ExecutionResultReader;
+import com.donts.backend.agent.application.task.cloud.dto.DelegatedTaskDetailView;
+import com.donts.backend.agent.application.task.cloud.dto.DelegatedTaskMaterialView;
+import com.donts.backend.agent.application.task.cloud.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskBatch;
-import com.donts.backend.agent.application.task.dto.DelegatedTaskDetailView;
-import com.donts.backend.agent.application.task.dto.DelegatedTaskMaterialView;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskOutcome;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskStepView;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.DelegatedRunCancellation;
-import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
 import com.donts.backend.agent.domain.task.delegation.DelegationAdmission;

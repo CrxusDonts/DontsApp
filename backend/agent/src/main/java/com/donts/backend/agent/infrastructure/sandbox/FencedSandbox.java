@@ -1,10 +1,16 @@
 package com.donts.backend.agent.infrastructure.sandbox;
 
-import com.donts.backend.agent.application.sandbox.SandboxCommands;
-import com.donts.backend.agent.application.sandbox.SandboxRuns;
-import com.donts.backend.agent.application.sandbox.WorkspaceCheckpoints;
-import com.donts.backend.agent.application.sandbox.dto.*;
-import com.donts.backend.agent.application.skill.dto.SkillMountTarget;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxCommands;
+import com.donts.backend.agent.application.sandbox.cloud.SandboxRuns;
+import com.donts.backend.agent.application.sandbox.cloud.WorkspaceCheckpoints;
+import com.donts.backend.agent.application.sandbox.cloud.dto.ArchiveRestoreTarget;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxExecutionStatus;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailureCode;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxRun;
+import com.donts.backend.agent.application.sandbox.cloud.dto.WorkspaceFile;
+import com.donts.backend.agent.application.sandbox.dto.SandboxCommand;
+import com.donts.backend.agent.application.skill.cloud.dto.SkillMountTarget;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.sandbox.shared.WorkspacePaths;
 import com.donts.backend.common.error.*;

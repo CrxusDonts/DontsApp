@@ -3,8 +3,8 @@ package com.donts.backend.agent;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.donts.backend.agent.application.approval.dto.ProposalSummary;
+import com.donts.backend.agent.application.task.cloud.dto.TaskView;
 import com.donts.backend.agent.application.task.dto.DocumentWorkflowView;
-import com.donts.backend.agent.application.task.dto.TaskView;
 import com.donts.backend.agent.domain.task.model.DeliveryItem;
 import com.donts.backend.common.json.JsonUtils;
 import java.util.List;

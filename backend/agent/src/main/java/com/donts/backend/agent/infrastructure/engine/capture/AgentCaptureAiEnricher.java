@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.engine.capture;
 
 import com.donts.backend.agent.application.capture.CaptureEnrichmentParser;
-import com.donts.backend.agent.application.model.port.ModelCredentials;
-import com.donts.backend.agent.application.model.port.ModelProfileStore;
+import com.donts.backend.agent.application.model.cloud.port.ModelCredentials;
+import com.donts.backend.agent.application.model.cloud.port.ModelProfileStore;
 import com.donts.backend.agent.application.serviceconfig.port.ToolServiceConnections;
 import com.donts.backend.agent.application.tavily.port.TavilyGateway;
 import com.donts.backend.agent.infrastructure.engine.capture.CaptureModelRunner.ModelResolution;

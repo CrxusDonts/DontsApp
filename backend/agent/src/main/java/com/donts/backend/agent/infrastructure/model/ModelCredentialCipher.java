@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.model;
 
-import com.donts.backend.agent.application.model.port.ModelCredentials;
+import com.donts.backend.agent.application.model.cloud.port.ModelCredentials;
 import com.donts.backend.agent.infrastructure.mcp.credential.McpCredentialCipher;
 import java.util.Base64;
 import lombok.RequiredArgsConstructor;

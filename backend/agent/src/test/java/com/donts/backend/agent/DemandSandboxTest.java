@@ -52,7 +52,7 @@ class DemandSandboxTest {
   void failedStartupIsLatchedAndNeverAutomaticallyRedispatched() {
     var calls = new AtomicInteger();
     var failure =
-        new com.donts.backend.agent.application.sandbox.dto.SandboxFailure(
+        new com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure(
             "sandbox_start_unconfirmed");
     var demand =
         new DemandSandbox(
@@ -139,7 +139,9 @@ class DemandSandboxTest {
         new DemandSandbox(() -> dispatches.getAndIncrement() == 0 ? oldSession : newSession);
     demand.configureRecovery(session -> recoveries.incrementAndGet());
     demand.uploadFile("first", new byte[] {1});
-    doThrow(new com.donts.backend.agent.application.sandbox.dto.SandboxFailure("sandbox_deadline"))
+    doThrow(
+            new com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure(
+                "sandbox_deadline"))
         .when(oldSandbox)
         .throwIfFailed();
     demand.uploadFile("second", new byte[] {2});
@@ -180,7 +182,7 @@ class DemandSandboxTest {
               });
       assertThat(entered.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
       doThrow(
-              new com.donts.backend.agent.application.sandbox.dto.SandboxFailure(
+              new com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure(
                   "sandbox_deadline"))
           .when(oldSandbox)
           .throwIfFailed();
@@ -214,7 +216,9 @@ class DemandSandboxTest {
     var demand = new DemandSandbox(() -> calls.getAndIncrement() == 0 ? oldSession : newSession);
     demand.configureRecovery(session -> {});
     demand.uploadFile("first", new byte[] {1});
-    doThrow(new com.donts.backend.agent.application.sandbox.dto.SandboxFailure("sandbox_deadline"))
+    doThrow(
+            new com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure(
+                "sandbox_deadline"))
         .when(oldSandbox)
         .throwIfFailed();
     assertThatCode(demand::throwIfFailed).doesNotThrowAnyException();
@@ -297,7 +301,8 @@ class DemandSandboxTest {
     var sandbox = mock(FencedSandbox.class);
     when(session.sandbox()).thenReturn(sandbox);
     var failure =
-        new com.donts.backend.agent.application.sandbox.dto.SandboxFailure("sandbox_deadline");
+        new com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure(
+            "sandbox_deadline");
     var recoveries = new AtomicInteger();
     var demand = new DemandSandbox(() -> session);
     demand.configureRecovery(ignored -> recoveries.incrementAndGet());

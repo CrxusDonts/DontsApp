@@ -6,11 +6,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.donts.backend.agent.application.task.DelegatedTaskService;
-import com.donts.backend.agent.application.task.dto.DelegatedTaskDetailView;
+import com.donts.backend.agent.application.task.cloud.DelegatedTaskService;
+import com.donts.backend.agent.application.task.cloud.dto.DelegatedTaskDetailView;
+import com.donts.backend.agent.application.task.cloud.port.DelegatedInstructions;
+import com.donts.backend.agent.application.task.cloud.port.DelegatedTaskStore;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
-import com.donts.backend.agent.application.task.port.DelegatedInstructions;
-import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
 import com.donts.backend.agent.interfaces.http.task.dto.SteerDelegatedTaskRequest;
 import com.donts.backend.common.dto.ApiResponse;
 import com.donts.backend.common.error.BusinessException;

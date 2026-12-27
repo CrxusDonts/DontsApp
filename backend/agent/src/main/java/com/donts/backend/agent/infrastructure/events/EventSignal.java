@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.events;
 
-import com.donts.backend.agent.application.conversation.port.ConversationEventObserver;
+import com.donts.backend.agent.application.conversation.cloud.port.ConversationEventObserver;
 import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;

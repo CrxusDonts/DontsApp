@@ -1,7 +1,7 @@
 package com.donts.backend.agent.interfaces.http.task;
 
-import com.donts.backend.agent.application.task.DelegatedTaskService;
-import com.donts.backend.agent.application.task.dto.DelegatedTaskDetailView;
+import com.donts.backend.agent.application.task.cloud.DelegatedTaskService;
+import com.donts.backend.agent.application.task.cloud.dto.DelegatedTaskDetailView;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.interfaces.http.task.dto.SteerDelegatedTaskRequest;
 import com.donts.backend.common.dto.ApiResponse;

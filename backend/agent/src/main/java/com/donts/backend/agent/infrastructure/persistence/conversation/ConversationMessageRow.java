@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.persistence.conversation;
 
-import com.donts.backend.agent.application.conversation.dto.ConversationCompactionMeta;
-import com.donts.backend.agent.application.conversation.dto.ConversationMessageView;
-import com.donts.backend.agent.application.conversation.dto.SentReference;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationCompactionMeta;
+import com.donts.backend.agent.application.conversation.cloud.dto.ConversationMessageView;
+import com.donts.backend.agent.application.conversation.cloud.dto.SentReference;
 import com.donts.backend.agent.domain.task.model.WorkRef;
 import com.donts.backend.common.json.JsonUtils;
 import java.time.Instant;

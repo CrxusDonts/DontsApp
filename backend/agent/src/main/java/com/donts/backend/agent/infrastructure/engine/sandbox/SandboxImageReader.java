@@ -2,9 +2,9 @@ package com.donts.backend.agent.infrastructure.engine.sandbox;
 
 import static com.donts.backend.agent.infrastructure.engine.AgentTool.READ_FILE;
 
-import com.donts.backend.agent.application.sandbox.dto.RasterImage;
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailure;
-import com.donts.backend.agent.application.sandbox.dto.SandboxFailureCode;
+import com.donts.backend.agent.application.sandbox.cloud.dto.RasterImage;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailure;
+import com.donts.backend.agent.application.sandbox.cloud.dto.SandboxFailureCode;
 import com.donts.backend.agent.infrastructure.engine.NativeToolFailure;
 import com.donts.backend.agent.infrastructure.engine.context.cloud.ImageDownscaler;
 import com.donts.backend.agent.infrastructure.sandbox.DemandSandbox;

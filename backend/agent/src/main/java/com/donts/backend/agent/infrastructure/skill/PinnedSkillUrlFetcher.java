@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.skill;
 
 import com.donts.backend.agent.application.skill.SkillContentValidator;
-import com.donts.backend.agent.application.skill.port.SkillUrlFetcher;
+import com.donts.backend.agent.application.skill.cloud.port.SkillUrlFetcher;
 import com.donts.backend.agent.infrastructure.mcp.transport.McpEndpointPolicy;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;

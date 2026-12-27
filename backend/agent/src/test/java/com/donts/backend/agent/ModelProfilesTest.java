@@ -4,13 +4,13 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.model.ModelProfiles;
+import com.donts.backend.agent.application.model.cloud.ModelProfiles;
+import com.donts.backend.agent.application.model.cloud.dto.ModelProfileCommand;
+import com.donts.backend.agent.application.model.cloud.port.ModelCredentials;
+import com.donts.backend.agent.application.model.cloud.port.ModelDefaults;
+import com.donts.backend.agent.application.model.cloud.port.ModelProfileStore;
 import com.donts.backend.agent.application.model.dto.ModelConfiguration;
-import com.donts.backend.agent.application.model.dto.ModelProfileCommand;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
-import com.donts.backend.agent.application.model.port.ModelCredentials;
-import com.donts.backend.agent.application.model.port.ModelDefaults;
-import com.donts.backend.agent.application.model.port.ModelProfileStore;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -23,7 +23,7 @@ class ModelProfilesTest {
     when(credentials.available()).thenReturn(true);
     String id = "00000000-0000-4000-8000-000000000002";
     var provider =
-        com.donts.backend.agent.application.model.dto.ModelProviderRecord.builder()
+        com.donts.backend.agent.application.model.cloud.dto.ModelProviderRecord.builder()
             .id(id)
             .ownerId("owner")
             .apiStyle("responses")
@@ -69,7 +69,8 @@ class ModelProfilesTest {
                 ModelProfileView.builder().id("00000000-0000-4000-8000-000000000001").build(),
                 ModelProfileView.builder().id("00000000-0000-4000-8000-000000000002").build()));
     when(store.head("owner"))
-        .thenReturn(new com.donts.backend.agent.application.model.dto.ModelCatalogHead(null, null));
+        .thenReturn(
+            new com.donts.backend.agent.application.model.cloud.dto.ModelCatalogHead(null, null));
     var service = new ModelProfiles(store, credentials, defaults, null);
     var page = service.list("owner", null, 1);
     assertThat(page.items()).hasSize(1);
@@ -82,7 +83,7 @@ class ModelProfilesTest {
     when(store.cursor("owner", page.nextCursor()))
         .thenReturn(
             Optional.of(
-                new com.donts.backend.agent.application.model.dto.ModelCatalogCursor(
+                new com.donts.backend.agent.application.model.cloud.dto.ModelCatalogCursor(
                     6, page.items().getFirst().id())));
     assertThatThrownBy(() -> service.list("owner", page.nextCursor(), 1))
         .isInstanceOf(RuntimeException.class);
@@ -114,20 +115,20 @@ class ModelProfilesTest {
     when(store.find("owner", second.id())).thenReturn(Optional.of(second));
     when(store.head("owner"))
         .thenReturn(
-            new com.donts.backend.agent.application.model.dto.ModelCatalogHead(
+            new com.donts.backend.agent.application.model.cloud.dto.ModelCatalogHead(
                 "personal", first.id()));
     var service = new ModelProfiles(store, credentials, defaults, null);
     var missing =
-        new com.donts.backend.agent.application.model.dto.ModelArchiveCommand(
+        new com.donts.backend.agent.application.model.cloud.dto.ModelArchiveCommand(
             UUID.randomUUID().toString(), 1L, 3L, null);
     assertThatThrownBy(() -> service.archive("owner", first.id(), missing))
         .isInstanceOf(RuntimeException.class);
     verify(store, never()).archive(anyString(), any(), anyLong(), any());
     var replacement =
-        new com.donts.backend.agent.application.model.dto.ModelSelection(
+        new com.donts.backend.agent.application.model.cloud.dto.ModelSelection(
             "personal", second.id(), "version-b", 2L, 3L);
     var command =
-        new com.donts.backend.agent.application.model.dto.ModelArchiveCommand(
+        new com.donts.backend.agent.application.model.cloud.dto.ModelArchiveCommand(
             UUID.randomUUID().toString(), 1L, 3L, replacement);
     assertThat(service.archive("owner", first.id(), command).archived()).isTrue();
     verify(store).archive(eq("owner"), eq(first), eq(3L), eq(replacement));
@@ -149,13 +150,13 @@ class ModelProfilesTest {
             .build();
     when(store.find("owner", "profile")).thenReturn(Optional.of(profile));
     var selection =
-        new com.donts.backend.agent.application.model.dto.ModelSelection(
+        new com.donts.backend.agent.application.model.cloud.dto.ModelSelection(
             "personal", "profile", "old-version", 1L, 2L);
     var method =
         ModelProfiles.class.getMethod(
             "resolveForAdmission",
             String.class,
-            com.donts.backend.agent.application.model.dto.ModelSelection.class);
+            com.donts.backend.agent.application.model.cloud.dto.ModelSelection.class);
     assertThatThrownBy(() -> method.invoke(service, "owner", selection))
         .hasCauseInstanceOf(com.donts.backend.common.error.BusinessException.class);
   }
@@ -178,13 +179,13 @@ class ModelProfilesTest {
     when(store.configuration("owner", "version-a"))
         .thenReturn(Optional.of(ModelConfiguration.builder().apiStyle("responses").build()));
     var selection =
-        new com.donts.backend.agent.application.model.dto.ModelSelection(
+        new com.donts.backend.agent.application.model.cloud.dto.ModelSelection(
             "personal", "profile", "version-a", 1L, 4);
     var method =
         ModelProfiles.class.getMethod(
             "resolveForDispatch",
             String.class,
-            com.donts.backend.agent.application.model.dto.ModelSelection.class);
+            com.donts.backend.agent.application.model.cloud.dto.ModelSelection.class);
     var result =
         (com.donts.backend.agent.application.model.dto.ModelView)
             method.invoke(service, "owner", selection);
@@ -201,7 +202,8 @@ class ModelProfilesTest {
   void noDefaultDoesNotSelectAnExistingPersonalProfile() {
     var store = mock(ModelProfileStore.class);
     when(store.head("owner"))
-        .thenReturn(new com.donts.backend.agent.application.model.dto.ModelCatalogHead(null, null));
+        .thenReturn(
+            new com.donts.backend.agent.application.model.cloud.dto.ModelCatalogHead(null, null));
     var profiles =
         new ModelProfiles(store, mock(ModelCredentials.class), mock(ModelDefaults.class), null);
     assertThat(profiles.defaultSelection("owner")).isEmpty();
@@ -211,7 +213,7 @@ class ModelProfilesTest {
   @Test
   void emptyCatalogSerializesAnExplicitUnsetDefaultWithoutDeployment() {
     var catalog =
-        com.donts.backend.agent.application.model.dto.ModelCatalogView.builder()
+        com.donts.backend.agent.application.model.cloud.dto.ModelCatalogView.builder()
             .revision(0)
             .items(java.util.List.of())
             .build();
@@ -228,7 +230,7 @@ class ModelProfilesTest {
     String responsesProviderId = "00000000-0000-4000-8000-000000000010";
     String geminiProviderId = "00000000-0000-4000-8000-000000000011";
     var responsesProvider =
-        com.donts.backend.agent.application.model.dto.ModelProviderRecord.builder()
+        com.donts.backend.agent.application.model.cloud.dto.ModelProviderRecord.builder()
             .id(responsesProviderId)
             .ownerId("owner")
             .apiStyle("responses")
@@ -236,7 +238,7 @@ class ModelProfilesTest {
             .currentVersionId("ver-resp")
             .build();
     var geminiProvider =
-        com.donts.backend.agent.application.model.dto.ModelProviderRecord.builder()
+        com.donts.backend.agent.application.model.cloud.dto.ModelProviderRecord.builder()
             .id(geminiProviderId)
             .ownerId("owner")
             .apiStyle("gemini")
@@ -398,7 +400,8 @@ class ModelProfilesTest {
     when(store.apiStyle("owner", deserialized.id())).thenReturn(Optional.of("gemini"));
     when(store.list(eq("owner"), isNull(), eq(11))).thenReturn(java.util.List.of(deserialized));
     when(store.head("owner"))
-        .thenReturn(new com.donts.backend.agent.application.model.dto.ModelCatalogHead(null, null));
+        .thenReturn(
+            new com.donts.backend.agent.application.model.cloud.dto.ModelCatalogHead(null, null));
     var listed = service.list("owner", null, 10);
     assertThat(listed.items())
         .singleElement()
@@ -437,14 +440,14 @@ class ModelProfilesTest {
     when(store.find("owner", "p-explicit")).thenReturn(Optional.of(explicitHighProfile));
 
     var defaultSelection =
-        new com.donts.backend.agent.application.model.dto.ModelSelection(
+        new com.donts.backend.agent.application.model.cloud.dto.ModelSelection(
             "personal", "p-default", "v1", 1L, 1L);
     var resolvedDefault = service.optionsForDispatch("owner", defaultSelection);
     assertThat(resolvedDefault.maxOutputTokens()).isEqualTo(32_768);
     assertThat(resolvedDefault.outputCapSource()).isEqualTo("model_default");
 
     var explicitSelection =
-        new com.donts.backend.agent.application.model.dto.ModelSelection(
+        new com.donts.backend.agent.application.model.cloud.dto.ModelSelection(
             "personal", "p-explicit", "v2", 1L, 1L);
     var resolvedExplicit = service.optionsForDispatch("owner", explicitSelection);
     assertThat(resolvedExplicit.maxOutputTokens()).isEqualTo(128_000);

@@ -1,6 +1,6 @@
 package com.donts.backend.agent.interfaces.http.conversation.dto;
 
-import com.donts.backend.agent.application.conversation.dto.ForkAnchor;
+import com.donts.backend.agent.application.conversation.cloud.dto.ForkAnchor;
 
 /**
  * 客户端提交稳定锚点与重试操作标识，历史正文由服务端读取。

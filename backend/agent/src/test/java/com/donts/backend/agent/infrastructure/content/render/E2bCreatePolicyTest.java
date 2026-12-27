@@ -3,7 +3,8 @@ package com.donts.backend.agent.infrastructure.content.render;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.content.artifact.dto.*;
+import com.donts.backend.agent.application.content.artifact.cloud.dto.ValidatedSource;
+import com.donts.backend.agent.application.content.artifact.dto.ArtifactKind;
 import com.donts.backend.agent.infrastructure.sandbox.*;
 import com.donts.backend.agent.infrastructure.sandbox.e2b.E2bControlClient;
 import com.donts.backend.agent.infrastructure.sandbox.e2b.E2bCreatePolicy;
@@ -89,6 +90,7 @@ class E2bCreatePolicyTest {
                     new ValidatedSource(
                         "graph TD; A-->B", java.util.List.of(), java.util.List.of())))
         .isInstanceOf(
-            com.donts.backend.agent.application.content.artifact.dto.ArtifactSourceException.class);
+            com.donts.backend.agent.application.content.artifact.cloud.dto.ArtifactSourceException
+                .class);
   }
 }

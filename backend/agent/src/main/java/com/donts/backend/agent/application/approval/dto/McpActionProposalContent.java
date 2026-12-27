@@ -1,6 +1,6 @@
 package com.donts.backend.agent.application.approval.dto;
 
-import com.donts.backend.agent.application.mcp.dto.McpActionContent;
+import com.donts.backend.agent.application.mcp.cloud.dto.McpActionContent;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 

@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.embedding;
 
-import com.donts.backend.agent.application.embedding.dto.EmbeddingSettingsRecord;
-import com.donts.backend.agent.application.embedding.port.EmbeddingSettingsStore;
+import com.donts.backend.agent.application.embedding.cloud.dto.EmbeddingSettingsRecord;
+import com.donts.backend.agent.application.embedding.cloud.port.EmbeddingSettingsStore;
 import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingSettingsMapper.SettingsRow;
 import com.donts.backend.agent.infrastructure.persistence.settings.AgentAccountSettingValues.EmbeddingValue;
 import com.donts.backend.common.json.JsonUtils;

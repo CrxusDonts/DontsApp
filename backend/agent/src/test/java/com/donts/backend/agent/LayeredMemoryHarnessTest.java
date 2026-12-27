@@ -13,10 +13,10 @@ import static org.mockito.Mockito.when;
 
 import com.donts.backend.agent.application.capability.TaskToolCatalog;
 import com.donts.backend.agent.application.execution.LoopProgressGuard;
+import com.donts.backend.agent.application.execution.cloud.tool.ToolDispatcher;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
-import com.donts.backend.agent.application.execution.tool.ToolDispatcher;
-import com.donts.backend.agent.application.memory.EpisodeMemorySearch;
-import com.donts.backend.agent.application.memory.dto.EpisodeMemoryHit;
+import com.donts.backend.agent.application.memory.cloud.EpisodeMemorySearch;
+import com.donts.backend.agent.application.memory.cloud.dto.EpisodeMemoryHit;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;

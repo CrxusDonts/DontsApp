@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine.delegation.cloud;
 
-import com.donts.backend.agent.application.conversation.dto.OpenReferenceResult;
+import com.donts.backend.agent.application.conversation.cloud.dto.OpenReferenceResult;
 import com.donts.backend.agent.application.execution.dto.ToolCall;
 import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.execution.tool.ToolHandler;

@@ -1,12 +1,12 @@
 package com.donts.backend.agent.infrastructure.engine.capture;
 
 import com.donts.backend.agent.application.capture.CaptureEnrichmentParser;
-import com.donts.backend.agent.application.model.dto.ModelCatalogHead;
+import com.donts.backend.agent.application.model.cloud.dto.ModelCatalogHead;
+import com.donts.backend.agent.application.model.cloud.port.ModelCredentials;
+import com.donts.backend.agent.application.model.cloud.port.ModelProfileStore;
 import com.donts.backend.agent.application.model.dto.ModelConfiguration;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.model.dto.ModelProfileView;
-import com.donts.backend.agent.application.model.port.ModelCredentials;
-import com.donts.backend.agent.application.model.port.ModelProfileStore;
 import com.donts.backend.agent.infrastructure.engine.capture.CaptureWebLookup.ActiveLookup;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.infrastructure.engine.observability.TraceRequest;

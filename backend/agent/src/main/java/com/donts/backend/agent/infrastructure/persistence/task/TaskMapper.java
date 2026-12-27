@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
-import com.donts.backend.agent.application.task.dto.TaskRunBinding;
+import com.donts.backend.agent.application.task.cloud.dto.TaskRunBinding;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import java.time.Instant;
 import java.util.List;

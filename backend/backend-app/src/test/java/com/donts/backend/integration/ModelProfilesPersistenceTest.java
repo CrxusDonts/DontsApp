@@ -2,9 +2,21 @@ package com.donts.backend.integration;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.donts.backend.agent.application.model.*;
-import com.donts.backend.agent.application.model.dto.*;
-import com.donts.backend.agent.application.model.port.ModelDefaults;
+import com.donts.backend.agent.application.model.cloud.ModelProfiles;
+import com.donts.backend.agent.application.model.cloud.ModelProviders;
+import com.donts.backend.agent.application.model.cloud.ModelVersions;
+import com.donts.backend.agent.application.model.cloud.TaskModelSelections;
+import com.donts.backend.agent.application.model.cloud.dto.ConversationModelSelection;
+import com.donts.backend.agent.application.model.cloud.dto.ModelArchiveCommand;
+import com.donts.backend.agent.application.model.cloud.dto.ModelCatalogHead;
+import com.donts.backend.agent.application.model.cloud.dto.ModelDefaultCommand;
+import com.donts.backend.agent.application.model.cloud.dto.ModelProfileCommand;
+import com.donts.backend.agent.application.model.cloud.dto.ModelProviderCommand;
+import com.donts.backend.agent.application.model.cloud.dto.ModelProviderRecord;
+import com.donts.backend.agent.application.model.cloud.dto.ModelSelection;
+import com.donts.backend.agent.application.model.cloud.dto.ModelSelectionCommand;
+import com.donts.backend.agent.application.model.cloud.dto.ModelSelectionReceipt;
+import com.donts.backend.agent.application.model.cloud.port.ModelDefaults;
 import com.donts.backend.agent.infrastructure.model.*;
 import com.donts.backend.agent.infrastructure.persistence.model.*;
 import java.sql.Connection;
