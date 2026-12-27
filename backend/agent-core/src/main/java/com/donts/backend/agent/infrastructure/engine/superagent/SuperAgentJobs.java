@@ -190,10 +190,10 @@ public final class SuperAgentJobs implements HarnessModule {
         });
   }
 
-  /** 仅向当前运行回合追加指令。完成争用返回操作冲突，不擅自再开一轮。 */
-  public String steer(Job job, String requestId, String input) {
+  /** 相同分工和操作号只能取回原指令回执。新指令只追加到当前运行回合。 */
+  public String steer(Job job, String operationId, String input) {
     host.authorize(job.task());
-    if (StringUtils.isAnyBlank(requestId, input)
+    if (StringUtils.isAnyBlank(operationId, input)
         || input.codePointCount(0, input.length()) > MAX_INSTRUCTION) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
@@ -202,21 +202,20 @@ public final class SuperAgentJobs implements HarnessModule {
           requireMatch(job);
           ThreadKey key = thread(job.task());
           String turnId = backend.job(key, job.jobId(), null).child().turnId();
+          String requestId = "steer:" + job.childId() + ":" + operationId;
           JobCommand instruction =
               new JobCommand(requestId, job.jobId(), JobAction.STEER, turnId, Input.text(input));
           return backend.commandJob(key, instruction).child().turnId();
         });
   }
 
-  /** 先由宿主持久化停止意图，再请求框架中断已启动的模型。尚未领取的分工会在打开模型前复核。 */
-  public void cancel(Job job, String requestId) {
+  /** 宿主先持久化停止意图。同一分工的停止和补送始终使用同一受理号。 */
+  public void cancel(Job job) {
     host.authorize(job.task());
-    if (StringUtils.isBlank(requestId)) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
     try {
       requireMatch(job);
-      JobCommand stop = new JobCommand(requestId, job.jobId(), JobAction.CANCEL, null, null);
+      JobCommand stop =
+          new JobCommand("stop:" + job.childId(), job.jobId(), JobAction.CANCEL, null, null);
       backend.commandJob(thread(job.task()), stop);
       // 官方等待只读证据时取消也不能越过该屏障。
       reconcileRead(job);

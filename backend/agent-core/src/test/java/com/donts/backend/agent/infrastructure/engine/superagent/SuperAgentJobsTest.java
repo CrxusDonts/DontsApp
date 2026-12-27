@@ -75,7 +75,7 @@ class SuperAgentJobsTest {
   @TempDir Path directory;
 
   @Test
-  void detachedWorkKeepsMainAvailableAndSteersOnlyOneReader() throws Exception {
+  void detachedReadersHandleIndependentInstructionsAndStopsWhileMainIsAvailable() throws Exception {
     Host host = new Host();
     CountDownLatch started = new CountDownLatch(3);
     CountDownLatch cancelled = new CountDownLatch(1);
@@ -132,18 +132,27 @@ class SuperAgentJobsTest {
         Job target = launched.get(1);
         String turn = jobs.steer(target, "steer-1", EXTRA);
         assertThat(jobs.steer(target, "steer-1", EXTRA)).isEqualTo(turn);
-        host.stopped.add(launched.getFirst());
-        jobs.cancel(launched.getFirst(), "stop-first");
+        assertThatThrownBy(() -> jobs.steer(target, "steer-1", "改查开头"))
+            .isInstanceOfSatisfying(
+                BusinessException.class,
+                ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.OPERATION_CONFLICT));
+        // 不同分工可以独立使用同一操作号。停止第一项及其补送都不影响第二项。
+        Job first = launched.getFirst();
+        assertThat(jobs.steer(first, "steer-1", "改查开头")).isEqualTo(jobs.get(first).turnId());
+        host.stopped.add(first);
+        jobs.cancel(first);
         assertThat(cancelled.await(5, TimeUnit.SECONDS)).isTrue();
         Result stopped = host.next();
-        assertThat(stopped.job()).isEqualTo(launched.getFirst());
+        assertThat(stopped.job()).isEqualTo(first);
         assertThat(stopped.status()).isEqualTo("cancelled");
+        jobs.cancel(first);
         release.tryEmitEmpty();
 
         assertThat(List.of(host.next(), host.next()))
             .extracting(Result::summary)
             .containsExactlyInAnyOrder(REPLY, "独立完成");
         assertThat(jobs.get(target).turnId()).isEqualTo(turn);
+        assertThat(jobs.steer(target, "steer-1", EXTRA)).isEqualTo(turn);
         assertThat(host.reads).hasValue(1);
         assertThat(host.iterations.get(target)).containsExactly(1, 2);
         assertThatThrownBy(() -> jobs.steer(target, "late", "迟到的补充"))
@@ -195,7 +204,7 @@ class SuperAgentJobsTest {
         runtime.createSession(KEY, MAIN);
         Job job = jobs.start(TASK, "start", List.of(item(FIRST))).getFirst();
         host.stopped.add(job);
-        jobs.cancel(job, "early");
+        jobs.cancel(job);
         runtime.start();
         Result result = host.next();
         assertThat(result.status()).isEqualTo("cancelled");
@@ -403,7 +412,7 @@ class SuperAgentJobsTest {
         assertThat(host.opened).hasValue(1);
         assertThat(host.closed).hasValue(1);
         Job forged = new Job(TASK, SECOND, job.jobId());
-        assertThatThrownBy(() -> jobs.cancel(forged, "bad")).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> jobs.cancel(forged)).isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> jobs.get(forged)).isInstanceOf(BusinessException.class);
         assertThatThrownBy(
                 () ->

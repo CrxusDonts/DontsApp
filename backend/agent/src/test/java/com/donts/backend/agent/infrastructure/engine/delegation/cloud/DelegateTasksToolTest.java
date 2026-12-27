@@ -292,15 +292,15 @@ class DelegateTasksToolTest {
     var target = DelegatedTaskRow.builder().id(FIRST).goal("目标").status("running").build();
     when(mapper.findOwned(OWNER, TASK, FIRST)).thenReturn(target);
     assertThat(commands.steer(OWNER, TASK, FIRST, "op", "补充")).isEqualTo(target.view());
-    verify(jobs).steer(new Job(SOURCE, FIRST, "job"), "steer:" + FIRST + ":op", "补充");
+    verify(jobs).steer(new Job(SOURCE, FIRST, "job"), "op", "补充");
     when(bindings.owned(OWNER, TASK, FIRST)).thenReturn(row(FIRST, "succeeded", "job"));
-    when(jobs.steer(new Job(SOURCE, FIRST, "job"), "steer:" + FIRST + ":op2", "迟到"))
+    when(jobs.steer(new Job(SOURCE, FIRST, "job"), "op2", "迟到"))
         .thenThrow(new BusinessException(ErrorCode.OPERATION_CONFLICT));
     assertThatThrownBy(() -> commands.steer(OWNER, TASK, FIRST, "op2", "迟到"))
         .isInstanceOfSatisfying(
             BusinessException.class,
             ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.OPERATION_CONFLICT));
-    verify(jobs).steer(new Job(SOURCE, FIRST, "job"), "steer:" + FIRST + ":op2", "迟到");
+    verify(jobs).steer(new Job(SOURCE, FIRST, "job"), "op2", "迟到");
     verifyNoMoreInteractions(jobs);
   }
 
@@ -309,13 +309,13 @@ class DelegateTasksToolTest {
     var stopped = row(FIRST, "cancelled", "job");
     when(bindings.stopping(FIRST)).thenReturn(stopped);
     when(bindings.pendingStops("")).thenReturn(List.of(FIRST));
-    doThrow(new IllegalStateException("temporary")).doNothing().when(jobs).cancel(any(), any());
+    doThrow(new IllegalStateException("temporary")).doNothing().when(jobs).cancel(any());
     commands.cancel(FIRST);
     verify(bindings, never()).stopped(any(), any());
     commands.flush();
     verify(jobs).recoverReads(any());
     verify(bindings).stopped(FIRST, "job");
-    verify(jobs, times(2)).cancel(new Job(SOURCE, FIRST, "job"), "stop:" + FIRST);
+    verify(jobs, times(2)).cancel(new Job(SOURCE, FIRST, "job"));
     verifyNoMoreInteractions(jobs);
   }
 

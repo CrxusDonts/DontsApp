@@ -132,7 +132,7 @@ public class CloudBackgroundHandoff
     }
     try {
       Job job = new Job(task(row), childId, row.jobId());
-      jobs.cancel(job, "stop:" + childId);
+      jobs.cancel(job);
       bindings.stopped(childId, row.jobId());
     } catch (RuntimeException failure) {
       log.warn("分工停止待补送，分工={}，错误类型={}", childId, failure.getClass().getSimpleName());
@@ -152,7 +152,7 @@ public class CloudBackgroundHandoff
     }
     Job job = new Job(task(row), childId, row.jobId());
     try {
-      jobs.steer(job, "steer:" + childId + ":" + operationId, content);
+      jobs.steer(job, operationId, content);
     } catch (BusinessException failure) {
       if (failure.getCode() == ErrorCode.NOT_FOUND) {
         throw new BusinessException(ErrorCode.OPERATION_CONFLICT);

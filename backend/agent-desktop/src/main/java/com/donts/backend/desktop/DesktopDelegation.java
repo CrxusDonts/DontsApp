@@ -319,9 +319,7 @@ final class DesktopDelegation implements SuperAgentHost {
 
   private void stop(DesktopChildReport child) {
     if (child.running() && child.jobId() != null) {
-      jobs.cancel(
-          new Job(task(child.taskId()), child.childId(), child.jobId()),
-          "cancel:" + child.childId());
+      jobs.cancel(new Job(task(child.taskId()), child.childId(), child.jobId()));
     }
   }
 
