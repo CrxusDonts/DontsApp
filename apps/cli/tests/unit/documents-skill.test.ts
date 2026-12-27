@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 const skillUrl = new URL('../../skills/dontsapp-documents/SKILL.md', import.meta.url);
 const richBlocksPromptUrl = new URL(
-  '../../../../backend/agent/src/main/resources/agent-skills/interactive-visual/SKILL.md',
+  '../../../../backend/agent-core/src/main/resources/agent-skills/interactive-visual/SKILL.md',
   import.meta.url,
 );
 
