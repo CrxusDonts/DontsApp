@@ -2,7 +2,7 @@ package com.donts.backend.desktop;
 
 import com.donts.backend.agent.application.model.dto.ModelTokenUsage;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
-import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
+import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
 import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;
 import java.util.LinkedHashMap;
 import java.util.List;

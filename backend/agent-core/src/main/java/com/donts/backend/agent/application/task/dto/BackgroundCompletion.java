@@ -1,5 +1,6 @@
 package com.donts.backend.agent.application.task.dto;
 
+import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;

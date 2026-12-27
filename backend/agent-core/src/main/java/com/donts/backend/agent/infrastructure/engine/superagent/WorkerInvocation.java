@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine.superagent;
 
-import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
+import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Job;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Worker;
 import io.agentscope.core.agent.Agent;

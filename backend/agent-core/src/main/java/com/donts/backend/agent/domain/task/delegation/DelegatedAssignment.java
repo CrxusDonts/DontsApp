@@ -1,5 +1,6 @@
-package com.donts.backend.agent.application.task.dto;
+package com.donts.backend.agent.domain.task.delegation;
 
+import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import org.apache.commons.lang3.StringUtils;
@@ -44,6 +45,13 @@ public record DelegatedAssignment(String goal, String context, String role) {
     if (goal.isBlank() || (role != null && role.isBlank())) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
+  }
+
+  /** 字段已排除 NUL，空白的可选字段也已规范化。分工身份只取决于三项输入及其顺序。 */
+  public String fingerprint() {
+    return DigestUtils.sha256Hex(
+        String.join(
+            "\0", goal, StringUtils.defaultString(context), StringUtils.defaultString(role)));
   }
 
   private static String checked(String text, int max) {

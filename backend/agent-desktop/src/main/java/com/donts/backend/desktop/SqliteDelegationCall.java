@@ -1,6 +1,6 @@
 package com.donts.backend.desktop;
 
-import com.donts.backend.agent.application.task.DelegationAdmission.Receipt;
+import com.donts.backend.agent.domain.task.delegation.DelegationAdmission.Receipt;
 import com.donts.backend.common.json.JsonUtils;
 import java.util.List;
 

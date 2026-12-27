@@ -13,17 +13,16 @@ import static org.mockito.Mockito.when;
 import com.donts.backend.agent.application.conversation.dto.ConversationEventKind;
 import com.donts.backend.agent.application.material.dto.ExecutionResultContent;
 import com.donts.backend.agent.application.material.port.ExecutionResultReader;
-import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskDetailView;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.DelegatedRunCancellation;
+import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
 import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
-import com.donts.backend.common.json.JsonUtils;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -240,7 +239,7 @@ class MybatisDelegatedTaskStoreTest {
     when(leases.streamFence(lease)).thenReturn(new StreamFenceRow(TASK, CONV, 0));
 
     DelegatedAssignment assignment = new DelegatedAssignment("重派目标", "上下文", "调研");
-    String fp = com.donts.backend.common.digest.DigestUtils.sha256Hex(JsonUtils.toJson(assignment));
+    String fp = assignment.fingerprint();
     DelegatedTaskRow priorFailed =
         DelegatedTaskRow.builder()
             .id(CHILD)

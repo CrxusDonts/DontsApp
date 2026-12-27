@@ -1,13 +1,13 @@
 package com.donts.backend.desktop;
 
 import com.donts.backend.agent.application.execution.TraceText;
-import com.donts.backend.agent.application.task.DelegationAdmission;
-import com.donts.backend.agent.application.task.DelegationAdmission.Receipt;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion.Outcome;
-import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskBatch;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
+import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
+import com.donts.backend.agent.domain.task.delegation.DelegationAdmission;
+import com.donts.backend.agent.domain.task.delegation.DelegationAdmission.Receipt;
 import com.donts.backend.agent.domain.task.model.DelegatedErrorCode;
 import com.donts.backend.agent.infrastructure.engine.delegation.DelegatedScope;
 import com.donts.backend.agent.infrastructure.engine.delegation.DelegatedTaskEngine;

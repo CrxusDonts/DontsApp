@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
-import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
+import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
 import java.time.Instant;
 import lombok.Builder;
 

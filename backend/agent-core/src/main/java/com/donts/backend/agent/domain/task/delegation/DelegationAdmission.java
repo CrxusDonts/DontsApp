@@ -1,10 +1,8 @@
-package com.donts.backend.agent.application.task;
+package com.donts.backend.agent.domain.task.delegation;
 
-import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
-import com.donts.backend.common.json.JsonUtils;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -49,10 +47,7 @@ public final class DelegationAdmission {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     this.callId = callId.strip();
-    items =
-        assignments.stream()
-            .map(item -> new Item(item, DigestUtils.sha256Hex(JsonUtils.toJson(item))))
-            .toList();
+    items = assignments.stream().map(item -> new Item(item, item.fingerprint())).toList();
     List<String> keys = items.stream().map(Item::fingerprint).distinct().toList();
     if (keys.size() != items.size()) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);

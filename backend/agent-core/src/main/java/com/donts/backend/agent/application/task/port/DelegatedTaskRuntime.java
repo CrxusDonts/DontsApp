@@ -1,11 +1,11 @@
 package com.donts.backend.agent.application.task.port;
 
-import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskBatch;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskOutcome;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskStepView;
 import com.donts.backend.agent.application.task.dto.DelegatedTaskView;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
 import java.util.List;
 import java.util.Optional;
 

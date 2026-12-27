@@ -3,7 +3,7 @@ package com.donts.backend.agent.infrastructure.engine.superagent;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.donts.backend.agent.application.task.dto.DelegatedAssignment;
+import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
 import com.donts.backend.agent.infrastructure.engine.delegation.DelegatedScope;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Assignment;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost.Job;
