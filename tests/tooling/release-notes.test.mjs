@@ -131,9 +131,19 @@ test('generates path-filtered release notes with optional highlights and --write
   await commitFile(repo, 'apps/cli/src/index.ts', 'export const v = 1;\n', 'feat(cli): 初始化命令行');
   git(repo, ['tag', 'v0.1.0']);
   git(repo, ['tag', 'android-v0.1.0']);
+  git(repo, ['tag', 'flutter-macos-v0.1.0']);
 
   await commitFile(repo, 'apps/flutter_client/lib/main.dart', 'void main() {}\n', 'feat(flutter): 同步暖纸主题');
   git(repo, ['tag', 'android-v0.1.1']);
+  await commitFile(repo, 'backend/agent-local/src/main/java/Local.java', 'class Local {}', 'feat(agent): 本机项目确认');
+  await commitFile(repo, 'backend/agent-core/src/main/resources/prompt.md', '继续', 'fix(agent): 修正接续提示');
+  const macNotes = tag =>
+    execFileSync(process.execPath, [generatorScript, '--cwd', repo, '--tag', tag], { encoding: 'utf8' });
+  const stable = macNotes('flutter-macos-v0.1.1');
+  assert.match(stable, /本机项目确认/);
+  assert.match(stable, /修正接续提示/);
+  assert.match(stable, /无需手动下载 `\.delta`/);
+  assert.doesNotMatch(macNotes('flutter-macos-v0.1.1-abcdef123'), /`\.delta`/);
 
   await commitFile(repo, 'apps/cli/src/update.ts', 'export const ok = true;\n', 'feat(cli): 支持自更新检查');
   await commitFile(repo, 'apps/cli/src/fix.ts', 'export const fix = true;\n', 'fix(cli): 修复路径转义');
@@ -198,7 +208,15 @@ test('all four release workflows use full history, unified release notes, and co
   );
   const feed = sparkle.match(/^DONTSAPP_SPARKLE_FEED_URL = (.+)$/m)?.[1].replace('/$()/', '//');
   assert.equal(feed, 'https://github.com/CrxusDonts/DontsApp/releases/latest/download/appcast.xml');
-  assert.match(macos, /--pattern appcast\.xml/);
+  const previous = await readFile(
+    path.join(repositoryRoot, 'apps/flutter_client/scripts/macos_update_source.sh'),
+    'utf8',
+  );
+  assert.match(previous, /--pattern appcast\.xml/);
+  assert.match(
+    macos,
+    /macos_update_source\.sh fetch[\s\S]*prepare_macos_appcast\.mjs[\s\S]*macos_update_source\.sh check/,
+  );
   assert.doesNotMatch(macos, /git\/refs|contents\/appcast\.xml/);
 
   // Only stable flutter-macos releases claim GitHub's Latest badge; prereleases and auxiliary tracks do not.

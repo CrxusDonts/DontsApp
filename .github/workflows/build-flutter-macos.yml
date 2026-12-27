@@ -121,6 +121,10 @@ jobs:
           lipo "$app/Contents/MacOS/DontsApp" -verify_arch arm64
           bash scripts/macos_agent.sh verify "$app"
           python3 -B ../../backend/scripts/test_macos_local_agent.py --app "$PWD/$app"
+      - name: Exercise Sparkle delta and full updates with a disposable signing key
+        env:
+          DONTSAPP_UPDATE_TEST_APP: apps/flutter_client/build/macos/Build/Products/Release/DontsApp.app
+        run: node --test tests/tooling/macos-update.test.mjs
       - name: Import Developer ID signing certificate
         if: ${{ inputs.signed || startsWith(github.ref, 'refs/tags/flutter-macos-v') }}
         env:
@@ -258,20 +262,18 @@ jobs:
           ln -s /Applications "$stage/Applications"
           hdiutil create -volname 'DontsApp' -srcfolder "$stage" -format UDZO "$out_dir/$dmg_name"
           ditto -c -k --sequesterRsrc --keepParent "$source_app" "$out_dir/$zip_name"
-      - name: Sign Sparkle update and appcast
+      - name: Pin previous macOS release for Sparkle
+        id: baseline
         if: ${{ startsWith(github.ref, 'refs/tags/flutter-macos-v') }}
         env:
-          SPARKLE_PRIVATE_KEY: ${{ secrets.DONTSAPP_SPARKLE_PRIVATE_KEY }}
-          VERSION: ${{ steps.meta.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          FULL_ONLY: ${{ vars.DONTSAPP_MACOS_FULL_UPDATE_ONLY }}
+        run: bash apps/flutter_client/scripts/macos_update_source.sh fetch
+      - name: Generate stable release notes
+        if: ${{ startsWith(github.ref, 'refs/tags/flutter-macos-v') }}
+        env:
           RELEASE_REF: ${{ github.ref_name }}
         run: |
-          set -euo pipefail
-          test -n "$SPARKLE_PRIVATE_KEY"
-          out_dir="$RUNNER_TEMP/flutter-macos-artifacts"
-          archive="$out_dir/DontsApp-${VERSION}-macos.zip"
-          app_info="apps/flutter_client/build/macos/Build/Products/Release/DontsApp.app/Contents/Info.plist"
-          signer="apps/flutter_client/build/macos/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update"
-          test -x "$signer"
           node scripts/generate-release-notes.mjs \
             --tag "$RELEASE_REF" \
             --ref "$GITHUB_SHA" \
@@ -279,11 +281,19 @@ jobs:
             --api-origin "$DONTSAPP_DESKTOP_API_ORIGIN" \
             --signed true \
             --output "$RUNNER_TEMP/flutter-release-notes.md"
-          DONTSAPP_SPARKLE_ARCHIVE_SIGNATURE="$(printf '%s' "$SPARKLE_PRIVATE_KEY" | "$signer" --ed-key-file - -p "$archive")"
-          export DONTSAPP_SPARKLE_ARCHIVE_SIGNATURE
-          node apps/flutter_client/scripts/prepare_macos_appcast.mjs "$app_info" "$archive" "$out_dir/appcast.xml" --notes "$RUNNER_TEMP/flutter-release-notes.md"
-          printf '%s' "$SPARKLE_PRIVATE_KEY" | "$signer" --ed-key-file - "$out_dir/appcast.xml"
-          printf '%s' "$SPARKLE_PRIVATE_KEY" | "$signer" --ed-key-file - --verify "$out_dir/appcast.xml"
+      - name: Verify, replay and sign Sparkle updates
+        if: ${{ startsWith(github.ref, 'refs/tags/flutter-macos-v') }}
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.DONTSAPP_SPARKLE_PRIVATE_KEY }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          PREVIOUS: ${{ steps.baseline.outputs.previous }}
+        run: |
+          set -euo pipefail
+          test -n "$SPARKLE_PRIVATE_KEY"
+          archive="$RUNNER_TEMP/flutter-macos-artifacts/DontsApp-${VERSION}-macos.zip"
+          printf '%s' "$SPARKLE_PRIVATE_KEY" | env -u SPARKLE_PRIVATE_KEY \
+            node apps/flutter_client/scripts/prepare_macos_appcast.mjs "$archive" \
+            --previous "$PREVIOUS" --notes "$RUNNER_TEMP/flutter-release-notes.md"
       - name: Compute checksums
         run: |
           set -euo pipefail
@@ -316,58 +326,56 @@ jobs:
             test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
             create_flag="--verify-tag"
             latest_flag="--latest"
-            is_signed="true"
             title="DontsApp macOS $VERSION"
           else
             tag="flutter-macos-v${VERSION}-${short_sha}"
             release_args+=(--target "$GITHUB_SHA")
             create_flag="--prerelease"
             latest_flag="--latest=false"
-            is_signed="${{ inputs.signed }}"
             title="DontsApp macOS $VERSION ($short_sha)"
+            node scripts/generate-release-notes.mjs \
+              --tag "$tag" \
+              --ref "$GITHUB_SHA" \
+              --repo "$GITHUB_REPOSITORY" \
+              --api-origin "$DONTSAPP_DESKTOP_API_ORIGIN" \
+              --signed "${{ inputs.signed }}" \
+              --output "$RUNNER_TEMP/flutter-release-notes.md"
           fi
-          node scripts/generate-release-notes.mjs \
-            --tag "$tag" \
-            --ref "$GITHUB_SHA" \
-            --repo "$GITHUB_REPOSITORY" \
-            --api-origin "$DONTSAPP_DESKTOP_API_ORIGIN" \
-            --signed "$is_signed" \
-            --output "$RUNNER_TEMP/flutter-release-notes.md"
           release_args+=(--title "$title")
-          draft=true
           if draft_status="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)"; then
-            if [[ "$draft_status" = true ]]; then
-              gh release edit "$tag" "${release_args[@]}"
-            else
+            if [[ "$draft_status" != true ]]; then
               test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
-              draft=false
+              echo "Release $tag is already published. Skipping publication."
+              exit 0
             fi
+            gh release edit "$tag" "${release_args[@]}"
           else
             gh release create "$tag" "${release_args[@]}" --draft "$latest_flag" "$create_flag"
           fi
-          if [[ "$draft" = true ]]; then
-            gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$out_dir"/*
-          fi
-          check_dir="$RUNNER_TEMP/flutter-release-check"
-          rm -rf "$check_dir"
-          mkdir -p "$check_dir"
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$check_dir"
-          (cd "$check_dir" && shasum -a 256 -c SHA256SUMS)
-          if [[ "$draft" = true ]]; then
-            cmp "$out_dir/SHA256SUMS" "$check_dir/SHA256SUMS"
-            if [[ "$latest_flag" = "--latest" ]]; then
-              # A delayed release must not move Sparkle back to an older build.
-              version_xpath='string(//*[local-name()="version"])'
-              old_build="$(gh release download --repo "$GITHUB_REPOSITORY" --pattern appcast.xml --output - | xmllint --xpath "$version_xpath" -)"
-              new_build="$(xmllint --xpath "$version_xpath" "$check_dir/appcast.xml")"
-              [[ "$old_build" =~ ^[1-9][0-9]*$ && "$new_build" =~ ^[1-9][0-9]*$ ]]
-              if (( new_build <= old_build )); then
-                echo "Cannot publish build $new_build over current build $old_build." >&2
-                exit 1
+
+          # --clobber leaves obsolete delta names after a full-only retry or a new baseline.
+          assets="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets \
+            --jq 'if .isDraft then .assets[].name else error("Expected a release draft") end')"
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$out_dir"/*
+          if [[ "$latest_flag" = "--latest" ]]; then
+            prefix="DontsApp-${VERSION}-macos-from-"
+            while IFS= read -r name; do
+              if [[ "$name" == "$prefix"* && "${name#"$prefix"}" =~ ^[1-9][0-9]*\.delta$ && ! -f "$out_dir/$name" ]]; then
+                gh release delete-asset "$tag" "$name" --repo "$GITHUB_REPOSITORY" --yes
               fi
-            fi
-            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false "$latest_flag"
+            done <<< "$assets"
           fi
+
+          check_dir="$RUNNER_TEMP/flutter-release-check"
+          mkdir "$check_dir"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$check_dir"
+          cmp "$out_dir/SHA256SUMS" "$check_dir/SHA256SUMS"
+          diff <(cd "$out_dir" && printf '%s\n' ./*) <(cd "$check_dir" && printf '%s\n' ./*)
+          (cd "$check_dir" && shasum -a 256 -c SHA256SUMS)
+          if [[ "$latest_flag" = "--latest" ]]; then
+            bash apps/flutter_client/scripts/macos_update_source.sh check
+          fi
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false "$latest_flag"
       - name: Clean up signing keychain
         if: ${{ always() && (inputs.signed || startsWith(github.ref, 'refs/tags/flutter-macos-v')) }}
         run: |

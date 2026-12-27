@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createPublicKey, verify } from 'node:crypto';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { createDelta, previousRelease, releases, unpackRelease } from './macos_delta.mjs';
 
 function escapeHtml(value) {
   return value
@@ -103,67 +106,65 @@ a:hover { text-decoration: underline; }
 ${parts.join('\n')}`;
 }
 
-function parseCliArgs(argv) {
-  const positional = [];
-  let notesPath = '';
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === '--notes') {
-      notesPath = argv[++i] ?? '';
-    } else {
-      positional.push(arg);
-    }
-  }
-  return {
-    infoPlist: positional[0],
-    archive: positional[1],
-    output: positional[2],
-    notesPath,
-  };
-}
-
-function main() {
-  const { infoPlist, archive, output, notesPath } = parseCliArgs(process.argv.slice(2));
-  assert.ok(infoPlist && archive && output, 'Expected Info.plist, release ZIP and appcast output paths.');
-  const info = JSON.parse(execFileSync('plutil', ['-convert', 'json', '-o', '-', infoPlist], { encoding: 'utf8' }));
-  const releases = 'https://github.com/CrxusDonts/DontsApp/releases';
-  const version = info.CFBundleShortVersionString;
-  const build = info.CFBundleVersion;
-  const minimumOS = info.LSMinimumSystemVersion;
-  assert.match(version, /^\d+\.\d+\.\d+$/);
-  assert.match(build, /^[1-9]\d*$/);
-  assert.match(minimumOS, /^\d+(?:\.\d+){1,2}$/);
-  assert.equal(info.SUFeedURL, `${releases}/latest/download/appcast.xml`);
-  assert.equal(info.SUEnableAutomaticChecks, true);
-  assert.equal(info.SUAllowsAutomaticUpdates, false);
-  assert.equal(info.SURequireSignedFeed, true);
-  assert.equal(info.SUVerifyUpdateBeforeExtraction, true);
-  const filename = basename(archive);
-  assert.equal(filename, `DontsApp-${version}-macos.zip`);
-
-  const signature = process.env.DONTSAPP_SPARKLE_ARCHIVE_SIGNATURE ?? '';
-  const rawKey = Buffer.from(info.SUPublicEDKey, 'base64');
+function signer(bin, signingKey, encodedPublicKey) {
+  assert.ok(signingKey.length, 'Sparkle signing key required on stdin');
+  const rawKey = Buffer.from(encodedPublicKey, 'base64');
   assert.equal(rawKey.length, 32);
-  assert.match(signature, /^[a-zA-Z0-9+/]{86}==$/);
   // RFC 8410 Ed25519 SubjectPublicKeyInfo prefix for the raw key embedded in the app.
   const publicKey = createPublicKey({
     key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), rawKey]),
     format: 'der',
     type: 'spki',
   });
-  assert.ok(
-    verify(null, readFileSync(archive), publicKey, Buffer.from(signature, 'base64')),
-    'Sparkle signed the ZIP with a different key than the app trusts.',
-  );
 
+  function run(...args) {
+    return execFileSync(join(bin, 'sign_update'), ['--ed-key-file', '-', ...args], {
+      input: signingKey,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    }).trim();
+  }
+
+  function verifyArchive(file, signature) {
+    assert.match(signature, /^[a-zA-Z0-9+/]{86}==$/);
+    assert.ok(
+      verify(null, readFileSync(file), publicKey, Buffer.from(signature, 'base64')),
+      `${basename(file)} failed verification with the app's Sparkle public key`,
+    );
+  }
+
+  function signArchive(file) {
+    const signature = run('-p', file);
+    verifyArchive(file, signature);
+    return { filename: basename(file), length: statSync(file).size, signature };
+  }
+
+  return {
+    signArchive,
+    verifyArchive,
+    signFeed: file => run(file),
+    verifyFeed: file => run('--verify', file),
+  };
+}
+
+export function renderAppcast({ version, build, minimumOS, full, delta, notes }) {
   const tag = `flutter-macos-v${version}`;
-  const notesHtml = notesPath && existsSync(notesPath) ? renderReleaseNotesHtml(readFileSync(notesPath, 'utf8')) : '';
+  const notesHtml = renderReleaseNotesHtml(notes);
   const safeCdata = notesHtml.replaceAll(']]>', ']]]]><![CDATA[>');
   const descriptionXml = safeCdata ? `\n      <description><![CDATA[${safeCdata}]]></description>` : '';
+  const enclosure = ({ filename, length, signature }, extra = '') =>
+    `<enclosure url="${releases}/download/${tag}/${filename}" length="${length}" type="application/octet-stream" sparkle:edSignature="${signature}"${extra} />`;
 
-  writeFileSync(
-    output,
-    `<?xml version="1.0" encoding="UTF-8"?>
+  let deltaXml = '';
+  if (delta) {
+    const locales = delta.locales ? ` sparkle:deltaFromSparkleLocales="${delta.locales}"` : '';
+    const attributes = ` sparkle:deltaFrom="${delta.from}" sparkle:deltaFromSparkleExecutableSize="${delta.sparkleSize}"${locales}`;
+    deltaXml = `
+      <sparkle:deltas>
+        ${enclosure(delta, attributes)}
+      </sparkle:deltas>`;
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
     <title>DontsApp macOS 更新</title>
@@ -174,14 +175,69 @@ function main() {
       <sparkle:version>${build}</sparkle:version>
       <sparkle:shortVersionString>${version}</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>${minimumOS}</sparkle:minimumSystemVersion>${descriptionXml}
-      <enclosure url="${releases}/download/${tag}/${filename}" length="${statSync(archive).size}" type="application/octet-stream" sparkle:edSignature="${signature}" />
+      ${enclosure(full)}${deltaXml}
     </item>
   </channel>
 </rss>
-`,
-  );
+`;
+}
+
+export function prepareAppcast({ archive, previous, notes, signingKey, bin }) {
+  const output = dirname(archive);
+  const work = mkdtempSync(join(tmpdir(), 'dontsapp-sparkle-'));
+  try {
+    // Both sides must be the applications distributed inside their final ZIPs.
+    const target = unpackRelease(archive, join(work, 'target'));
+    const { version, build, info } = target;
+    const minimumOS = info.LSMinimumSystemVersion;
+    assert.match(minimumOS, /^\d+(?:\.\d+){1,2}$/);
+    assert.equal(info.SUEnableAutomaticChecks, true);
+    assert.equal(info.SUAllowsAutomaticUpdates, false);
+
+    const signing = signer(bin, signingKey, info.SUPublicEDKey);
+    const full = signing.signArchive(archive);
+    let delta;
+    if (previous) {
+      signing.verifyFeed(join(previous, 'appcast.xml'));
+      const source = previousRelease(previous, target);
+      const candidate =
+        source &&
+        createDelta({
+          source,
+          target,
+          fullSize: full.length,
+          work,
+          binaryDelta: join(bin, 'BinaryDelta'),
+          verifyArchive: signing.verifyArchive,
+        });
+      if (candidate) delta = { ...candidate, ...signing.signArchive(candidate.path) };
+    }
+
+    const feed = join(work, 'appcast.xml');
+    writeFileSync(feed, renderAppcast({ version, build, minimumOS, full, delta, notes }));
+    signing.signFeed(feed);
+    signing.verifyFeed(feed);
+    if (delta) copyFileSync(delta.path, join(output, delta.filename));
+    copyFileSync(feed, join(output, 'appcast.xml'));
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  main();
+  const { positionals, values } = parseArgs({
+    allowPositionals: true,
+    options: { previous: { type: 'string' }, notes: { type: 'string' } },
+  });
+  assert.ok(
+    positionals.length === 1 && values.previous && values.notes,
+    'Expected ZIP --previous <release directory> --notes <markdown>',
+  );
+  prepareAppcast({
+    archive: resolve(positionals[0]),
+    previous: resolve(values.previous),
+    notes: readFileSync(values.notes, 'utf8'),
+    signingKey: readFileSync(0),
+    bin: fileURLToPath(new URL('../build/macos/SourcePackages/artifacts/sparkle/Sparkle/bin/', import.meta.url)),
+  });
 }

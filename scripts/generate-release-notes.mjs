@@ -11,7 +11,14 @@ export const RELEASE_TRACKS = {
     label: 'DontsApp macOS',
     tagPattern: /^flutter-macos-v(\d+)\.(\d+)\.(\d+)(?:-([0-9a-f]{7,40}))?$/,
     stablePattern: /^flutter-macos-v(\d+)\.(\d+)\.(\d+)$/,
-    paths: ['apps/flutter_client', 'apps/editor-host', 'packages/editor', 'backend/blog/frontend'],
+    paths: [
+      'apps/flutter_client',
+      'apps/editor-host',
+      'packages/editor',
+      'backend/blog/frontend',
+      'backend/agent-core/src/main',
+      'backend/agent-local/src/main',
+    ],
   },
   android: {
     label: 'DontsApp Android',
@@ -246,10 +253,15 @@ function buildInstallSection(parsedTag, { repo, apiOrigin, signed }) {
     const modeNote =
       signed === false
         ? `未签名测试包（\`DontsApp-${parsedTag.version}-macos-unsigned.dmg\` / \`.zip\`），仅用于本地验证。`
-        : `含 Apple 签名公证安装包 \`DontsApp-${parsedTag.version}-macos.dmg\` 与应用归档 \`.zip\`，安装后可通过 Sparkle 检查后续更新。`;
+        : `首次安装请下载 Apple 签名公证的 \`DontsApp-${parsedTag.version}-macos.dmg\`，也可下载完整应用归档 \`.zip\`。`;
+    const update =
+      signed && !parsedTag.isPrerelease
+        ? ['- 已安装正式版时，点「检查更新」。Sparkle 会自动选择适用的增量包或完整包，无需手动下载 `.delta`。']
+        : [];
     return [
       `- **适用环境**：macOS 14.4 及以上，默认连接 \`${apiOrigin}\`。`,
       `- **安装与更新**：${modeNote}`,
+      ...update,
       `- **完整性校验**：下载区提供 \`SHA256SUMS\`（\`shasum -a 256 -c SHA256SUMS\`）。`,
     ].join('\n');
   }
