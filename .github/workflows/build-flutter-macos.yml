@@ -99,8 +99,8 @@ jobs:
           distribution: corretto
           java-version: '25'
           architecture: aarch64
-      - name: Analyze desktop dependencies with jdeps and build compressed jlink runtime
-        run: bash backend/scripts/build-desktop-agent.sh
+      - name: Analyze local Agent dependencies with jdeps and build compressed jlink runtime
+        run: bash backend/scripts/build-local-agent.sh
       - name: Exercise signed Shell isolation and cancellation
         run: python3 -B backend/scripts/test_macos_shell.py
       - name: Build Flutter macOS release
@@ -120,7 +120,7 @@ jobs:
           lipo "$app/Contents/MacOS/DontsApp" -verify_arch x86_64
           lipo "$app/Contents/MacOS/DontsApp" -verify_arch arm64
           bash scripts/macos_agent.sh verify "$app"
-          python3 -B ../../backend/scripts/test_macos_desktop_agent.py --app "$PWD/$app"
+          python3 -B ../../backend/scripts/test_macos_local_agent.py --app "$PWD/$app"
       - name: Import Developer ID signing certificate
         if: ${{ inputs.signed || startsWith(github.ref, 'refs/tags/flutter-macos-v') }}
         env:
@@ -223,7 +223,7 @@ jobs:
 
           signed_app="$app_stage/DontsApp.app"
           codesign --verify --deep --strict --verbose=2 "$signed_app"
-          python3 -B backend/scripts/test_macos_desktop_agent.py --app "$signed_app"
+          python3 -B backend/scripts/test_macos_local_agent.py --app "$signed_app"
           if ! xcrun stapler staple "$signed_app"; then
             tmp_zip="$RUNNER_TEMP/flutter-app-notary.zip"
             rm -f "$tmp_zip"

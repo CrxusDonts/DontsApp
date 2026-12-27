@@ -8,7 +8,7 @@
 
 ## 执行端与共享模块
 
-一段对话固定在创建它的执行端。云端 [agent 模块](../agent/src/main/java/com/donts/backend/agent/)在 Java 25 与 Spring Boot 应用中运行，与知识库、收集和博客通过业务接口协作。Mac 本机由随应用运行的 JVM 和 [DesktopHost](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopHost.java) 接收私有管道请求。两端共用 [Agent Core](designs/agent-core.md)，分别保管身份、凭据、工作区授权和业务记录。
+一段对话固定在创建它的执行端。云端 [agent 模块](../agent/src/main/java/com/donts/backend/agent/)在 Java 25 与 Spring Boot 应用中运行，与知识库、收集和博客通过业务接口协作。Mac 本机由随应用运行的 JVM 和 [LocalHost](../agent-local/src/main/java/com/donts/backend/agent/local/LocalHost.java) 接收私有管道请求。两端共用 [Agent Core](designs/agent-core.md)，分别保管身份、凭据、工作区授权和业务记录。
 
 | 同一个问题 | 云端 | Mac 本机 |
 | --- | --- | --- |
@@ -29,7 +29,7 @@
 | [CloudTaskHandoff](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskHandoff.java) · [CloudTaskAdapter](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapter.java) | 将已提交的输入交给 Durable。取得执行权后，按原会话、目标修订与预算周期绑定运行。 |
 | [MainTurnHarness](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/MainTurnHarness.java) · [MainTurn](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/MainTurn.java) | 两端注册主回合和后台 Job。每次取得租约后，按当前操作恢复检查点。宿主先写业务回执，核心再提交等待或终态。 |
 | [AgentWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java) · [TaskRunner](../agent/src/main/java/com/donts/backend/agent/application/execution/cloud/TaskRunner.java) | 准备历史与工作材料。普通任务进入模型循环，收集整理和文章改图走各自的固定工作流。 |
-| [AgentScopeEngine](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeEngine.java) · [DesktopEngine](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) | 宿主提供这轮可访问的材料、模型、工具和审批记录，云端还可提供已授权的沙箱。 |
+| [AgentScopeEngine](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeEngine.java) · [LocalEngine](../agent-local/src/main/java/com/donts/backend/agent/local/LocalEngine.java) | 宿主提供这轮可访问的材料、模型、工具和审批记录，云端还可提供已授权的沙箱。 |
 | [AgentRuntime](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) · [AgentScopeLoop](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java) | 核验租约与能力快照，恢复框架上下文，处理模型流、工具结果、审批暂停、后台接续和交付检查。 |
 | [DocumentAuthoringService](../agent/src/main/java/com/donts/backend/agent/application/content/DocumentAuthoringService.java) · [ProposalDecisions](../agent/src/main/java/com/donts/backend/agent/application/approval/ProposalDecisions.java) · [TaskDelivery](../agent/src/main/java/com/donts/backend/agent/application/execution/cloud/TaskDelivery.java) | 云端生成待审稿，按用户决定提交或拒绝，核对写入、引用与交付记录后再结束任务。 |
 
@@ -66,7 +66,7 @@
 | [MemoryReviewWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/memory/MemoryReviewWorker.java) | 默认每 5 秒检查，连续输入先等待 30 秒静默窗口 | 审阅偏好、归并重复记忆并维护记录 |
 | [SandboxRecoveryWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/sandbox/SandboxRecoveryWorker.java) | 每轮间隔 2 秒 | 回收过期运行和临时工作区检查点，保留已发布作品 |
 
-本机由 [DesktopSession](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopSession.java) 持有会话的 Durable 运行环境。[DesktopHost](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopHost.java) 同时允许四段会话执行。尚缺模型或连接授权的冷会话不占名额。审批已交回执行权且没有活跃分工时，也会让出名额。用户做决定时重新检查名额。取消与读取仍可用。
+本机由 [LocalSession](../agent-local/src/main/java/com/donts/backend/agent/local/LocalSession.java) 持有会话的 Durable 运行环境。[LocalHost](../agent-local/src/main/java/com/donts/backend/agent/local/LocalHost.java) 同时允许四段会话执行。尚缺模型或连接授权的冷会话不占名额。审批已交回执行权且没有活跃分工时，也会让出名额。用户做决定时重新检查名额。取消与读取仍可用。
 
 ### 交接、重启与写入安全
 
@@ -118,7 +118,7 @@
 
 **如何计算时间。** 假设青梅任务的主回答用了 10 秒，分工从第 5 秒做到第 30 秒。[云端计时](../agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/TaskBudgetMapper.java)合并重叠时段，合计 30 秒。分工从首次预留模型请求起计，最晚计至自己的截止时间。只剩人工等待时，主任务不消耗主动时间。外部 MCP 写入单独计量。
 
-本机任务从[首次受理](../agent-desktop/src/main/java/com/donts/backend/desktop/Conversation.java)起有 15 分钟的绝对期限，等待审批期间仍会走时。[LocalModels](../agent-desktop/src/main/java/com/donts/backend/desktop/LocalModels.java) 限制原任务最多 24 次模型请求、80 次工具调用，单次输出上限 8,192 token。重启、审批恢复和分工接续都沿用原期限和已用额度。
+本机任务从[首次受理](../agent-local/src/main/java/com/donts/backend/agent/local/Conversation.java)起有 15 分钟的绝对期限，等待审批期间仍会走时。[LocalModels](../agent-local/src/main/java/com/donts/backend/agent/local/LocalModels.java) 限制原任务最多 24 次模型请求、80 次工具调用，单次输出上限 8,192 token。重启、审批恢复和分工接续都沿用原期限和已用额度。
 
 **如何计算用量。** 两端都在派发前预留请求和工具额度。`preparing:<tool>` 表示正在生成工具参数，尚未扣减工具额度。[共享预算规则](../agent-core/src/main/java/com/donts/backend/agent/application/task/port/TaskBudgetStore.java)为主回答保留最后一次完整模型请求，后台分工和任务内自动压缩都受这项限制。用量未确认时保留预留值。
 
@@ -180,7 +180,7 @@
 
 云端 [ApprovalResumption](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/approval/ApprovalResumption.java) 的 `pending` 按账号、任务、目标修订和调用号查找未决提案。`resolve` 按检查点中的调用顺序回填结果。已应用的提案缺少应有的正式回执时会报冲突。确认文档后，模型可从回执和 `approvalHistory` 核对修订号、提案时间与确认时间。自动批准会留下 `auto_approved` 记录。读取新版应使用新句柄，旧句柄仍绑定原修订。
 
-本机 [DesktopApprovals](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopApprovals.java) 先记录用户决定，重新取得执行权后用原调用号和摘要复核操作。同一批需要多次确认时，收齐决定后按原顺序回填。重启后需重新绑定项目和模型才能重建预览。已用过的审批号返回 `approval_expired`。
+本机 [LocalApprovals](../agent-local/src/main/java/com/donts/backend/agent/local/LocalApprovals.java) 先记录用户决定，重新取得执行权后用原调用号和摘要复核操作。同一批需要多次确认时，收齐决定后按原顺序回填。重启后需重新绑定项目和模型才能重建预览。已用过的审批号返回 `approval_expired`。
 
 知识库文章误改后可通过 `POST /api/v1/documents/{id}/versions/{revision}/restore` 恢复所选版本。沙箱文件另有工作区检查点，写入或执行批次结束时同步增量与 `outputs/`，暂停和结束时由 `SandboxExecution.finish` 收尾。
 
@@ -188,7 +188,7 @@
 
 ### 工具输出和摘要
 
-云端首次执行某一目标修订时，[TaskLeaseOrchestrator](../agent/src/main/java/com/donts/backend/agent/application/task/cloud/TaskLeaseOrchestrator.java) 在同一事务中读取候选历史，冻结历史窗口和工作集。审批恢复、重新取得租约或收到分工结果时，沿用已冻结的内容。本机收到分工结果后，[DesktopEngine](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) 从 Durable 检查点接回原任务，不再读取插问后的 SQLite 会话尾部。
+云端首次执行某一目标修订时，[TaskLeaseOrchestrator](../agent/src/main/java/com/donts/backend/agent/application/task/cloud/TaskLeaseOrchestrator.java) 在同一事务中读取候选历史，冻结历史窗口和工作集。审批恢复、重新取得租约或收到分工结果时，沿用已冻结的内容。本机收到分工结果后，[LocalEngine](../agent-local/src/main/java/com/donts/backend/agent/local/LocalEngine.java) 从 Durable 检查点接回原任务，不再读取插问后的 SQLite 会话尾部。
 
 先限制每次工具返回的内容，再决定是否压缩。文件文本默认每页 16 KiB，材料和网页片段最多 32 KiB。沙箱命令保留开头 4 KiB 和结尾 12 KiB。内联图片超过 16 张时缩减至最近 4 张。
 
@@ -301,10 +301,10 @@ OpenAI Responses 使用[官方客户端构建入口](../agent-core/src/main/java
 
 ## 验证入口
 
-从 `backend/` 目录运行。先用[同一组业务契约](../agent-core/src/test/java/com/donts/testing/agent/ConversationContract.java)对照[本机 SQLite](../agent-desktop/src/test/java/com/donts/backend/desktop/DesktopConversationContractTest.java)和[云端 PostgreSQL](../backend-app/src/test/java/com/donts/backend/integration/AgentConversationContractAcceptanceIT.java)。核对重发、分页和压缩、审批与取消、交错提问后的原任务接续和预算。数据库测试使用本次专用环境，按[测试说明](testing.md)准备依赖。
+从 `backend/` 目录运行。先用[同一组业务契约](../agent-core/src/test/java/com/donts/testing/agent/ConversationContract.java)对照[本机 SQLite](../agent-local/src/test/java/com/donts/backend/agent/local/LocalConversationContractTest.java)和[云端 PostgreSQL](../backend-app/src/test/java/com/donts/backend/integration/AgentConversationContractAcceptanceIT.java)。核对重发、分页和压缩、审批与取消、交错提问后的原任务接续和预算。数据库测试使用本次专用环境，按[测试说明](testing.md)准备依赖。
 
 ```bash
-./mvnw -pl agent,agent-desktop -am test
+./mvnw -pl agent,agent-local -am test
 python3 scripts/test_agent.py --scenario delegation --skip-browser
 ```
 
@@ -312,7 +312,7 @@ python3 scripts/test_agent.py --scenario delegation --skip-browser
 
 ```bash
 python3 scripts/test_agent.py --scenario real-core --real-provider openai --real-delegation-only
-python3 scripts/test_desktop_capabilities.py --provider gemini --capability delegation
+python3 scripts/test_local_capabilities.py --provider gemini --capability delegation
 ```
 
 云端检查青梅文章审批前没有落库、审批后只有一篇且正文与预览一致。本机检查三个来源的代号按序出现在 `review.md`，旧审批重放不会再次写入。两个脚本都可以选择 `openai` 或 `gemini`。要排查在途请求中断、交错问题、追加指令或单停，按测试说明选对应场景。

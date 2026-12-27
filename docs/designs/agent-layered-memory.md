@@ -31,7 +31,7 @@
 [偏好字段校验](../../backend/agent-core/src/main/java/com/donts/backend/agent/domain/memory/service/PreferenceValidator.java)、[偏好召回](../../backend/agent-core/src/main/java/com/donts/backend/agent/domain/memory/service/PreferenceRecallProjector.java)和变更规则只处理授权范围内的领域对象。宿主提供生效条目与容量。两端由 [PreferenceKeys](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/persistence/preference/PreferenceKeys.java) 把规范化主题和场景编码成同一个索引键，无场景时保留 `null`。
 
 - **保存**。`save` 收到相同主题和场景的已有条目时返回 `UNCHANGED`。要把「先写结论」改为「先列风险」，先核对现有条目，带 `id`、`revision` 和新正文调用 `correct`。`forget` 同样要求条目标识和修订号。修订过期时先重新查询。
-- **本机来源**。[DesktopMemory](../../backend/agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMemory.java) 要求新正文、新主题和新场景分别是本轮用户原话中的连续短句。引用、代码、文件和工具输出不能充当证据。只说「记住刚才那段」时应请用户重述。更正时可省略不变的主题和场景。批准时重新核对账号修订，把变更与成功回执一同提交。详见[本机长期记忆](../../backend/docs/designs/agent-core.md#本机长期记忆)。
+- **本机来源**。[LocalMemory](../../backend/agent-local/src/main/java/com/donts/backend/agent/local/LocalMemory.java) 要求新正文、新主题和新场景分别是本轮用户原话中的连续短句。引用、代码、文件和工具输出不能充当证据。只说「记住刚才那段」时应请用户重述。更正时可省略不变的主题和场景。批准时重新核对账号修订，把变更与成功回执一同提交。详见[本机长期记忆](../../backend/docs/designs/agent-core.md#本机长期记忆)。
 - **云端来源**。用户可以指代前文，助手可据此组织 `assertion`。定时任务和系统合成任务不能修改个人记忆。写入时锁定账号，检查开关、条目修订和消息时间，防止早于清空或更正的消息恢复旧内容。启用向量检索时，语义高度相近的新增请求还可能收到 `memory_semantic_duplicate`，应核对已有条目。
 
 ## 后台归并机制

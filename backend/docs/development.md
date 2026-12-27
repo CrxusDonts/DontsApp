@@ -100,13 +100,13 @@ python3 scripts/dev.py run
 ### 调试 Mac 本机会话
 
 ```bash
-./mvnw -pl agent-desktop -am package
-bash scripts/build-desktop-agent.sh
+./mvnw -pl agent-local -am package
+bash scripts/build-local-agent.sh
 ```
 
-第一条用可控模型和临时 SQLite 库运行测试。第二条需要 Apple Silicon Mac、Apple 命令行工具和 arm64 JDK 25。脚本用 `jdeps` 分析运行依赖，交给 `jpackage` 调用 `jlink` 生成裁剪后的 JVM。在新建的包上通过离线恢复检查后，才会替换 `agent-desktop/target/donts-agent.app`。如果只验证 Java 代码，执行第一条即可。
+第一条用可控模型和临时 SQLite 库运行测试。第二条需要 Apple Silicon Mac、Apple 命令行工具和 arm64 JDK 25。脚本用 `jdeps` 分析运行依赖，交给 `jpackage` 调用 `jlink` 生成裁剪后的 JVM。在新建的包上通过离线恢复检查后，才会替换 `agent-local/target/donts-agent.app`。如果只验证 Java 代码，执行第一条即可。
 
-Flutter 通过[私有标准管道](designs/agent-core.md#flutter-路由和管道)与 [DesktopMain](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java) 通信，无需启动 `dev.py`。模型设置保存在独立的钥匙串条目，密钥随本轮请求传给助手。重启后若无法接续文件操作，先核对账号、目录身份与授权。签名组件与真实模型要分别验证，见[本机测试步骤](testing.md#本机-agent-与随包-jvm)。
+Flutter 通过[私有标准管道](designs/agent-core.md#flutter-路由和管道)与 [LocalMain](../agent-local/src/main/java/com/donts/backend/agent/local/LocalMain.java) 通信，无需启动 `dev.py`。模型设置保存在独立的钥匙串条目，密钥随本轮请求传给助手。重启后若无法接续文件操作，先核对账号、目录身份与授权。签名组件与真实模型要分别验证，见[本机测试步骤](testing.md#本机-agent-与随包-jvm)。
 
 ### 调试云端会话
 

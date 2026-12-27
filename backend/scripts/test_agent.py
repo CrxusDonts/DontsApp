@@ -838,7 +838,7 @@ def main():
         'real-core',
     ], help='Run the experience suite (default) or one isolated scenario')
     parser.add_argument('--real-provider', choices=['openai', 'gemini'],
-                        help='Opt in to paid real-core requests using the same provider as the desktop suite')
+                        help='Opt in to paid real-core requests using the same provider as the local Agent suite')
     delegation = parser.add_mutually_exclusive_group()
     delegation.add_argument('--real-delegation-only', action='store_true',
                             help='Only run the three-reader article and approval scenario')

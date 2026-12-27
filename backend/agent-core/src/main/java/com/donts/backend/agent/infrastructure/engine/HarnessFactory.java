@@ -119,7 +119,7 @@ public final class HarnessFactory {
     String prompt =
         switch (host) {
           case CLOUD -> AgentPromptComposer.compose(snapshot);
-          case LOCAL -> AgentPromptComposer.desktop(snapshot);
+          case LOCAL -> AgentPromptComposer.local(snapshot);
         };
     ExecutionBudgetRemaining remaining = execution.budget();
     ModelExecutionOptions options = execution.modelOptions();

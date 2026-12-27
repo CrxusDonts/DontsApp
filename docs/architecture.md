@@ -24,12 +24,12 @@ flowchart TB
     service --> knowledge["知识库、收集、外部连接"]
   end
   subgraph mac["本机对话"]
-    local["Mac 上的 Flutter"] -->|应用私有管道| desktop["agent-desktop · 内置 JVM"]
-    desktop --> sqlite["每账号 agent.db · 每会话 Durable"]
-    desktop --> project["已授权项目与签名命令服务"]
+    local["Mac 上的 Flutter"] -->|应用私有管道| localAgent["agent-local · 内置 JVM"]
+    localAgent --> sqlite["每账号 agent.db · 每会话 Durable"]
+    localAgent --> project["已授权项目与签名命令服务"]
   end
   service -. 编译依赖 .-> core["agent-core · Java 库"]
-  desktop -. 编译依赖 .-> core
+  localAgent -. 编译依赖 .-> core
   core --> scope["AgentScope · Harness、Durable、Jobs"]
 ```
 
@@ -51,7 +51,7 @@ Apple 芯片 Mac 客户端附带由 JDK 25 裁剪的运行时。项目和外部�
 | [连续保存两次](document-save.md) | 先保护当前编辑会话的草稿 | `knowledge` 条件更新正文和关联数据，返回新修订 |
 | [插入一张图片](assets-api.md) | 领取票据，直传字节 | `asset` 确认附件，`knowledge` 保存正文引用 |
 | [让 Agent 改一段话](agent-protocol.md) | 发送消息、订阅事件、核对提案 | `agent` 读取知识库写入回执，继续执行原任务 |
-| [在 Mac 改一个文件](agent-local.md) | 选择项目、核对预览、允许一次 | `agent-desktop` 复核目录和版本，记录文件操作结果 |
+| [在 Mac 改一个文件](agent-local.md) | 选择项目、核对预览、允许一次 | `agent-local` 复核目录和版本，记录文件操作结果 |
 | [把文章发给读者](personal-blog.md) | 选择实时分享或发布定稿 | `blog` 分别读取当前文章或已发布快照 |
 
 ## 客户端与共享包职责

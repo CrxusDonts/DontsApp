@@ -29,7 +29,7 @@ final class HistoryMessages {
     if (first && input.history() != null) {
       AgentPrompt recap =
           bindings.host() == RunBindings.Host.LOCAL
-              ? AgentPrompt.DESKTOP_HISTORY_RECAP
+              ? AgentPrompt.LOCAL_HISTORY_RECAP
               : AgentPrompt.HISTORY_RECAP;
       append(messages, input.history(), recap);
     }

@@ -17,7 +17,7 @@ identifier=com.ddonts.dontsapp.flutter.agent
 
 case "$1" in
   embed)
-    source_app="$scripts/../../../backend/agent-desktop/target/donts-agent.app"
+    source_app="$scripts/../../../backend/agent-local/target/donts-agent.app"
     # Incremental Xcode builds can retain an obsolete standalone helper or old jars.
     mkdir -p "$helpers"
     if [[ -f "$helpers/donts-agent" ]]; then
@@ -33,7 +33,7 @@ case "$1" in
         codesign --verify -R '=identifier "com.ddonts.dontsapp.flutter.shell"' "$helpers/DontsShell.app"
         rm -rf "$helpers/DontsShell.app"
       fi
-      echo 'note: Cloud only. Run bash backend/scripts/build-desktop-agent.sh to include the desktop Agent.'
+      echo 'note: Cloud only. Run bash backend/scripts/build-local-agent.sh to include the local Agent.'
       exit 0
     fi
     [[ ! -L "$bundle" && ! -L "$source_app" ]]

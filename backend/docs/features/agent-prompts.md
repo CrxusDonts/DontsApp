@@ -7,7 +7,7 @@
 | 执行位置 | 在通用原则后加入什么 | 哪些操作仍由代码决定 |
 | --- | --- | --- |
 | 云端 | [交互、引用与产物规则](../../agent-core/src/main/resources/agent-prompts/interaction.md)。整项任务只读时追加 [read-only](../../agent-core/src/main/resources/agent-prompts/capabilities/read-only.md) | 资料归属、工具与动作准入、提案、基准修订、交付检查 |
-| Mac | [本机项目规则](../../agent-core/src/main/resources/agent-prompts/capabilities/desktop.md)。任务启用记忆时追加[偏好指引](../../agent-core/src/main/resources/agent-prompts/capabilities/desktop-memory.md) | 目录授权、命令能力、单次批准和操作回执。项目只读仍可安排只读分工 |
+| Mac | [本机项目规则](../../agent-core/src/main/resources/agent-prompts/capabilities/local.md)。任务启用记忆时追加[偏好指引](../../agent-core/src/main/resources/agent-prompts/capabilities/local-memory.md) | 目录授权、命令能力、单次批准和操作回执。项目只读仍可安排只读分工 |
 | 后台分工 | [只读角色指引](../../agent-core/src/main/resources/agent-prompts/capabilities/delegated-task.md)与本项任务的输入和后续指令 | 子任务只用父任务已准入的读取工具，不能获得父对话的完整历史或写权限 |
 
 主任务收到分工结果后重新进入原来的模型循环，沿用该任务的工具权限。重新生成一段提示无法批准工具操作。详见[审批与接续](../designs/agent-core.md#消息接续与审批)。
@@ -150,7 +150,7 @@
 | 第二次 | `manage_doc({"action":"tree"})` 和 `capture({"action":"stats"})` | 取得目录和统计，可以核对两项数量 |
 | 第三次 | 直接回答 | [隔离样例](agent-behavior.md#只查目录和收集箱统计)中有 3 篇文章、2 张卡片 |
 
-本机也通过相同的工具发现入口加载交互演示。目录只来自本轮快照，按工具名或本机词项匹配，检索过程不访问向量服务。内置技能只开放 `technical-writing` 和 `interactive-visual`。[桌面执行器](../../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) 不会注入云端自定义技能或连接授权。
+本机也通过相同的工具发现入口加载交互演示。目录只来自本轮快照，按工具名或本机词项匹配，检索过程不访问向量服务。内置技能只开放 `technical-writing` 和 `interactive-visual`。[桌面执行器](../../agent-local/src/main/java/com/donts/backend/agent/local/LocalEngine.java) 不会注入云端自定义技能或连接授权。
 
 [ToolSearch](../../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/ToolSearch.java) 先看本轮允许哪些工具。只读盘点只会找到允许查询的管理工具，无法加载记忆、定时计划或外部连接。技能仍用 `load_skill` 读取。
 

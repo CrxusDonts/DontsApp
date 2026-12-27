@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 理解和推进用户目标 | `core.md` | 主助手每次调用 |
 | 展示云端结果、引用和入口 | `interaction.md` | 云端主会话在通用原则后加载 |
-| 访问本机项目和个人偏好 | `capabilities/desktop.md`、`capabilities/desktop-memory.md` | 本机主会话加载项目规则，开放记忆工具时另加偏好规则 |
+| 访问本机项目和个人偏好 | `capabilities/local.md`、`capabilities/local-memory.md` | 本机主会话加载项目规则，开放记忆工具时另加偏好规则 |
 | 云端只读与交付目标 | `capabilities/read-only.md`、`context/delivery-targets.md` | 显式只读或用户指定清单时按需加入，二者互斥 |
 | 跨工具指引 | `sandbox.md`、`capabilities/{knowledge,document-writing,approval-bypass,agent-skills,schedule,web-research}.md` | 冻结目录中对应能力开启时 |
 | 填写单工具参数或解释回执 | 对应工具定义、字段 schema 和返回值 | 该工具实际开放或已被调用时 |

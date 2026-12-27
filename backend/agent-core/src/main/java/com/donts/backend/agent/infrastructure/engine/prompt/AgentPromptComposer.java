@@ -22,8 +22,8 @@ public final class AgentPromptComposer {
     return compose(snapshot, TaskToolCatalog.expected(snapshot), AgentPrompt.INTERACTION);
   }
 
-  public static String desktop(CapabilitySnapshot snapshot) {
-    return compose(snapshot, TaskToolCatalog.desktop(snapshot), AgentPrompt.DESKTOP);
+  public static String local(CapabilitySnapshot snapshot) {
+    return compose(snapshot, TaskToolCatalog.local(snapshot), AgentPrompt.LOCAL);
   }
 
   private static String compose(CapabilitySnapshot snapshot, Set<String> names, AgentPrompt host) {
@@ -37,8 +37,8 @@ public final class AgentPromptComposer {
     StringJoiner sections = new StringJoiner("\n\n");
     sections.add(AgentPrompt.CORE.text());
     sections.add(host.text());
-    if (host == AgentPrompt.DESKTOP && names.contains(AgentToolNames.MEMORY)) {
-      sections.add(AgentPrompt.DESKTOP_MEMORY.text());
+    if (host == AgentPrompt.LOCAL && names.contains(AgentToolNames.MEMORY)) {
+      sections.add(AgentPrompt.LOCAL_MEMORY.text());
     }
     if (snapshot.readOnly() && host == AgentPrompt.INTERACTION) {
       sections.add(AgentPrompt.READ_ONLY.text());

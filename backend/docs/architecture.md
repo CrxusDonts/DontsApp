@@ -7,7 +7,7 @@
 
 ## 模块拓扑与职责
 
-[父 POM](../pom.xml)聚合 10 个 Maven 模块，[ModuleTopologyTest](../backend-app/src/test/java/com/donts/backend/bootstrap/ModuleTopologyTest.java)校验模块清单。云端只有一个 Spring Boot 启动模块 `backend-app`。它把云端业务和依赖打进 `donts-backend.jar`。`agent-desktop` 另由 macOS 应用启动，包内带助手所需的 JVM。
+[父 POM](../pom.xml)聚合 10 个 Maven 模块，[ModuleTopologyTest](../backend-app/src/test/java/com/donts/backend/bootstrap/ModuleTopologyTest.java)校验模块清单。云端只有一个 Spring Boot 启动模块 `backend-app`。它把云端业务和依赖打进 `donts-backend.jar`。`agent-local` 另由 macOS 应用启动，包内带助手所需的 JVM。
 
 图中展示主要编译依赖，箭头从使用方指向依赖。实现细节以各模块的 `pom.xml` 为准。业务域之间通过公开 `*.api.*` 契约与纯值对象协作。`agent-core` 是两个宿主直接引用的执行库。
 
@@ -18,8 +18,8 @@ flowchart LR
     App --> Capture["capture"]
     Agent --> Core["agent-core"]
     Core --> Common["common"]
-    Desktop["agent-desktop"] --> Core
-    Desktop --> Common
+    LocalAgent["agent-local"] --> Core
+    LocalAgent --> Common
     Agent --> Blog
     Agent --> Capture
     Agent --> Knowledge["knowledge"]
@@ -39,7 +39,7 @@ flowchart LR
 | `capture` | 收集模块：幂等收集卡片、扩展 DOM 快照直传或服务端 SSRF 防护抓取、私有 S3 封面转存、可选 AI 理解 SPI（`CaptureAiEnricher`）、`user`/`ai` 双源标签、轻追记时间线、回收恢复与一步转正页面 |
 | `blog` | 博客站点配置、文章草稿、AI 发布资料建议、冻结预览、不可变公开快照、独立媒体清单授权、公开只读 API（含 RSS/sitemap）及 Java Thymeleaf 渲染与有界 HTML 缓存 |
 | [agent-core](../agent-core/pom.xml) | 可嵌入的 Java 执行入口，共用模型与工具循环、检查点、后台分工、历史选择与压缩、额度和用量规则。仓库内只依赖 `common` |
-| [agent-desktop](../agent-desktop/pom.xml) | 面向 Flutter 的私有标准管道、项目授权、文件与命令工具、逐次审批、本机记忆和 SQLite 存储 |
+| [agent-local](../agent-local/pom.xml) | 面向 Flutter 的私有标准管道、项目授权、文件与命令工具、逐次审批、本机记忆和 SQLite 存储 |
 | [agent](../agent/pom.xml) | 云端 HTTP 与 SSE、账号和设备授权、审批与交付回执、PostgreSQL 存储、分层记忆、MCP、定时任务、分支对话、个人技能与 E2B 沙箱 |
 | `backend-app` | 启动组装、Flyway 迁移、HTTP 鉴权/异常/8 MiB 请求体上限、跨模块全局搜索（`GlobalSearchService`）、工作区首页活动汇总（`WorkspaceActivityService`）、离线维护 CLI（`MaintenanceMain`）及架构与集成测试 |
 
@@ -121,17 +121,17 @@ Redis 统一使用单一 `RedissonClient`：承载 Sa-Token 官方 Redisson/Jack
 
 一个会话在创建时选定云端或本机。定位执行问题时，先按执行端查受理和恢复，再看同一套 Java 执行代码。
 
-端云共享的执行策略和宿主的存储实现各有依赖边界。[架构测试](../backend-app/src/test/java/com/donts/backend/bootstrap/ArchitectureTest.java) 约束领域规则不引用框架，持久化实现通过端口、数据对象和领域类型协作。[模块检查](../backend-app/src/test/java/com/donts/backend/bootstrap/ModuleTopologyTest.java) 解析 `agent-core`、`agent`、`agent-desktop` 的生产和测试源码，核对包声明与目录，并禁止两个构件声明同一个包。规则覆盖应用、领域、接口和基础设施各层。
+端云共享的执行策略和宿主的存储实现各有依赖边界。[架构测试](../backend-app/src/test/java/com/donts/backend/bootstrap/ArchitectureTest.java) 约束领域规则不引用框架，持久化实现通过端口、数据对象和领域类型协作。[模块检查](../backend-app/src/test/java/com/donts/backend/bootstrap/ModuleTopologyTest.java) 解析 `agent-core`、`agent`、`agent-local` 的生产和测试源码，核对包声明与目录，并禁止两个构件声明同一个包。规则覆盖应用、领域、接口和基础设施各层。
 
 | 从哪里跟读 | 验证什么 |
 | --- | --- |
 | 云端 [CloudTaskHandoff](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskHandoff.java) → [CloudTaskAdapter](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapter.java) → [AgentScopeEngine](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeEngine.java) | 消息和任务先在业务事务中提交。取得执行权后核对账号、设备会话、目标修订和预算。云端宿主提供知识库工具、[MCP 授权](agent-runtime.md#经审批的外部服务操作)、交付检查与[按需 E2B 沙箱](features/agent-sandbox.md) |
-| 本机 [DesktopMain](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java) → [DesktopSession](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopSession.java) → [DesktopMainTurn](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMainTurn.java) → [DesktopEngine](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) | Flutter 通过私有管道发送请求。宿主核对项目目录和本次授权，在账号的 `agent.db` 记录会话、审批与回执。进程重启后，需重新取得本轮所需的凭据和目录权限才能接续 |
+| 本机 [LocalMain](../agent-local/src/main/java/com/donts/backend/agent/local/LocalMain.java) → [LocalSession](../agent-local/src/main/java/com/donts/backend/agent/local/LocalSession.java) → [LocalMainTurn](../agent-local/src/main/java/com/donts/backend/agent/local/LocalMainTurn.java) → [LocalEngine](../agent-local/src/main/java/com/donts/backend/agent/local/LocalEngine.java) | Flutter 通过私有管道发送请求。宿主核对项目目录和本次授权，在账号的 `agent.db` 记录会话、审批与回执。进程重启后，需重新取得本轮所需的凭据和目录权限才能接续 |
 | 共用 [MainTurnHarness](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/MainTurnHarness.java) → [AgentRuntime](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) → [AgentScopeLoop](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java) | 核对租约和本次授权的工具。模型、预算、存储和审批能力由宿主提供。需要审批却缺少审批入口时，运行在调用模型前就会被拒绝。最小接入示例见 [AgentRuntimeTest](../agent-core/src/test/java/com/donts/backend/agent/embedding/AgentRuntimeTest.java) |
 
 两端把模型和工具运行交给 `AgentRuntime`，把一项受理请求从取得租约到挂起或确认结束的过程交给 [MainTurn](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/MainTurn.java)。
 
-[AgentScope Java `2.1.0-beta2`](dependencies.md#agentscope-与模型传输) 的 `DurableRuntime` 调度同一会话内串行的主回合，管理运行租约、检查点和中断接管。云端用 [PostgresBackend](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudRuntimeConfiguration.java)，本机在[每个会话的独立目录](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopState.java)使用 `LocalBackend`。恢复执行时还要核对业务回执。已批准却无法确认执行结果的写操作不会自动重放。
+[AgentScope Java `2.1.0-beta2`](dependencies.md#agentscope-与模型传输) 的 `DurableRuntime` 调度同一会话内串行的主回合，管理运行租约、检查点和中断接管。云端用 [PostgresBackend](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudRuntimeConfiguration.java)，本机在[每个会话的独立目录](../agent-local/src/main/java/com/donts/backend/agent/local/LocalState.java)使用 `LocalBackend`。恢复执行时还要核对业务回执。已批准却无法确认执行结果的写操作不会自动重放。
 
 例如，请助手核对三份记录再写一篇报告。[SuperAgentRouter](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentRouter.java) 将已准入的读取任务交给 AgentScope 的 `AsyncSubagent` 和独立 Job。后台读取期间，用户可以继续提问，也可以[给指定分工追加指令或单独停止](contracts.md#个人-agent-接口)。整组结束且有可用结果时，从派发这组工作的回合恢复模型状态。即使用户已插问或原任务又派出第二批工作，主任务仍沿用已有权限和预算，写入仍需遵循本次任务的审批规则。全部停止或原任务已撤销时，不会因此发起写入。
 

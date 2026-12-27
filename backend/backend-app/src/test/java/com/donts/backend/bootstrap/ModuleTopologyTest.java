@@ -30,7 +30,7 @@ class ModuleTopologyTest {
     assertThat(compiler).as("源码检查需要 JDK 25").isNotNull();
     Map<String, Set<String>> owners = new TreeMap<>();
     try (var files = compiler.getStandardFileManager(null, null, null)) {
-      for (String module : List.of("agent-core", "agent", "agent-desktop")) {
+      for (String module : List.of("agent-core", "agent", "agent-local")) {
         for (String sourceSet : List.of("main", "test")) {
           Path root = Path.of("..", module, "src", sourceSet, "java").toAbsolutePath().normalize();
           for (String name : declaredPackages(root, compiler, files)) {
@@ -100,7 +100,7 @@ class ModuleTopologyTest {
             "capture",
             "blog",
             "agent-core",
-            "agent-desktop",
+            "agent-local",
             "agent",
             "backend-app");
   }

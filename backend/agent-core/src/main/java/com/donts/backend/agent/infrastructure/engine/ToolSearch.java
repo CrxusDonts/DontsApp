@@ -38,8 +38,8 @@ public class ToolSearch {
   /** 仅外部工具支持的动作分类。 */
   private static final String KIND = "kind";
 
-  /** 桌面只开放个人偏好和显式选中的只读服务，不能借用云端的发现提示。 */
-  private final boolean desktop;
+  /** 本机只开放个人偏好和显式选中的只读服务，不能借用云端的发现提示。 */
+  private final RunBindings.Host host;
 
   /** 经授权的外部工具目录。 */
   private final RemoteDirectory remote;
@@ -58,33 +58,34 @@ public class ToolSearch {
   }
 
   public ToolSearch(RemoteDirectory remote, ToolSemanticSearch semantic, Scheduler scheduler) {
-    this(false, remote, semantic, scheduler);
+    this(RunBindings.Host.CLOUD, remote, semantic, scheduler);
   }
 
   /** 本机发现不依赖云端向量服务。只有本轮指定了显式连接时才有外部目录。 */
-  public static ToolSearch desktop(RemoteDirectory remote, Scheduler scheduler) {
-    return new ToolSearch(true, remote, (owner, query, descriptions) -> Map.of(), scheduler);
+  public static ToolSearch local(RemoteDirectory remote, Scheduler scheduler) {
+    return new ToolSearch(
+        RunBindings.Host.LOCAL, remote, (owner, query, descriptions) -> Map.of(), scheduler);
   }
 
-  /** 仅在本地匹配已准入的工具，不访问向量或连接服务。 */
-  public static ToolSearch local(Scheduler scheduler) {
+  /** 只匹配已准入的内置工具，不访问向量或连接服务。 */
+  public static ToolSearch builtInsOnly(Scheduler scheduler) {
     return new ToolSearch(null, (owner, query, descriptions) -> Map.of(), scheduler);
   }
 
   /** 根据本轮工具快照生成发现入口。只读任务不会暴露 MCP 选项。 */
   public Toolkit toolkit(RunLease lease, Set<String> admitted, boolean readOnly) {
-    List<AgentTool> local =
+    List<AgentTool> builtIns =
         Arrays.stream(AgentTool.values())
             .filter(tool -> admitted.contains(tool.getCode()) && tool.getExposure().deferred())
             .toList();
     boolean mcp = remote != null && !readOnly && admitted.contains(AgentToolNames.MCP_CALL);
     String choices =
-        local.stream()
+        builtIns.stream()
             .map(
                 tool ->
                     tool.getCode()
                         + "（"
-                        + (desktop && tool == AgentTool.MEMORY
+                        + (host == RunBindings.Host.LOCAL && tool == AgentTool.MEMORY
                             ? "当前项目的本机偏好"
                             : tool.getExposure().summary())
                         + "）")
@@ -95,7 +96,7 @@ public class ToolSearch {
             + choices
             + (!mcp
                 ? ""
-                : desktop
+                : host == RunBindings.Host.LOCAL
                     ? "。查询本轮 MCP 只读工具须指定 connectionId=local、kind=read 和完整工具名。读取目录须确认。"
                     : "。可查外部 MCP 连接和已授权工具，匹配后用 mcp_call 调用。");
     ToolInputSchema<Request> input = schema(mcp);
@@ -105,7 +106,7 @@ public class ToolSearch {
             .description(description)
             .inputSchema(input.jsonSchema())
             .readOnly(true)
-            .concurrencySafe(!(desktop && mcp));
+            .concurrencySafe(!(host == RunBindings.Host.LOCAL && mcp));
     Toolkit toolkit = new Toolkit();
     toolkit.registerTool(
         new ToolBase(definition) {
@@ -120,7 +121,7 @@ public class ToolSearch {
                   NativeToolFailure.NEEDS_CORRECTION.result(
                       id, AgentToolNames.TOOL_SEARCH, "invalid_argument", invalid.getMessage()));
             }
-            return Mono.fromCallable(() -> discover(lease, id, request, local, mcp))
+            return Mono.fromCallable(() -> discover(lease, id, request, builtIns, mcp))
                 .subscribeOn(agentBlockingScheduler);
           }
         });
@@ -128,19 +129,19 @@ public class ToolSearch {
   }
 
   private ToolResultBlock discover(
-      RunLease lease, String id, Request request, List<AgentTool> local, boolean mcp) {
+      RunLease lease, String id, Request request, List<AgentTool> builtIns, boolean mcp) {
     boolean remoteOnly = request.connectionId() != null || request.kind() != null;
     ToolRanking ranking = new ToolRanking(request.query());
     List<String> loaded =
         remoteOnly
             ? List.of()
             : ranking.select(
-                local,
+                builtIns,
                 () ->
                     semantic.similarities(
                         lease.ownerId(),
                         request.query(),
-                        local.stream()
+                        builtIns.stream()
                             .collect(
                                 Collectors.toMap(AgentTool::getCode, ToolRanking::description))));
     Map<String, Object> result = new LinkedHashMap<>();
@@ -168,17 +169,21 @@ public class ToolSearch {
   private ToolInputSchema<Request> schema(boolean mcp) {
     Map<String, Object> fields = new LinkedHashMap<>();
     fields.put(QUERY, ToolSchemas.stringRange(1, 200));
-    List<String> kinds = desktop ? List.of("read") : List.of("all", "read", "action");
+    List<String> kinds =
+        host == RunBindings.Host.LOCAL ? List.of("read") : List.of("all", "read", "action");
     if (mcp) {
       fields.put(
           CONNECTION,
           ToolSchemas.described(
-              desktop ? ToolSchemas.stringEnum(List.of("local")) : ToolSchemas.stringRange(1, 80),
+              host == RunBindings.Host.LOCAL
+                  ? ToolSchemas.stringEnum(List.of("local"))
+                  : ToolSchemas.stringRange(1, 80),
               "仅查该 MCP 连接"));
       fields.put(
           KIND,
           ToolSchemas.described(
-              ToolSchemas.stringEnum(kinds), desktop ? "仅查只读 MCP" : "仅查 MCP，可筛选读或写"));
+              ToolSchemas.stringEnum(kinds),
+              host == RunBindings.Host.LOCAL ? "仅查只读 MCP" : "仅查 MCP，可筛选读或写"));
     }
     return ToolInputSchema.object(
         fields,

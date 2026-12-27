@@ -101,7 +101,7 @@ class CloudToolsVisionTest {
     CloudTools tools =
         CloudTools.builder()
             .documentAuthoringTools(docTools)
-            .toolSearch(ToolSearch.local(Schedulers.immediate()))
+            .toolSearch(ToolSearch.builtInsOnly(Schedulers.immediate()))
             .diagramRenderTool(diagramTools)
             .userInputTools(userInputTools)
             .delegateTasks(delegateTools)

@@ -55,22 +55,22 @@ public final class TaskToolCatalog {
 
   private TaskToolCatalog() {}
 
-  public static Set<String> desktopApprovals(Set<String> names) {
+  public static Set<String> localApprovals(Set<String> names) {
     Set<String> confirms = new HashSet<>(LOCAL_CHANGES);
     confirms.retainAll(names);
     return Set.copyOf(confirms);
   }
 
   /** 云端的任务级只读会移除所有委派。本机文件权限单独由精确工具集合控制。 */
-  public static boolean desktopQueryOnly(Set<String> names) {
+  public static boolean localQueryOnly(Set<String> names) {
     return !names.contains(AgentToolNames.DELEGATE_TASKS) && LOCAL_READS.containsAll(names);
   }
 
   /** 本机入口独立校验，不能根据模型或客户端提交的工具名选择宿主。 */
-  public static Set<String> desktop(CapabilitySnapshot snapshot) {
+  public static Set<String> local(CapabilitySnapshot snapshot) {
     Set<String> names = snapshot.toolNames();
-    Set<String> confirms = desktopApprovals(names);
-    if (snapshot.readOnly() != desktopQueryOnly(names)
+    Set<String> confirms = localApprovals(names);
+    if (snapshot.readOnly() != localQueryOnly(names)
         || snapshot.sandboxEnabled()
         || !LOCAL_TOOLS.containsAll(names)
         || ((names.contains(AgentToolNames.MCP_CALL)
@@ -86,7 +86,7 @@ public final class TaskToolCatalog {
         || !snapshot.inputOutputs().isEmpty()
         || !snapshot.executionInputs().inputAssetIds().isEmpty()
         || names.contains(AgentToolNames.LOAD_SKILL) != !snapshot.skills().isEmpty()) {
-      throw new IllegalStateException("Invalid desktop tool catalog");
+      throw new IllegalStateException("Invalid local tool catalog");
     }
     return names;
   }

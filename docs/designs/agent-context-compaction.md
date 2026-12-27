@@ -27,7 +27,7 @@
 
 第 33 轮请助手核对项目资料，助手先告知已分工。第 34 轮你另问一个独立问题。等分工结束，第 35 轮助手回到原任务继续写报告。
 
-- 续写报告时沿用第 33 轮的目标、历史范围和执行进度，新增的是分工结果。云端复用该目标版本冻结的上下文，本机按[原任务首次受理的序号](../../backend/agent-desktop/src/main/java/com/donts/backend/desktop/SqliteHistory.java)读取。第 34 轮的问题不会变成报告要求。
+- 续写报告时沿用第 33 轮的目标、历史范围和执行进度，新增的是分工结果。云端复用该目标版本冻结的上下文，本机按[原任务首次受理的序号](../../backend/agent-local/src/main/java/com/donts/backend/agent/local/SqliteHistory.java)读取。第 34 轮的问题不会变成报告要求。
 - 以后再提问，两端都会按实际发言顺序保留这三轮。第 35 轮只有助手续答，与第 33 轮共用 `taskId`。云端用 `background_reply` 保存首答，本机用新的 `operationId` 标识续答。合并历史时若只按任务号去重，就会少一段回答。详见[云端接续](../agent-protocol.md#后台分工怎样唤醒原任务)和[本机翻页](../agent-protocol.md#翻页待发与后台进度)。
 
 ## 读懂窗口表盘

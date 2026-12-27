@@ -93,7 +93,7 @@ public final class AgentRuntime {
     }
     switch (host) {
       case CLOUD -> TaskToolCatalog.expected(snapshot);
-      case LOCAL -> TaskToolCatalog.desktop(snapshot);
+      case LOCAL -> TaskToolCatalog.local(snapshot);
     }
   }
 

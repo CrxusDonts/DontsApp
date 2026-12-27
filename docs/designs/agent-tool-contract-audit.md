@@ -101,7 +101,7 @@
 [工具枚举](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentTool.java)列出两个宿主合计 27 个工具名。每段对话固定在一端，模型只看到当前任务有权使用的子集。
 
 - **云端**。[CapabilityAdmission](../../backend/agent/src/main/java/com/donts/backend/agent/application/capability/cloud/CapabilityAdmission.java) 在受理时记录模型可用的工具、技能、连接和审批模式。[CloudTools](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/CloudTools.java) 按快照注册。「本次只读」按工具和具体动作限制整个任务，不能委派、写入、执行命令或调用 MCP。
-- **本机**。[DesktopEngine](../../backend/agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) 根据本轮项目授权、隔离能力、连接和记忆开关装配工具。项目「只读」只限制项目访问。它仍允许只读分工，记忆和外部查询另行授权。未选项目时没有文件和命令工具。
+- **本机**。[LocalEngine](../../backend/agent-local/src/main/java/com/donts/backend/agent/local/LocalEngine.java) 根据本轮项目授权、隔离能力、连接和记忆开关装配工具。项目「只读」只限制项目访问。它仍允许只读分工，记忆和外部查询另行授权。未选项目时没有文件和命令工具。
 - **共享校验**。[TaskToolCatalog](../../backend/agent-core/src/main/java/com/donts/backend/agent/application/capability/TaskToolCatalog.java) 检查宿主允许的工具及审批集合。模型可以发现尚未展示参数的工具，不能通过发现工具扩大权限。
 
 ### 查询、写作和任务控制
@@ -145,7 +145,7 @@
 - 两端关闭框架默认网页工具、自动工作区上下文、`@` 路径展开、动态技能、默认技能装载、记忆工具和钩子。技能与记忆只走上表列出的入口。
 - 关闭默认子 Agent 与动态创建入口，移除 `wait_async_results`。`delegate_tasks` 使用[受控的 Super Agent 和 Durable Job](agent-subagents.md#哪些由框架负责)，工作范围、预算和审批由原任务限定。
 - 关闭框架默认压缩、工具结果淘汰、对话转录、Harness 日志和默认追踪日志。两端使用同一套[上下文预算与自动压缩](agent-context-compaction.md#自动压缩如何保留最近的操作)。执行检查点、业务记录和操作回执各自保留。
-- 只有已启用远端沙箱的云端任务才挂接框架文件系统，去掉其隐式目录、通配搜索和文本搜索工具。其他任务关闭框架文件和 Shell 工具。本机同名操作由[项目工具](../../backend/agent-desktop/src/main/java/com/donts/backend/desktop/workspace/WorkspaceTools.java)实现，命令经过签名的 macOS 宿主。
+- 只有已启用远端沙箱的云端任务才挂接框架文件系统，去掉其隐式目录、通配搜索和文本搜索工具。其他任务关闭框架文件和 Shell 工具。本机同名操作由[项目工具](../../backend/agent-local/src/main/java/com/donts/backend/agent/local/workspace/WorkspaceTools.java)实现，命令经过签名的 macOS 宿主。
 
 具体权限、限额与挂起行为见[云端运行实现](../../backend/docs/agent-runtime.md)和[本机授权与恢复](../agent-local.md#掉线或重启后怎么继续)。
 

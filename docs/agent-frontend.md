@@ -191,7 +191,7 @@ Flutter 流式接收超时为 45 秒。Web 和 Flutter 为云端手动压缩的�
 
 本机同一任务最多请求模型 24 次，从受理起最长 15 分钟。等待审批也计时。重启、恢复和后台接续沿用原任务的剩余额度。还有任务待恢复时，先恢复或停止，再发送新消息或追加指令。已经恢复的后台分工可以与新问题并行。主 Agent 唤醒时保留正在编辑的草稿，并提供停止操作。
 
-[本机协议](../backend/agent-desktop/src/main/java/com/donts/backend/desktop/DesktopHost.java)使用私有管道版本 5。`get.children` 包含所有页里仍在运行或待汇报的子任务。`wake` 沿用原 `taskId`，另分配 `operationId`。审批和停止必须指向正在操作的那一轮。见[本机协议与翻页](agent-protocol.md#本机怎样区分每一轮)、[恢复逻辑](../apps/flutter_client/lib/features/agent/local/local_agent_recovery.dart)和[审批重启回归](../apps/flutter_client/test/features/agent/local_agent_approval_test.dart)。
+[本机协议](../backend/agent-local/src/main/java/com/donts/backend/agent/local/LocalHost.java)使用私有管道版本 5。`get.children` 包含所有页里仍在运行或待汇报的子任务。`wake` 沿用原 `taskId`，另分配 `operationId`。审批和停止必须指向正在操作的那一轮。见[本机协议与翻页](agent-protocol.md#本机怎样区分每一轮)、[恢复逻辑](../apps/flutter_client/lib/features/agent/local/local_agent_recovery.dart)和[审批重启回归](../apps/flutter_client/test/features/agent/local_agent_approval_test.dart)。
 
 ## 复现跨端验收
 

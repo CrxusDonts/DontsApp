@@ -198,7 +198,7 @@ data:{"schemaVersion":2,"eventId":"00000000-0000-4000-8000-000000000047","conver
 
 在 Mac 上把原始记录放进已授权项目，请助手核对资料并保存 `note.md`。权限选「可编辑」。仍然可以在首答后另问“什么是 SSE？”。这段对话的进度和审批只在原 Mac 上可用。
 
-[Flutter](../apps/flutter_client/lib/features/agent/local/local_agent_process.dart)通过私有管道与[随包 Java 进程](../backend/agent-desktop/src/main/java/com/donts/backend/desktop/DesktopHost.java)通信。`hello` 返回版本 5。每行是一条 UTF-8 JSON，请求和响应通过 `id` 配对，事件另带 `conversationId`、`taskId` 和 `operationId`。请求回执和任务事件可以交错到达。
+[Flutter](../apps/flutter_client/lib/features/agent/local/local_agent_process.dart)通过私有管道与[随包 Java 进程](../backend/agent-local/src/main/java/com/donts/backend/agent/local/LocalHost.java)通信。`hello` 返回版本 5。每行是一条 UTF-8 JSON，请求和响应通过 `id` 配对，事件另带 `conversationId`、`taskId` 和 `operationId`。请求回执和任务事件可以交错到达。
 
 | 本机时间线 | `taskId` | `operationId` | 消息 |
 | --- | --- | --- | --- |
@@ -222,7 +222,7 @@ data:{"schemaVersion":2,"eventId":"00000000-0000-4000-8000-000000000047","conver
 3. **重新查看预览。** 进程按原工具参数重新检查文件。恢复成功后，通过 `approval` 事件或已绑定的 `get.approval` 查看原请求。事件可能先于恢复回执到达，界面等绑定完成才开放操作。重新连接不会替用户批准。
 4. **提交一次决定。** `decide` 同时核对会话、任务 A、丙轮操作号和 `approvalId`，用 `approved` 表示允许或拒绝。重复提交同一决定会收到 `approval_expired`。如果决定已保存，恢复时按原调用继续处理。若操作已经派发却没有确定结果，回到「本机执行记录」并核实实际文件，避免重复写入。
 
-本机原任务、分工和接续共用最多 24 次模型请求。15 分钟从受理时算起，等待审批也会占用这段时间。重连不会重置期限。详见[本机授权与恢复](agent-frontend.md#恢复本机任务和待发消息)、[分页实现](../apps/flutter_client/lib/features/agent/local/local_agent_history.dart)和[本机审批](../backend/agent-desktop/src/main/java/com/donts/backend/desktop/DesktopApprovals.java)。
+本机原任务、分工和接续共用最多 24 次模型请求。15 分钟从受理时算起，等待审批也会占用这段时间。重连不会重置期限。详见[本机授权与恢复](agent-frontend.md#恢复本机任务和待发消息)、[分页实现](../apps/flutter_client/lib/features/agent/local/local_agent_history.dart)和[本机审批](../backend/agent-local/src/main/java/com/donts/backend/agent/local/LocalApprovals.java)。
 
 ## 同一份调研，两种不同的要求
 

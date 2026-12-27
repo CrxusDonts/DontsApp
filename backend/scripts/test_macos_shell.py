@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 import time
 
-from test_macos_desktop_agent import ROOT, dispose, require, run, signed_host
+from test_macos_local_agent import ROOT, dispose, require, run, signed_host
 from macos_git_fixture import repository
 
 

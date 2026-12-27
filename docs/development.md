@@ -57,13 +57,13 @@ corepack pnpm --filter @dontsapp/blog build:desktop-preview
 | --- | --- | --- |
 | 共享执行、工具、审批、预算 | 在 `backend/` 运行 `./mvnw -pl agent-core -am test` | 不启动应用容器就能运行 [AgentRuntime 示例](../backend/docs/designs/agent-core.md#在-java-宿主中执行一轮) |
 | 云端受理、PostgreSQL、知识库工具 | 使用[隔离验收脚本](../backend/docs/testing.md#用可控模型复现会话问题)，按需准备 Web 依赖和 Docker | 服务端以独立账号和库运行。审批后的操作回执对应同一任务 |
-| Mac 管道、目录授权、SQLite | 在 `backend/` 运行 `./mvnw -pl agent-desktop -am test` | 消息重试、审批重开与分工交错通过桌面业务场景 |
+| Mac 管道、目录授权、SQLite | 在 `backend/` 运行 `./mvnw -pl agent-local -am test` | 消息重试、审批重开与分工交错通过桌面业务场景 |
 | 改了两端共同的规则 | [会话契约](../backend/agent-core/src/test/java/com/donts/testing/agent/ConversationContract.java) 在两个宿主上执行 | 另问的内容不会混进原任务，恢复沿用原预算，重复确认至多写入一次 |
 
 构建本机助手需要 Apple 芯片 Mac 与包含 `jdeps`、`jpackage`、`jlink` 的 arm64 JDK 25。从仓库根目录执行。
 
 ```sh
-bash backend/scripts/build-desktop-agent.sh
+bash backend/scripts/build-local-agent.sh
 ```
 
 脚本从实际交付的 JAR 计算模块、生成压缩运行时，并用生成物执行离线恢复检查。出现 `Built …/donts-agent.app` 后，按[本机 Agent 与 macOS 构建](../apps/flutter_client/README.md#本机-agent-与-macos-构建)把它嵌入 Flutter。改动工具链或命令隔离时，还要验证签名后的子进程与 XPC。实际用户无需安装 JDK。

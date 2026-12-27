@@ -12,9 +12,9 @@ public enum AgentPrompt {
   /** 会话中展示已核验结果与已读引用的产品协议。 */
   INTERACTION("interaction.md"),
   /** 桌面端工作区边界。 */
-  DESKTOP("capabilities/desktop.md"),
+  LOCAL("capabilities/local.md"),
   /** 用户已启用本机项目记忆，按需发现并逐项确认。 */
-  DESKTOP_MEMORY("capabilities/desktop-memory.md"),
+  LOCAL_MEMORY("capabilities/local-memory.md"),
   /** 在给定材料与检索之间选择阅读路径。 */
   KNOWLEDGE("capabilities/knowledge.md"),
   /** 文档新建和编辑之间的写入边界。 */
@@ -68,7 +68,7 @@ public enum AgentPrompt {
   /** context/history-recap.md。 */
   HISTORY_RECAP("context/history-recap.md", "history_recap"),
   /** 本机没有云端的工作集句柄和资料查询能力。 */
-  DESKTOP_HISTORY_RECAP("context/desktop-history-recap.md", "history_recap"),
+  LOCAL_HISTORY_RECAP("context/local-history-recap.md", "history_recap"),
   /** 会话级压缩摘要注入模板。 */
   HISTORY_COMPACTION("context/history-compaction.md", "history_compaction"),
   /** context/working-set.md。 */

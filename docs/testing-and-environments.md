@@ -45,13 +45,13 @@ python3 backend/scripts/test_blog.py --client-root "$PWD" --caddy # 隔离博客
 | --- | --- | --- |
 | Agent 提示词、模型与工具 | `python3 backend/scripts/test_agent.py --scenario behavior` | [13 项行为评测](../backend/docs/features/agent-behavior.md)覆盖日志与代码分析、只读、审批、失败恢复、交付和费用对比。每题使用独立账号，默认使用脚本模拟模型。 |
 | Agent 综合体验 | `corepack pnpm test:agent` | 对同一份 JAR 验证交付与审批、队列、会话流式输出与恢复、模型设置。见[场景与专项入口](../backend/docs/testing.md#agent-端到端与专项场景test_agentpy)。 |
-| 端云共用会话契约 | 在 `backend/` 执行 `./mvnw -pl agent-desktop -am test` 和 `python3 scripts/test_agent.py --scenario delegation --skip-browser` | [同一组断言](../backend/docs/testing.md#agent-持久层集成-pagent-integration)分别读写 SQLite 和 PostgreSQL，使用可控模型。检查 31 轮问答后的重发、压缩、待审恢复、取消和分工中途插入独立问题 |
+| 端云共用会话契约 | 在 `backend/` 执行 `./mvnw -pl agent-local -am test` 和 `python3 scripts/test_agent.py --scenario delegation --skip-browser` | [同一组断言](../backend/docs/testing.md#agent-持久层集成-pagent-integration)分别读写 SQLite 和 PostgreSQL，使用可控模型。检查 31 轮问答后的重发、压缩、待审恢复、取消和分工中途插入独立问题 |
 | 云端后台分工（Web） | `python3 backend/scripts/test_agent.py --client-root "$PWD" --scenario delegation` | 可控模型并行读取两份材料。Chromium 检查首答、一次汇总和重载后的详情。HTTP 检查跨账号隔离、追加指令及停止一项或全部 |
 | 云端后台分工（Flutter macOS） | `python3 apps/flutter_client/scripts/test_java_workspace.py --agent-delegation --jar backend/backend-app/target/donts-backend.jar --flutter "$(command -v flutter)"` | 通过云端 API 检查原生界面的分工与会话重开 |
-| Mac 本机离线恢复 | `bash backend/scripts/build-desktop-agent.sh` | Apple Silicon 和 arm64 JDK 25。生成随包 JVM 后注入中断记录，重启检查 SQLite 回执。已批准且结果不明的命令不能重放 |
-| Mac 应用权限 | 先执行上一行，再分别运行 `python3 backend/scripts/test_macos_shell.py` 和 `python3 backend/scripts/test_macos_desktop_agent.py` | 检查 Shell 隔离和临时签名宿主的目录授权。要用 Flutter Release 产物，见[签名与发布检查](../backend/docs/testing.md#检查应用权限和签名)。Apple 公证需单独核对发布记录 |
-| Mac 本机审批重启与中途提问 | `python3 backend/scripts/test_macos_desktop_agent.py --real openai --approval-restart` | 付费模型。在待审时强杀 JVM，重新授权并恢复原审批，批准后只写一次。换成 `--real gemini --workers --interleave`，检查中途插入的写入请求审批后，原有三项只读结果才汇总 |
-| Mac 本机真实模型分工与 MCP | `python3 backend/scripts/test_desktop_capabilities.py --provider gemini --capability delegation` | 付费模型。三项读取完成后主任务提请保存 `review.md`。把 `delegation` 换成 `mcp` 会连接公开文档服务，分别审批发现与只读查询。见[本机实测](../backend/docs/testing.md#真实模型与审批恢复) |
+| Mac 本机离线恢复 | `bash backend/scripts/build-local-agent.sh` | Apple Silicon 和 arm64 JDK 25。生成随包 JVM 后注入中断记录，重启检查 SQLite 回执。已批准且结果不明的命令不能重放 |
+| Mac 应用权限 | 先执行上一行，再分别运行 `python3 backend/scripts/test_macos_shell.py` 和 `python3 backend/scripts/test_macos_local_agent.py` | 检查 Shell 隔离和临时签名宿主的目录授权。要用 Flutter Release 产物，见[签名与发布检查](../backend/docs/testing.md#检查应用权限和签名)。Apple 公证需单独核对发布记录 |
+| Mac 本机审批重启与中途提问 | `python3 backend/scripts/test_macos_local_agent.py --real openai --approval-restart` | 付费模型。在待审时强杀 JVM，重新授权并恢复原审批，批准后只写一次。换成 `--real gemini --workers --interleave`，检查中途插入的写入请求审批后，原有三项只读结果才汇总 |
+| Mac 本机真实模型分工与 MCP | `python3 backend/scripts/test_local_capabilities.py --provider gemini --capability delegation` | 付费模型。三项读取完成后主任务提请保存 `review.md`。把 `delegation` 换成 `mcp` 会连接公开文档服务，分别审批发现与只读查询。见[本机实测](../backend/docs/testing.md#真实模型与审批恢复) |
 | 云端真实模型分工 | `python3 backend/scripts/test_agent.py --scenario real-core --real-provider openai --real-delegation-only` | 付费模型。核对三个来源，批准后保存一篇文章，重复确认不多写。可换用 `gemini`。分工运行中重启、插入新问题后待审重启、追加与停止见[云端实测](../backend/docs/testing.md#用真实模型验证三项读取和一次保存) |
 | 排队与引导交互 | `python3 backend/scripts/test_agent.py --client-root "$PWD" --scenario queue` | 真实 HTTP + 桌面/移动 Chromium 验证队列编辑与补充 |
 | 输出截断与检查点续作 | `python3 backend/scripts/test_agent.py --client-root "$PWD" --scenario gemini-stream` | 在隔离服务模拟 Gemini 断流与截断，检查恢复和策略调整。原生端另到 `apps/flutter_client/` 执行 `flutter test -d macos integration_test/agent_progress_test.dart` |

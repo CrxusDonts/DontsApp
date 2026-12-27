@@ -468,7 +468,7 @@ class AgentHybridMemoryAcceptanceIT extends ManualTaskRuns {
   }
 
   @Test
-  void preferencesShareTheDesktopRulesForScopeDeduplicationCorrectionAndForgetting()
+  void preferencesShareTheLocalRulesForScopeDeduplicationCorrectionAndForgetting()
       throws Exception {
     String owner = newOwner().toString();
     SessionReference session = SandboxDatabase.liveSession(owner);

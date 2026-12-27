@@ -6,7 +6,7 @@ if [[ $# -lt 2 || ! -d "$2/Contents/Helpers" ]]; then
   exit 2
 fi
 scripts="$(cd "$(dirname "$0")" && pwd)"
-source_dir="$scripts/../../../backend/agent-desktop/src/main/macos"
+source_dir="$scripts/../../../backend/agent-local/src/main/macos"
 entitlements="$scripts/../macos/Runner/AgentHelper.entitlements"
 client="$2/Contents/Helpers/DontsShell.app"
 worker_rel=Contents/XPCServices/DontsShellWorker.xpc

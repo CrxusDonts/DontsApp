@@ -133,7 +133,7 @@ class ContainerStartupIT {
               .map(entry -> entry.getName())
               .filter(name -> name.startsWith("BOOT-INF/lib/"))
               .toList();
-      assertThat(libraries).noneMatch(name -> name.startsWith("BOOT-INF/lib/agent-desktop-"));
+      assertThat(libraries).noneMatch(name -> name.startsWith("BOOT-INF/lib/agent-local-"));
       for (String module :
           List.of(
               "common",

@@ -57,19 +57,19 @@ python3 scripts/test_java_workspace.py \
 
 ## 本机 Agent 与 macOS 构建
 
-**用户无需安装 Java。** 构建机需要 Apple 芯片 Mac、Xcode 和带 `jdeps`、`jpackage`、`jlink` 的 arm64 JDK 25。安装多个 JDK 时用 `JAVA_HOME` 指定。先按[常用命令](#常用命令)准备 Web 资源与 Flutter 依赖，再从仓库根目录执行。改动 `agent-core` 或 `agent-desktop` 后，重新构建本机助手再打包 Flutter。
+**用户无需安装 Java。** 构建机需要 Apple 芯片 Mac、Xcode 和带 `jdeps`、`jpackage`、`jlink` 的 arm64 JDK 25。安装多个 JDK 时用 `JAVA_HOME` 指定。先按[常用命令](#常用命令)准备 Web 资源与 Flutter 依赖，再从仓库根目录执行。改动 `agent-core` 或 `agent-local` 后，重新构建本机助手再打包 Flutter。
 
 ```bash
-bash backend/scripts/build-desktop-agent.sh
+bash backend/scripts/build-local-agent.sh
 cd apps/flutter_client
 flutter build macos --release --no-pub
 app=build/macos/Build/Products/Release/DontsApp.app
 bash scripts/macos_agent.sh verify "$app"
 codesign --verify --deep --strict "$app"
-python3 -B ../../backend/scripts/test_macos_desktop_agent.py --app "$PWD/$app"
+python3 -B ../../backend/scripts/test_macos_local_agent.py --app "$PWD/$app"
 ```
 
-1. [构建脚本](../../backend/scripts/build-desktop-agent.sh)用 `jdeps` 分析交付的 JAR。`jpackage` 调用 `jlink` 裁剪、压缩 Java 25 运行时。脚本用生成的启动器完成离线重启检查后，才替换 `backend/agent-desktop/target/donts-agent.app`。
+1. [构建脚本](../../backend/scripts/build-local-agent.sh)用 `jdeps` 分析交付的 JAR。`jpackage` 调用 `jlink` 裁剪、压缩 Java 25 运行时。脚本用生成的启动器完成离线重启检查后，才替换 `backend/agent-local/target/donts-agent.app`。
 2. Xcode 将助手装入 `Contents/Helpers`。[签名脚本](scripts/macos_agent.sh)从运行库向外逐层签名。助手继承应用沙箱，只有 JVM 启动器需要 JIT 权限。项目命令通过[签名 Shell 客户端与 XPC 服务](scripts/macos_shell.sh)执行。要编译项目中的 Java 源码，还需本机安装受支持的 JDK，并按次批准工具链。
 3. 最后一条命令在临时账号和项目中检查包内助手、签名和目录授权。默认不调用模型。[macOS 工作流](../../.github/workflows/build-flutter-macos.yml)还检查主应用的 Intel、arm64 架构，以及 arm64 助手的最低系统版本和权限。签名发布时会从制成的 DMG 再取应用验收。
 
@@ -79,11 +79,11 @@ python3 -B ../../backend/scripts/test_macos_desktop_agent.py --app "$PWD/$app"
 
 在 `apps/flutter_client` 下执行以下命令。首项用实际启动器核对私有管道、目录失效和待发恢复。其余场景使用模拟宿主覆盖审批中断、后台接续和历史分页。这里的测试不需要真实密钥。
 
-`DONTS_AGENT_EXECUTABLE` 要指向构建脚本在 `target` 下生成的启动器。嵌进 `DontsApp.app` 后，助手已签入 `com.apple.security.inherit`，需要继承父应用的沙箱。直接从 `flutter test` 拉起包内副本，可能在首次连接时报 `disconnected`。验证包内副本请用上面的 `test_macos_desktop_agent.py --app`。
+`DONTS_AGENT_EXECUTABLE` 要指向构建脚本在 `target` 下生成的启动器。嵌进 `DontsApp.app` 后，助手已签入 `com.apple.security.inherit`，需要继承父应用的沙箱。直接从 `flutter test` 拉起包内副本，可能在首次连接时报 `disconnected`。验证包内副本请用上面的 `test_macos_local_agent.py --app`。
 
 ```bash
 flutter test --no-pub \
-  --dart-define=DONTS_AGENT_EXECUTABLE="$PWD/../../backend/agent-desktop/target/donts-agent.app/Contents/MacOS/donts-agent" \
+  --dart-define=DONTS_AGENT_EXECUTABLE="$PWD/../../backend/agent-local/target/donts-agent.app/Contents/MacOS/donts-agent" \
   test/features/agent/local_agent_test.dart \
   test/app/local_agent_navigation_test.dart \
   test/features/agent/local_agent_approval_test.dart \
@@ -91,7 +91,7 @@ flutter test --no-pub \
   test/features/agent/local_agent_history_test.dart
 ```
 
-在上面的 `test_macos_desktop_agent.py --app` 命令末尾加 `--real openai` 或 `--real gemini` 会产生模型费用。每次可另选一个[真实模型验收场景](../../backend/docs/testing.md#本机-agent-与随包-jvm)。`--approval-restart` 检查待审时中断、恢复预览和批准后文件只追加一行。`--workers --interleave` 检查第二条消息与第一项任务的唤醒顺序。签名宿主使用临时目录授权，系统选目录界面仍需在应用内核对。
+在上面的 `test_macos_local_agent.py --app` 命令末尾加 `--real openai` 或 `--real gemini` 会产生模型费用。每次可另选一个[真实模型验收场景](../../backend/docs/testing.md#本机-agent-与随包-jvm)。`--approval-restart` 检查待审时中断、恢复预览和批准后文件只追加一行。`--workers --interleave` 检查第二条消息与第一项任务的唤醒顺序。签名宿主使用临时目录授权，系统选目录界面仍需在应用内核对。
 
 ## macOS 签名与自动更新
 

@@ -326,7 +326,7 @@
     <module>capture</module>
     <module>blog</module>
     <module>agent-core</module>
-    <module>agent-desktop</module>
+    <module>agent-local</module>
     <module>agent</module>
     <module>backend-app</module>
   </modules>

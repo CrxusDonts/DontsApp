@@ -9,11 +9,11 @@
 | 入口 | 作用 |
 | --- | --- |
 | `dev.py`、`workspace.py` | 启停本地中间件、初始化账号、启动后端或 Java + Web 联合调试环境 |
-| [build-desktop-agent.sh](build-desktop-agent.sh)、[desktop_modules.py](desktop_modules.py) | 在 Apple Silicon Mac 上打包 JVM 与助手。用 `jdeps` 检查依赖，交给 `jpackage` 和 `jlink` 生成运行时。构建末尾会离线检查冷启动与回执 |
-| [test_desktop_agent.py](test_desktop_agent.py) | `--verify-bundle` 接受启动器文件，向临时 SQLite 库放入中断记录再恢复。`--provider` 选择付费模型，检查实际读取、重启和重发 |
-| [test_desktop_capabilities.py](test_desktop_capabilities.py) | `--provider` 与 `--capability` 必填。可选 `memory`、`history`、`delegation`、`controls` 或 `mcp`。`delegation` 让三项只读分工完成后由主任务提请保存 `review.md` |
+| [build-local-agent.sh](build-local-agent.sh)、[local_modules.py](local_modules.py) | 在 Apple Silicon Mac 上打包 JVM 与助手。用 `jdeps` 检查依赖，交给 `jpackage` 和 `jlink` 生成运行时。构建末尾会离线检查冷启动与回执 |
+| [test_local_agent.py](test_local_agent.py) | `--verify-bundle` 接受启动器文件，向临时 SQLite 库放入中断记录再恢复。`--provider` 选择付费模型，检查实际读取、重启和重发 |
+| [test_local_capabilities.py](test_local_capabilities.py) | `--provider` 与 `--capability` 必填。可选 `memory`、`history`、`delegation`、`controls` 或 `mcp`。`delegation` 让三项只读分工完成后由主任务提请保存 `review.md` |
 | [test_macos_shell.py](test_macos_shell.py) | 用本机 Shell 客户端与 XPC 服务测试命令隔离、超时和取消。`--runtimes` 另测已安装的签名工具链 |
-| [test_macos_desktop_agent.py](test_macos_desktop_agent.py) | 临时签名宿主验证目录授权与冷启动。`--app` 接受 Flutter 外层应用。加 `--real` 后可用付费模型验证待审重启或分工期间插入新任务 |
+| [test_macos_local_agent.py](test_macos_local_agent.py) | 临时签名宿主验证目录授权与冷启动。`--app` 接受 Flutter 外层应用。加 `--real` 后可用付费模型验证待审重启或分工期间插入新任务 |
 | [test_agent.py](test_agent.py) | 云端 Java、数据库、HTTP/SSE 与浏览器验收。默认 `experience` 使用合成模型。`--scenario real-core --real-provider openai` 或换成 `gemini` 会调用付费模型 |
 | [test_agent_sandbox.py](test_agent_sandbox.py) | 默认使用沙箱和模型替身。`--database-only` 可单测持久化。真实 E2B 需 `--real-e2b --env-file` 和私有文件路径，另加 `--real-model` 才调用实际模型 |
 | `test_client.py` | 客户端联调验收，以及各验收脚本共用的隔离容器与进程生命周期管理 |
@@ -35,13 +35,13 @@
 以下命令均在 `backend/` 执行。先检查本机助手时，用 JDK 25 跑测试。打包和签名检查需要 Apple Silicon Mac 与 Apple 命令行工具。这一组不调用付费模型。
 
 ```bash
-./mvnw -pl agent-desktop -am package
-bash scripts/build-desktop-agent.sh
+./mvnw -pl agent-local -am package
+bash scripts/build-local-agent.sh
 python3 scripts/test_macos_shell.py
-python3 scripts/test_macos_desktop_agent.py
+python3 scripts/test_macos_local_agent.py
 ```
 
-打包成功会打印 `Built …/donts-agent.app`。若构建停在依赖扫描，先查 `agent-desktop/target/jdeps-missing.txt`。签名宿主通过后仍需单独核对发布签名和公证。实测目录授权、审批、三项读取和 MCP 的命令见[本机 Agent 与随包 JVM](../docs/testing.md#本机-agent-与随包-jvm)。
+打包成功会打印 `Built …/donts-agent.app`。若构建停在依赖扫描，先查 `agent-local/target/jdeps-missing.txt`。签名宿主通过后仍需单独核对发布签名和公证。实测目录授权、审批、三项读取和 MCP 的命令见[本机 Agent 与随包 JVM](../docs/testing.md#本机-agent-与随包-jvm)。
 
 云端场景按需选一条。需要 Docker、博客构建产物和浏览器。前三条默认执行 Maven 集成验证并生成 JAR。最后一条沙箱验收直接使用 `backend-app/target/donts-backend.jar`，单独执行前先用 `./mvnw verify` 打包当前代码。
 

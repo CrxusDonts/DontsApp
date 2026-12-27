@@ -27,7 +27,7 @@ class ToolSearchTest {
       List.of("tool_search", "search", "capture", "manage_doc", "manage_blog", "workspace");
 
   private final Toolkit kit =
-      ToolSearch.local(Schedulers.immediate())
+      ToolSearch.builtInsOnly(Schedulers.immediate())
           .toolkit(mock(RunLease.class), Set.copyOf(TOOLS), false);
 
   @Test

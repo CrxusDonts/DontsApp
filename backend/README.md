@@ -17,7 +17,7 @@
 | 分享最新稿或发布定稿 | [blog](blog) | [实时分享](blog/src/main/java/com/donts/backend/blog/application/share/DocumentShareService.java)、[发布快照](docs/features/publishing.md)与[阅读页资源](blog/frontend/README.md) |
 | 查看一次模型调用怎样执行 | [agent-core](agent-core) | 从 [AgentRuntime](agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) 读到[最小宿主测试](agent-core/src/test/java/com/donts/backend/agent/embedding/AgentRuntimeTest.java) |
 | 请云端助手改写一段话 | [agent](agent) | [跟读一次改稿](../docs/internal-agent.md#一次改稿经过哪些代码)、[审批与后台执行](docs/agent-runtime.md) |
-| 请 Mac 助手核对项目文件 | [agent-desktop](agent-desktop) | [私有管道入口](agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java)、[目录授权和重启恢复](docs/designs/agent-core.md) |
+| 请 Mac 助手核对项目文件 | [agent-local](agent-local) | [私有管道入口](agent-local/src/main/java/com/donts/backend/agent/local/LocalMain.java)、[目录授权和重启恢复](docs/designs/agent-core.md) |
 | 跨模块搜索或查看活动 | [backend-app](backend-app) | 应用装配、[全局检索](docs/features/search.md)、[活动统计](backend-app/src/main/java/com/donts/backend/application/activity/WorkspaceActivityService.java)和[数据库迁移](backend-app/src/main/resources/db/migration) |
 | 处理公共错误与响应 | [common](common) | [JSON 信封和 HTTP 例外](docs/contracts.md) |
 
@@ -46,8 +46,8 @@ python3 scripts/dev.py run
 | 命令 | 用途 |
 | --- | --- |
 | `./mvnw test` | 快速单测和架构检查 |
-| `./mvnw -pl agent,agent-desktop -am test` | 两个宿主和共用核心的快速测试，另见[端云会话契约](docs/testing.md#agent-持久层集成-pagent-integration) |
-| `bash scripts/build-desktop-agent.sh` | 在 Apple Silicon Mac 上[构建本机助手并离线检查 SQLite 恢复](docs/testing.md#本机-agent-与随包-jvm) |
+| `./mvnw -pl agent,agent-local -am test` | 两个宿主和共用核心的快速测试，另见[端云会话契约](docs/testing.md#agent-持久层集成-pagent-integration) |
+| `bash scripts/build-local-agent.sh` | 在 Apple Silicon Mac 上[构建本机助手并离线检查 SQLite 恢复](docs/testing.md#本机-agent-与随包-jvm) |
 | `./mvnw verify` | 检查并打包到 `backend-app/target/donts-backend.jar` |
 | `./mvnw verify -Pintegration` | 运行需要 Docker 的隔离集成测试 |
 | `python3 scripts/check_docs.py` | 检查后端 Markdown 文件链接 |

@@ -6,7 +6,7 @@ import secrets
 import time
 import uuid
 
-from test_desktop_agent import PROVIDERS, model_key
+from test_local_agent import PROVIDERS, model_key
 
 from .behavior.evidence import ledger, text
 from .delegation import GOALS, await_reports, background_receipt, seed_fixture

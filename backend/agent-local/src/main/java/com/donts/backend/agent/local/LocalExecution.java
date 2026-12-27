@@ -1,0 +1,68 @@
+package com.donts.backend.agent.local;
+
+import com.donts.backend.agent.application.capability.TaskToolCatalog;
+import com.donts.backend.agent.application.execution.dto.ExecutionItem;
+import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
+import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
+import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.domain.approval.ApprovalState;
+import com.donts.backend.agent.local.Conversation.Step;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** 只投影本机可展示的工具名、路径和状态，工具参数与读取结果不进入执行记录。 */
+final class LocalExecution implements ExecutionRecorder {
+  /** 主回合控制面，与输出和审批共用同一把锁。 */
+  private final LocalRun run;
+
+  /** 按初次调用顺序保存，每次进度和审批回执更新原步骤。 */
+  private final Map<String, Step> steps = new LinkedHashMap<>();
+
+  LocalExecution(LocalRun run, List<Step> restored) {
+    this.run = run;
+    restored.forEach(step -> steps.put(step.callId(), step));
+  }
+
+  List<Step> steps() {
+    return List.copyOf(steps.values());
+  }
+
+  @Override
+  public void progress(RunLease current, String action) {
+    synchronized (run) {
+      run.assertActive(current);
+      if (action != null && !action.isBlank()) {
+        run.emit("activity", Map.of("action", action));
+      }
+    }
+  }
+
+  @Override
+  public void toolExecution(RunLease current, ExecutionItemDetail detail) {
+    synchronized (run) {
+      ExecutionItem item = detail.item();
+      if (!"tool".equals(item.kind()) || !run.keepRunning()) {
+        return;
+      }
+      progress(current, item.name());
+      // 外部目录发现也以 tool_search 开始。已有审批账本时只能用受控回执结算原步骤。
+      if (!TaskToolCatalog.LOCAL_READS.contains(item.name())
+          || run.turn().effects().stream().anyMatch(e -> e.callId().equals(item.callId()))) {
+        return;
+      }
+      String state =
+          switch (item.status()) {
+            case Conversation.COMPLETED, Conversation.RUNNING -> item.status();
+            default -> Conversation.FAILED;
+          };
+      steps.put(item.callId(), new Step(item.callId(), item.name(), item.workspacePath(), state));
+    }
+  }
+
+  void settleRead(String callId, ApprovalState state) {
+    if (!state.uncertain() && state != ApprovalState.PENDING) {
+      steps.computeIfPresent(callId, (id, step) -> step.finish(state == ApprovalState.APPLIED));
+    }
+  }
+}

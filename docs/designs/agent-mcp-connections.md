@@ -33,7 +33,7 @@
 
 1. **核对服务与工具**。模型用 `connectionId=local`、`kind=read` 和完整工具名请求发现。批准 `mcp_discover` 后才连接并读取目录。仅接受已列出、明确声明只读、无破坏性标记且参数可校验的定义。至此还没有发出查询。
 2. **核对将要发出的内容**。`mcp_call` 只接受 `mode=query`。检查服务地址、工具名和完整参数，确认可以把这些内容交给该服务再批准。宿主会重新读取目录并核对定义，变更后的工具不能沿用原批准。只读声明来自服务方，请先核对服务是否可信。
-3. **阅读结果**。[本机查询客户端](../../backend/agent-desktop/src/main/java/com/donts/backend/desktop/mcp/McpReadClient.java)优先取文本块，没有文本时才尝试从结构化对象生成文本。`externalText` 最多 12 KiB，`truncated` 标明截断。需要更多信息时可缩小范围另查。没有可用结果时不能据此推断「没有匹配项」。实际查询已发出却收不到可核实的答复时，记录为结果待核实，禁止自动重放。
+3. **阅读结果**。[本机查询客户端](../../backend/agent-local/src/main/java/com/donts/backend/agent/local/mcp/McpReadClient.java)优先取文本块，没有文本时才尝试从结构化对象生成文本。`externalText` 最多 12 KiB，`truncated` 标明截断。需要更多信息时可缩小范围另查。没有可用结果时不能据此推断「没有匹配项」。实际查询已发出却收不到可核实的答复时，记录为结果待核实，禁止自动重放。
 4. **断线后核对原连接**。已受理任务恢复时核对原模型、项目授权和连接指纹。指纹包含端点、工具列表、解析方式及是否使用令牌，不保存令牌或其哈希。尚未发出的消息另按连接版本核对，更换令牌后需[改回草稿再选连接](../agent-frontend.md#恢复本机任务和待发消息)。重新打开待审任务不会替你同意请求。
 
 默认用系统 DNS。可选的 Cloudflare 解析仅在用户批准后发送服务域名，解析失败不会自动切换。移除连接无法撤回已发出的请求或模型已收到的结果。网络限制和审批回执见[本机 MCP](../../backend/docs/designs/agent-core.md#本机-mcp)。
@@ -51,4 +51,4 @@
 云端 GitHub 预设固定使用 `https://api.githubcopilot.com/mcp/`，可直接使用访问令牌。要启用浏览器授权，在 GitHub 登记应用并配置 `BACKEND_AGENT_MCP_GITHUB_CLIENT_ID`、`BACKEND_AGENT_MCP_GITHUB_CLIENT_SECRET` 和 `BACKEND_AGENT_MCP_OAUTH_CALLBACK_URL`。公开回调路径为 `/api/v1/agent/mcp/oauth/callback`。OAuth App 默认申请公开仓库权限 `public_repo`，确有私库需求时可将 `BACKEND_AGENT_MCP_GITHUB_OAUTH_SCOPES` 设为 `repo`。应用内仍按授权范围核对实际工具参数。
 
 - **云端真实写入**。仅在已获准的测试仓库执行。先用有权限的 GitHub CLI 登录，供独立读回与关闭验收 Issue。在私有环境注入 `TEST_GITHUB_MCP_REPOSITORY` 和 `TEST_GITHUB_MCP_TOKEN` 后，从仓库根目录运行 `python3 backend/scripts/test_agent.py --scenario github-mcp --skip-browser`。场景使用隔离数据库和确定性模型，经真实 GitHub MCP 创建、读回并关闭带唯一标记的 Issue。若代理 DNS 返回保留地址，可用 `TEST_GITHUB_MCP_IP` 为隔离 JVM 指定核实过的公网 A 或 AAAA 记录。TLS 仍校验原域名。
-- **本机真实查询**。按[随包 JVM 验收](../../backend/docs/testing.md#本机-agent-与随包-jvm)运行 `--capability mcp`。该场景会调用真实模型和外部文档服务，检查两次审批、查询来源以及重启后的重放与改投保护。日常可先用 `DesktopMcpTest` 检查回环服务。
+- **本机真实查询**。按[随包 JVM 验收](../../backend/docs/testing.md#本机-agent-与随包-jvm)运行 `--capability mcp`。该场景会调用真实模型和外部文档服务，检查两次审批、查询来源以及重启后的重放与改投保护。日常可先用 `LocalMcpTest` 检查回环服务。
