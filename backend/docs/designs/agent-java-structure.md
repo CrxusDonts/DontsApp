@@ -17,7 +17,7 @@
 
 | 源码事实 | 带来的具体问题 |
 | --- | --- |
-| `AgentScopeEngine` 共 793 行，既创建模型和 Harness、组装工具、消费 SDK 事件，也检查文章候选和作品能否收口。`AgentWorker` 另行选择文档工作流、检查设备会话并决定何时提交结果。 | 修改“已交付文件、仍有草稿”该怎样结束，必须同时理解 SDK 循环与 worker 的结束路径。[引擎](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java) · [worker](../../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java) |
+| `AgentScopeEngine` 共 793 行，既创建模型和 Harness、组装工具、消费 SDK 事件，也检查文章候选和作品能否收口。`AgentWorker` 另行选择文档工作流、检查设备会话并决定何时提交结果。 | 修改“已交付文件、仍有草稿”该怎样结束，必须同时理解 SDK 循环与 worker 的结束路径。[引擎](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeEngine.java) · [worker](../../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java) |
 | `MybatisTaskStore` 共 957 行，承担会话快照、任务领取、预算、流、执行历史和材料读写。`TaskStore` 通过多层接口继承组合这些能力。现有架构测试要求一个适配器实现生产调用方依赖的这些接口。 | 调用方类型已经变窄，实际实现仍很难独立替换。增加一个材料查询，也可能牵动整个任务存储的装配和测试。[存储实现](../../agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/MybatisTaskStore.java) · [现有架构测试](../../backend-app/src/test/java/com/donts/backend/bootstrap/TaskCapabilityArchitectureTest.java) |
 | `WorkspaceCheckpoints` 和 `AgentSkills` 分别返回定义在基础设施包中的 `ArchiveRestoreTarget` 和 `SkillMountTarget`。`SkillContentValidator` 直接调用 AgentScope 的 Markdown 解析器。 | 调整沙箱传输或替换解析器会影响应用层签名或校验测试。这三处可以独立修正。[检查点](../../agent/src/main/java/com/donts/backend/agent/application/sandbox/WorkspaceCheckpoints.java) · [技能服务](../../agent/src/main/java/com/donts/backend/agent/application/skill/AgentSkills.java) · [技能校验](../../agent-core/src/main/java/com/donts/backend/agent/application/skill/SkillContentValidator.java) |
 | `AgentCaptureAiEnricher` 共 1,282 行，在一个类里处理收集卡片上下文、模型选择、回退、Tavily 调用及结构化结果解析。它实现的是收集模块的 `CaptureAiEnricher`。 | 修改标签解析需要装配模型执行依赖；复用联网能力时又容易把聊天任务的预算、审批、租约整套引进后台卡片处理。[收集增强实现](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/capture/AgentCaptureAiEnricher.java) |
@@ -42,7 +42,7 @@
 
 `ToolOutcome<O>` 同样是封闭的结果族。成功带业务值；已知失败带错误类别与诊断；等待决定带原调用和提案引用；结果未知带可查询的操作引用。失败后的策略由操作性质与该结果共同决定。只读失败可以重试，未知写入只能先核实原操作。SDK 回注、执行历史和 UI 投影从同一个结果派生。正文可写“Error”而正常成功，非零退出码也可以准确记录，消费方无需分析显示文本。工具结果描述一次调用；整个任务能否交付另有依据。
 
-通用调用过程收在一个具体的 `ToolDispatcher` 里：按名称选定并解码工具，检查冻结能力与当前授权，为调用预留预算并登记开始，然后执行一次，将结果持久化并回给 SDK。它组合 handler 和已有的预算、执行历史端口。SDK 中间件只转接框架事件，同一预算和回执只有一处记账。恢复已批准的调用时，dispatcher 按原调用取回正式回执；若远端结果待核实，则返回原操作引用。这样 `OpenReference` 只实现读取，`PublishOutput` 只实现发布，二者无需各写一遍调用跟踪，也无需继承含有可选钩子的工具基类。
+通用调用过程收在一个具体的 `ToolDispatcher` 里：按名称选定并解码工具，检查冻结能力与当前授权，为调用预留预算并登记开始，然后执行一次，将结果持久化并回给 SDK。它组合 handler 和已有的预算、执行历史端口。SDK 中间件只转接框架事件，同一预算和回执只有一处记账。恢复已批准的调用时，[ApprovalResumption](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/approval/ApprovalResumption.java) 按调用号取回正式回执。结果待核实时保留阻断原因，分派器不再执行同一次写操作。这样 `OpenReference` 只实现读取，`PublishOutput` 只实现发布，二者无需各写一遍调用跟踪，也无需继承含有可选钩子的工具基类。
 
 ### 交付要求自己认识有效证据
 

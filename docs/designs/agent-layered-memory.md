@@ -22,9 +22,13 @@
 | 另一段对话做过什么 | 云端 `memory(action="recall")` 搜索其他会话中已完成、受阻或取消的任务，返回来源和摘录 |
 | 如何复用一套做法 | 云端可在 Web、macOS 和 Android 的作品卡上预览选定版本的 `SKILL.md` 并「保存为技能」。本机只提供随包技能。技能目录独立于记忆开关 |
 
-## 确定性边界 vs LLM 语义职责
+## 模型提出偏好，宿主核对证据
 
-模型判断用户表达的是长期习惯、一次性要求还是对已有规则的更正。宿主负责核对来源、作用范围、凭据风险、容量和修订。两端复用 [PreferenceChange](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/persistence/memory/PreferenceChange.java) 处理重复、修订和回执。正文上限 1,000 字符，密码、验证码、API Key、Bearer 令牌、私钥和签名链接等敏感内容会被拦截。
+模型判断用户表达的是长期习惯、一次性要求还是对已有规则的更正。宿主负责核对来源、作用范围、凭据风险、容量和修订。两端复用 [PreferenceChange](../../backend/agent-core/src/main/java/com/donts/backend/agent/domain/memory/service/PreferenceChange.java) 处理重复、修订和回执。正文上限 1,000 字符，密码、验证码、API Key、Bearer 令牌、私钥和签名链接等敏感内容会被拦截。
+
+例如已保存「周报用 Markdown 列出风险」，另一个主题又提出「周报用  ｍａｒｋｄｏｗｎ 列出风险！」。在同一范围内，两端都会返回 `UNCHANGED`，保留原文和原修订。正文去重会去掉结尾句号等标点，再统一全半角、大小写和连续空白。范围不同的两条规则可以分别生效。更正时排除正在修改的条目。
+
+[偏好字段校验](../../backend/agent-core/src/main/java/com/donts/backend/agent/domain/memory/service/PreferenceValidator.java)、[偏好召回](../../backend/agent-core/src/main/java/com/donts/backend/agent/domain/memory/service/PreferenceRecallProjector.java)和变更规则只处理授权范围内的领域对象。宿主提供生效条目与容量。两端由 [PreferenceKeys](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/persistence/preference/PreferenceKeys.java) 把规范化主题和场景编码成同一个索引键，无场景时保留 `null`。
 
 - **保存**。`save` 收到相同主题和场景的已有条目时返回 `UNCHANGED`。要把「先写结论」改为「先列风险」，先核对现有条目，带 `id`、`revision` 和新正文调用 `correct`。`forget` 同样要求条目标识和修订号。修订过期时先重新查询。
 - **本机来源**。[DesktopMemory](../../backend/agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMemory.java) 要求新正文、新主题和新场景分别是本轮用户原话中的连续短句。引用、代码、文件和工具输出不能充当证据。只说「记住刚才那段」时应请用户重述。更正时可省略不变的主题和场景。批准时重新核对账号修订，把变更与成功回执一同提交。详见[本机长期记忆](../../backend/docs/designs/agent-core.md#本机长期记忆)。
@@ -36,7 +40,7 @@
 
 1. 领取后检查来源和前台写入记录。来源任务已通过工具修改记忆时，跳过后台模型分析。
 2. [归并器](../../backend/agent/src/main/java/com/donts/backend/agent/application/memory/PreferenceConsolidation.java) 从用户原话中剔除引用块、代码块、HTML 和含凭据的行。过长时截取首尾，合计最多 8,192 字符。助手回答另取最多 600 字符帮助理解指代，只有用户原话能充当证据。
-3. [分析器](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/AgentPreferenceAnalyzer.java) 使用来源任务绑定且仍匹配的模型配置。输入连同生效和待印证条目限制在 120,000 字符内。分析不带工具，最多 45 秒、2,048 个输出 token，接收最多两项符合约定的 JSON 建议。
+3. [分析器](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/cloud/AgentPreferenceAnalyzer.java) 使用来源任务绑定且仍匹配的模型配置。输入连同生效和待印证条目限制在 120,000 字符内。分析不带工具，最多 45 秒、2,048 个输出 token，接收最多两项符合约定的 JSON 建议。
 4. 明确的规则可保存、纠正或遗忘。重复表述不新增。隐含习惯先记为 `pending`，经另一独立任务印证后才转为 `active`。待印证条目 90 天后失效。后台推理期间释放账号锁，提交前复查领取令牌、来源、前台修改、设置和记忆快照。建议中的目标和修订必须来自本次快照。
 
 ### 参考实现与取舍
@@ -46,6 +50,12 @@
 ## 冷层混合检索与异步向量化
 
 以下检索和向量索引只在云端运行。
+
+**什么时候会把内容发给向量服务？**
+
+- 前台检索先核对当前任务、账号开关和查询内容。新增偏好在语义去重前也要检查原消息是否仍有写入资格。无法通过敏感内容检查的文本不发给向量服务。等待网络期间不占用业务事务，取回结果时再核对当前授权。
+- [后台索引](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/execution/embedding/MemoryEmbeddingIndexer.java) 要求个人记忆和语义检索同时开启。选取候选、提交请求和保存向量时核对两个设置的修订。若等待时关闭记忆又重新开启，本次响应也不能按新授权入库。已发出的请求无法撤回。
+- 同一页全是敏感内容时，继续检查下一页。索引总数可能包含被跳过的记录，排查完成度时应同时查看错误和退避状态。知识库搜索与工具发现使用各自的授权。
 
 | 调用 | 范围与排序 |
 | --- | --- |

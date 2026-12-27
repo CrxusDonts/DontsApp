@@ -13,15 +13,19 @@
 
 ## 接入和执行
 
-两端分别保管连接和凭据。模型按 `tool_search` 找到本任务能访问的定义，再通过 `mcp_call` 请求操作。远端名称、描述、只读提示和响应内容都不能扩大权限。实际派发处用 [McpCallGuard](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/mcp/McpCallGuard.java) 核对连接、工具与参数。
+两端分别保管连接和凭据。模型按 `tool_search` 找到本任务能访问的定义，再通过 `mcp_call` 请求操作。远端名称、描述、只读提示和响应内容都不能扩大权限。实际派发处用 [McpCallGuard](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/mcp/McpCallGuard.java) 核对连接、工具与参数。
 
-云端将凭据按账号加密保存，连接通过出站策略校验。工具目录分页读取且有数量和大小上限。[任务开始时](../../backend/agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java)已有未撤销的连接或已授权范围，才会加入 `mcp_call`。账号尚无连接时先在设置中添加，再发送新任务。「本次只读」的云端任务不开放 MCP。[云端调用入口](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/mcp/McpCallToolHandler.java)区分三种操作。
+云端将凭据按账号加密保存，连接通过出站策略校验。工具目录分页读取且有数量和大小上限。[任务开始时](../../backend/agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java)已有未撤销的连接或已授权范围，才会加入 `mcp_call`。账号尚无连接时先在设置中添加，再发送新任务。「本次只读」的云端任务不开放 MCP。[云端调用入口](../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/mcp/cloud/McpCallToolHandler.java)区分三种操作。
 
 | `mode` | 会发生什么 |
 | --- | --- |
 | `request_access` | 暂停任务，展示服务、资源范围和原因。批准或拒绝都要用原任务所绑定的有效登录会话。GitHub 按授权的仓库限制实际参数，未知自定义服务按整条连接授权 |
 | `query` | 已获准的只读工具直接查询，保存带来源的材料。先返回最多 16 KiB 的正文，截断时可按材料引用和 `nextOffset` 续读 |
 | `action` | 生成固定参数的写入提案。人工确认或自动批准后入队，主任务等外部回执再继续。操作可能已发出却没有可靠结果时标为 `unknown`，不自动重发 |
+
+例如，用户要查一张装箱单，模型只能用 `request_access` 提交 `service` 和 `reason`，可以在 `resource` 中建议范围。GitHub 用 `owner/repo`，其他服务用 `connection`。具体连接由用户选择。若申请里还传了 `connectionId`，工具返回 `needs_correction`，指出哪一项需要去掉。此时没有产生授权提案，也没有发出查询。
+
+批准后，模型用 `tool_search` 查询可用定义，再按 `query` 传入 `connectionId`、`toolName` 和对象类型的 `arguments`。这三种操作的说明和校验都来自[同一份字段定义](../../backend/agent-core/src/main/java/com/donts/backend/agent/application/execution/tool/ToolActionSchema.java)。纠正参数不能替代用户授权。
 
 ### Mac 本机怎样查询
 

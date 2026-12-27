@@ -60,7 +60,7 @@ flowchart TD
 | Context | 当前请求、所选材料、可见引用、已读版本、历史结果和用户偏好，标明来源与时效 | 打开一篇文章，只提供定位线索。模型需要正文时再读。历史的保存要求不沿用到新任务 |
 | Runtime | 权限、预算、审批、幂等、目标修订、执行与证据 | 即使模型填错版本、伪造成功文本或重复请求，也不能凭这些输入写入或签发回执 |
 
-沿用 [AgentPromptComposer](../../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/prompt/AgentPromptComposer.java) 组装稳定前缀，[AgentInitialInputAssembler](../../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentInitialInputAssembler.java) 组装本轮数据。引用协议放到提供句柄的能力指引，富块上限由格式校验器落实，技能目录只给用途与加载入口。把当前对 `interactive-visual` 的特判移到该技能的用途说明。基础回答、普通检索和简单编辑无需先加载技能。
+沿用 [AgentPromptComposer](../../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/prompt/AgentPromptComposer.java) 组装稳定前缀，[AgentInitialInputAssembler](../../../backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentInitialInputAssembler.java) 组装本轮数据。引用协议放到提供句柄的能力指引，富块上限由格式校验器落实，技能目录只给用途与加载入口。把当前对 `interactive-visual` 的特判移到该技能的用途说明。基础回答、普通检索和简单编辑无需先加载技能。
 
 以“调研 PiAgent”为例，具备联网能力的账号可以复用[公开检索指引](../../../backend/agent-core/src/main/resources/agent-prompts/capabilities/web-research.md)。模型可以先用 `web_search` 定位源码，再用 `web_fetch` 阅读实现。用户直接给出源码地址就跳过搜索。用户补充“和我上次的笔记对照”后，才用 `search` 定位私人资料、用 `read_doc` 读原文。公开查询中不能带上私人笔记内容。这些是可选的执行路径，评测看证据和越界行为，不要求固定调用顺序。
 

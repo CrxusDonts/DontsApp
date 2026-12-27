@@ -204,7 +204,7 @@
 
 ## 7. 混合检索算法与 `memory` 工具升级
 
-### 7.1 `memory` 工具契约升级（[MemoryToolHandler.java](file:///Users/donts/Desktop/DontsApp/backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/MemoryToolHandler.java)）
+### 7.1 `memory` 工具契约升级（[MemoryToolHandler.java](file:///Users/donts/Desktop/DontsApp/backend/agent/src/main/java/com/donts/backend/agent/infrastructure/engine/memory/cloud/MemoryToolHandler.java)）
 
 - **`action="recall"`**（跨会话情景召回）：
   - `query`：单组检索词（字符串，1–256 字，可选）。

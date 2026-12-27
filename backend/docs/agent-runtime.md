@@ -28,16 +28,20 @@
 | [ConversationMessageService](../agent/src/main/java/com/donts/backend/agent/application/conversation/ConversationMessageService.java) · [CapabilityAdmission](../agent/src/main/java/com/donts/backend/agent/application/capability/CapabilityAdmission.java) | 校验操作号、归属和输入，冻结本次任务的能力，原子保存用户消息与排队任务。 |
 | [CloudTaskHandoff](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskHandoff.java) · [CloudTaskAdapter](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapter.java) | 将已提交的输入交给 Durable。取得执行权后，按原会话、目标修订与预算周期绑定运行。 |
 | [AgentWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/task/AgentWorker.java) · [TaskRunner](../agent/src/main/java/com/donts/backend/agent/application/execution/TaskRunner.java) | 准备历史与工作材料。普通任务进入模型循环，收集整理和文章改图走各自的固定工作流。 |
-| [AgentScopeEngine](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java) · [DesktopEngine](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) | 宿主提供这轮可访问的材料、模型、工具和审批记录，云端还可提供已授权的沙箱。 |
+| [AgentScopeEngine](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeEngine.java) · [DesktopEngine](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) | 宿主提供这轮可访问的材料、模型、工具和审批记录，云端还可提供已授权的沙箱。 |
 | [AgentRuntime](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) · [AgentScopeLoop](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java) | 核验租约与能力快照，恢复框架上下文，处理模型流、工具结果、审批暂停、后台接续和交付检查。 |
 | [DocumentAuthoringService](../agent/src/main/java/com/donts/backend/agent/application/content/DocumentAuthoringService.java) · [ProposalDecisions](../agent/src/main/java/com/donts/backend/agent/application/approval/ProposalDecisions.java) · [TaskDelivery](../agent/src/main/java/com/donts/backend/agent/application/execution/TaskDelivery.java) | 云端生成待审稿，按用户决定提交或拒绝，核对写入、引用与交付记录后再结束任务。 |
 
 ### 工具如何进入模型循环
 
+[AgentEngineConfiguration](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentEngineConfiguration.java) 在启动时组装持久化端口、模型工厂和工具依赖。`CloudTools` 持有可复用的工具实现。`AgentScopeEngine` 每轮只绑定当前任务的材料、模型访问、沙箱、审批和交付检查。会话授权、目录句柄和模型请求状态不会进入这些共享实例。
+
 1. 宿主通过 [RunBindings](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/RunBindings.java) 提供本轮上下文、工具与审批处理。模型版本和凭据由各自的 `ModelAccess` 解析。共享运行入口见[在 Java 宿主中执行一轮](designs/agent-core.md#在-java-宿主中执行一轮)。
-2. [LeaseStream](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java) 让宿主向 [RunToolRegistry](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/RunToolRegistry.java) 注册工具，拒绝越权注册和同名覆盖。云端的 [CloudRunTools](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/CloudRunTools.java) 同时接入应用层工具和 [DocumentAuthoringTools](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/contentedit/DocumentAuthoringTools.java) 等框架原生工具。
+2. [LeaseStream](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/LeaseStream.java) 让宿主向 [RunToolRegistry](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/RunToolRegistry.java) 注册工具，拒绝越权注册和同名覆盖。云端的 [CloudTools](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/CloudTools.java) 同时接入应用层工具和 [DocumentAuthoringTools](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/contentedit/DocumentAuthoringTools.java) 等框架原生工具。
 3. 无论是否使用沙箱，均由 [HarnessFactory](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/HarnessFactory.java) 构建主任务的 `HarnessAgent`。它先比对业务工具与能力快照，再核验框架补入文件工具后的完整目录。云端沙箱提供文件环境、路径校验和同步回调，本机工具不能借此取得云端能力。
-4. [AgentScopeToolBridge](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeToolBridge.java) 把应用层调用送往 [ToolDispatcher](../agent/src/main/java/com/donts/backend/agent/application/execution/tool/ToolDispatcher.java)。[TaskExecutionMiddleware](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/TaskExecutionMiddleware.java) 在执行前检查权限，按分发器已接管的工具名划分计费和追踪职责，避免一次调用扣两次额度。
+4. [AgentScopeToolBridge](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeToolBridge.java) 把应用层调用送往 [ToolDispatcher](../agent/src/main/java/com/donts/backend/agent/application/execution/tool/ToolDispatcher.java)。[TaskExecutionMiddleware](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/TaskExecutionMiddleware.java) 在执行前检查权限，按分发器已接管的工具名划分计费和追踪职责，避免一次调用扣两次额度。
+
+模型提出写入文章的请求后，主循环可能因等待决定而挂起。恢复时，[ApprovalResumption](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/approval/ApprovalResumption.java) 先查业务回执，按原工具调用号向检查点提交结果。实际写入只在审批处理路径执行。若外部操作已经发出却没有确定结果，保留 `external_outcome_unknown` 供用户核对，不再经分派器重试或重复计费。
 
 ### 依赖与运行资源
 
@@ -57,7 +61,7 @@
 | --- | --- | --- |
 | [ExternalActionWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/externalaction/ExternalActionWorker.java) | 每 500 毫秒检查一次，每进程最多 2 项 | 领取已批准或自动获准的 MCP 外部操作，复核授权后派发 |
 | [AgentSchedulePoller](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/schedule/AgentSchedulePoller.java) | 每轮间隔 1 秒 | 领取到期计划，向原会话提交任务并推进计划 |
-| [MemoryEmbeddingWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/embedding/MemoryEmbeddingWorker.java) | 可主动唤醒，空闲间隔 5 秒 | 为启用语义检索的账号更新记忆和情景索引，清理撤销项 |
+| [MemoryEmbeddingWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/embedding/MemoryEmbeddingWorker.java) | 可主动唤醒，空闲间隔 5 秒 | 为同时开启个人记忆和语义检索的账号更新偏好与情景索引，清理撤销项 |
 | [MemoryReviewWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/memory/MemoryReviewWorker.java) | 默认每 5 秒检查，连续输入先等待 30 秒静默窗口 | 审阅偏好、归并重复记忆并维护记录 |
 | [SandboxRecoveryWorker](../agent/src/main/java/com/donts/backend/agent/infrastructure/execution/sandbox/SandboxRecoveryWorker.java) | 每轮间隔 2 秒 | 回收过期运行和临时工作区检查点，保留已发布作品 |
 
@@ -181,6 +185,8 @@
 
 ### 工具输出和摘要
 
+云端首次执行某一目标修订时，[TaskLeaseOrchestrator](../agent/src/main/java/com/donts/backend/agent/application/task/TaskLeaseOrchestrator.java) 在同一事务中读取候选历史，冻结历史窗口和工作集。审批恢复、重新取得租约或收到分工结果时，沿用已冻结的内容。本机收到分工结果后，[DesktopEngine](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) 从 Durable 检查点接回原任务，不再读取插问后的 SQLite 会话尾部。
+
 先限制每次工具返回的内容，再决定是否压缩。文件文本默认每页 16 KiB，材料和网页片段最多 32 KiB。沙箱命令保留开头 4 KiB 和结尾 12 KiB。内联图片超过 16 张时缩减至最近 4 张。
 
 - [ContextCompactionMiddleware](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/ContextCompactionMiddleware.java) 在主模型请求前估算输入。达到有效输入窗口的 80% 时尝试压缩较早轮次，保留配对的工具调用和结果。上游在可见输出前报告超窗时，最多再做一次应急压缩重试。
@@ -198,14 +204,14 @@
 
 **最后一项结束。** [BackgroundCompletion](../agent-core/src/main/java/com/donts/backend/agent/application/task/dto/BackgroundCompletion.java) 等尚未消费的分工全部结束，且至少有一项成功并带回证据。两端以原始顺序中最后一项的 ID 派生稳定受理号，完成先后不影响顺序。失败和单停会保留在结果里。若没有可用证据，就不启动新一轮。
 
-**原任务接着写文章。** [TaskWake](../agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/TaskWake.java) 在云端复核原设备会话、任务状态、目标修订和预算周期，记录该组结果已被接纳。[BackgroundInput](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/BackgroundInput.java) 向原主循环加入一次后台通知。若主线程已处理另一问题，且没有可用的原任务检查点，则用原任务冻结的输入和上次答复恢复。后续可以读资料、再分工、拟稿和申请写入，仍使用原任务的权限和余额。
+**原任务接着写文章。** [TaskWake](../agent/src/main/java/com/donts/backend/agent/infrastructure/persistence/task/TaskWake.java) 在云端复核原设备会话、任务状态、目标修订和预算周期，记录该组结果已被接纳。[BackgroundInput](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/BackgroundInput.java) 向原主循环加入一次后台通知。若主线程已处理另一问题，按 `wakeFrom` 找到派发分工的成功回合，从已结算的检查点取回原任务的完整模型状态。若检查点无法核实，停止该次接续。压缩后保留最近一次已接纳的批次标识。后续可以读资料、再分工、拟稿和申请写入，仍使用原任务的权限和余额。
 
 | 接续时客户端看到什么 | 怎样关联 |
 | --- | --- |
 | 云端保留此前的答复 | 按原完成时间保存 `role=assistant`、`kind=background_reply` 的消息。`message` 事件同时带上最新任务，`wakeStartedAt` 标出新一轮的进度与审批起点。 |
 | 本机收到 `wake` 事件 | 同一个 `taskId` 使用新的 `operationId`，原答保留，续答只有助手消息。按操作号定位决定或停止请求。 |
 
-两端都不会多出一条用户消息。重复通知不能再开启同一组接续。完整顺序见[后台分工怎样唤醒原任务](../../docs/agent-protocol.md#后台分工怎样唤醒原任务)。
+两端都不会多出一条用户消息。重复通知不能再开启同一组接续。父任务受阻、取消、原设备会话失效或目标修订改变后，宿主关闭受影响的分工。已发出的请求仍可按原请求号结算，不能再开始新的读取或唤醒原目标。完整顺序见[后台分工怎样唤醒原任务](../../docs/agent-protocol.md#后台分工怎样唤醒原任务)。
 
 | 云端控制 | 行为 |
 | --- | --- |
@@ -218,7 +224,7 @@
 
 ### 分层记忆、定时任务与分支对话
 
-- **分层记忆**。工作记忆来自当前会话。云端情景检索使用终态任务和交付记录。偏好有待审核、生效和撤销状态，模型请求只临时装入允许范围内的偏好。云端可后台归并并保护手工修改，本机按账号与项目隔离。见[分层记忆](../../docs/designs/agent-layered-memory.md)和[本机长期记忆](designs/agent-core.md#本机长期记忆)。
+- **分层记忆**。工作记忆来自当前会话。云端情景检索使用终态任务和交付记录。偏好有待审核、生效和撤销状态，模型请求只临时装入允许范围内的偏好。两端共用主题、正文去重和更正规则。云端后台归并时保护手工修改，本机按账号与项目隔离。云端向量检索在网络调用前核对资格，返回后重新检查，网络等待期间释放数据库事务。见[分层记忆](../../docs/designs/agent-layered-memory.md)和[本机长期记忆](designs/agent-core.md#本机长期记忆)。
 - **云端定时计划**。`manage_schedule` 在原会话创建单次或五段 cron 计划，时区使用 IANA 标识。到期任务核对创建或恢复时绑定的设备会话，采用触发时的模型、预算和审批设置，不继承原任务的临时收集授权或 MCP 快照。
 - **云端分支**。`POST /api/v1/agent/conversations/{id}/forks` 按 `operationId` 和消息锚点保存截至该位置的可见文字与压缩边界。原会话的提案、收集授权与任务回执留在原处。
 
@@ -239,7 +245,7 @@
 
 | 变量 | 作用 |
 | --- | --- |
-| `BACKEND_AGENT_MCP_MASTER_KEY_V1` | Base64 编码的 32 字节主密钥，缺省使用 `BACKEND_AGENT_CREDENTIAL_MASTER_KEY`。轮换时用 `backend.agent.mcp.master-keys.<ver>` 保留旧版解密能力。 |
+| `BACKEND_AGENT_MCP_MASTER_KEY_V1` | Base64 编码的 32 字节主密钥，缺省使用 `BACKEND_AGENT_CREDENTIAL_MASTER_KEY`。轮换时用 `backend.agent.mcp.master-keys.<ver>` 按密钥版本解密已保存的凭据。 |
 | `BACKEND_AGENT_MCP_OAUTH_CALLBACK_URL` | 公网可访问的 OAuth 回调地址 |
 | `BACKEND_AGENT_MCP_GITHUB_CLIENT_ID` 与 `BACKEND_AGENT_MCP_GITHUB_CLIENT_SECRET` | GitHub OAuth App 凭据，也可通过个人访问令牌接入 |
 | `BACKEND_AGENT_MCP_GITHUB_OAUTH_SCOPES` | GitHub OAuth 权限，默认 `public_repo` |

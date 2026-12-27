@@ -121,15 +121,17 @@ Redis 统一使用单一 `RedissonClient`：承载 Sa-Token 官方 Redisson/Jack
 
 一个会话在创建时选定云端或本机。定位执行问题时，先按执行端查受理和恢复，再看同一套 Java 执行代码。
 
+端云共享的执行策略和宿主的存储实现各有依赖边界。[架构测试](../backend-app/src/test/java/com/donts/backend/bootstrap/ArchitectureTest.java) 约束领域规则不引用框架，持久化实现通过端口、数据对象和领域类型协作。[模块检查](../backend-app/src/test/java/com/donts/backend/bootstrap/ModuleTopologyTest.java) 防止 `agent-core` 和云端 `agent` 的基础设施使用同一个 Java 包。
+
 | 从哪里跟读 | 验证什么 |
 | --- | --- |
-| 云端 [CloudTaskHandoff](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskHandoff.java) → [CloudTaskAdapter](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapter.java) → [AgentScopeEngine](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeEngine.java) | 消息和任务先在业务事务中提交。取得执行权后核对账号、设备会话、目标修订和预算。云端宿主提供知识库工具、[MCP 授权](agent-runtime.md#经审批的外部服务操作)、交付检查与[按需 E2B 沙箱](features/agent-sandbox.md) |
+| 云端 [CloudTaskHandoff](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskHandoff.java) → [CloudTaskAdapter](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudTaskAdapter.java) → [AgentScopeEngine](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/cloud/AgentScopeEngine.java) | 消息和任务先在业务事务中提交。取得执行权后核对账号、设备会话、目标修订和预算。云端宿主提供知识库工具、[MCP 授权](agent-runtime.md#经审批的外部服务操作)、交付检查与[按需 E2B 沙箱](features/agent-sandbox.md) |
 | 本机 [DesktopMain](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopMain.java) → [DesktopSession](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopSession.java) → [DesktopEngine](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopEngine.java) | Flutter 通过私有管道发送请求。宿主核对项目目录和本次授权，在账号的 `agent.db` 记录会话、审批与回执。进程重启后，需重新取得本轮所需的凭据和目录权限才能接续 |
 | 共用 [AgentRuntime](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentRuntime.java) → [AgentScopeLoop](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/AgentScopeLoop.java) | 核对租约和本次授权的工具。模型、预算、存储和审批能力由宿主提供。需要审批却缺少审批入口时，运行在调用模型前就会被拒绝。最小接入示例见 [AgentRuntimeTest](../agent-core/src/test/java/com/donts/backend/agent/AgentRuntimeTest.java) |
 
 [AgentScope Java `2.1.0-beta2`](dependencies.md#agentscope-与模型传输) 的 `DurableRuntime` 调度同一会话内串行的主回合，管理运行租约、检查点和中断接管。云端用 [PostgresBackend](../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/durable/cloud/CloudRuntimeConfiguration.java)，本机在[每个会话的独立目录](../agent-desktop/src/main/java/com/donts/backend/desktop/DesktopState.java)使用 `LocalBackend`。恢复执行时还要核对业务回执。已批准却无法确认执行结果的写操作不会自动重放。
 
-例如，请助手核对三份记录再写一篇报告。[SuperAgentRouter](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentRouter.java) 将已准入的读取任务交给 AgentScope 的 `AsyncSubagent` 和独立 Job。后台读取期间，用户可以继续提问，也可以[给指定分工追加指令或单独停止](contracts.md#个人-agent-接口)。整组结束且有可用结果时，主任务沿用已有权限和预算继续处理，写入仍需遵循本次任务的审批规则。全部停止或原任务已撤销时，不会因此发起写入。
+例如，请助手核对三份记录再写一篇报告。[SuperAgentRouter](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/superagent/SuperAgentRouter.java) 将已准入的读取任务交给 AgentScope 的 `AsyncSubagent` 和独立 Job。后台读取期间，用户可以继续提问，也可以[给指定分工追加指令或单独停止](contracts.md#个人-agent-接口)。整组结束且有可用结果时，从派发这组工作的回合恢复模型状态。即使用户已插问或原任务又派出第二批工作，主任务仍沿用已有权限和预算，写入仍需遵循本次任务的审批规则。全部停止或原任务已撤销时，不会因此发起写入。
 
 详见[云端任务生命周期](agent-runtime.md)、[本机权限与恢复](designs/agent-core.md)和[跨端消息、任务与事件](../../docs/agent-runtime.md)。
 

@@ -79,6 +79,8 @@ python3 -B ../../backend/scripts/test_macos_desktop_agent.py --app "$PWD/$app"
 
 在 `apps/flutter_client` 下执行以下命令。首项用实际启动器核对私有管道、目录失效和待发恢复。其余场景使用模拟宿主覆盖审批中断、后台接续和历史分页。这里的测试不需要真实密钥。
 
+`DONTS_AGENT_EXECUTABLE` 要指向构建脚本在 `target` 下生成的启动器。嵌进 `DontsApp.app` 后，助手已签入 `com.apple.security.inherit`，需要继承父应用的沙箱。直接从 `flutter test` 拉起包内副本，可能在首次连接时报 `disconnected`。验证包内副本请用上面的 `test_macos_desktop_agent.py --app`。
+
 ```bash
 flutter test --no-pub \
   --dart-define=DONTS_AGENT_EXECUTABLE="$PWD/../../backend/agent-desktop/target/donts-agent.app/Contents/MacOS/donts-agent" \

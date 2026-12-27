@@ -149,6 +149,8 @@ python3 scripts/test_desktop_agent.py --verify-bundle agent-desktop/target/donts
 
 #### 检查应用权限和签名
 
+要从 [Flutter 测试进程](../../apps/flutter_client/README.md#验证本机交互)检查管道和待发恢复，请使用 `agent-desktop/target` 下的独立启动器。检查已嵌入应用的助手时，用签名宿主提供父进程沙箱和目录授权。两种入口分别验证客户端协议和应用权限。
+
 ```bash
 python3 scripts/test_macos_shell.py
 python3 scripts/test_macos_desktop_agent.py

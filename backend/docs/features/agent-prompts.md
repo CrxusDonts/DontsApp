@@ -138,7 +138,7 @@
 
 ## 管理工具怎样按需加载
 
-查询外部工具时，[目录实现](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/mcp/McpToolDirectory.java)一次读取当前授权，按连接核验目录版本，再从可见工具中匹配。发现和执行之间可能撤权，实际调用还会重新校验。外部工具定义不进入向量检索。
+查询外部工具时，[目录实现](../../agent/src/main/java/com/donts/backend/agent/infrastructure/engine/mcp/cloud/McpToolDirectory.java)一次读取当前授权，按连接核验目录版本，再从可见工具中匹配。发现和执行之间可能撤权，实际调用还会重新校验。外部工具定义不进入向量检索。
 
 > 工作区有几篇文章、几张未归档且不在回收站的卡片？只看目录和收集箱统计，不要打开正文。
 
