@@ -25,7 +25,7 @@ import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFa
 import com.donts.backend.agent.infrastructure.engine.sandbox.SandboxToolBindings;
 import com.donts.backend.agent.infrastructure.sandbox.ManagedSandbox;
 import com.donts.backend.identity.api.ExecutionIdentity;
-import com.donts.testing.agent.ModelTestFactory;
+import com.donts.testing.agent.provider.ModelTestFactory;
 import io.agentscope.core.model.Model;
 import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.core.tool.ToolCallParam;

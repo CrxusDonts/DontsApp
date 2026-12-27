@@ -14,6 +14,8 @@
 
 Gemini 模型标识可填如 `gemini-flash-latest`，由 SDK 自动拼接 API 版本与模型路径。开启代理会将该服务商的模型密钥与请求内容转发至账号配置的出站代理 Worker；代理未启用或不可用时请求失败。Responses 与支持思考的 Gemini 模型均支持配置思考强度与原生推理摘要（`reasoningSummary`，新建 Gemini 思考档案默认开启以流式输出 `thought` 保活）。
 
+云端与 Mac 本机任务共用此目录、默认模型和出站策略。Mac 从当前登录会话发起[单次模型请求](../designs/agent-core.md#本机执行怎样请求模型)，服务端核对账号、档案与配置版本。已停用、归档或版本变更的模型不能用同名配置替换。供应商密钥不会发给本机执行器。
+
 ## 服务商保存与版本联动
 
 - 服务商接口：`GET/POST /api/v1/agent/model-providers`、`PUT /api/v1/agent/model-providers/{providerId}` 与 `POST /api/v1/agent/model-providers/{providerId}/archive`。归档服务商前须先归档其全部模型，并解除已启用的语义检索对它的引用；模型通过 `providerId` 关联服务商。两个目录均按账号隔离，响应不返回明文或密文 Key。

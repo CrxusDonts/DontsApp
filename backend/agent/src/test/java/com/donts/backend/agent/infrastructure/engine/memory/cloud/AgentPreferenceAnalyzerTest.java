@@ -20,7 +20,7 @@ import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.common.json.JsonUtils;
-import com.donts.testing.agent.ModelTestFactory;
+import com.donts.testing.agent.provider.ModelTestFactory;
 import com.sun.net.httpserver.HttpServer;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;

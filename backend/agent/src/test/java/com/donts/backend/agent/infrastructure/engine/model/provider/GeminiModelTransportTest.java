@@ -1,8 +1,8 @@
-package com.donts.backend.agent.infrastructure.engine;
+package com.donts.backend.agent.infrastructure.engine.model.provider;
 
-import static com.donts.testing.agent.ModelTransportFixture.base;
-import static com.donts.testing.agent.ModelTransportFixture.endpoint;
-import static com.donts.testing.agent.ModelTransportFixture.server;
+import static com.donts.testing.agent.provider.ModelTransportFixture.base;
+import static com.donts.testing.agent.provider.ModelTransportFixture.endpoint;
+import static com.donts.testing.agent.provider.ModelTransportFixture.server;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -21,10 +21,9 @@ import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
-import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.common.net.OutboundProxyConfig;
-import com.donts.testing.agent.ModelTestFactory;
+import com.donts.testing.agent.provider.ModelTestFactory;
 import com.sun.net.httpserver.HttpServer;
 import io.agentscope.core.message.*;
 import io.agentscope.core.model.*;

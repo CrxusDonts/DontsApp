@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.engine.cloud;
 
-import static com.donts.testing.agent.ModelTransportFixture.endpoint;
-import static com.donts.testing.agent.ModelTransportFixture.server;
+import static com.donts.testing.agent.provider.ModelTransportFixture.endpoint;
+import static com.donts.testing.agent.provider.ModelTransportFixture.server;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
@@ -19,7 +19,7 @@ import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.common.json.JsonUtils;
-import com.donts.testing.agent.ModelTestFactory;
+import com.donts.testing.agent.provider.ModelTestFactory;
 import io.agentscope.core.message.AssistantMessage;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;

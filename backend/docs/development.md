@@ -106,11 +106,11 @@ bash scripts/build-local-agent.sh
 
 第一条用可控模型和临时 SQLite 库运行测试。第二条需要 Apple Silicon Mac、Apple 命令行工具和 arm64 JDK 25。脚本用 `jdeps` 分析运行依赖，交给 `jpackage` 调用 `jlink` 生成裁剪后的 JVM。在新建的包上通过离线恢复检查后，才会替换 `agent-local/target/donts-agent.app`。如果只验证 Java 代码，执行第一条即可。
 
-Flutter 通过[私有标准管道](designs/agent-core.md#flutter-路由和管道)与 [LocalMain](../agent-local/src/main/java/com/donts/backend/agent/local/LocalMain.java) 通信，无需启动 `dev.py`。模型设置保存在独立的钥匙串条目，密钥随本轮请求传给助手。重启后若无法接续文件操作，先核对账号、目录身份与授权。签名组件与真实模型要分别验证，见[本机测试步骤](testing.md#本机-agent-与随包-jvm)。
+Flutter 通过[私有标准管道](designs/agent-core.md#flutter-路由和管道)与 [LocalMain](../agent-local/src/main/java/com/donts/backend/agent/local/LocalMain.java) 通信。本机任务仍需要可访问的业务服务。Flutter 沿用登录会话请求账号模型，供应商密钥只在服务端使用。重启后若无法接续文件操作，先核对账号、目录身份与授权。签名组件与真实模型要分别验证，见[本机测试步骤](testing.md#本机-agent-与随包-jvm)。
 
 ### 调试云端会话
 
-启用云端模型前，通过进程环境或私有的 `backend/agent-model.env` 提供 `BACKEND_AGENT_CREDENTIAL_MASTER_KEY`。值为 32 字节随机密钥的 Base64 编码。它用于解密账号保存的凭据，与服务商的 API Key 分开保管。[配置加载器](../scripts/agent_config.py)优先使用显式环境变量。
+启用账号模型前，通过进程环境或私有的 `backend/agent-model.env` 提供 `BACKEND_AGENT_CREDENTIAL_MASTER_KEY`。值为 32 字节随机密钥的 Base64 编码。它用于解密账号保存的凭据，与服务商的 API Key 分开保管。[配置加载器](../scripts/agent_config.py)优先使用显式环境变量。
 
 已有数据库必须沿用原密钥。首次配置请使用受限权限保存并单独备份，勿在终端、日志、截图中展示或提交。重启工作区后，在「设置 → 模型服务」保存服务商、模型档案和默认对话模型。Tavily、E2B 和出站代理在「连接与授权」维护。详见[模型设置](features/model-settings.md)与[工具服务](features/tool-service-settings.md)。
 

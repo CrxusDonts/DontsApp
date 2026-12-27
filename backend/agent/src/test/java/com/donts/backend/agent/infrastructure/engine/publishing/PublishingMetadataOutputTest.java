@@ -15,7 +15,7 @@ import com.donts.backend.blog.api.PublishingMetadataSuggestions.Article;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
-import com.donts.testing.agent.ModelTestFactory;
+import com.donts.testing.agent.provider.ModelTestFactory;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.TextBlock;

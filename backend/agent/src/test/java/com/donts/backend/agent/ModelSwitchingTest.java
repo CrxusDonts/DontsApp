@@ -14,7 +14,7 @@ import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.infrastructure.engine.cloud.HarnessFixture;
-import com.donts.testing.agent.ModelTestFactory;
+import com.donts.testing.agent.provider.ModelTestFactory;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.model.*;
 import java.util.List;

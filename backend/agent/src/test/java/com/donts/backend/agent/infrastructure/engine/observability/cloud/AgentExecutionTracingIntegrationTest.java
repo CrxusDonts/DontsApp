@@ -47,7 +47,7 @@ import com.donts.backend.agent.infrastructure.engine.workflow.DocumentWorkflowEx
 import com.donts.backend.agent.infrastructure.persistence.task.DocumentWorkflowProgress;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
-import com.donts.testing.agent.ModelTestFactory;
+import com.donts.testing.agent.provider.ModelTestFactory;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentEvent;
 import io.agentscope.core.event.ToolResultEndEvent;

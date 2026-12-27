@@ -1,15 +1,15 @@
-package com.donts.backend.agent.infrastructure.engine;
+package com.donts.backend.agent.infrastructure.engine.model.provider;
 
-import static com.donts.testing.agent.ModelTransportFixture.base;
-import static com.donts.testing.agent.ModelTransportFixture.event;
-import static com.donts.testing.agent.ModelTransportFixture.messages;
-import static com.donts.testing.agent.ModelTransportFixture.server;
-import static com.donts.testing.agent.ModelTransportFixture.terminal;
+import static com.donts.testing.agent.provider.ModelTransportFixture.base;
+import static com.donts.testing.agent.provider.ModelTransportFixture.event;
+import static com.donts.testing.agent.provider.ModelTransportFixture.messages;
+import static com.donts.testing.agent.provider.ModelTransportFixture.server;
+import static com.donts.testing.agent.provider.ModelTransportFixture.terminal;
 import static org.assertj.core.api.Assertions.*;
 
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
 import com.donts.backend.common.json.JsonUtils;
-import com.donts.testing.agent.ModelTestFactory;
+import com.donts.testing.agent.provider.ModelTestFactory;
 import io.agentscope.core.message.*;
 import io.agentscope.core.model.*;
 import java.nio.charset.StandardCharsets;

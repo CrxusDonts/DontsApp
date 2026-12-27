@@ -1,8 +1,8 @@
-package com.donts.backend.agent.infrastructure.engine;
+package com.donts.backend.agent.infrastructure.engine.model.provider;
 
-import static com.donts.testing.agent.ModelTransportFixture.base;
-import static com.donts.testing.agent.ModelTransportFixture.endpoint;
-import static com.donts.testing.agent.ModelTransportFixture.server;
+import static com.donts.testing.agent.provider.ModelTransportFixture.base;
+import static com.donts.testing.agent.provider.ModelTransportFixture.endpoint;
+import static com.donts.testing.agent.provider.ModelTransportFixture.server;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -14,9 +14,8 @@ import com.donts.backend.agent.application.model.port.ModelAccess;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.infrastructure.engine.model.*;
-import com.donts.backend.agent.infrastructure.engine.model.provider.AgentModelFactory;
 import com.donts.backend.common.json.JsonUtils;
-import com.donts.testing.agent.ModelTestFactory;
+import com.donts.testing.agent.provider.ModelTestFactory;
 import io.agentscope.core.message.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;

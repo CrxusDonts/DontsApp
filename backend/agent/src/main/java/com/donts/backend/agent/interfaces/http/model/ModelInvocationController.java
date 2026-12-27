@@ -1,6 +1,6 @@
 package com.donts.backend.agent.interfaces.http.model;
 
-import com.donts.backend.agent.application.model.cloud.port.ModelInference;
+import com.donts.backend.agent.application.model.cloud.ModelInference;
 import com.donts.backend.agent.application.model.dto.ModelInvocation;
 import com.donts.backend.agent.application.model.dto.ModelStreamEvent;
 import com.donts.backend.common.json.JsonUtils;

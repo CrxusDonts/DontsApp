@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.engine.cloud;
 
-import static com.donts.testing.agent.ModelTransportFixture.endpoint;
-import static com.donts.testing.agent.ModelTransportFixture.server;
+import static com.donts.testing.agent.provider.ModelTransportFixture.endpoint;
+import static com.donts.testing.agent.provider.ModelTransportFixture.server;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -16,7 +16,7 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.ExecutionLimits;
 import com.donts.backend.common.json.JsonUtils;
-import com.donts.testing.agent.ModelTestFactory;
+import com.donts.testing.agent.provider.ModelTestFactory;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.state.InMemoryAgentStateStore;
 import java.nio.charset.StandardCharsets;

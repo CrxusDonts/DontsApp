@@ -16,7 +16,7 @@ import java.util.function.Function;
 import reactor.core.publisher.Flux;
 
 /** 每次模型请求的临时系统指令。只由运行时上下文决定，不写入会话历史和检查点。 */
-final class ModelInstructions implements MiddlewareBase {
+public final class ModelInstructions implements MiddlewareBase {
   @Override
   public int order() {
     return -100;

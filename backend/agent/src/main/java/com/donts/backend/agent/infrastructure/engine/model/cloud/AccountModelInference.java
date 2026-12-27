@@ -1,8 +1,8 @@
 package com.donts.backend.agent.infrastructure.engine.model.cloud;
 
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
+import com.donts.backend.agent.application.model.cloud.ModelInference;
 import com.donts.backend.agent.application.model.cloud.ModelProfiles;
-import com.donts.backend.agent.application.model.cloud.port.ModelInference;
 import com.donts.backend.agent.application.model.dto.*;
 import com.donts.backend.agent.infrastructure.engine.ModelDeadlines;
 import com.donts.backend.agent.infrastructure.engine.model.*;

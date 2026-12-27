@@ -66,7 +66,7 @@ import com.donts.backend.agent.infrastructure.engine.tavily.TavilyTools;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.knowledge.api.*;
-import com.donts.testing.agent.ModelTestFactory;
+import com.donts.testing.agent.provider.ModelTestFactory;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.*;
 import io.agentscope.core.message.*;

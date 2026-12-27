@@ -1,4 +1,4 @@
-package com.donts.testing.agent;
+package com.donts.testing.agent.provider;
 
 import static org.mockito.Mockito.*;
 

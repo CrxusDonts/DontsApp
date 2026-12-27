@@ -30,7 +30,7 @@ import com.donts.backend.agent.infrastructure.engine.publishing.AgentPublishingM
 import com.donts.backend.blog.api.PublishingMetadataSuggestions;
 import com.donts.backend.capture.api.CaptureAiEnricher;
 import com.donts.backend.common.json.JsonUtils;
-import com.donts.testing.agent.ModelTestFactory;
+import com.donts.testing.agent.provider.ModelTestFactory;
 import com.sun.net.httpserver.HttpServer;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.TextBlock;

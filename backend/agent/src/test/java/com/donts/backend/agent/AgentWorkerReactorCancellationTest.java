@@ -26,7 +26,7 @@ import com.donts.backend.agent.infrastructure.execution.task.AgentRunGuard;
 import com.donts.backend.agent.infrastructure.execution.task.AgentWorker;
 import com.donts.backend.agent.infrastructure.execution.task.BoundedAgentIo;
 import com.donts.backend.identity.api.ExecutionIdentity;
-import com.donts.testing.agent.ModelTestFactory;
+import com.donts.testing.agent.provider.ModelTestFactory;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.TextBlock;
 import io.agentscope.core.model.ChatResponse;

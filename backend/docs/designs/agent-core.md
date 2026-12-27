@@ -315,7 +315,7 @@ sequenceDiagram
 
 [分工受理记录](../../agent-local/src/main/resources/local/db/V7__delegation_calls.sql) 保存每次调用的指纹和有序分工号，与创建分工同事务提交。业务表只保存查找和展示需要的投影。重试时按同一个受理号向 Durable 核对任务，无需复制框架的队列或检查点表。
 
-[SqliteModelContext](../../agent-local/src/main/java/com/donts/backend/agent/local/SqliteModelContext.java) 用当前模型凭据为已验证的供应商上下文计算指纹，范围限定在原会话、操作、供应商和模型。业务库只记录指纹。检查点中的供应商上下文只有通过匹配后才可回传，不能凭模型名复用其他凭据的签名。工具步骤依靠原调用号接收恢复后的回执，目录查询需要审批时也只有一条最终记录。
+[SqliteModelContext](../../agent-local/src/main/java/com/donts/backend/agent/local/SqliteModelContext.java) 为服务端返回的私有推理上下文计算指纹，范围限定在原会话、操作、模型档案和版本。业务库只记录指纹。检查点中的供应商上下文只有通过匹配后才可回传，不能凭模型名复用其他模型版本的签名。工具步骤依靠原调用号接收恢复后的回执，目录查询需要审批时也只有一条最终记录。
 
 ## 随包运行时与签名
 

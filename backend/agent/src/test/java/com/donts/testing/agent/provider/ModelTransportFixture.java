@@ -1,4 +1,4 @@
-package com.donts.testing.agent;
+package com.donts.testing.agent.provider;
 
 import com.donts.backend.common.json.JsonUtils;
 import com.sun.net.httpserver.HttpServer;
