@@ -353,6 +353,12 @@ final class LocalRun
     }
   }
 
+  /** 此时尚未派发任何操作。决定写入失败时原预览仍可重试，不把它记为执行失败。 */
+  void recordDecision(Turn changed) {
+    assertActive(lease);
+    journal.save(changed);
+  }
+
   /** 记忆与审批共用同一 SQLite 事务。执行结果未知时终止本轮，禁止模型自行重试。 */
   void recordEffect(Turn changed, DesktopDatabase.Work<Void> mutation) {
     if (detached || terminal) {

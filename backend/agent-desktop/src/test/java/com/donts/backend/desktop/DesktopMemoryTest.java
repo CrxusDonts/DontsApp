@@ -3,6 +3,7 @@ package com.donts.backend.desktop;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalRequiredException;
 import com.donts.backend.agent.infrastructure.engine.memory.PersonalMemoryContext;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.desktop.Conversation.Grant;
@@ -79,7 +80,7 @@ class DesktopMemoryTest {
       var first = turn.request("try-once", SAVE);
       String denied = turn.approval(RULE, grant.path());
       assertThat(memory.manage(LIST).get("items")).isEqualTo(List.of());
-      turn.run.approvals().decide(denied, false);
+      turn.run.approvals().decide(denied, false, () -> true);
       assertThat(receipt(first).get("code").asString()).isEqualTo("approval_denied");
       assertThat(receipt(turn.request("try-once", SAVE)).get("code").asString())
           .isEqualTo("duplicate_call");
@@ -129,7 +130,7 @@ class DesktopMemoryTest {
           new Turn(files, memory, new Grant(grant.path(), "new-project"), "同名项目，请记住" + RULE);
       assertThat(reset.recall()).isEmpty();
       var separate = reset.request("new-project", SAVE);
-      reset.run.approvals().decide(reset.approval(RULE, "新增"), false);
+      reset.run.approvals().decide(reset.approval(RULE, "新增"), false, () -> true);
       assertThat(receipt(separate).get("code").asString()).isEqualTo("approval_denied");
       assertThat(
               reset
@@ -155,7 +156,7 @@ class DesktopMemoryTest {
       var anotherScope = new HashMap<>(proposed);
       anotherScope.put("scope", "表格");
       var scoped = hosted.request("another-scope", anotherScope);
-      hosted.run.approvals().decide(hosted.approval("新增", "场景 表格"), false);
+      hosted.run.approvals().decide(hosted.approval("新增", "场景 表格"), false, () -> true);
       assertThat(receipt(scoped).get("code").asString()).isEqualTo("approval_denied");
       var update =
           Map.<String, Object>of(
@@ -192,7 +193,7 @@ class DesktopMemoryTest {
       var approval = next.approval(RULE);
       var changed =
           memory.manage(Map.of("action", "correct", "id", id, "revision", 1, "content", "风险前置"));
-      next.run.approvals().decide(approval, true);
+      next.run.approvals().decide(approval, true, () -> true);
       assertThat(receipt(pending).get("code").asString()).isEqualTo("operation_conflict");
       var effects = files.require(next.run.lease().conversationId()).last().effects();
       assertThat(effects.getFirst().status()).isEqualTo("failed");
@@ -209,7 +210,7 @@ class DesktopMemoryTest {
       var off =
           memory.manage(
               Map.of("action", "settings", "revision", changed.get("revision"), "enabled", false));
-      next.run.approvals().decide(approval, true);
+      next.run.approvals().decide(approval, true, () -> true);
       assertThat(receipt(proposal).get("code").asString()).isEqualTo("operation_conflict");
       assertThat(next.recall()).isEmpty();
       assertThat(next.call(LIST).get("code").asString()).isEqualTo("memory_disabled");
@@ -234,9 +235,9 @@ class DesktopMemoryTest {
       var right = second.request("second", SAVE);
       String firstApproval = first.approval(RULE);
       String secondApproval = second.approval(RULE);
-      first.run.approvals().decide(firstApproval, true);
+      first.run.approvals().decide(firstApproval, true, () -> true);
       assertThat(receipt(left).get("outcome").asString()).isEqualTo("SAVED");
-      second.run.approvals().decide(secondApproval, true);
+      second.run.approvals().decide(secondApproval, true, () -> true);
       assertThat(receipt(right).get("code").asString()).isEqualTo("operation_conflict");
       assertThat(count(files, RULE)).isOne();
       assertThat(first.recall()).isEqualTo(second.recall());
@@ -249,6 +250,64 @@ class DesktopMemoryTest {
       assertThat(count(files, RULE)).isOne();
       assertThat(new Turn(files, memory, null, "写周报").recall()).contains(RULE);
       assertThat(account.resolve("personal-memory.json")).doesNotExist();
+    }
+  }
+
+  @Test
+  void retryingAnUnacknowledgedDecisionDoesNotGrantPermissionOrRepeatTheWrite() throws Exception {
+    try (var files = new SqliteConversations(profile.resolve("decision"))) {
+      var memory = new DesktopMemory(files);
+      memory.manage(ENABLE);
+      var turn = new Turn(files, memory, null, "记住：" + RULE);
+      var request = turn.request("once", SAVE);
+      String id = turn.approval(RULE);
+      var approvals = turn.run.approvals();
+      assertThatThrownBy(
+              () ->
+                  approvals.decide(
+                      id,
+                      true,
+                      () -> {
+                        throw new DesktopFailure(DesktopFailure.STORAGE);
+                      }))
+          .isInstanceOf(DesktopFailure.class);
+      assertThat(approvals.visible()).isPresent();
+      assertThat(turn.run.turn().effects().getFirst().approved()).isNull();
+
+      // 已递交无授权的唤醒，但 agent.db 一次写入失败。重读仍须等待同一审批号。
+      files
+          .database()
+          .write(
+              db -> {
+                DesktopDatabase.update(
+                    db,
+                    """
+            CREATE TEMP TRIGGER fail_decision BEFORE UPDATE ON effects
+            BEGIN SELECT RAISE(ABORT, 'test'); END
+            """);
+                return null;
+              });
+      assertThatThrownBy(() -> approvals.decide(id, true, () -> true))
+          .isInstanceOf(DesktopFailure.class);
+      files.database().write(db -> DesktopDatabase.update(db, "DROP TRIGGER fail_decision"));
+      assertThat(
+              files
+                  .require(turn.run.lease().conversationId())
+                  .last()
+                  .effects()
+                  .getFirst()
+                  .approved())
+          .isNull();
+      assertThatThrownBy(request::get).isInstanceOf(ApprovalRequiredException.class);
+      assertThat(count(files, RULE)).isZero();
+      assertThat(approvals.visible()).isPresent();
+
+      approvals.decide(id, true, () -> true);
+      assertThatThrownBy(() -> approvals.decide(id, false, () -> true))
+          .isInstanceOf(DesktopFailure.class);
+      receipt(request);
+      assertThat(count(files, RULE)).isOne();
+      assertThat(memory.manage(LIST)).containsEntry("revision", 3L);
     }
   }
 
@@ -272,7 +331,7 @@ class DesktopMemoryTest {
                 """);
                 return null;
               });
-      turn.run.approvals().decide(id, true);
+      turn.run.approvals().decide(id, true, () -> true);
       assertThat(receipt(request).get("code").asString()).isEqualTo("storage_error");
       assertThat(count(files, RULE)).isZero();
       assertThat(memory.manage(LIST)).containsEntry("revision", 2L);
@@ -386,7 +445,7 @@ class DesktopMemoryTest {
 
     JsonNode approve(Map<String, Object> args, String... expected) throws Exception {
       var pending = request(UUID.randomUUID().toString(), args);
-      run.approvals().decide(approval(expected), true);
+      run.approvals().decide(approval(expected), true, () -> true);
       return receipt(pending);
     }
 

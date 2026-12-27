@@ -61,14 +61,16 @@ public final class DurableTurns {
     return backend.submit(main, input.operationId(), DurableJson.value(input));
   }
 
-  /** 只发送已提交的决定通知，凭据和工具参数都不进入信号。原回合已结束时无需唤醒。 */
-  public void notifyDecision(TurnReceipt receipt, String id, long revision) {
+  /** 只提醒原回合重读审批账本，信号不表达同意。返回 false 表示回合已关闭。 */
+  public boolean notifyDecision(TurnReceipt receipt, String id, long revision) {
     if (!main.equals(receipt.thread())) {
       throw new IllegalArgumentException("Unexpected decision target");
     }
-    if (!backend.turn(main, receipt.turnId()).status().terminal()) {
-      backend.signal(main, receipt.turnId(), new Signal(id, DECISION, DurableJson.value(revision)));
+    if (backend.turn(main, receipt.turnId()).status().terminal()) {
+      return false;
     }
+    backend.signal(main, receipt.turnId(), new Signal(id, DECISION, DurableJson.value(revision)));
+    return true;
   }
 
   public void cancel(String requestId) {

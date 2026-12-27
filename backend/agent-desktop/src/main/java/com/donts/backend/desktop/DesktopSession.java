@@ -24,6 +24,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import lombok.Getter;
@@ -178,7 +179,7 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
           TurnReceipt receipt = submit(turn);
           if (Conversation.AWAITING.equals(turn.status())) {
             // 重建预览或接上已保存的决定。唤醒本身永远不代表用户批准。
-            main.notifyDecision(receipt, "attach:" + java.util.UUID.randomUUID(), turn.ordinal());
+            main.notifyDecision(receipt, "attach:" + UUID.randomUUID(), turn.ordinal());
           }
         }
       }
@@ -200,11 +201,26 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
     if (approved) {
       bindings.verify(run);
     }
-    TurnReceipt receipt =
-        main.admission(run.getOperationId())
-            .orElseThrow(() -> new DesktopFailure(DesktopFailure.EXPIRED));
-    run.approvals().decide(id, approved);
-    main.notifyDecision(receipt, "decision:" + id, run.turn().ordinal());
+    // prepare 进入同一把会话锁。先确保 Durable 能重读决定，再提交 agent.db。
+    // 若两步之间退出，恢复时没有已提交的决定，原操作仍须审批。
+    try {
+      TurnReceipt receipt =
+          main.admission(run.getOperationId())
+              .orElseThrow(() -> new DesktopFailure(DesktopFailure.EXPIRED));
+      run.approvals()
+          .decide(
+              id,
+              approved,
+              () ->
+                  main.notifyDecision(
+                      receipt, "decision:" + UUID.randomUUID(), run.turn().ordinal()));
+    } catch (DurableException failure) {
+      throw new DesktopFailure(
+          switch (failure.code()) {
+            case CONFLICT, NOT_FOUND -> DesktopFailure.EXPIRED;
+            default -> DesktopFailure.STORAGE;
+          });
+    }
   }
 
   private TurnReceipt submit(Turn turn) {

@@ -168,15 +168,18 @@ final class DesktopApprovals implements WorkspaceApproval {
     }
   }
 
-  /** 先提交用户意图，进程在发送信号前退出也可从原进度恢复。此处不授予执行权。 */
-  void decide(String id, boolean approved) {
+  /** 唤醒受理和决定落盘都成功后才撤下预览。执行仍需持有租约并重新核对冻结参数。 */
+  void decide(String id, boolean approved, BooleanSupplier wake) {
     synchronized (run) {
       Effect proposal =
           pending()
               .filter(e -> e.id().equals(id) && id.equals(published) && run.keepRunning())
               .orElseThrow(() -> new DesktopFailure(DesktopFailure.EXPIRED));
+      if (!wake.getAsBoolean()) {
+        throw new DesktopFailure(DesktopFailure.EXPIRED);
+      }
       Effect decision = proposal.toBuilder().approved(approved).build();
-      replace(decision, null);
+      run.recordDecision(replacing(decision));
       published = null;
       previews.remove(id);
     }
@@ -269,15 +272,14 @@ final class DesktopApprovals implements WorkspaceApproval {
     return result.withIdAndName(call.getId(), call.getName());
   }
 
-  private void replace(Effect changed, DesktopDatabase.Work<Void> mutation) {
+  private Turn replacing(Effect changed) {
     List<Effect> effects =
         run.turn().effects().stream().map(e -> e.id().equals(changed.id()) ? changed : e).toList();
     String status =
         effects.stream().anyMatch(e -> e.approval() == ApprovalState.PENDING)
             ? Conversation.AWAITING
             : Conversation.RUNNING;
-    Turn next = run.withText().toBuilder().status(status).effects(effects).build();
-    run.recordEffect(next, mutation);
+    return run.withText().toBuilder().status(status).effects(effects).build();
   }
 
   private void change(
@@ -287,7 +289,7 @@ final class DesktopApprovals implements WorkspaceApproval {
       DesktopDatabase.Work<Void> mutation) {
     Effect updated = proposal.toBuilder().approval(state).approved(null).command(command).build();
     run.settleRead(proposal.callId(), state);
-    replace(updated, mutation);
+    run.recordEffect(replacing(updated), mutation);
   }
 
   private Effect executing(WorkspaceRequest request) {
