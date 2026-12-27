@@ -111,7 +111,9 @@ flutter test --no-pub \
 
 ### 正式版怎样生成和验证增量
 
-本地完成 Release 构建后可用 [sign_macos.sh](scripts/sign_macos.sh) 签发 DMG 试用包。推送 `flutter-macos-vX.Y.Z` 标签后，[发布工作流](../../.github/workflows/build-flutter-macos.yml)签名、公证并装订应用，生成 DMG 和完整 ZIP。正式版构建号必须递增。
+本地完成 Release 构建后可用 [sign_macos.sh](scripts/sign_macos.sh) 签发 DMG 试用包。推送 `flutter-macos-vX.Y.Z` 标签后，[发布工作流](../../.github/workflows/build-flutter-macos.yml)用 `--notarize` 先签名、公证应用并装订票据，再制作、签名、公证和装订 DMG。正式版构建号必须递增。
+
+同一构建号可能来自首次安装的 DMG，也可能来自 Sparkle 下载的 ZIP。即使两者签名有效，仅相差一份 `Contents/CodeResources` 公证票据也会让补丁校验失败，随后重新下载完整 ZIP。工作流只读挂载最终 DMG，从其中的应用直接生成 ZIP，解压后逐项核对文件、权限和符号链接，确保下次更新使用同一份基线。
 
 1. [下载脚本](scripts/macos_update_source.sh)记录 GitHub Latest 的发布 ID 和标签，从该标签取清单和完整 ZIP。签名步骤单独运行，先核对清单签名和构建号，再用清单中的长度和签名核对 ZIP。验签前不会解包旧 ZIP。
 2. [差分脚本](scripts/macos_delta.mjs)从两份最终 ZIP 解出应用，检查签名团队、应用标识、更新公钥和 Sparkle 版本，使用项目锁定的 `BinaryDelta` 生成并回放补丁。还原包须通过代码签名校验，文件内容、权限和符号链接必须与目标一致。

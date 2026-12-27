@@ -20,7 +20,7 @@ import { basename, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { previousRelease, releases } from '../../apps/flutter_client/scripts/macos_delta.mjs';
+import { compareTree, previousRelease, releases } from '../../apps/flutter_client/scripts/macos_delta.mjs';
 import { prepareAppcast, renderAppcast } from '../../apps/flutter_client/scripts/prepare_macos_appcast.mjs';
 
 const client = fileURLToPath(new URL('../../apps/flutter_client/', import.meta.url));
@@ -217,6 +217,10 @@ test('Sparkle signs, reconstructs and verifies the bundled macOS client, with a 
   run('codesign', '--verify', '--deep', '--strict', replay);
   run('bash', join(scripts, 'macos_agent.sh'), 'verify', replay);
   assert.equal(readFileSync(join(replay, 'Contents/Resources/update-test.txt'), 'utf8'), '102');
+  // The next update must be applicable to both a fresh install and this restored app.
+  compareTree(target.bundle, replay);
+  writeFileSync(join(replay, 'Contents/CodeResources'), 'one-sided ticket fixture');
+  assert.throws(() => compareTree(target.bundle, replay), /CodeResources/);
 
   const retry = join(root, 'retry');
   mkdirSync(retry);

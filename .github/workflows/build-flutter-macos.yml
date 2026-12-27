@@ -206,43 +206,25 @@ jobs:
           zip_name="DontsApp-${VERSION}-macos.zip"
           source_app="apps/flutter_client/build/macos/Build/Products/Release/DontsApp.app"
 
-          apps/flutter_client/scripts/sign_macos.sh "$source_app" "$out_dir/$dmg_name" "$APPLE_SIGNING_IDENTITY"
+          apps/flutter_client/scripts/sign_macos.sh --notarize "$source_app" "$out_dir/$dmg_name" "$APPLE_SIGNING_IDENTITY"
 
-          xcrun notarytool submit "$out_dir/$dmg_name" \
-            --apple-id "$APPLE_ID" \
-            --password "$APPLE_PASSWORD" \
-            --team-id "$APPLE_TEAM_ID" \
-            --wait --timeout 30m
-          xcrun stapler staple "$out_dir/$dmg_name"
-          xcrun stapler validate "$out_dir/$dmg_name"
-
-          mount_dir="$RUNNER_TEMP/flutter-dmg-mount"
-          app_stage="$RUNNER_TEMP/flutter-app-stage"
-          rm -rf "$mount_dir" "$app_stage"
-          mkdir -p "$mount_dir" "$app_stage"
-          trap 'hdiutil detach "$mount_dir" -quiet >/dev/null 2>&1 || true; rm -rf "$app_stage"' EXIT
+          # Zip the exact app a user drags from the read-only installer.
+          work="$(mktemp -d "$RUNNER_TEMP/verify-macos.XXXXXXXX")"
+          mount_dir="$work/installer"
+          mkdir "$mount_dir"
           hdiutil attach "$out_dir/$dmg_name" -nobrowse -readonly -mountpoint "$mount_dir"
-          ditto "$mount_dir/DontsApp.app" "$app_stage/DontsApp.app"
-          hdiutil detach "$mount_dir" -quiet
-
-          signed_app="$app_stage/DontsApp.app"
+          trap 'hdiutil detach "$mount_dir" -quiet' EXIT
+          signed_app="$mount_dir/DontsApp.app"
           codesign --verify --deep --strict --verbose=2 "$signed_app"
-          python3 -B backend/scripts/test_macos_local_agent.py --app "$signed_app"
-          if ! xcrun stapler staple "$signed_app"; then
-            tmp_zip="$RUNNER_TEMP/flutter-app-notary.zip"
-            rm -f "$tmp_zip"
-            ditto -c -k --sequesterRsrc --keepParent "$signed_app" "$tmp_zip"
-            xcrun notarytool submit "$tmp_zip" \
-              --apple-id "$APPLE_ID" \
-              --password "$APPLE_PASSWORD" \
-              --team-id "$APPLE_TEAM_ID" \
-              --wait --timeout 30m
-            rm -f "$tmp_zip"
-            xcrun stapler staple "$signed_app"
-          fi
           xcrun stapler validate "$signed_app"
           spctl --assess --type execute --verbose=4 "$signed_app"
+          python3 -B backend/scripts/test_macos_local_agent.py --app "$signed_app"
           ditto -c -k --sequesterRsrc --keepParent "$signed_app" "$out_dir/$zip_name"
+          ditto -x -k "$out_dir/$zip_name" "$work/zip"
+          node --input-type=module - "$signed_app" "$work/zip/DontsApp.app" <<'JS'
+          import { compareTree } from './apps/flutter_client/scripts/macos_delta.mjs';
+          compareTree(process.argv[2], process.argv[3]);
+          JS
       - name: Package unsigned DMG and ZIP
         if: ${{ !inputs.signed && !startsWith(github.ref, 'refs/tags/flutter-macos-v') }}
         env:

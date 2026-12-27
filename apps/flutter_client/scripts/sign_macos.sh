@@ -1,8 +1,14 @@
 #!/bin/bash
 set -euo pipefail
 
+notarize=false
+if [[ "${1:-}" == --notarize ]]; then
+  notarize=true
+  shift
+  : "${APPLE_ID:?}" "${APPLE_PASSWORD:?}" "${APPLE_TEAM_ID:?}"
+fi
 if [[ $# -ne 3 ]]; then
-  echo 'Usage: sign_macos.sh <release .app> <new output .dmg> <Developer ID Application identity>' >&2
+  echo 'Usage: sign_macos.sh [--notarize] <release .app> <new output .dmg> <Developer ID Application identity>' >&2
   exit 2
 fi
 
@@ -17,8 +23,17 @@ if [[ ! -d "$source_app/Contents/Frameworks" || -e "$output_dmg" ]]; then
   exit 2
 fi
 
-stage="$(mktemp -d "${TMPDIR:-/tmp}/dontsapp-flutter-sign.XXXXXXXX")"
-trap 'rm -rf "$stage"' EXIT
+notarize_and_staple() {
+  xcrun notarytool submit "$1" --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" \
+    --team-id "$APPLE_TEAM_ID" --wait --timeout 30m
+  xcrun stapler staple "$2"
+  xcrun stapler validate "$2"
+}
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/dontsapp-flutter-sign.XXXXXXXX")"
+trap 'rm -rf "$work"' EXIT
+stage="$work/image"
+mkdir "$stage"
 app="$stage/${source_app##*/}"
 ditto "$source_app" "$app"
 
@@ -46,8 +61,18 @@ codesign --force --options runtime --timestamp --sign "$identity" \
   --entitlements "$entitlements" "$app"
 codesign --verify --deep --strict "$app"
 
+# Stapling adds Contents/CodeResources. Sparkle hashes that file too, so it
+# must already exist in the application installed by dragging from the DMG.
+if [[ "$notarize" == true ]]; then
+  ditto -c -k --sequesterRsrc --keepParent "$app" "$work/submission.zip"
+  notarize_and_staple "$work/submission.zip" "$app"
+fi
+
 ln -s /Applications "$stage/Applications"
 hdiutil create -volname 'DontsApp' -srcfolder "$stage" -format UDZO "$output_dmg"
 codesign --force --timestamp --sign "$identity" "$output_dmg"
 codesign --verify --strict "$output_dmg"
+if [[ "$notarize" == true ]]; then
+  notarize_and_staple "$output_dmg" "$output_dmg"
+fi
 hdiutil verify "$output_dmg"

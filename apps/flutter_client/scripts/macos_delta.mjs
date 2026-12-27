@@ -61,7 +61,7 @@ export function previousRelease(directory, target) {
 
 // Walk without following framework symlinks. A signed app also contains non-executable
 // files (JARs and the bundled runtime), so compare the entire restored tree.
-function compareTree(expected, restored) {
+export function compareTree(expected, restored) {
   const source = lstatSync(expected);
   assert.equal(lstatSync(restored).mode, source.mode, `Type or permissions changed at ${restored}`);
   if (source.isDirectory()) {
