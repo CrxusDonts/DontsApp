@@ -1,4 +1,4 @@
-package com.donts.backend.agent.application.memory.dto;
+package com.donts.backend.agent.domain.memory.model;
 
 /**
  * 模型给出的偏好分组建议以及来源原句。

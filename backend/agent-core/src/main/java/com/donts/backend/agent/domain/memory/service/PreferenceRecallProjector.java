@@ -1,9 +1,7 @@
-package com.donts.backend.agent.application.memory.preference;
+package com.donts.backend.agent.domain.memory.service;
 
-import com.donts.backend.agent.application.memory.dto.PersonalMemory;
-import com.donts.backend.agent.application.memory.dto.PreferenceCandidate;
-import com.donts.backend.agent.application.memory.dto.PreferenceListPage;
-import com.donts.backend.agent.domain.memory.service.PreferenceTextSanitizer;
+import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
+import com.donts.backend.agent.domain.memory.model.PreferenceListPage;
 import java.util.List;
 import java.util.Locale;
 import lombok.AccessLevel;
@@ -20,13 +18,13 @@ public final class PreferenceRecallProjector {
   static final int MAX_RECALL_CHARS = 12_000;
 
   /** 将最新生效记忆按预算投影为 {@code MEMORY.md} 文本；超预算时附带总数与按需检索提示。 */
-  public static String renderRecall(List<PersonalMemory> active) {
+  public static String renderRecall(List<PreferenceCandidate> active) {
     if (active == null || active.isEmpty()) {
       return "";
     }
     StringBuilder context = new StringBuilder();
     int shown = 0;
-    for (PersonalMemory memory : active) {
+    for (PreferenceCandidate memory : active) {
       if (shown >= MAX_RECALL_ENTRIES) {
         break;
       }

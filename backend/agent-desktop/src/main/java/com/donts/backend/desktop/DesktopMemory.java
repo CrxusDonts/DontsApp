@@ -9,15 +9,15 @@ import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.execution.tool.ToolActionSchema;
 import com.donts.backend.agent.application.execution.tool.ToolInputSchema;
 import com.donts.backend.agent.application.execution.tool.ToolSchemas;
-import com.donts.backend.agent.application.memory.dto.PreferenceCandidate;
-import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
-import com.donts.backend.agent.application.memory.dto.PreferenceListPage;
-import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
 import com.donts.backend.agent.application.memory.port.MemoryRecall;
-import com.donts.backend.agent.application.memory.preference.PreferenceChange;
-import com.donts.backend.agent.application.memory.preference.PreferenceRecallProjector;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
+import com.donts.backend.agent.domain.memory.model.PreferenceEvidence;
+import com.donts.backend.agent.domain.memory.model.PreferenceListPage;
+import com.donts.backend.agent.domain.memory.model.PreferenceReceipt;
 import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;
+import com.donts.backend.agent.domain.memory.service.PreferenceChange;
+import com.donts.backend.agent.domain.memory.service.PreferenceRecallProjector;
 import com.donts.backend.agent.domain.memory.service.PreferenceTextSanitizer;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.NativeToolFailure;
@@ -195,8 +195,7 @@ final class DesktopMemory {
         return "";
       }
       try {
-        return PreferenceRecallProjector.renderRecall(
-            memories.active(root).items().stream().map(SqliteMemory::projection).toList());
+        return PreferenceRecallProjector.renderRecall(memories.active(root).items());
       } catch (DesktopFailure unreadable) {
         return "";
       }

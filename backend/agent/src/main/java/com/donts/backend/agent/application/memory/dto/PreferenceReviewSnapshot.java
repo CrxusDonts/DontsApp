@@ -1,5 +1,6 @@
 package com.donts.backend.agent.application.memory.dto;
 
+import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
 import java.util.List;
 
 /**

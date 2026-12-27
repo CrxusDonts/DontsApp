@@ -1,4 +1,4 @@
-package com.donts.backend.agent.application.memory.dto;
+package com.donts.backend.agent.domain.memory.model;
 
 import java.util.List;
 

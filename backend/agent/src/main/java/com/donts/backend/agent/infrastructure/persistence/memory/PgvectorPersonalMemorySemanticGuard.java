@@ -3,13 +3,14 @@ package com.donts.backend.agent.infrastructure.persistence.memory;
 import com.donts.backend.agent.application.embedding.dto.QueryEmbeddings;
 import com.donts.backend.agent.application.embedding.port.QueryEmbeddingResolver;
 import com.donts.backend.agent.application.memory.dto.MemoryReviewSource;
-import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
 import com.donts.backend.agent.application.memory.dto.SemanticDuplicateMatch;
 import com.donts.backend.agent.application.memory.port.PersonalMemorySemanticGuard;
-import com.donts.backend.agent.application.memory.preference.PreferenceValidator;
-import com.donts.backend.agent.application.memory.preference.PreparedPreference;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.domain.memory.model.PreferenceEvidence;
+import com.donts.backend.agent.domain.memory.model.PreparedPreference;
+import com.donts.backend.agent.domain.memory.service.PreferenceValidator;
 import com.donts.backend.agent.infrastructure.engine.embedding.EmbeddingVectors;
+import com.donts.backend.agent.infrastructure.persistence.preference.PreferenceKeys;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -89,8 +90,7 @@ public class PgvectorPersonalMemorySemanticGuard implements PersonalMemorySemant
     if (denseQuery == null || denseQuery.vectors().isEmpty()) {
       return Optional.empty();
     }
-    String key =
-        PreferenceValidator.preferenceKey(candidate.normalizedTopic(), candidate.normalizedScope());
+    String key = PreferenceKeys.of(candidate.normalizedTopic(), candidate.normalizedScope());
     try {
       return transactions.execute(
           status ->

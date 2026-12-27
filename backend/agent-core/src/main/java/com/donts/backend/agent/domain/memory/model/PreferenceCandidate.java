@@ -1,4 +1,4 @@
-package com.donts.backend.agent.application.memory.dto;
+package com.donts.backend.agent.domain.memory.model;
 
 /** 本人当前生效的偏好，仅包含语义比对及修订校验所需的字段。
  *

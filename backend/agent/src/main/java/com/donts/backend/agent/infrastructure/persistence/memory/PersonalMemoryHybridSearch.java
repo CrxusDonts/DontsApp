@@ -2,10 +2,10 @@ package com.donts.backend.agent.infrastructure.persistence.memory;
 
 import com.donts.backend.agent.application.embedding.dto.QueryEmbeddings;
 import com.donts.backend.agent.application.embedding.port.QueryEmbeddingResolver;
-import com.donts.backend.agent.application.memory.dto.PreferenceCandidate;
-import com.donts.backend.agent.application.memory.dto.PreferenceListPage;
-import com.donts.backend.agent.application.memory.preference.PreferenceRecallProjector;
+import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
+import com.donts.backend.agent.domain.memory.model.PreferenceListPage;
 import com.donts.backend.agent.domain.memory.search.HybridRankFusion;
+import com.donts.backend.agent.domain.memory.service.PreferenceRecallProjector;
 import com.donts.backend.agent.infrastructure.engine.embedding.EmbeddingVectors;
 import java.time.Clock;
 import java.time.Instant;

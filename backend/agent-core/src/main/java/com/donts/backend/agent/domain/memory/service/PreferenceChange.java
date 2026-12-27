@@ -1,12 +1,11 @@
-package com.donts.backend.agent.application.memory.preference;
+package com.donts.backend.agent.domain.memory.service;
 
-import com.donts.backend.agent.application.memory.dto.PersonalMemory;
-import com.donts.backend.agent.application.memory.dto.PreferenceCandidate;
-import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
-import com.donts.backend.agent.application.memory.dto.PreferenceOutcome;
-import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore.Scope;
-import com.donts.backend.agent.domain.memory.service.PreferenceTextSanitizer;
+import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
+import com.donts.backend.agent.domain.memory.model.PreferenceEvidence;
+import com.donts.backend.agent.domain.memory.model.PreferenceOutcome;
+import com.donts.backend.agent.domain.memory.model.PreferenceReceipt;
+import com.donts.backend.agent.domain.memory.model.PreparedPreference;
+import java.util.List;
 import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
 
@@ -19,6 +18,24 @@ import org.apache.commons.lang3.StringUtils;
  */
 public record PreferenceChange(
     PreferenceCandidate before, PreferenceCandidate after, PreferenceReceipt receipt) {
+  /** 按账号和目录授权限定的现有记忆。宿主负责把规范化的主题和范围映射到持久化索引。 */
+  public interface Scope {
+    PreferenceCandidate byTopic(String normalizedTopic, String normalizedScope);
+
+    List<PreferenceCandidate> items();
+
+    /** 同一范围的相同正文不能靠改变主题重复写入。更正时排除正在修改的记录。 */
+    default boolean hasContent(String scope, String content, String except) {
+      List<String> key = PreferenceTextSanitizer.contentKey(scope, content);
+      return items().stream()
+          .filter(item -> !item.id().equals(except))
+          .anyMatch(
+              item -> key.equals(PreferenceTextSanitizer.contentKey(item.scope(), item.content())));
+    }
+
+    int activeCount();
+  }
+
   public boolean applies() {
     return receipt.outcome() == PreferenceOutcome.SAVED
         || receipt.outcome() == PreferenceOutcome.FORGOTTEN;
@@ -40,8 +57,7 @@ public record PreferenceChange(
 
   /** 云端后台观察也先检查重复，独立来源和证据水位另由宿主确认。 */
   public static PreferenceReceipt duplicate(Scope scope, PreparedPreference item) {
-    String key = PreferenceValidator.preferenceKey(item.normalizedTopic(), item.normalizedScope());
-    PersonalMemory existing = scope.byTopic(key);
+    PreferenceCandidate existing = scope.byTopic(item.normalizedTopic(), item.normalizedScope());
     if (existing != null) {
       return PreferenceReceipt.unchanged(
           existing.id(),
@@ -49,8 +65,7 @@ public record PreferenceChange(
           "同一主题与适用范围下已有生效记忆，未重复新增。",
           "若需更新该条记忆，请调用 action=correct 并传入本回执的 memoryId 和 revision。");
     }
-    if (scope.hasContent(
-        item.scope(), PreferenceTextSanitizer.normalizeContent(item.assertion()), null)) {
+    if (scope.hasContent(item.scope(), item.assertion(), null)) {
       return PreferenceReceipt.unchanged(null, null, "已存在相同内容的生效记忆，无需重复写入。", null);
     }
     return null;
@@ -87,13 +102,11 @@ public record PreferenceChange(
       return declined(prepared.rejection());
     }
     PreparedPreference item = prepared.preference();
-    String key = PreferenceValidator.preferenceKey(item.normalizedTopic(), item.normalizedScope());
-    PersonalMemory existing = scope.byTopic(key);
+    PreferenceCandidate existing = scope.byTopic(item.normalizedTopic(), item.normalizedScope());
     if (existing != null && !existing.id().equals(before.id())) {
       return declined(PreferenceReceipt.rejected("更新后的主题与适用范围已与另一条生效记忆冲突。", "请修改已有条目，或保留原主题。"));
     }
-    if (scope.hasContent(
-        item.scope(), PreferenceTextSanitizer.normalizeContent(item.assertion()), before.id())) {
+    if (scope.hasContent(item.scope(), item.assertion(), before.id())) {
       return declined(PreferenceReceipt.rejected("已有相同内容的生效记忆。", "请先查询并核对已有条目。"));
     }
     PreferenceCandidate next =
@@ -115,12 +128,6 @@ public record PreferenceChange(
 
   public static boolean current(PreferenceCandidate entry, long revision) {
     return entry != null && revision > 0 && entry.revision() == revision;
-  }
-
-  public static String topicKey(PreferenceCandidate entry) {
-    return PreferenceValidator.preferenceKey(
-        PreferenceTextSanitizer.normalizeKey(entry.topic()),
-        entry.scope() == null ? null : PreferenceTextSanitizer.normalizeKey(entry.scope()));
   }
 
   private static PreferenceChange saved(PreferenceCandidate before, PreferenceCandidate next) {

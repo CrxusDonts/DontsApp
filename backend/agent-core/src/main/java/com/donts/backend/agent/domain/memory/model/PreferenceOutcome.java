@@ -1,4 +1,4 @@
-package com.donts.backend.agent.application.memory.dto;
+package com.donts.backend.agent.domain.memory.model;
 
 /** 受控记忆工具的执行回执，不包含原话或候选正文。 */
 public enum PreferenceOutcome {

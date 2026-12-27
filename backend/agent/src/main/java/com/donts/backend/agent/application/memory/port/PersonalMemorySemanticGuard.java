@@ -1,9 +1,9 @@
 package com.donts.backend.agent.application.memory.port;
 
 import com.donts.backend.agent.application.memory.dto.MemoryReviewSource;
-import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
 import com.donts.backend.agent.application.memory.dto.SemanticDuplicateMatch;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.domain.memory.model.PreferenceEvidence;
 import java.util.Optional;
 
 /** 基于 pgvector 稠密向量的个人长期记忆写时语义去重门控端口；所有外部向量调用必须在数据库写锁与事务之外执行。 */

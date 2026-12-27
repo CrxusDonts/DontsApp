@@ -3,16 +3,16 @@ package com.donts.backend.agent.infrastructure.persistence.memory;
 import com.donts.backend.agent.application.memory.dto.MemorySettings;
 import com.donts.backend.agent.application.memory.dto.PendingPreferenceCandidate;
 import com.donts.backend.agent.application.memory.dto.PersonalMemory;
-import com.donts.backend.agent.application.memory.dto.PreferenceCandidate;
-import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
-import com.donts.backend.agent.application.memory.dto.PreferenceOutcome;
-import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
-import com.donts.backend.agent.application.memory.preference.PreferenceChange;
-import com.donts.backend.agent.application.memory.preference.PreferenceValidator;
-import com.donts.backend.agent.application.memory.preference.PreparedPreference;
+import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
+import com.donts.backend.agent.domain.memory.model.PreferenceEvidence;
+import com.donts.backend.agent.domain.memory.model.PreferenceOutcome;
+import com.donts.backend.agent.domain.memory.model.PreferenceReceipt;
+import com.donts.backend.agent.domain.memory.model.PreparedPreference;
 import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;
+import com.donts.backend.agent.domain.memory.service.PreferenceChange;
 import com.donts.backend.agent.domain.memory.service.PreferenceTextSanitizer;
+import com.donts.backend.agent.domain.memory.service.PreferenceValidator;
+import com.donts.backend.agent.infrastructure.persistence.preference.PreferenceKeys;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
@@ -59,15 +59,15 @@ final class PersonalMemoryMutations {
    * @param owner 已核对用户身份的账号
    */
   private record Account(PersonalMemoryMapper mapper, String owner)
-      implements PersonalMemoryStore.Scope {
+      implements PreferenceChange.Scope {
     @Override
-    public PersonalMemory byTopic(String key) {
-      return mapper.activePreference(owner, key);
+    public PreferenceCandidate byTopic(String normalizedTopic, String normalizedScope) {
+      return mapper.activePreference(owner, PreferenceKeys.of(normalizedTopic, normalizedScope));
     }
 
     @Override
-    public boolean hasContent(String scope, String normalized, String except) {
-      return mapper.hasSameQuote(owner, scope, normalized, except);
+    public List<PreferenceCandidate> items() {
+      return mapper.listCandidates(owner);
     }
 
     @Override
@@ -105,9 +105,7 @@ final class PersonalMemoryMutations {
       return MemoryMutationResult.withoutEvent(prepared.rejection());
     }
     PreparedPreference preference = prepared.preference();
-    String key =
-        PreferenceValidator.preferenceKey(
-            preference.normalizedTopic(), preference.normalizedScope());
+    String key = PreferenceKeys.of(preference.normalizedTopic(), preference.normalizedScope());
     PreferenceReceipt duplicate = checkDuplicateOrStale(source, source.ownerId(), key, preference);
     if (duplicate != null) {
       return MemoryMutationResult.withoutEvent(duplicate);
@@ -133,9 +131,7 @@ final class PersonalMemoryMutations {
           PreferenceReceipt.rejected("当前消息早于最近一次记忆清空或重置时间，不能记录观察。", null));
     }
     PreparedPreference preference = prepared.preference();
-    String key =
-        PreferenceValidator.preferenceKey(
-            preference.normalizedTopic(), preference.normalizedScope());
+    String key = PreferenceKeys.of(preference.normalizedTopic(), preference.normalizedScope());
     PreferenceReceipt duplicate = checkDuplicateOrStale(source, owner, key, preference);
     if (duplicate != null) {
       return MemoryMutationResult.withoutEvent(duplicate);
@@ -194,19 +190,15 @@ final class PersonalMemoryMutations {
         || !fresh(source, pending.observedAt())
         || !fresh(source, mapper.lastPreferenceChange(owner, earlier.key()))
         || mapper.activePreference(owner, earlier.key()) != null
-        || mapper.hasSameQuote(
-            owner,
-            preference.scope(),
-            PreferenceTextSanitizer.normalizeContent(preference.assertion()),
-            null)) {
+        || new Account(mapper, owner)
+            .hasContent(preference.scope(), preference.assertion(), null)) {
       return MemoryMutationResult.withoutEvent(null);
     }
     MemoryMutationResult saved =
         save(source, earlier.key(), earlier.topic(), earlier.scope(), preference.assertion());
     if (saved.receipt().outcome() == PreferenceOutcome.SAVED) {
       String current =
-          PreferenceValidator.preferenceKey(
-              preference.normalizedTopic(), preference.normalizedScope());
+          PreferenceKeys.of(preference.normalizedTopic(), preference.normalizedScope());
       if (!current.equals(earlier.key())) {
         mapper.clearTaskEvidence(owner, current, source.taskId());
       }
@@ -256,7 +248,7 @@ final class PersonalMemoryMutations {
     PreferenceCandidate next = change.after();
     String topic = next.topic();
     String scope = next.scope();
-    String key = PreferenceChange.topicKey(next);
+    String key = PreferenceKeys.of(next);
     if (mapper.updatePreference(source, target, revision, assertion, key, topic, scope) != 1) {
       throw new BusinessException(ErrorCode.REVISION_CONFLICT);
     }
@@ -311,8 +303,7 @@ final class PersonalMemoryMutations {
     String normalizedTopic = topic == null ? null : PreferenceTextSanitizer.normalizeKey(topic);
     String normalizedScope =
         memory.scope() == null ? null : PreferenceTextSanitizer.normalizeKey(memory.scope());
-    mapper.clearPreferenceEvidence(
-        owner, PreferenceValidator.preferenceKey(normalizedTopic, normalizedScope));
+    mapper.clearPreferenceEvidence(owner, PreferenceKeys.of(normalizedTopic, normalizedScope));
   }
 
   boolean alreadyHandled(MemoryEvidenceSource source, String action, String target) {

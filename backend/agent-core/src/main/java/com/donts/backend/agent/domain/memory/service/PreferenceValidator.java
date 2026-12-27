@@ -1,12 +1,8 @@
-package com.donts.backend.agent.application.memory.preference;
+package com.donts.backend.agent.domain.memory.service;
 
-import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
-import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
-import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;
-import com.donts.backend.agent.domain.memory.service.PreferenceTextSanitizer;
-import com.donts.backend.common.digest.DigestUtils;
-import com.donts.backend.common.json.JsonUtils;
-import java.util.Arrays;
+import com.donts.backend.agent.domain.memory.model.PreferenceEvidence;
+import com.donts.backend.agent.domain.memory.model.PreferenceReceipt;
+import com.donts.backend.agent.domain.memory.model.PreparedPreference;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -49,10 +45,6 @@ public final class PreferenceValidator {
     return Preparation.ok(
         new PreparedPreference(
             topic, normalizedTopic, scope, normalizedScope, assertion, normalizedAssertion, quote));
-  }
-
-  public static String preferenceKey(String normalizedTopic, String normalizedScope) {
-    return DigestUtils.sha256Hex(JsonUtils.toJson(Arrays.asList(normalizedTopic, normalizedScope)));
   }
 
   /**

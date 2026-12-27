@@ -2,8 +2,8 @@ package com.donts.backend.agent.infrastructure.persistence.memory;
 
 import com.donts.backend.agent.application.memory.dto.MemorySettings;
 import com.donts.backend.agent.application.memory.dto.PersonalMemory;
-import com.donts.backend.agent.application.memory.dto.PreferenceCandidate;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
 import java.time.Instant;
 import java.util.List;
 import org.apache.ibatis.annotations.Delete;
@@ -124,11 +124,11 @@ public interface PersonalMemoryMapper {
 
   @Select(
       """
-      SELECT id,content,source_conversation_id,revision,created_at,updated_at,revoked_at,source_task_id,scope
+      SELECT id,revision,preference_topic AS topic,scope,content
       FROM agent_memories
       WHERE owner_id=#{owner} AND preference_key=#{key} AND status='active' AND revoked_at IS NULL
       """)
-  PersonalMemory activePreference(String owner, String key);
+  PreferenceCandidate activePreference(String owner, String key);
 
   @Select(
       """
@@ -140,15 +140,6 @@ public interface PersonalMemoryMapper {
   @Select(
       "SELECT coalesce(evidence_at,updated_at) FROM agent_memories WHERE owner_id=#{owner} AND id=#{id} AND status<>'pending'")
   Instant evidenceAt(String owner, String id);
-
-  @Select(
-      """
-      SELECT EXISTS(SELECT 1 FROM agent_memories WHERE owner_id=#{owner} AND status='active' AND revoked_at IS NULL
-        AND scope IS NOT DISTINCT FROM CAST(#{scope} AS varchar)
-        AND id IS DISTINCT FROM CAST(#{except} AS varchar)
-        AND rtrim(btrim(content),'。！!；;.')=#{content})
-      """)
-  boolean hasSameQuote(String owner, String scope, String content, String except);
 
   @Delete(
       "DELETE FROM agent_memories WHERE owner_id=#{owner} AND status='pending' AND preference_key=#{key} AND source_task_id=#{task}")

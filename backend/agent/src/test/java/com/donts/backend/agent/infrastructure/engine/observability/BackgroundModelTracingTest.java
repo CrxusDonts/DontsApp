@@ -8,7 +8,6 @@ import static org.mockito.Mockito.when;
 
 import com.donts.backend.agent.application.conversation.dto.CompactionSummaryRequest;
 import com.donts.backend.agent.application.memory.dto.MemoryReviewSource;
-import com.donts.backend.agent.application.memory.dto.PreferenceCandidate;
 import com.donts.backend.agent.application.memory.dto.PreferenceSuggestion;
 import com.donts.backend.agent.application.model.ModelProfiles;
 import com.donts.backend.agent.application.model.dto.ModelCatalogHead;
@@ -20,6 +19,7 @@ import com.donts.backend.agent.application.model.dto.ModelView;
 import com.donts.backend.agent.application.model.port.ModelCredentials;
 import com.donts.backend.agent.application.model.port.ModelProfileStore;
 import com.donts.backend.agent.application.model.port.TaskModelSelectionStore;
+import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
 import com.donts.backend.agent.infrastructure.engine.capture.AgentCaptureAiEnricher;
 import com.donts.backend.agent.infrastructure.engine.context.AgentConversationCompactionSummarizer;
 import com.donts.backend.agent.infrastructure.engine.memory.cloud.AgentPreferenceAnalyzer;

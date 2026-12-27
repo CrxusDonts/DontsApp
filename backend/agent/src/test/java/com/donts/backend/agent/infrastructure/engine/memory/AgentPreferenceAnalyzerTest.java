@@ -10,6 +10,7 @@ import com.donts.backend.agent.application.model.ModelProfiles;
 import com.donts.backend.agent.application.model.ModelVersions;
 import com.donts.backend.agent.application.model.dto.*;
 import com.donts.backend.agent.application.model.port.TaskModelSelectionStore;
+import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
 import com.donts.backend.agent.infrastructure.engine.memory.cloud.AgentPreferenceAnalyzer;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;

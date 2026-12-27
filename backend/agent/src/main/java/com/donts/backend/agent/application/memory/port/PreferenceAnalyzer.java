@@ -1,6 +1,7 @@
 package com.donts.backend.agent.application.memory.port;
 
 import com.donts.backend.agent.application.memory.dto.*;
+import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
 import java.util.List;
 
 /** 分析一个已核验的用户来源；空列表只表示成功且没有建议。 */

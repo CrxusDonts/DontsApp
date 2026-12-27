@@ -1,7 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
 import com.donts.backend.agent.application.conversation.dto.MemoryUpdateItem;
-import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
+import com.donts.backend.agent.domain.memory.model.PreferenceReceipt;
 
 /**
  * 个人记忆单次写入结果：同时携带面向调用方的结构化回执与可选的会话记忆变更事件项。

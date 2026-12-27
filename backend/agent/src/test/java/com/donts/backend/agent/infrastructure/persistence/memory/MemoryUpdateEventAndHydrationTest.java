@@ -25,20 +25,20 @@ import com.donts.backend.agent.application.material.port.TaskMaterialStore;
 import com.donts.backend.agent.application.memory.dto.MemoryReviewSource;
 import com.donts.backend.agent.application.memory.dto.PendingPreferenceCandidate;
 import com.donts.backend.agent.application.memory.dto.PersonalMemory;
-import com.donts.backend.agent.application.memory.dto.PreferenceCandidate;
-import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
-import com.donts.backend.agent.application.memory.dto.PreferenceOutcome;
-import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
 import com.donts.backend.agent.application.memory.dto.PreferenceReviewSnapshot;
 import com.donts.backend.agent.application.memory.dto.PreferenceSuggestion;
-import com.donts.backend.agent.application.memory.preference.PreferenceValidator;
 import com.donts.backend.agent.application.model.port.SessionModelAdmission;
 import com.donts.backend.agent.application.task.AgentService;
 import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
+import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
+import com.donts.backend.agent.domain.memory.model.PreferenceEvidence;
+import com.donts.backend.agent.domain.memory.model.PreferenceOutcome;
+import com.donts.backend.agent.domain.memory.model.PreferenceReceipt;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
+import com.donts.backend.agent.infrastructure.persistence.preference.PreferenceKeys;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.identity.api.ExecutionIdentity;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
@@ -253,7 +253,7 @@ class MemoryUpdateEventAndHydrationTest {
         new MybatisPreferenceReviewStore(reviewMapper, memoryStore, optionalBean(publisher));
 
     String existingId = UUID.randomUUID().toString();
-    String pendingKey = PreferenceValidator.preferenceKey("月报", "月报");
+    String pendingKey = PreferenceKeys.of("月报", "月报");
     PendingPreferenceCandidate pendingCandidate =
         new PendingPreferenceCandidate(pendingKey, "月报", "月报", "月报按时间排序");
     PreferenceCandidate activeCandidate =

@@ -4,15 +4,15 @@ import com.donts.backend.agent.application.embedding.dto.QueryEmbeddings;
 import com.donts.backend.agent.application.memory.dto.MemorySettings;
 import com.donts.backend.agent.application.memory.dto.PendingPreferenceCandidate;
 import com.donts.backend.agent.application.memory.dto.PersonalMemory;
-import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
-import com.donts.backend.agent.application.memory.dto.PreferenceListPage;
-import com.donts.backend.agent.application.memory.dto.PreferenceOutcome;
-import com.donts.backend.agent.application.memory.dto.PreferenceReceipt;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
-import com.donts.backend.agent.application.memory.preference.PreferenceRecallProjector;
-import com.donts.backend.agent.application.memory.preference.PreparedPreference;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.domain.memory.model.PreferenceEvidence;
+import com.donts.backend.agent.domain.memory.model.PreferenceListPage;
+import com.donts.backend.agent.domain.memory.model.PreferenceOutcome;
+import com.donts.backend.agent.domain.memory.model.PreferenceReceipt;
+import com.donts.backend.agent.domain.memory.model.PreparedPreference;
 import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;
+import com.donts.backend.agent.domain.memory.service.PreferenceRecallProjector;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
@@ -189,7 +189,9 @@ public class MybatisPersonalMemoryStore implements PersonalMemoryStore {
   @Override
   @Transactional
   public String recall(RunLease lease) {
-    return canRead(lease) ? PreferenceRecallProjector.renderRecall(list(lease.ownerId())) : "";
+    return canRead(lease)
+        ? PreferenceRecallProjector.renderRecall(mapper.listCandidates(lease.ownerId()))
+        : "";
   }
 
   @Override

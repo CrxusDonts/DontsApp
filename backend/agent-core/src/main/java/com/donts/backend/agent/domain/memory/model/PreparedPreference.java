@@ -1,4 +1,4 @@
-package com.donts.backend.agent.application.memory.preference;
+package com.donts.backend.agent.domain.memory.model;
 
 /**
  * 已通过字段安全检查与规范化的偏好。原始消息归属由宿主核对。

@@ -1,15 +1,11 @@
 package com.donts.backend.desktop;
 
 import com.donts.backend.agent.application.memory.dto.MemorySettings;
-import com.donts.backend.agent.application.memory.dto.PersonalMemory;
-import com.donts.backend.agent.application.memory.dto.PreferenceCandidate;
-import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
-import com.donts.backend.agent.application.memory.preference.PreferenceChange;
+import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
+import com.donts.backend.agent.domain.memory.model.PreferenceEvidence;
 import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;
-import com.donts.backend.agent.domain.memory.service.PreferenceTextSanitizer;
-import com.donts.backend.common.digest.DigestUtils;
-import com.donts.backend.common.json.JsonUtils;
+import com.donts.backend.agent.domain.memory.service.PreferenceChange;
+import com.donts.backend.agent.infrastructure.persistence.preference.PreferenceKeys;
 import com.donts.backend.common.validation.UuidValidator;
 import com.donts.backend.desktop.Conversation.Grant;
 import java.nio.file.Path;
@@ -56,7 +52,7 @@ final class SqliteMemory {
    */
   record Selection(
       Grant root, MemorySettings settings, int activeCount, List<PreferenceCandidate> items)
-      implements PersonalMemoryStore.Scope {
+      implements PreferenceChange.Scope {
     Selection {
       items = List.copyOf(items);
     }
@@ -69,44 +65,18 @@ final class SqliteMemory {
     }
 
     @Override
-    public PersonalMemory byTopic(String key) {
+    public PreferenceCandidate byTopic(String normalizedTopic, String normalizedScope) {
+      String key = PreferenceKeys.of(normalizedTopic, normalizedScope);
       return items.stream()
-          .filter(item -> PreferenceChange.topicKey(item).equals(key))
-          .map(SqliteMemory::projection)
+          .filter(item -> PreferenceKeys.of(item).equals(key))
           .findFirst()
           .orElse(null);
-    }
-
-    @Override
-    public boolean hasContent(String scope, String normalized, String except) {
-      String key = contentKey(scope, normalized);
-      return items.stream()
-          .filter(item -> !item.id().equals(except))
-          .anyMatch(item -> contentKey(item.scope(), item.content()).equals(key));
     }
 
     @Override
     public String toString() {
       return "Selection[redacted]";
     }
-  }
-
-  static PersonalMemory projection(PreferenceCandidate item) {
-    return PersonalMemory.builder()
-        .id(item.id())
-        .revision(item.revision())
-        .content(item.content())
-        .scope(item.scope())
-        .build();
-  }
-
-  private static String contentKey(String scope, String content) {
-    return DigestUtils.sha256Hex(
-        JsonUtils.toJson(
-            List.of(
-                PreferenceTextSanitizer.normalizeKey(scope),
-                PreferenceTextSanitizer.normalizeKey(
-                    PreferenceTextSanitizer.normalizeContent(content)))));
   }
 
   MemorySettings settings() {
@@ -314,8 +284,8 @@ final class SqliteMemory {
       write.setString(3, after.topic());
       write.setString(4, after.scope());
       write.setString(5, after.content());
-      write.setString(6, PreferenceChange.topicKey(after));
-      write.setString(7, contentKey(after.scope(), after.content()));
+      write.setString(6, PreferenceKeys.of(after));
+      write.setString(7, PreferenceKeys.content(after));
       write.setString(8, after.id());
       project(write, 9, selected.root());
       if (before != null) {

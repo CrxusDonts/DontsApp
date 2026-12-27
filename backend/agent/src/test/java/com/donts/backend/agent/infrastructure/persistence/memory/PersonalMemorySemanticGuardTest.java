@@ -22,13 +22,13 @@ import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.memory.EpisodeMemorySearch;
 import com.donts.backend.agent.application.memory.dto.EpisodeSearchQuery;
 import com.donts.backend.agent.application.memory.dto.MemorySettings;
-import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
 import com.donts.backend.agent.application.memory.dto.SemanticDuplicateMatch;
 import com.donts.backend.agent.application.memory.port.PersonalMemorySemanticGuard;
-import com.donts.backend.agent.application.memory.preference.PreferenceValidator;
 import com.donts.backend.agent.application.task.dto.RunLease;
+import com.donts.backend.agent.domain.memory.model.PreferenceEvidence;
 import com.donts.backend.agent.infrastructure.engine.memory.cloud.MemoryToolHandler;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationMapper;
+import com.donts.backend.agent.infrastructure.persistence.preference.PreferenceKeys;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.identity.api.OwnerLockApi;
@@ -257,7 +257,7 @@ class PersonalMemorySemanticGuardTest {
             eq(PersonalMemorySemanticGuard.MAX_DEDUP_COSINE_DISTANCE),
             eq(PgvectorPersonalMemorySemanticGuard.DEDUP_CANDIDATE_LIMIT)))
         .thenReturn(List.of(new RankedCandidate("mem-existing", NOW)));
-    String otherKey = PreferenceValidator.preferenceKey("写作风格", null);
+    String otherKey = PreferenceKeys.of("写作风格", null);
     ActiveMemoryMatchRow existingRow =
         ActiveMemoryMatchRow.builder()
             .id("mem-existing")
@@ -283,7 +283,7 @@ class PersonalMemorySemanticGuardTest {
   @Test
   void bypassesExactSamePreferenceKeyAndSkipsRelaxedScanForNonHnswDimension() {
     PreferenceEvidence candidate = new PreferenceEvidence("周报", "周报", "先列风险再列进展。", null);
-    String sameKey = PreferenceValidator.preferenceKey("周报", "周报");
+    String sameKey = PreferenceKeys.of("周报", "周报");
     QueryEmbeddings embeddings = new QueryEmbeddings("fp-512", 512, List.of(new float[] {0.5f}));
     when(queryEmbeddings.embedQueries(eq(OWNER), anyList())).thenReturn(Optional.of(embeddings));
     when(hybridMapper.searchDenseMemories(

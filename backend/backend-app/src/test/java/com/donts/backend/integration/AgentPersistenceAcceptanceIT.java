@@ -34,8 +34,6 @@ import com.donts.backend.agent.application.execution.dto.ExecutionItemKind;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.material.port.TaskMaterialStore;
 import com.donts.backend.agent.application.memory.dto.MemoryReviewSource;
-import com.donts.backend.agent.application.memory.dto.PreferenceEvidence;
-import com.donts.backend.agent.application.memory.dto.PreferenceOutcome;
 import com.donts.backend.agent.application.memory.dto.PreferenceSuggestion;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.memory.port.PreferenceReviewStore;
@@ -56,6 +54,8 @@ import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
+import com.donts.backend.agent.domain.memory.model.PreferenceEvidence;
+import com.donts.backend.agent.domain.memory.model.PreferenceOutcome;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.model.DeliveryItem;
@@ -480,6 +480,10 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
         .isEqualTo(PreferenceOutcome.SAVED);
     assertThat(memories.observe(first, weekly(null, "risks-first")))
         .isEqualTo(PreferenceOutcome.UNCHANGED);
+    assertThat(
+            memories.observe(first, new PreferenceEvidence("风险排序", "周报", "ＲＩＳＫＳ-first！", null)))
+        .isEqualTo(PreferenceOutcome.UNCHANGED);
+    assertThat(memories.list(owner)).hasSize(1);
     var saved = memories.list(owner).getFirst();
     finishAssessed(first, "完成");
 

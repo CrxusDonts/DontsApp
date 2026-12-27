@@ -97,6 +97,9 @@ class DesktopMemoryTest {
       assertThat(sameContent.get("outcome").asString()).isEqualTo("UNCHANGED");
       assertThat(sameContent.has("memoryId")).isFalse();
       assertThat(sameContent.has("revision")).isFalse();
+      var reformatted =
+          turn.call(Map.of("action", "save", "topic", "排版", "assertion", "周报用  ｍａｒｋｄｏｗｎ 列出风险！"));
+      assertThat(reformatted.get("outcome").asString()).isEqualTo("UNCHANGED");
       assertThat(memory.manage(LIST)).isEqualTo(snapshot);
       var visible = tree(memory.manage(LIST));
       assertThat(visible.at("/items/0/workspace").asString()).isEqualTo(grant.path());

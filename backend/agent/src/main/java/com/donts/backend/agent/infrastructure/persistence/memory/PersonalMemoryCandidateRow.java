@@ -1,6 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.memory;
 
-import com.donts.backend.agent.application.memory.dto.PreferenceCandidate;
+import com.donts.backend.agent.domain.memory.model.PreferenceCandidate;
 import java.time.Instant;
 import lombok.Builder;
 

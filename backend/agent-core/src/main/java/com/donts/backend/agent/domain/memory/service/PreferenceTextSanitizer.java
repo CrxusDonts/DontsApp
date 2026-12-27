@@ -1,6 +1,7 @@
 package com.donts.backend.agent.domain.memory.service;
 
 import java.text.Normalizer;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -54,6 +55,11 @@ public final class PreferenceTextSanitizer {
       return "";
     }
     return value.strip().replaceFirst("[。！!；;.]+$", "").stripTrailing();
+  }
+
+  /** 去重时范围和正文分开比较，保留原文供展示。持久化索引使用同一顺序。 */
+  public static List<String> contentKey(String scope, String content) {
+    return List.of(normalizeKey(scope), normalizeKey(normalizeContent(content)));
   }
 
   /**
