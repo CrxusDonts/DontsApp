@@ -29,7 +29,7 @@ import com.donts.backend.agent.application.model.ModelProviders;
 import com.donts.backend.agent.application.task.AgentService;
 import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.RunLease;
-import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
+import com.donts.backend.agent.domain.task.cloud.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.model.DeliveryVerdict;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import com.donts.backend.identity.api.IdentityApi;

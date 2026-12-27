@@ -9,7 +9,7 @@ import com.donts.backend.agent.domain.mcp.model.ExternalReceipt;
 import com.donts.backend.agent.domain.mcp.model.ExternalReceiptStatus;
 import com.donts.backend.agent.domain.mcp.model.McpToolResult;
 import com.donts.backend.agent.domain.mcp.service.McpActionPolicy;
-import com.donts.backend.agent.domain.task.service.ResearchPolicy;
+import com.donts.backend.agent.domain.task.cloud.service.ResearchPolicy;
 import com.donts.backend.agent.infrastructure.engine.mcp.GitHubToolRisk;
 import com.donts.backend.agent.infrastructure.engine.mcp.McpCallGuard;
 import com.donts.backend.agent.infrastructure.mcp.McpProperties.Profile;

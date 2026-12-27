@@ -7,7 +7,7 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.TaskAdmissionQuery;
 import com.donts.backend.agent.application.task.dto.TaskRunBinding;
 import com.donts.backend.agent.application.task.dto.TaskView;
-import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
+import com.donts.backend.agent.domain.task.cloud.model.DeliveryAssessment;
 import com.donts.backend.identity.api.ExecutionIdentity.SessionReference;
 import java.util.List;
 import java.util.Optional;

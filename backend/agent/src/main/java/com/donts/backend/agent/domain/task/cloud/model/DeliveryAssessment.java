@@ -1,5 +1,8 @@
-package com.donts.backend.agent.domain.task.model;
+package com.donts.backend.agent.domain.task.cloud.model;
 
+import com.donts.backend.agent.domain.task.model.DeliveryItem;
+import com.donts.backend.agent.domain.task.model.DeliveryRequirement;
+import com.donts.backend.agent.domain.task.model.DeliveryVerdict;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import com.fasterxml.jackson.annotation.JsonIgnore;

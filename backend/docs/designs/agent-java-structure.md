@@ -121,7 +121,7 @@ infrastructure/
 | AgentScope 适配器 | 装配本次 Harness、绑定工具、保留流顺序和 SDK 断点，执行模型和工具循环。 | 返回应用定义的执行结果，例如候选答复、等待外部决定、已知失败或结果待核实。SDK 事件与异常在此翻译。 |
 | 执行与任务用例 | 执行用例根据本轮要求核实相关交付；任务用例在最终事务中复查租约、目标修订、会话与停止状态。 | 原子保存本轮结果、状态和事件。晚到的旧运行不能覆盖新目标。 |
 
-两处容易拆错。其一，**流式文本可以立即显示，用户目标何时达成由应用层决定**。原 `AgentExecutionOutcome.fromSettlement` 将内容候选状态映射成任务结果。建议把这段判断搬到 `application.execution` 的交付判断中，输入为本轮目标和经过核实的材料、产物或业务回执。引擎内部需要反馈给模型继续补做时，从同一判断取得“补哪一项”，不要再维护一份完成规则。[交付评估 `DeliveryAssessment`](../../agent/src/main/java/com/donts/backend/agent/domain/task/model/DeliveryAssessment.java)
+两处容易拆错。其一，**流式文本可以立即显示，用户目标何时达成由应用层决定**。原 `AgentExecutionOutcome.fromSettlement` 将内容候选状态映射成任务结果。建议把这段判断搬到 `application.execution` 的交付判断中，输入为本轮目标和经过核实的材料、产物或业务回执。引擎内部需要反馈给模型继续补做时，从同一判断取得“补哪一项”，不要再维护一份完成规则。[交付评估 `DeliveryAssessment`](../../agent/src/main/java/com/donts/backend/agent/domain/task/cloud/model/DeliveryAssessment.java)
 
 其二，**一次引擎调用跨越多个模型回合，但数据库事务只包住一次需原子提交的状态变化**。等待模型、沙箱或用户时释放数据库事务。worker 持有取消句柄并保证关闭数据流；适配器保留原有打断、冲刷流和恢复调用点的顺序。框架回放时沿用原调用与审批回执，业务写入只执行一次。
 

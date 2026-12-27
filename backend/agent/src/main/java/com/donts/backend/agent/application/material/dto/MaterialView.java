@@ -1,6 +1,6 @@
 package com.donts.backend.agent.application.material.dto;
 
-import com.donts.backend.agent.domain.task.model.TaskSubmission;
+import com.donts.backend.agent.domain.task.cloud.model.TaskSubmission;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import lombok.Builder;

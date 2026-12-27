@@ -7,8 +7,8 @@ import com.donts.backend.agent.application.execution.DeliveryEvidenceCollector.A
 import com.donts.backend.agent.application.execution.DeliveryEvidenceCollector.RequirementBundle;
 import com.donts.backend.agent.application.execution.dto.DeliveryProgress;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
+import com.donts.backend.agent.domain.task.cloud.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
-import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.model.DeliveryEvidence;
 import com.donts.backend.agent.domain.task.model.DeliveryItem;
 import com.donts.backend.agent.domain.task.model.DeliveryKind;

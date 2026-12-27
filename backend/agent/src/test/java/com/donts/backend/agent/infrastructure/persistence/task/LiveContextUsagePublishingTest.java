@@ -33,8 +33,8 @@ import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyAcces
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.application.task.port.TaskStore;
-import com.donts.backend.agent.domain.task.model.AgentTask;
-import com.donts.backend.agent.domain.task.model.TaskEventIntent;
+import com.donts.backend.agent.domain.task.cloud.model.AgentTask;
+import com.donts.backend.agent.domain.task.cloud.model.TaskEventIntent;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.agent.infrastructure.persistence.approval.ApprovalMapper;
 import com.donts.backend.agent.infrastructure.persistence.conversation.ConversationEvents;

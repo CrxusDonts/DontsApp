@@ -22,7 +22,7 @@ import com.donts.backend.agent.application.task.dto.TaskQueueWakeRequestedEvent;
 import com.donts.backend.agent.application.task.dto.TaskRunBinding;
 import com.donts.backend.agent.application.task.policy.port.ExecutionPolicyAccess;
 import com.donts.backend.agent.application.task.port.TaskStore;
-import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
+import com.donts.backend.agent.domain.task.cloud.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.model.HistoryWindow;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import java.util.List;

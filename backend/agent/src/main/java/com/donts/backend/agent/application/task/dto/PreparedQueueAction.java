@@ -1,6 +1,6 @@
 package com.donts.backend.agent.application.task.dto;
 
-import com.donts.backend.agent.domain.task.model.AgentTask;
+import com.donts.backend.agent.domain.task.cloud.model.AgentTask;
 
 /**
  * 排队任务撤回或补充动作锁定会话后的准备结果。

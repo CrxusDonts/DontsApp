@@ -1,7 +1,7 @@
 package com.donts.backend.agent.application.task.dto;
 
-import com.donts.backend.agent.domain.task.model.AgentTask;
-import com.donts.backend.agent.domain.task.model.TaskTransition;
+import com.donts.backend.agent.domain.task.cloud.model.AgentTask;
+import com.donts.backend.agent.domain.task.cloud.model.TaskTransition;
 
 /**
  * 锁定会话并核对幂等记录后的控制动作准备结果。

@@ -1,6 +1,6 @@
 package com.donts.backend.agent.application.task.dto;
 
-import com.donts.backend.agent.domain.task.model.TaskEventIntent;
+import com.donts.backend.agent.domain.task.cloud.model.TaskEventIntent;
 
 /**
  * 任务 CAS 状态迁移持久提交结果（供应用层发布上下文占用事件与队列唤醒）。

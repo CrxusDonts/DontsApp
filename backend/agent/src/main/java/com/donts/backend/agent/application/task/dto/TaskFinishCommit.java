@@ -1,6 +1,6 @@
 package com.donts.backend.agent.application.task.dto;
 
-import com.donts.backend.agent.domain.task.model.TaskEventIntent;
+import com.donts.backend.agent.domain.task.cloud.model.TaskEventIntent;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import lombok.Builder;
 

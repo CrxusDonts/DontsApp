@@ -1,5 +1,6 @@
-package com.donts.backend.agent.domain.task.model;
+package com.donts.backend.agent.domain.task.cloud.model;
 
+import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;

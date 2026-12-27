@@ -2,7 +2,7 @@ package com.donts.backend.agent;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.donts.backend.agent.domain.task.service.ResearchPolicy;
+import com.donts.backend.agent.domain.task.cloud.service.ResearchPolicy;
 import org.junit.jupiter.api.Test;
 
 class ResearchPolicyTest {
