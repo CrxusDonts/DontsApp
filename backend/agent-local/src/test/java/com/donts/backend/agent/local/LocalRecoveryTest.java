@@ -33,6 +33,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import reactor.core.publisher.Sinks;
 
 /** 在真实受理点、中断窗口与落盘故障处核验客户端、会话库和框架回执一致。 */
@@ -223,14 +225,22 @@ class LocalRecoveryTest extends LocalScenario {
     }
   }
 
-  @Test
-  void aTransientWakeAdmissionFailureRetriesOnlyTheHandoff() throws Exception {
+  private enum WakeFault {
+    SUBMIT,
+    JOURNAL,
+    MODEL
+  }
+
+  @ParameterizedTest
+  @EnumSource(WakeFault.class)
+  void wakeRetriesOnlyAnUncommittedHandoffAndNeverReusesThePreviousRun(WakeFault fault)
+      throws Exception {
     var request = send("先核对材料，结果齐后续答", "read");
     String operation = request.get("operationId").toString();
     var main = new ThreadKey(new SessionKey(Conversation.OWNER_ID, id), "main");
     var ready = new CountDownLatch(1);
     Sinks.Empty<Void> release = Sinks.empty();
-    var replies = new LinkedBlockingQueue<String>();
+    var replies = new LinkedBlockingQueue<Map<String, Object>>();
     var wakes = new AtomicInteger();
     Consumer<Map<String, Object>> output =
         event -> {
@@ -239,7 +249,7 @@ class LocalRecoveryTest extends LocalScenario {
             ready.countDown();
           }
           if ("done".equals(event.get("event"))) {
-            replies.add(event.get("text").toString());
+            replies.add(event);
           }
           if ("wake".equals(event.get("event"))) {
             wakes.incrementAndGet();
@@ -263,31 +273,76 @@ class LocalRecoveryTest extends LocalScenario {
     try (var files = new SqliteConversations(profile);
         var durable = LocalState.open(files.directory(), id);
         var state = mockStatic(LocalState.class)) {
-      // 只在接续提交前注入一次不可用，真实 SQLite 队列、主回合与后台 Job 继续运行。
+      // 分别在提交、落盘、组装模型时故障，SQLite、主回合和后台 Job 都真实运行。
       var backend = mock(SessionBackend.class, delegatesTo(durable));
       doNothing().when(backend).close();
       state.when(() -> LocalState.open(files.directory(), id)).thenReturn(backend);
       var atHandoff = new AtomicReference<TurnStatus>();
-      doAnswer(
-              invocation -> {
-                String first = durable.admission(main, operation).orElseThrow().turnId();
-                atHandoff.set(durable.turn(main, first).status());
-                throw new DurableException(DurableException.Code.UNAVAILABLE, "wake unavailable");
-              })
-          .doAnswer(delegatesTo(durable))
-          .when(backend)
-          .submit(eq(main), argThat(value -> !operation.equals(value)), any());
-      try (var host =
-          new LocalHost(
-              files, new LocalEngine(access -> factory), output, new LocalMemory(files), false)) {
+      var store = mock(LocalStore.class, delegatesTo(files));
+      if (fault == WakeFault.SUBMIT) {
+        doAnswer(
+                invocation -> {
+                  String first = durable.admission(main, operation).orElseThrow().turnId();
+                  atHandoff.set(durable.turn(main, first).status());
+                  throw new DurableException(DurableException.Code.UNAVAILABLE, "wake unavailable");
+                })
+            .doAnswer(delegatesTo(durable))
+            .when(backend)
+            .submit(eq(main), argThat(value -> !operation.equals(value)), any());
+      } else if (fault == WakeFault.JOURNAL) {
+        doThrow(new LocalFailure(LocalFailure.STORAGE))
+            .doAnswer(delegatesTo(files))
+            .when(store)
+            .save(
+                any(),
+                argThat(next -> next.last().waking()),
+                argThat(turn -> turn != null && !turn.waking()),
+                any());
+      }
+      var setups = new AtomicInteger();
+      var engine =
+          new LocalEngine(
+              access -> {
+                if (setups.incrementAndGet() == 2 && fault == WakeFault.MODEL) {
+                  throw new IllegalStateException("setup");
+                }
+                return factory;
+              });
+      try (var host = new LocalHost(store, engine, output, new LocalMemory(store), false)) {
         host.handle("submit", "send", request);
         assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
         release.tryEmitEmpty();
-        assertThat(replies.poll(10, TimeUnit.SECONDS)).isEqualTo("已安排");
-        assertThat(replies.poll(10, TimeUnit.SECONDS)).isEqualTo("核实完成");
-        assertThat(atHandoff.get()).isEqualTo(TurnStatus.RUNNING);
+        assertThat(replies.poll(10, TimeUnit.SECONDS)).containsEntry("text", "已安排");
+        var continuation = replies.poll(10, TimeUnit.SECONDS);
+        assertThat(continuation).isNotNull();
         assertThat(wakes).hasValue(1);
-        assertThat(files.require(id).turns()).hasSize(2);
+        var saved = files.require(id);
+        assertThat(saved.turns()).hasSize(2);
+        assertThat(saved.last().wakeFrom()).isEqualTo(operation);
+        assertThat(saved.last().taskId()).isEqualTo(saved.turns().getFirst().taskId());
+        assertThat(continuation).containsEntry("operationId", saved.last().operation());
+        assertThat(setups).hasValue(2);
+        if (fault == WakeFault.SUBMIT) {
+          assertThat(atHandoff.get()).isEqualTo(TurnStatus.RUNNING);
+        } else if (fault == WakeFault.JOURNAL) {
+          verify(store, times(2))
+              .save(
+                  any(),
+                  argThat(next -> next.last().waking()),
+                  argThat(turn -> turn != null && !turn.waking()),
+                  any());
+        }
+        if (fault == WakeFault.MODEL) {
+          assertThat(continuation)
+              .containsEntry("status", "failed")
+              .containsEntry("code", LocalFailure.MODEL);
+          assertThat(saved.last().live()).isFalse();
+          verify(model, times(3)).stream(anyList(), any(), any());
+          host.handle("next", "send", send("再核实一次", "read"));
+          assertThat(replies.poll(10, TimeUnit.SECONDS)).containsEntry("text", "核实完成");
+        } else {
+          assertThat(continuation).containsEntry("text", "核实完成");
+        }
         verify(model, times(4)).stream(anyList(), any(), any());
       }
     }

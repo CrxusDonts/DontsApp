@@ -41,18 +41,22 @@ final class LocalTaskBindings {
   Optional<Turn> unbound() {
     return journal.current().turns().stream()
         .filter(Turn::live)
-        .filter(t -> !bindings.containsKey(t.taskId()))
+        .filter(t -> matching(t) == null)
         .findFirst();
+  }
+
+  /** 同一任务可以再次唤醒，只有本次操作的绑定仍能执行。 */
+  private Binding matching(Turn turn) {
+    Binding binding = bindings.get(turn.taskId());
+    return binding != null && turn.operation().equals(binding.run().getOperationId())
+        ? binding
+        : null;
   }
 
   LocalRun current() {
     Turn turn = journal.current().last();
-    Binding binding = bindings.get(turn.taskId());
-    return turn.active()
-            && binding != null
-            && turn.operation().equals(binding.run().getOperationId())
-        ? binding.run()
-        : null;
+    Binding binding = matching(turn);
+    return turn.active() && binding != null ? binding.run() : null;
   }
 
   /** 审批只能指向当前任务的当前操作，同一任务可因分工接续而再次挂起。 */
@@ -66,7 +70,7 @@ final class LocalTaskBindings {
   }
 
   LocalRun control(Turn turn) {
-    Binding binding = bindings.get(turn.taskId());
+    Binding binding = matching(turn);
     return binding == null ? new LocalRun(journal, turn, CommandMode.NONE) : binding.run();
   }
 
@@ -96,7 +100,7 @@ final class LocalTaskBindings {
     boolean pending = unbound().isPresent();
     for (Turn turn : conversation.turns()) {
       if (!turn.live()
-          || (pending && bindings.containsKey(turn.taskId()))
+          || (pending && matching(turn) != null)
           || !turn.input().provider().equals(provider)
           || !turn.input().model().equals(model)) {
         continue;
@@ -107,7 +111,7 @@ final class LocalTaskBindings {
       }
       matched = true;
       CommandMode mode = verifyGrant.apply(turn.input());
-      if (!bindings.containsKey(turn.taskId())) {
+      if (matching(turn) == null) {
         attach(new LocalRun(journal, turn, mode), credentials);
       }
     }
@@ -118,8 +122,8 @@ final class LocalTaskBindings {
 
   /** 会话锁内查找原操作授权，只有已确认的同一批分工才可创建下一轮。 */
   Binding prepare(Command cmd, MainTurn execution) {
-    Binding binding = bindings.get(cmd.taskId());
     Turn turn = journal.current().turn(cmd.taskId());
+    Binding binding = matching(turn);
     if (cmd.operationId().equals(turn.operation())) {
       if (!turn.active()) {
         return null;
@@ -143,15 +147,23 @@ final class LocalTaskBindings {
       dismiss(turn);
       return null;
     }
+    CommandMode mode;
     try {
-      return wake(turn, binding);
-    } catch (LocalFailure error) {
-      Turn latest = journal.current().turn(cmd.taskId());
-      if (latest.active()) {
-        new LocalRun(journal, latest, CommandMode.NONE).finish(null, error.getMessage(), () -> {});
-      } else {
-        dismiss(latest);
-      }
+      mode = verifyGrant.apply(turn.input());
+    } catch (LocalFailure revoked) {
+      dismiss(turn);
+      return null;
+    }
+
+    // 写入失败由 Durable 重领。事务提交前保留原授权和待汇报结果。
+    Turn accepted = journal.wake(turn);
+    release(turn.taskId());
+    LocalRun run = new LocalRun(journal, accepted, mode);
+    try {
+      return attach(run, binding.credentials());
+    } catch (RuntimeException failure) {
+      // 已受理的接续与用户消息一样，模型装配失败只能结算这一轮。
+      run.finish(null, LocalFailure.modelError(failure), () -> {});
       return null;
     }
   }
@@ -159,13 +171,6 @@ final class LocalTaskBindings {
   void dismiss(Turn turn) {
     journal.dismiss(turn);
     release(turn.taskId());
-  }
-
-  private Binding wake(Turn previous, Binding source) {
-    CommandMode mode = verifyGrant.apply(previous.input());
-    source.run().detach();
-    LocalRun run = new LocalRun(journal, journal.wake(previous), mode);
-    return attach(run, source.credentials());
   }
 
   void verify(LocalRun run) {

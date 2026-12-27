@@ -269,6 +269,11 @@ final class LocalSession implements AutoCloseable {
   }
 
   synchronized Binding prepare(Command cmd, MainTurn execution) {
+    // 只有本会话受理的主线程能取得模型和项目授权，任务号本身不是凭据。
+    if (!main.thread().equals(execution.lease().thread())) {
+      throw new DurableException(
+          DurableException.Code.INVALID, "Unexpected local execution thread");
+    }
     return closed ? null : bindings.prepare(cmd, execution);
   }
 
