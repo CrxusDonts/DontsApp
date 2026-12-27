@@ -60,18 +60,40 @@ public final class ToolActionSchema {
     return compile(fields, rules, queryNames, decoder);
   }
 
+  /** 按 mode 选择互斥操作。申请权限等操作本身没有读写分类。 */
+  public <I> ToolInputSchema<I> compileModes(
+      Map<String, Object> fields, Function<Map<String, Object>, I> decoder) {
+    StringJoiner signatures = new StringJoiner("，", "每次只传所选模式列出的字段，? 表示可选。", "");
+    rules.forEach((name, rule) -> signatures.add(rule.signature(name)));
+    return compile("mode", fields, rules, signatures.toString(), decoder);
+  }
+
   private static <I> ToolInputSchema<I> compile(
       Map<String, Object> fields,
       Map<String, Rule> actions,
       Set<String> queryNames,
       Function<Map<String, Object>, I> decoder) {
-    Map<String, Rule> rules = new LinkedHashMap<>(actions);
-    if (!rules.keySet().containsAll(queryNames)) {
+    if (!actions.keySet().containsAll(queryNames)) {
       throw new IllegalStateException("未声明的查询动作");
     }
-    Map<String, Object> properties = new LinkedHashMap<>();
     StringJoiner reads = new StringJoiner("；", "查询 ", "");
     StringJoiner writes = new StringJoiner("；", "。写入 ", "").setEmptyValue("");
+    actions.forEach(
+        (name, rule) -> {
+          StringJoiner group = queryNames.contains(name) ? reads : writes;
+          group.add(rule.signature(name));
+        });
+    return compile(ACTION, fields, actions, "? 表示可选。" + reads + writes, decoder);
+  }
+
+  private static <I> ToolInputSchema<I> compile(
+      String selector,
+      Map<String, Object> fields,
+      Map<String, Rule> actions,
+      String description,
+      Function<Map<String, Object>, I> decoder) {
+    Map<String, Rule> rules = new LinkedHashMap<>(actions);
+    Map<String, Object> properties = new LinkedHashMap<>();
     rules.forEach(
         (name, rule) -> {
           if (!fields.keySet().containsAll(rule.required())
@@ -80,19 +102,16 @@ public final class ToolActionSchema {
           }
           rule.required().forEach(key -> properties.put(key, fields.get(key)));
           rule.optional().forEach(key -> properties.put(key, fields.get(key)));
-          StringJoiner group = queryNames.contains(name) ? reads : writes;
-          group.add(ToolSchemas.signature(name, rule.required(), rule.optional()));
         });
     properties.put(
-        ACTION,
-        ToolSchemas.described(
-            ToolSchemas.stringEnum(List.copyOf(rules.keySet())), "? 表示可选。" + reads + writes));
+        selector,
+        ToolSchemas.described(ToolSchemas.stringEnum(List.copyOf(rules.keySet())), description));
     return ToolInputSchema.object(
         properties,
-        List.of(ACTION),
+        List.of(selector),
         args -> {
-          if (!(args.get(ACTION) instanceof String name) || !rules.containsKey(name)) {
-            throw new IllegalArgumentException("未知动作，请核对 action 枚举。");
+          if (!(args.get(selector) instanceof String name) || !rules.containsKey(name)) {
+            throw new IllegalArgumentException("未知动作，请核对 " + selector + " 枚举。");
           }
           Rule rule = rules.get(name);
           for (String key : rule.required()) {
@@ -102,7 +121,7 @@ public final class ToolActionSchema {
           }
           args.forEach(
               (key, value) -> {
-                if (!ACTION.equals(key)) {
+                if (!selector.equals(key)) {
                   if (!rule.required().contains(key) && !rule.optional().contains(key)) {
                     throw new IllegalArgumentException(name + " 不支持 " + key);
                   }
@@ -118,6 +137,10 @@ public final class ToolActionSchema {
         switch ((String) schema.get("type")) {
           case "integer" -> validInteger(value, schema);
           case "boolean" -> value instanceof Boolean;
+          // 只支持显式的开放对象。带嵌套字段约束的工具需要自己的解码器。
+          case "object" ->
+              value instanceof Map<?, ?>
+                  && Set.of("type", "description").containsAll(schema.keySet());
           case "array" ->
               value instanceof List<?> values
                   && (!(schema.get("minItems") instanceof Integer min) || values.size() >= min)
@@ -162,5 +185,9 @@ public final class ToolActionSchema {
    * @param required 必填参数名
    * @param optional 可选参数名
    */
-  private record Rule(List<String> required, List<String> optional) {}
+  private record Rule(List<String> required, List<String> optional) {
+    String signature(String name) {
+      return ToolSchemas.signature(name, required, optional);
+    }
+  }
 }

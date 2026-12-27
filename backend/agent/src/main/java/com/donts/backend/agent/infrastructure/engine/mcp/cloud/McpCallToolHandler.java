@@ -1,7 +1,10 @@
 package com.donts.backend.agent.infrastructure.engine.mcp.cloud;
 
 import com.donts.backend.agent.application.approval.ApprovalService;
+import com.donts.backend.agent.application.approval.dto.McpAccessDetail;
 import com.donts.backend.agent.application.approval.dto.ProposalSummary;
+import com.donts.backend.agent.application.execution.tool.ToolActionSchema;
+import com.donts.backend.agent.application.execution.tool.ToolInputSchema;
 import com.donts.backend.agent.application.execution.tool.ToolSchemas;
 import com.donts.backend.agent.application.material.KnowledgeMaterials;
 import com.donts.backend.agent.application.material.MaterialCards;
@@ -22,6 +25,7 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskFence;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
+import com.donts.backend.agent.infrastructure.engine.NativeToolFailure;
 import com.donts.backend.agent.infrastructure.engine.context.BoundedToolOutput;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.agent.infrastructure.persistence.mcp.MybatisMcpConnectionStore;
@@ -40,10 +44,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Scheduler;
@@ -91,13 +94,8 @@ public class McpCallToolHandler {
   /** 远端工具参数 UTF-8 最大字节数（16 KiB）。 */
   private static final int MAX_ARG_BYTES = 16_384;
 
-  /** {@code query}/{@code action} 模式允许传入的字段白名单。 */
-  private static final Set<String> QUERY_ACTION_KEYS =
-      Set.of(FIELD_MODE, FIELD_CONNECTION_ID, FIELD_TOOL_NAME, FIELD_ARGUMENTS);
-
-  /** {@code request_access} 模式允许传入的字段白名单。 */
-  private static final Set<String> ACCESS_KEYS =
-      Set.of(FIELD_MODE, FIELD_SERVICE, FIELD_REASON, FIELD_RESOURCE);
+  /** 三种模式的说明和入参校验共用同一份签名。 */
+  private static final ToolInputSchema<Map<String, Object>> INPUT = schema();
 
   /** 连接授权与审计存储。 */
   private final McpConnectionStore connections;
@@ -137,38 +135,15 @@ public class McpCallToolHandler {
   public Toolkit toolkit(
       RunLease lease, ApprovalMode approvalMode, ExternalActionStore externalActions) {
     Toolkit toolkit = new Toolkit();
-    Map<String, Object> properties = new LinkedHashMap<>();
-    properties.put(
-        FIELD_MODE,
-        ToolSchemas.described(
-            ToolSchemas.stringEnum(List.of(MODE_QUERY, MODE_ACTION, MODE_REQUEST_ACCESS)),
-            "调用模式：query（只读查询）、action（外部写入提案）或 request_access（向用户申请连接访问范围）"));
-    properties.put(
-        FIELD_CONNECTION_ID,
-        ToolSchemas.described(ToolSchemas.string(), "目标 MCP 连接 ID（query/action 必填）"));
-    properties.put(
-        FIELD_TOOL_NAME, ToolSchemas.described(ToolSchemas.string(), "远端工具名（query/action 必填）"));
-    properties.put(
-        FIELD_ARGUMENTS,
-        ToolSchemas.described(
-            ToolSchemas.openObject(), "按 tool_search 返回 schema 构造的参数对象（query/action 必填）"));
-    properties.put(
-        FIELD_SERVICE,
-        ToolSchemas.described(ToolSchemas.stringRange(1, 80), "需要授权的服务名（request_access 必填）"));
-    properties.put(
-        FIELD_REASON,
-        ToolSchemas.described(ToolSchemas.stringRange(1, 400), "申请原因与用途（request_access 必填）"));
-    properties.put(
-        FIELD_RESOURCE,
-        ToolSchemas.described(ToolSchemas.stringMax(150), "建议访问的资源范围（request_access 可选）"));
     ToolBase.Builder definition =
         ToolBase.builder()
             .name(AgentToolNames.MCP_CALL)
             .description(
-                "统一调用外部 MCP 服务：mode=query 执行已授权只读查询并冻结证据；mode=action 准备外部写入（Default 挂起审批，Bypass 自动入队）；mode=request_access 请求用户授予外部连接范围并挂起。")
+                "访问外部 MCP 服务。未授权时用 request_access 说明服务和用途，由用户选择连接，勿传 connectionId。"
+                    + "获准后用 tool_search 查找可用工具。query 只读并保存证据。action 准备外部写入，默认等待审批，Bypass 自动入队。")
             .readOnly(false)
             .concurrencySafe(false)
-            .inputSchema(ToolSchemas.object(properties, List.of(FIELD_MODE)));
+            .inputSchema(INPUT.jsonSchema());
     toolkit.registerTool(
         new ToolBase(definition) {
           @Override
@@ -180,20 +155,46 @@ public class McpCallToolHandler {
     return toolkit;
   }
 
+  private static ToolInputSchema<Map<String, Object>> schema() {
+    List<String> target = List.of(FIELD_CONNECTION_ID, FIELD_TOOL_NAME, FIELD_ARGUMENTS);
+    return new ToolActionSchema()
+        .action(MODE_REQUEST_ACCESS, List.of(FIELD_SERVICE, FIELD_REASON), FIELD_RESOURCE)
+        .action(MODE_QUERY, target)
+        .action(MODE_ACTION, target)
+        .compileModes(
+            Map.of(
+                FIELD_SERVICE,
+                    ToolSchemas.described(
+                        ToolSchemas.stringRange(1, McpAccessDetail.SERVICE_LIMIT), "申请访问的服务名"),
+                FIELD_REASON,
+                    ToolSchemas.described(
+                        ToolSchemas.stringRange(1, McpAccessDetail.REASON_LIMIT), "申请原因和用途"),
+                FIELD_RESOURCE,
+                    ToolSchemas.described(
+                        ToolSchemas.stringMax(150),
+                        "建议的授权范围，可以省略。github 填 owner/repo，其他服务只能填 connection"),
+                FIELD_CONNECTION_ID,
+                    ToolSchemas.described(ToolSchemas.string(), "已授权的连接 ID，仅 query 和 action 使用"),
+                FIELD_TOOL_NAME, ToolSchemas.described(ToolSchemas.string(), "已授权的远端工具名"),
+                FIELD_ARGUMENTS,
+                    ToolSchemas.described(ToolSchemas.openObject(), "按 tool_search 返回的定义构造参数对象")),
+            Function.identity());
+  }
+
   private ToolResultBlock invoke(
       RunLease lease,
       ToolCallParam param,
       ApprovalMode approvalMode,
       ExternalActionStore externalActions) {
-    Map<String, Object> input = param.getInput() == null ? Map.of() : param.getInput();
-    String mode = requiredText(input, FIELD_MODE);
-    return switch (mode) {
-      case MODE_QUERY -> {
-        ensureAllowedKeys(input, QUERY_ACTION_KEYS);
-        yield executeQuery(lease, param, input);
-      }
+    Map<String, Object> input;
+    try {
+      input = INPUT.decode(param.getInput());
+    } catch (IllegalArgumentException invalid) {
+      return correction(param, invalid.getMessage());
+    }
+    return switch ((String) input.get(FIELD_MODE)) {
+      case MODE_QUERY -> executeQuery(lease, param, input);
       case MODE_ACTION -> {
-        ensureAllowedKeys(input, QUERY_ACTION_KEYS);
         ProposalSummary proposal = prepareAction(lease, param.getToolUseBlock(), input);
         if (approvalMode == ApprovalMode.BYPASS && externalActions != null) {
           externalActions.markAutoApproved(lease, proposal.id());
@@ -201,25 +202,36 @@ public class McpCallToolHandler {
         throw new ToolSuspendException(SUSPEND_REASON);
       }
       case MODE_REQUEST_ACCESS -> {
-        ensureAllowedKeys(input, ACCESS_KEYS);
-        prepareAccessRequest(lease, param.getToolUseBlock(), input);
+        McpAccessDetail request;
+        try {
+          request =
+              new McpAccessDetail(
+                  ToolInputSchema.text(input, FIELD_SERVICE),
+                  ToolInputSchema.text(input, FIELD_REASON),
+                  ToolInputSchema.text(input, FIELD_RESOURCE));
+        } catch (BusinessException failure) {
+          if (failure.getCode() != ErrorCode.INVALID_INPUT) {
+            throw failure;
+          }
+          yield correction(
+              param, "核对 service 和 reason。resource 可省略，github 使用 owner/repo，其他服务仅支持 connection。");
+        }
+        accessRequests.prepare(lease, param.getToolUseBlock().getId(), request);
         throw new ToolSuspendException(SUSPEND_REASON);
       }
       default -> throw new BusinessException(ErrorCode.INVALID_INPUT);
     };
   }
 
-  private static void ensureAllowedKeys(
-      Map<String, Object> input, java.util.Set<String> allowedKeys) {
-    if (!allowedKeys.containsAll(input.keySet())) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
+  private static ToolResultBlock correction(ToolCallParam param, String message) {
+    return NativeToolFailure.NEEDS_CORRECTION.result(
+        param.getToolUseBlock().getId(), AgentToolNames.MCP_CALL, "invalid_argument", message);
   }
 
   private ToolResultBlock executeQuery(
       RunLease lease, ToolCallParam param, Map<String, Object> input) {
-    String connectionId = requiredText(input, FIELD_CONNECTION_ID);
-    String toolName = requiredText(input, FIELD_TOOL_NAME);
+    String connectionId = ToolInputSchema.text(input, FIELD_CONNECTION_ID);
+    String toolName = ToolInputSchema.text(input, FIELD_TOOL_NAME);
     String callId = param.getToolUseBlock().getId();
     Map<String, Object> args = parseArguments(input);
     if (callId.length() > 200) {
@@ -312,8 +324,8 @@ public class McpCallToolHandler {
 
   private ProposalSummary prepareAction(
       RunLease lease, ToolUseBlock call, Map<String, Object> input) {
-    String connectionId = requiredText(input, FIELD_CONNECTION_ID);
-    String toolName = requiredText(input, FIELD_TOOL_NAME);
+    String connectionId = ToolInputSchema.text(input, FIELD_CONNECTION_ID);
+    String toolName = ToolInputSchema.text(input, FIELD_TOOL_NAME);
     Map<String, Object> args = parseArguments(input);
     McpConnectionData conn =
         fence.fenced(
@@ -329,26 +341,9 @@ public class McpCallToolHandler {
     return approvals.prepareAction(lease, call.getId(), content);
   }
 
-  private ProposalSummary prepareAccessRequest(
-      RunLease lease, ToolUseBlock call, Map<String, Object> input) {
-    Object rawResource = input.get(FIELD_RESOURCE);
-    if (rawResource != null && !(rawResource instanceof String)) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
-    return accessRequests.prepare(
-        lease,
-        call.getId(),
-        requiredText(input, FIELD_SERVICE),
-        requiredText(input, FIELD_REASON),
-        (String) rawResource);
-  }
-
   @SuppressWarnings("unchecked")
   private static Map<String, Object> parseArguments(Map<String, Object> input) {
     Object raw = input.get(FIELD_ARGUMENTS);
-    if (!(raw instanceof Map<?, ?>)) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
     String json = JsonUtils.toJson(raw);
     if (Utf8.encodedLength(json) > MAX_ARG_BYTES) {
       throw new BusinessException(ErrorCode.PAYLOAD_TOO_LARGE);
@@ -361,12 +356,5 @@ public class McpCallToolHandler {
     McpConnectionData data = connections.resolve(lease, connectionId, toolName);
     businessAccess.requireAllowed(lease.ownerId(), lease.taskId(), connectionId, toolName, args);
     return data;
-  }
-
-  private static String requiredText(Map<String, Object> input, String key) {
-    if (!(input.get(key) instanceof String text) || StringUtils.isBlank(text)) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
-    return text.strip();
   }
 }

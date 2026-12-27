@@ -16,7 +16,6 @@ import com.donts.backend.agent.application.mcp.port.McpBusinessAccessStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.approval.ApprovalState.Decision;
 import com.donts.backend.agent.domain.approval.ApprovalState.Outcome;
-import com.donts.backend.agent.domain.mcp.authorization.McpBusinessResource;
 import com.donts.backend.agent.domain.task.model.TaskStatus;
 import com.donts.backend.common.digest.DigestUtils;
 import com.donts.backend.common.error.BusinessException;
@@ -48,27 +47,14 @@ public class McpAccessRequests {
   /** 可信设备身份。 */
   private final ExecutionIdentity identity;
 
-  public ProposalSummary prepare(RunLease lease, String callId, String service, String reason) {
-    return prepare(lease, callId, service, reason, null);
-  }
-
-  public ProposalSummary prepare(
-      RunLease lease, String callId, String service, String reason, String suggestedResource) {
-    String cleanService = clean(service, 80);
-    String cleanReason = clean(reason, 400);
-    String suggestion =
-        suggestedResource == null || suggestedResource.isBlank()
-            ? null
-            : McpBusinessResource.normalize(cleanService, suggestedResource);
-    McpAccessProposalContent content =
-        new McpAccessProposalContent(new McpAccessDetail(cleanService, cleanReason, suggestion));
+  public ProposalSummary prepare(RunLease lease, String callId, McpAccessDetail request) {
     PrepareProposalCommand command =
         PrepareProposalCommand.builder()
             .lease(lease)
             .callId(callId)
             .baseRevision(0L)
             .summary("批准连接访问")
-            .content(content)
+            .content(new McpAccessProposalContent(request))
             .build();
     return approvals.prepare(command);
   }

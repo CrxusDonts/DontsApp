@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.donts.backend.agent.application.approval.ApprovalService;
+import com.donts.backend.agent.application.approval.dto.McpAccessDetail;
 import com.donts.backend.agent.application.approval.dto.ProposalSummary;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.conversation.ConversationCoordinator;
@@ -63,9 +64,9 @@ class AgentMcpBusinessAccessAcceptanceIT extends ManualTaskRuns {
     assertThatThrownBy(
             () -> business.requireAllowed(owner, lease.taskId(), connection, "lookup", Map.of()))
         .isInstanceOf(BusinessException.class);
-    ProposalSummary pending = access.prepare(lease, "access-a", "custom", "读取已有资料", "connection");
-    assertThat(access.prepare(lease, "access-a", "custom", "读取已有资料", "connection").id())
-        .isEqualTo(pending.id());
+    var request = new McpAccessDetail("custom", "读取已有资料", "connection");
+    ProposalSummary pending = access.prepare(lease, "access-a", request);
+    assertThat(access.prepare(lease, "access-a", request).id()).isEqualTo(pending.id());
     tasks.finish(lease, null, TaskBlockerCode.APPROVAL_REQUIRED.getCode());
 
     String decision = operation();
@@ -146,7 +147,7 @@ class AgentMcpBusinessAccessAcceptanceIT extends ManualTaskRuns {
     SessionReference session = AgentPersistenceAcceptanceIT.activeSession(owner);
     RunLease lease = enqueueAndClaim(session);
     ProposalSummary pending =
-        access.prepare(lease, "access-reject", "github", "读取文档", "acme/notes");
+        access.prepare(lease, "access-reject", new McpAccessDetail("github", "读取文档", "acme/notes"));
     tasks.finish(lease, null, TaskBlockerCode.APPROVAL_REQUIRED.getCode());
     assertThat(approvals.reject(session, pending.id(), operation(), pending.digest()).status())
         .isEqualTo("rejected");

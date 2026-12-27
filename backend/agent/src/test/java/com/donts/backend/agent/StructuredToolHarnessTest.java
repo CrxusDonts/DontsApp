@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.approval.ApprovalService;
+import com.donts.backend.agent.application.approval.dto.McpAccessDetail;
+import com.donts.backend.agent.application.execution.dto.ExecutionItemStatus;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.material.KnowledgeMaterials;
 import com.donts.backend.agent.application.material.dto.MaterialCardKind;
@@ -28,14 +30,17 @@ import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.domain.task.model.ExecutionLimits;
 import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
+import com.donts.backend.agent.infrastructure.engine.NativeToolFailure;
 import com.donts.backend.agent.infrastructure.engine.mcp.cloud.McpCallToolHandler;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentResultEvent;
 import io.agentscope.core.event.RequireExternalExecutionEvent;
 import io.agentscope.core.message.*;
+import io.agentscope.core.message.ToolResultState;
 import io.agentscope.core.model.*;
 import io.agentscope.core.state.InMemoryAgentStateStore;
 import io.agentscope.core.tool.SchemaOnlyTool;
@@ -177,10 +182,11 @@ class StructuredToolHarnessTest {
   }
 
   @Test
-  void retiredFieldsCannotReachMcpCall() {
+  void accessRequestCorrectsMixedModesBeforeSuspendingForTheUsersChoice() {
     var connections = mock(McpConnectionStore.class);
     var gateway = mock(McpGateway.class);
     var approvals = mock(ApprovalService.class);
+    var access = mock(McpAccessRequests.class);
     McpCallToolHandler handler =
         new McpCallToolHandler(
             connections,
@@ -190,37 +196,57 @@ class StructuredToolHarnessTest {
             mock(KnowledgeMaterials.class),
             approvals,
             mock(McpBusinessAccess.class),
-            mock(McpAccessRequests.class),
+            access,
             Schedulers.immediate());
-    assertThat(
-            handler
-                .toolkit(lease, ApprovalMode.DEFAULT, null)
-                .getTool(AgentToolNames.MCP_CALL)
-                .getParameters()
-                .toString())
+    var toolkit = handler.toolkit(lease, ApprovalMode.DEFAULT, null);
+    var tool = toolkit.getTool(AgentToolNames.MCP_CALL);
+    assertThat(tool.getParameters().toString())
+        .contains(
+            "request_access(service,reason,resource?)", "query(connectionId,toolName,arguments)")
         .doesNotContain("argsJson");
 
-    var query =
+    var invalid =
         Map.<String, Object>of(
             "mode",
-            "query",
+            "request_access",
+            "service",
+            "contract",
+            "reason",
+            "查询装箱回执",
             "connectionId",
-            "c",
-            "toolName",
-            "read",
-            "arguments",
-            Map.of(),
-            "argsJson",
-            "{}");
-    var queryCall = call(AgentToolNames.MCP_CALL, query);
-    assertThatThrownBy(
-            () ->
-                handler
-                    .toolkit(lease, ApprovalMode.DEFAULT, null)
-                    .getTool(AgentToolNames.MCP_CALL)
-                    .callAsync(ToolCallParam.builder().toolUseBlock(queryCall).input(query).build())
-                    .block())
-        .isInstanceOf(BusinessException.class);
+            "model-supplied-id");
+    var result =
+        tool.callAsync(
+                ToolCallParam.builder()
+                    .toolUseBlock(call(AgentToolNames.MCP_CALL, invalid))
+                    .input(invalid)
+                    .build())
+            .block();
+    assertThat(result.getState()).isEqualTo(ToolResultState.ERROR);
+    assertThat(NativeToolFailure.traceStatus(result.getMetadata()))
+        .isEqualTo(ExecutionItemStatus.NEEDS_CORRECTION);
+    assertThat(NativeToolFailure.traceCode(result.getMetadata())).isEqualTo("invalid_argument");
+    assertThat(((TextBlock) result.getOutput().getFirst()).getText())
+        .contains("request_access", "connectionId")
+        .doesNotContain("model-supplied-id", "查询装箱回执");
+    verifyNoInteractions(gateway, connections, approvals, access);
+
+    var corrected =
+        Map.<String, Object>of("mode", "request_access", "service", "contract", "reason", "查询装箱回执");
+    assertThat(run(toolkit, call(AgentToolNames.MCP_CALL, corrected)))
+        .anyMatch(RequireExternalExecutionEvent.class::isInstance);
+    var request = new McpAccessDetail("contract", "查询装箱回执", null);
+    verify(access).prepare(lease, "call", request);
+
+    // 审批存储拒绝调用号时，保留原始故障。重新生成参数不能解决这类错误。
+    var failure = new BusinessException(ErrorCode.INVALID_INPUT);
+    when(access.prepare(eq(lease), anyString(), eq(request))).thenThrow(failure);
+    var submitted =
+        ToolCallParam.builder()
+            .toolUseBlock(call(AgentToolNames.MCP_CALL, corrected))
+            .input(corrected)
+            .build();
+    assertThatThrownBy(() -> tool.callAsync(submitted).block()).isSameAs(failure);
     verifyNoInteractions(gateway, connections, approvals);
   }
 

@@ -1,7 +1,6 @@
 package com.donts.backend.agent.infrastructure.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -40,12 +39,11 @@ import com.donts.backend.agent.infrastructure.engine.research.UnifiedReadRefTool
 import com.donts.backend.agent.infrastructure.engine.research.UnifiedSearchTool;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.capture.api.CaptureSearchApi;
-import com.donts.backend.common.error.BusinessException;
-import com.donts.backend.common.error.ErrorCode;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.knowledge.api.KnowledgeSearchApi;
 import com.google.common.base.Utf8;
 import io.agentscope.core.message.ToolResultBlock;
+import io.agentscope.core.message.ToolResultState;
 import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.tool.ToolCallParam;
 import io.agentscope.core.tool.Toolkit;
@@ -244,27 +242,49 @@ class UnifiedToolsV3Test {
             mock(McpAccessRequests.class),
             Schedulers.immediate());
     Toolkit callKit = mcpCall.toolkit(LEASE, ApprovalMode.DEFAULT, null);
-    Map<String, Object> retiredInput =
-        Map.of(
-            "mode", "query", "connectionId", "conn-1", "toolName", "list_issues", "argsJson", "{}");
-    assertThatThrownBy(
-            () ->
-                callKit
-                    .getTool(AgentToolNames.MCP_CALL)
-                    .callAsync(
-                        ToolCallParam.builder()
-                            .toolUseBlock(
-                                ToolUseBlock.builder()
-                                    .id("call-bad-mcp")
-                                    .name(AgentToolNames.MCP_CALL)
-                                    .input(retiredInput)
-                                    .build())
-                            .input(retiredInput)
-                            .build())
-                    .block())
-        .isInstanceOfSatisfying(
-            BusinessException.class,
-            ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.INVALID_INPUT));
+    var tool = callKit.getTool(AgentToolNames.MCP_CALL);
+    for (var invalid :
+        List.of(
+            Map.<String, Object>of(
+                "mode",
+                "query",
+                "connectionId",
+                "conn-1",
+                "toolName",
+                "list_issues",
+                "argsJson",
+                "{}"),
+            Map.<String, Object>of(
+                "mode",
+                "query",
+                "connectionId",
+                "conn-1",
+                "toolName",
+                "list_issues",
+                "arguments",
+                Map.of(),
+                "argsJson",
+                "{}"),
+            Map.<String, Object>of(
+                "mode",
+                "query",
+                "connectionId",
+                "conn-1",
+                "toolName",
+                "list_issues",
+                "arguments",
+                "{}"))) {
+      var call =
+          ToolUseBlock.builder()
+              .id("call-bad-mcp")
+              .name(AgentToolNames.MCP_CALL)
+              .input(invalid)
+              .build();
+      var result =
+          tool.callAsync(ToolCallParam.builder().toolUseBlock(call).input(invalid).build()).block();
+      assertThat(result.getState()).isEqualTo(ToolResultState.ERROR);
+      assertThat(NativeToolFailure.traceCode(result.getMetadata())).isEqualTo("invalid_argument");
+    }
     verifyNoInteractions(gateway);
   }
 }
