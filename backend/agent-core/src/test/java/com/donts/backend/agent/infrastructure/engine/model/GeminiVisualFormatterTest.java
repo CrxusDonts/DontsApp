@@ -2,6 +2,7 @@ package com.donts.backend.agent.infrastructure.engine.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.google.genai.types.GenerateContentConfig;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 class GeminiVisualFormatterTest {
   @Test
-  void aToolReceiptRemainsLastWhenTheAgentAddsItsEphemeralLanguageRule() {
+  void aToolReceiptRemainsLastDuringBackgroundContinuation() {
     var formatter = new GeminiVisualFormatter(null);
     var task = Msg.builder().role(MsgRole.USER).textContent("仅回答命令输出").build();
     var call =
@@ -26,7 +27,10 @@ class GeminiVisualFormatterTest {
     var receipt = ToolResultBlock.text("PINE").withIdAndName("read-1", "read_file");
     var result = Msg.builder().role(MsgRole.TOOL).content(List.of(receipt)).build();
     var core = Msg.builder().role(MsgRole.SYSTEM).textContent("按真实回执回答").build();
-    var language = Msg.builder().role(MsgRole.SYSTEM).textContent("使用简体中文").build();
+    String instruction =
+        "使用简体中文\n\n"
+            + AgentPrompt.BACKGROUND_CONTINUATION.render(java.util.Map.of("batch", "batch-17"));
+    var language = Msg.builder().role(MsgRole.SYSTEM).textContent(instruction).build();
     var original = List.of(core, task, requested, result, language);
     var request =
         GeminiVisualFormatter.prepare(original, GenerateOptions.builder().maxTokens(1024).build());
@@ -34,7 +38,7 @@ class GeminiVisualFormatterTest {
     formatter.applyOptions(config, request.options(), null);
     var wire = config.build();
     assertThat(wire.systemInstruction().orElseThrow().parts().orElseThrow().getFirst().text())
-        .contains("按真实回执回答\n\n使用简体中文");
+        .contains("按真实回执回答\n\n" + instruction);
     assertThat(wire.maxOutputTokens()).contains(1024);
     assertThat(request.messages()).containsExactly(task, requested, result);
     assertThat(formatter.format(request.messages()).getLast().toString()).contains("PINE");

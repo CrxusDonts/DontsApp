@@ -127,8 +127,8 @@ class LocalDelegationTest extends LocalScenario {
       var done = client.event("done");
       assertThat(done.path("text").asString()).isEqualTo("已核实");
       assertThat(done.path("requests").asInt()).isEqualTo(5);
-      assertThat(beforeWake.get()).contains("reporting").doesNotContain(proof);
-      assertThat(afterWake.get()).contains("后台分工完成通知").containsOnlyOnce(proof);
+      assertThat(beforeWake.get()).contains("reporting").doesNotContain(proof, "本回合由运行时唤醒");
+      assertThat(afterWake.get()).contains("后台分工完成通知", "本回合由运行时唤醒").containsOnlyOnce(proof);
       assertThat(readers.get()).isOne();
       assertThat(client.get().path("messages").size()).isEqualTo(3);
     }
@@ -150,7 +150,7 @@ class LocalDelegationTest extends LocalScenario {
               List<ToolSchema> tools = invocation.getArgument(1);
               String text = JsonUtils.toJson(messages);
               List<String> names = tools.stream().map(ToolSchema::getName).toList();
-              if (text.contains("后台分工完成通知")) {
+              if (continuation(messages)) {
                 assertThat(names).contains("delegate_tasks");
                 assertThat(text).contains("原问题", "子结果 42");
                 assertThat(text).doesNotContain("仍可继续对话", "可以继续吗");

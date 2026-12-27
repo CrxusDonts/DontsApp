@@ -53,6 +53,8 @@ def model(handler, payload):
         # Same primary tool catalog and goal. Every result is injected in one continuation.
         evidence = str(messages)
         assert evidence.count('后台分工完成通知') == 1 and '已交给后台核对。' in evidence
+        assert any('本回合由运行时唤醒' in str(m.get('content', ''))
+                   for m in messages if m.get('role') in ('system', 'developer'))
         if parent_goal == PARENT:
             found = [value for value in fixture.values.values() if value in evidence]
             assert len(found) == 2 and '已复核' in evidence

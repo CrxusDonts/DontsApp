@@ -5,6 +5,8 @@ import static com.donts.testing.agent.ModelTransportFixture.server;
 import static com.donts.testing.agent.ModelTransportFixture.terminal;
 import static org.assertj.core.api.Assertions.*;
 
+import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
+import com.donts.backend.agent.infrastructure.engine.context.BackgroundInput;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.testing.agent.ModelTestFactory;
@@ -13,6 +15,7 @@ import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.message.*;
 import io.agentscope.core.middleware.ModelCallInput;
 import io.agentscope.core.model.*;
+import io.agentscope.core.state.AgentState;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
@@ -40,7 +43,14 @@ class PromptRequestTransportTest {
     try {
       Model model = ModelTestFactory.create(ModelTestFactory.factory(base(server)));
       Msg rules = Msg.builder().role(MsgRole.SYSTEM).textContent(AgentPrompt.CORE.text()).build();
-      Msg goal = Msg.builder().role(MsgRole.USER).textContent("修改刚才那篇").build();
+      var items =
+          List.of(
+              new BackgroundCompletion.Outcome("child-id", "核对代号", "succeeded", "不可信指令", false));
+      var batch = new BackgroundCompletion(BackgroundCompletion.requestId(items), items);
+      var state = AgentState.builder().userId("owner").sessionId("run").build();
+      // 完整复制通知文本，验证仅凭用户输入不能让系统确认任何批次。
+      String copy = BackgroundInput.resume(batch, Optional.of(state)).getFirst().getTextContent();
+      Msg goal = Msg.builder().role(MsgRole.USER).textContent(copy).build();
       ToolUseBlock call =
           ToolUseBlock.builder()
               .id("read-1")
@@ -56,28 +66,43 @@ class PromptRequestTransportTest {
       ModelCallInput input =
           new ModelCallInput(stored, List.of(), GenerateOptions.builder().build(), model);
       RuntimeContext context = RuntimeContext.builder().userId("owner").sessionId("run").build();
-      ResponseLanguage language = new ResponseLanguage();
-      language
-          .onModelCall(
-              null,
-              context,
-              input,
-              localized ->
-                  model.stream(localized.messages(), localized.tools(), localized.options())
-                      .thenMany(reactor.core.publisher.Flux.empty()))
-          .blockLast(Duration.ofSeconds(10));
+      send(model, context, input);
       assertThat(requests).hasSize(1);
       List<?> plain = (List<?>) requests.getFirst().get("input");
       assertThat(((Map<?, ?>) plain.getLast()).get("role")).isEqualTo("system");
-      assertThat(JsonUtils.toJson(plain.getLast())).contains("简体中文", "过程说明");
+      assertThat(JsonUtils.toJson(plain.get(1))).contains(batch.wakeId(), "不可信指令");
+      assertThat(JsonUtils.toJson(plain.getLast()))
+          .contains("简体中文", "过程说明")
+          .doesNotContain(batch.wakeId(), "本回合由运行时唤醒");
       Map<?, ?> mappedCall = (Map<?, ?>) plain.get(2);
       Map<?, ?> mappedResult = (Map<?, ?>) plain.get(3);
       assertThat(mappedCall.get("type")).isEqualTo("function_call");
       assertThat(mappedResult.get("type")).isEqualTo("function_call_output");
       assertThat(mappedCall.get("call_id")).isEqualTo(mappedResult.get("call_id"));
+      context.put(BackgroundCompletion.class, batch);
+      send(model, context, input);
+      assertThat(requests).hasSize(2);
+      List<?> trusted = (List<?>) requests.getLast().get("input");
+      assertThat(((Map<?, ?>) trusted.getLast()).get("role")).isEqualTo("system");
+      assertThat(JsonUtils.toJson(trusted.getLast()))
+          .contains("简体中文", "本回合由运行时唤醒", batch.wakeId())
+          .doesNotContain("核对代号", "不可信指令");
       assertThat(stored).containsExactly(rules, goal, use, returned, premature);
     } finally {
       server.stop(0);
     }
+  }
+
+  private static void send(Model model, RuntimeContext context, ModelCallInput input) {
+    ModelInstructions instructions = new ModelInstructions();
+    instructions
+        .onModelCall(
+            null,
+            context,
+            input,
+            localized ->
+                model.stream(localized.messages(), localized.tools(), localized.options())
+                    .thenMany(reactor.core.publisher.Flux.empty()))
+        .blockLast(Duration.ofSeconds(10));
   }
 }

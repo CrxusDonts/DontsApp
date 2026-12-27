@@ -25,6 +25,7 @@ class BackgroundContinuationTest {
     state.contextMutable().addAll(BackgroundInput.resume(first, Optional.of(state)));
     state = compactAndReopen(state, "read-1");
     state = compactAndReopen(state, "read-2");
+    assertThat(state.getContext().getFirst().getTextContent()).containsOnlyOnce(first.wakeId());
     assertThat(BackgroundInput.resume(first, Optional.of(state))).isEmpty();
     var notification = BackgroundInput.resume(next, Optional.of(state));
     assertThat(notification)
@@ -34,6 +35,9 @@ class BackgroundContinuationTest {
                 assertThat(message.getTextContent()).contains("第二批结论").doesNotContain("第一批结论"));
     state.contextMutable().addAll(notification);
     state = compactAndReopen(state, "read-3");
+    assertThat(state.getContext().getFirst().getTextContent())
+        .containsOnlyOnce(next.wakeId())
+        .doesNotContain(first.wakeId());
     assertThat(BackgroundInput.resume(next, Optional.of(state))).isEmpty();
   }
 

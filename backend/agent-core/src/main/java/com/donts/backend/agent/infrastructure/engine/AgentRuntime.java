@@ -4,6 +4,7 @@ import com.donts.backend.agent.application.capability.TaskToolCatalog;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.port.RunControl;
 import com.donts.backend.agent.application.model.port.TaskModelRequestPort;
+import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
@@ -153,11 +154,14 @@ public final class AgentRuntime {
                 SandboxContext.builder().externalSandbox(value.environment()).build();
             runtime.put(SandboxContext.class, remote);
           });
-      // 接续已有完整的原生上下文。避免重新读材料、重放目标和查询当前会话的新消息。
-      List<Msg> messages =
-          input.background() == null
-              ? HistoryMessages.initial(input, checkpoint, bindings)
-              : BackgroundInput.resume(input.background(), guarded.checkpoint());
+      List<Msg> messages;
+      if (input.background() == null) {
+        messages = HistoryMessages.initial(input, checkpoint, bindings);
+      } else {
+        // 只由已验证的任务接续设置本轮身份。合成消息中携带的证据本身不能证明来源。
+        messages = BackgroundInput.resume(input.background(), guarded.checkpoint());
+        runtime.put(BackgroundCompletion.class, input.background());
+      }
       AgentScopeLoop loop = new AgentScopeLoop(context, ports, bindings);
       EngineRunResult result = loop.execute(selected, messages, runtime);
       finishRunSpan(rootSpan, result);

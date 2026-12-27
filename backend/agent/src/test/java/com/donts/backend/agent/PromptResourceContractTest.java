@@ -21,6 +21,7 @@ class PromptResourceContractTest {
             "capabilities/schedule.md",
             "capabilities/delegated-task.md",
             "context/pinned-skills.md",
+            "completion/background-continuation.md",
             "completion/response-language.md")) {
       try (var stream = getClass().getResourceAsStream("/agent-prompts/" + path)) {
         assertThat(stream).as("bundled Markdown prompt %s", path).isNotNull();

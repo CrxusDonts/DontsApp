@@ -13,6 +13,7 @@ import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost;
 import com.donts.backend.agent.local.workspace.WorkspaceTools.CommandMode;
 import com.donts.backend.common.json.JsonUtils;
+import io.agentscope.core.message.Msg;
 import io.agentscope.core.model.ToolSchema;
 import io.agentscope.durable.DurableException;
 import io.agentscope.durable.DurableRuntime;
@@ -138,8 +139,9 @@ class LocalRecoveryTest extends LocalScenario {
     when(model.stream(anyList(), any(), any()))
         .thenAnswer(
             invocation -> {
-              String messages = JsonUtils.toJson((Object) invocation.getArgument(0));
-              if (messages.contains("后台分工完成通知")) {
+              List<Msg> input = invocation.getArgument(0);
+              String messages = JsonUtils.toJson(input);
+              if (continuation(input)) {
                 assertThat(messages).contains("原始问题", "第一项回执").doesNotContain("中间追问");
                 return answer("继续完成第一项");
               }

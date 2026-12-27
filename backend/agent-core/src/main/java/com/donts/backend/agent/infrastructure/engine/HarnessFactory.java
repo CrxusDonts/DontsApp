@@ -132,7 +132,7 @@ public final class HarnessFactory {
             .stateStore(state)
             .toolkit(toolkit)
             .middleware(new ModelToolCatalog())
-            .middleware(new ResponseLanguage())
+            .middleware(new ModelInstructions())
             .maxIters(remaining.maxIterations())
             .maxRetries(1);
     ExecutionConfig modelExecution =

@@ -49,6 +49,8 @@ public enum AgentPrompt {
   APPROVAL_BYPASS("capabilities/approval-bypass.md"),
   /** 回复语言约束片段。 */
   RESPONSE_LANGUAGE("completion/response-language.md"),
+  /** 运行时确认的本批完成状态。模板参数只允许使用框架受理号。 */
+  BACKGROUND_CONTINUATION("completion/background-continuation.md", "batch"),
   /** 任务内 L2 自动上下文压缩提示词。 */
   CONTEXT_COMPACTION("completion/context-compaction.md"),
   /** 手动会话级上下文压缩提示词。 */

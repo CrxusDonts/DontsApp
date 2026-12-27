@@ -6,6 +6,8 @@ import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import com.donts.backend.common.json.JsonUtils;
+import io.agentscope.core.message.Msg;
+import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.TextBlock;
 import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.model.ChatResponse;
@@ -52,6 +54,13 @@ abstract class LocalScenario {
     profile = temp.resolve("profile");
     when(model.getModelName()).thenReturn(MODEL_NAME);
     when(factory.createBound(any(), any())).thenReturn(model);
+  }
+
+  static boolean continuation(List<Msg> messages) {
+    return messages.stream()
+        .filter(message -> message.getRole() == MsgRole.SYSTEM)
+        .map(Msg::getTextContent)
+        .anyMatch(text -> text.contains("本回合由运行时唤醒"));
   }
 
   Map<String, Object> ref() {
