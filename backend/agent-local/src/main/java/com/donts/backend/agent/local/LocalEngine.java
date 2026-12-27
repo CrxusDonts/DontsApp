@@ -24,8 +24,6 @@ import com.donts.backend.agent.infrastructure.engine.observability.AgentTracer;
 import com.donts.backend.agent.local.mcp.LocalMcp;
 import com.donts.backend.agent.local.workspace.WorkspaceApproval;
 import com.donts.backend.agent.local.workspace.WorkspaceTools;
-import io.agentscope.core.message.ContentBlock;
-import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.state.AgentStateStore;
 import io.agentscope.core.tool.AgentTool;
 import java.nio.file.Path;
@@ -215,10 +213,10 @@ final class LocalEngine {
    */
   private record Bindings(
       LocalRun run, List<AgentTool> tools, LocalSkills skills, ToolSearch search)
-      implements RunBindings, RunBindings.Approvals {
+      implements RunBindings {
     @Override
     public Optional<Approvals> approvals() {
-      return Optional.of(this);
+      return Optional.of(run.approvals());
     }
 
     @Override
@@ -230,18 +228,6 @@ final class LocalEngine {
     public void register(LeaseExecutionContext context, RunToolRegistry registry) {
       tools.forEach(registry::add);
       registry.addDiscovery(run.lease(), search, skills, null, Schedulers.boundedElastic());
-    }
-
-    @Override
-    public List<ContentBlock> receipts(
-        RunLease lease, List<ToolUseBlock> calls, List<AgentTool> registered) {
-      return run.approvals().receipts(calls, registered);
-    }
-
-    @Override
-    public Optional<EngineRunResult.PausedForDecision> pending(
-        RunLease lease, List<ToolUseBlock> calls) {
-      return Optional.of(run.approvals().paused());
     }
   }
 }

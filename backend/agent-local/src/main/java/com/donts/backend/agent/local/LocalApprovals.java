@@ -1,9 +1,11 @@
 package com.donts.backend.agent.local;
 
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
+import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.approval.ApprovalState;
 import com.donts.backend.agent.domain.approval.ApprovalState.Outcome;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
+import com.donts.backend.agent.infrastructure.engine.RunBindings;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalRequiredException;
 import com.donts.backend.agent.local.Conversation.Effect;
 import com.donts.backend.agent.local.Conversation.Turn;
@@ -30,7 +32,7 @@ import lombok.RequiredArgsConstructor;
 
 /** AgentScope 冻结参数和挂起工具。本机只记录用户决定，在新执行权内核对原调用后派发一次。 */
 @RequiredArgsConstructor
-final class LocalApprovals implements WorkspaceApproval {
+final class LocalApprovals implements WorkspaceApproval, RunBindings.Approvals {
   /** 回合账本与流输出共用一把写锁。外部 IO 和用户等待均不占用该锁。 */
   private final LocalRun run;
 
@@ -67,7 +69,7 @@ final class LocalApprovals implements WorkspaceApproval {
     }
   }
 
-  private Optional<Effect> pending() {
+  private Optional<Effect> undecided() {
     return run.turn().effects().stream()
         .filter(e -> e.approval() == ApprovalState.PENDING && e.approved() == null)
         .findFirst();
@@ -125,10 +127,18 @@ final class LocalApprovals implements WorkspaceApproval {
     }
   }
 
-  EngineRunResult.PausedForDecision paused() {
+  @Override
+  public Optional<EngineRunResult.PausedForDecision> pending(
+      RunLease lease, List<ToolUseBlock> calls) {
     synchronized (run) {
-      Effect proposal = pending().orElseThrow(() -> new LocalFailure(LocalFailure.EXPIRED));
-      return new EngineRunResult.PausedForDecision(proposal.id(), proposal.tool(), "等待本机审批");
+      run.assertActive(lease);
+      Effect proposal =
+          undecided()
+              .filter(
+                  effect -> calls.stream().anyMatch(call -> effect.callId().equals(call.getId())))
+              .orElseThrow(() -> new LocalFailure(LocalFailure.EXPIRED));
+      return Optional.of(
+          new EngineRunResult.PausedForDecision(proposal.id(), proposal.tool(), "等待本机审批"));
     }
   }
 
@@ -141,7 +151,7 @@ final class LocalApprovals implements WorkspaceApproval {
   void publish() {
     synchronized (run) {
       if (run.keepRunning()) {
-        published = pending().map(Effect::id).orElse(null);
+        published = undecided().map(Effect::id).orElse(null);
         visible().ifPresent(event -> run.emit("approval", event));
       }
     }
@@ -149,7 +159,7 @@ final class LocalApprovals implements WorkspaceApproval {
 
   Optional<Map<String, Object>> visible() {
     synchronized (run) {
-      return pending()
+      return undecided()
           .filter(
               e -> run.keepRunning() && e.id().equals(published) && previews.containsKey(e.id()))
           .map(
@@ -172,7 +182,7 @@ final class LocalApprovals implements WorkspaceApproval {
   void decide(String id, boolean approved, BooleanSupplier wake) {
     synchronized (run) {
       Effect proposal =
-          pending()
+          undecided()
               .filter(e -> e.id().equals(id) && id.equals(published) && run.keepRunning())
               .orElseThrow(() -> new LocalFailure(LocalFailure.EXPIRED));
       if (!wake.getAsBoolean()) {
@@ -186,7 +196,10 @@ final class LocalApprovals implements WorkspaceApproval {
   }
 
   /** 重启时没有预览的请求只允许重新预检。整批决定收齐后按框架原始顺序返回工具结果。 */
-  List<ContentBlock> receipts(List<ToolUseBlock> calls, List<AgentTool> tools) {
+  @Override
+  public List<ContentBlock> receipts(
+      RunLease lease, List<ToolUseBlock> calls, List<AgentTool> tools) {
+    run.assertActive(lease);
     Map<String, ToolResultBlock> restored = new HashMap<>();
     for (ToolUseBlock call : calls) {
       Effect proposal = required(call);

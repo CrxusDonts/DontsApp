@@ -437,7 +437,8 @@ class LocalMemoryTest {
       } catch (ToolSuspendException suspended) {
         run.approvals().publish();
         return () ->
-            (ToolResultBlock) run.approvals().receipts(List.of(block), session.tools()).getFirst();
+            (ToolResultBlock)
+                run.approvals().receipts(run.lease(), List.of(block), session.tools()).getFirst();
       }
     }
 
