@@ -31,6 +31,7 @@ import com.donts.backend.agent.application.model.port.ModelProfileStore;
 import com.donts.backend.agent.infrastructure.engine.embedding.EmbeddingVectors;
 import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingUpsert;
 import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingWorkItem;
+import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingWorkItem.IndexScope;
 import com.donts.backend.agent.infrastructure.persistence.embedding.MemoryEmbeddingMapper;
 import com.donts.backend.agent.infrastructure.persistence.embedding.MybatisMemoryEmbeddingStore;
 import com.donts.backend.common.digest.DigestUtils;
@@ -80,7 +81,7 @@ class MemoryEmbeddingIndexerTest {
     credentials = mock(ModelCredentials.class);
     embeddingClient = mock(EmbeddingClient.class);
     statusRegistry = new EmbeddingStatusRegistry(clock);
-    mapper = new InMemoryEmbeddingMapper(clock);
+    mapper = new InMemoryEmbeddingMapper(clock, settingsStore);
     embeddingStore = new MybatisMemoryEmbeddingStore(mapper);
 
     when(credentials.available()).thenReturn(true);
@@ -97,6 +98,51 @@ class MemoryEmbeddingIndexerTest {
     indexer =
         new MemoryEmbeddingIndexer(
             settingsStore, configResolver, embeddingClient, statusRegistry, embeddingStore);
+  }
+
+  @Test
+  void skippedPrivateRowsNeverReachTheEmbeddingClientOrHideOlderSafeRows() {
+    settingsStore.put(OWNER_ID, true, PROVIDER_A, "openai/text-embedding-3-small", 768);
+    Instant now = clock.instant();
+    mapper.addMemory(OWNER_ID, "safe", "周报", null, "先列风险", now);
+    mapper.addEpisode(OWNER_ID, "safe", "conv", "总结", "整理周报", null, "已完成", now);
+    // 合成值仅用于本地 mock，覆盖整页都要排除的情形。
+    for (int i = 0; i < MemoryEmbeddingIndexer.BATCH_SIZE; i++) {
+      String id = "private-" + i;
+      Instant at = now.plusSeconds(i + 1L);
+      mapper.addMemory(OWNER_ID, id, "周报", null, "Bearer secret-value", at);
+      mapper.addEpisode(OWNER_ID, id, "conv", "总结", "整理周报", null, "Bearer secret-value", at);
+    }
+    when(embeddingClient.embed(any(), anyList(), any(), any()))
+        .thenReturn(new EmbeddingBatchResult(List.of(unitVector(768, 1)), 768));
+
+    assertThat(indexer.processOwner(OWNER_ID)).isEqualTo(2);
+    assertThat(indexer.processOwner(OWNER_ID)).isZero();
+    verify(embeddingClient).embed(any(), eq(List.of("主题：周报\n内容：先列风险")), any(), any());
+    verify(embeddingClient).embed(any(), eq(List.of("总结\n目标：整理周报\n结论：已完成")), any(), any());
+    verify(embeddingClient, times(2)).embed(any(), anyList(), any(), any());
+    assertThat(mapper.memoryEmbeddings).containsOnlyKeys("safe");
+    assertThat(mapper.episodeEmbeddings).containsOnlyKeys("safe");
+  }
+
+  @Test
+  void disablingMemoryDuringBackfillDropsTheResponseAndStopsTheNextBatch() {
+    settingsStore.put(OWNER_ID, true, PROVIDER_A, "openai/text-embedding-3-small", 768);
+    mapper.addMemory(OWNER_ID, "memory", "周报", null, "先列风险", clock.instant());
+    mapper.addEpisode(OWNER_ID, "task", "conv", "总结", "整理周报", null, "已完成", clock.instant());
+    when(embeddingClient.embed(any(), anyList(), any(), any()))
+        .thenAnswer(
+            invocation -> {
+              mapper.memoryEnabled = false;
+              return new EmbeddingBatchResult(List.of(unitVector(768, 1)), 768);
+            });
+
+    assertThat(indexer.processOwner(OWNER_ID)).isZero();
+    assertThat(indexer.processOwner(OWNER_ID)).isZero();
+    verify(embeddingClient).embed(any(), eq(List.of("主题：周报\n内容：先列风险")), any(), any());
+    verify(embeddingClient).embed(any(), anyList(), any(), any());
+    assertThat(mapper.memoryEmbeddings).isEmpty();
+    assertThat(mapper.episodeEmbeddings).isEmpty();
   }
 
   @Test
@@ -593,8 +639,21 @@ class MemoryEmbeddingIndexerTest {
     private final Map<String, MemoryEmbeddingRow> memoryEmbeddings = new HashMap<>();
     private final Map<String, EpisodeEmbeddingRow> episodeEmbeddings = new HashMap<>();
 
-    private InMemoryEmbeddingMapper(Clock clock) {
+    private final InMemorySettingsStore settings;
+    private boolean memoryEnabled = true;
+
+    private InMemoryEmbeddingMapper(Clock clock, InMemorySettingsStore settings) {
       this.clock = clock;
+      this.settings = settings;
+    }
+
+    @Override
+    public IndexScope indexScope(String ownerId) {
+      return settings
+          .find(ownerId)
+          .filter(row -> row.enabled() && memoryEnabled)
+          .map(row -> new IndexScope(ownerId, row.revision(), 1L))
+          .orElse(null);
     }
 
     void addMemory(
@@ -658,7 +717,7 @@ class MemoryEmbeddingIndexerTest {
 
     @Override
     public List<EmbeddingWorkItem.MemoryItem> findMemoriesNeedingEmbedding(
-        String ownerId, String activeFingerprint, int limit) {
+        String ownerId, String activeFingerprint, int limit, int offset) {
       return memories.values().stream()
           .filter(m -> m.ownerId().equals(ownerId) && !m.revoked())
           .filter(
@@ -671,6 +730,7 @@ class MemoryEmbeddingIndexerTest {
               })
           .sorted(
               Comparator.comparing(MemoryRow::updatedAt).reversed().thenComparing(MemoryRow::id))
+          .skip(offset)
           .limit(limit)
           .map(
               m -> {
@@ -690,7 +750,7 @@ class MemoryEmbeddingIndexerTest {
 
     @Override
     public List<EmbeddingWorkItem.EpisodeItem> findEpisodesNeedingEmbedding(
-        String ownerId, String activeFingerprint, int maxRecentEpisodes, int limit) {
+        String ownerId, String activeFingerprint, int maxRecentEpisodes, int limit, int offset) {
       return episodes.values().stream()
           .filter(e -> e.ownerId().equals(ownerId))
           .sorted(
@@ -704,6 +764,7 @@ class MemoryEmbeddingIndexerTest {
                     || activeFingerprint == null
                     || !activeFingerprint.equals(emb.embeddingFingerprint());
               })
+          .skip(offset)
           .limit(limit)
           .map(
               e -> {

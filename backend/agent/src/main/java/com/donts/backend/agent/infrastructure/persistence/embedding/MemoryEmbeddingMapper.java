@@ -1,5 +1,6 @@
 package com.donts.backend.agent.infrastructure.persistence.embedding;
 
+import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingWorkItem.IndexScope;
 import java.time.Instant;
 import java.util.List;
 import org.apache.ibatis.annotations.Delete;
@@ -12,6 +13,17 @@ import org.apache.ibatis.annotations.Update;
 /** 个人记忆与历史情景任务向量索引 MyBatis Mapper。 */
 @Mapper
 public interface MemoryEmbeddingMapper {
+  @Select(
+      """
+      SELECT e.owner_id, e.revision AS embedding_revision, coalesce(m.revision, 1) AS memory_revision
+      FROM agent_account_settings e
+      LEFT JOIN agent_account_settings m
+        ON m.owner_id = e.owner_id AND m.setting_type = 'memory'
+      WHERE e.owner_id = #{ownerId} AND e.setting_type = 'embedding'
+        AND (e.value->>'enabled')::boolean AND coalesce((m.value->>'enabled')::boolean, true)
+      """)
+  IndexScope indexScope(@Param("ownerId") String ownerId);
+
   @Select(
       """
       SELECT m.id,
@@ -34,12 +46,13 @@ public interface MemoryEmbeddingMapper {
           OR e.embedding_fingerprint <> CAST(#{activeFingerprint} AS varchar(64))
         )
       ORDER BY m.updated_at DESC, m.id
-      LIMIT #{limit}
+      LIMIT #{limit} OFFSET #{offset}
       """)
   List<EmbeddingWorkItem.MemoryItem> findMemoriesNeedingEmbedding(
       @Param("ownerId") String ownerId,
       @Param("activeFingerprint") String activeFingerprint,
-      @Param("limit") int limit);
+      @Param("limit") int limit,
+      @Param("offset") int offset);
 
   @Select(
       """
@@ -75,7 +88,7 @@ public interface MemoryEmbeddingMapper {
            OR CAST(#{activeFingerprint} AS varchar(64)) IS NULL
            OR e.embedding_fingerprint <> CAST(#{activeFingerprint} AS varchar(64))
         ORDER BY t.updated_at DESC, t.id
-        LIMIT #{limit}
+        LIMIT #{limit} OFFSET #{offset}
       )
       SELECT p.id,
              p.conversation_id,
@@ -107,7 +120,8 @@ public interface MemoryEmbeddingMapper {
       @Param("ownerId") String ownerId,
       @Param("activeFingerprint") String activeFingerprint,
       @Param("maxRecentEpisodes") int maxRecentEpisodes,
-      @Param("limit") int limit);
+      @Param("limit") int limit,
+      @Param("offset") int offset);
 
   @Insert(
       """

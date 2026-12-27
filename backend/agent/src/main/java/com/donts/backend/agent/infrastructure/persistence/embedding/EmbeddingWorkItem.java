@@ -6,6 +6,15 @@ import lombok.Builder;
 /** 后台向量化待处理工作项投影（个人记忆或历史情景任务）。 */
 public sealed interface EmbeddingWorkItem
     permits EmbeddingWorkItem.MemoryItem, EmbeddingWorkItem.EpisodeItem {
+  /**
+   * 同一批索引使用的账号和开关版本。
+   *
+   * @param ownerId 账号标识
+   * @param embeddingRevision 向量检索配置修订
+   * @param memoryRevision 个人记忆设置修订
+   */
+  record IndexScope(String ownerId, long embeddingRevision, long memoryRevision) {}
+
   /** 返回源记录主键标识（个人记忆 ID 或任务 ID）。 */
   String id();
 

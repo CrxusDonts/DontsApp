@@ -276,7 +276,7 @@ class AgentStreamAndMemoryConsolidationIT extends ManualTaskRuns {
     // 2. pending 行绝不出现在 active 列表或向量索引队列，也不可被 upsertMemoryEmbedding 写入
     assertThat(personalMemoryStore.list(owner)).isEmpty();
     assertThat(memoryEmbeddingMapper.countTotalMemories(owner)).isZero();
-    assertThat(memoryEmbeddingMapper.findMemoriesNeedingEmbedding(owner, "fp1", 10)).isEmpty();
+    assertThat(memoryEmbeddingMapper.findMemoriesNeedingEmbedding(owner, "fp1", 10, 0)).isEmpty();
     String pendingId =
         jdbc.queryForObject(
             "SELECT id FROM agent_memories WHERE owner_id=? AND status='pending'",
@@ -313,7 +313,7 @@ class AgentStreamAndMemoryConsolidationIT extends ManualTaskRuns {
     personalMemoryMapper.clearPreferenceEvidence(owner, key);
     assertThat(personalMemoryStore.list(owner)).hasSize(1);
     assertThat(memoryEmbeddingMapper.countTotalMemories(owner)).isEqualTo(1);
-    assertThat(memoryEmbeddingMapper.findMemoriesNeedingEmbedding(owner, "fp1", 10)).hasSize(1);
+    assertThat(memoryEmbeddingMapper.findMemoriesNeedingEmbedding(owner, "fp1", 10, 0)).hasSize(1);
 
     // 5. 写入向量并核验混合检索仅命中 active 行
     String vec = unitVector(768);

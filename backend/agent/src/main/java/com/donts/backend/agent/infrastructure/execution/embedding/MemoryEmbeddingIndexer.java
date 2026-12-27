@@ -9,15 +9,20 @@ import com.donts.backend.agent.application.embedding.dto.EmbeddingTaskType;
 import com.donts.backend.agent.application.embedding.dto.ResolvedEmbeddingConfig;
 import com.donts.backend.agent.application.embedding.port.EmbeddingClient;
 import com.donts.backend.agent.application.embedding.port.EmbeddingSettingsStore;
+import com.donts.backend.agent.domain.memory.service.PersonalMemoryPolicy;
 import com.donts.backend.agent.infrastructure.engine.embedding.EmbeddingVectors;
 import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingUpsert;
 import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingWorkItem;
+import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingWorkItem.IndexScope;
 import com.donts.backend.agent.infrastructure.persistence.embedding.MybatisMemoryEmbeddingStore;
 import com.donts.backend.common.digest.DigestUtils;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -84,6 +89,10 @@ public class MemoryEmbeddingIndexer {
     if (stored.isEmpty() || !stored.get().enabled()) {
       return 0;
     }
+    IndexScope scope = embeddingStore.indexScope(ownerId);
+    if (scope == null || scope.embeddingRevision() != stored.get().revision()) {
+      return 0;
+    }
     Optional<ResolvedEmbeddingConfig> resolved = configResolver.resolveActive(ownerId);
     if (resolved.isEmpty()) {
       String unavailableKey = "unavailable:" + StringUtils.defaultString(stored.get().providerId());
@@ -98,12 +107,12 @@ public class MemoryEmbeddingIndexer {
 
     int processed = 0;
     try {
-      BatchOutcome memoryOutcome = processMemories(ownerId, config, activeFingerprint);
+      BatchOutcome memoryOutcome = processMemories(scope, config, activeFingerprint);
       processed += memoryOutcome.processedCount();
       if (memoryOutcome.confirmedFingerprint() != null) {
         activeFingerprint = memoryOutcome.confirmedFingerprint();
       }
-      BatchOutcome episodeOutcome = processEpisodes(ownerId, config, activeFingerprint);
+      BatchOutcome episodeOutcome = processEpisodes(scope, config, activeFingerprint);
       processed += episodeOutcome.processedCount();
       return processed;
     } catch (EmbeddingCallException failure) {
@@ -127,39 +136,43 @@ public class MemoryEmbeddingIndexer {
   }
 
   private BatchOutcome processMemories(
-      String ownerId, ResolvedEmbeddingConfig config, String activeFingerprint) {
-    List<EmbeddingWorkItem.MemoryItem> candidates =
-        embeddingStore.findMemoriesNeedingEmbedding(ownerId, activeFingerprint, BATCH_SIZE);
+      IndexScope scope, ResolvedEmbeddingConfig config, String activeFingerprint) {
+    String ownerId = scope.ownerId();
+    List<Prepared<EmbeddingWorkItem.MemoryItem>> candidates =
+        prepare(
+            (limit, offset) ->
+                embeddingStore.findMemoriesNeedingEmbedding(
+                    ownerId, activeFingerprint, limit, offset),
+            MemoryEmbeddingIndexer::formatMemoryText);
     if (candidates.isEmpty()) {
       return new BatchOutcome(0, activeFingerprint);
     }
-    List<PreparedMemory> toEmbed = new ArrayList<>(candidates.size());
+    List<Prepared<EmbeddingWorkItem.MemoryItem>> toEmbed = new ArrayList<>(candidates.size());
     int touched = 0;
-    for (EmbeddingWorkItem.MemoryItem item : candidates) {
-      String text = formatMemoryText(item);
-      String contentHash = DigestUtils.sha256Hex(text);
+    for (Prepared<EmbeddingWorkItem.MemoryItem> candidate : candidates) {
+      EmbeddingWorkItem.MemoryItem item = candidate.item();
+      String contentHash = candidate.contentHash();
       if (isUnchanged(activeFingerprint, item, contentHash)) {
         touched +=
             embeddingStore.touchMemoryEmbedding(
                 ownerId, item.id(), contentHash, activeFingerprint, item.sourceUpdatedAt());
       } else {
-        toEmbed.add(new PreparedMemory(item, text, contentHash));
+        toEmbed.add(candidate);
       }
     }
-    if (toEmbed.isEmpty()) {
+    if (toEmbed.isEmpty() || !embeddingStore.isCurrent(scope)) {
       return new BatchOutcome(touched, activeFingerprint);
     }
-    List<String> texts = toEmbed.stream().map(PreparedMemory::text).toList();
+    List<String> texts = toEmbed.stream().map(Prepared::text).toList();
     EmbeddingBatchResult batch =
         embeddingClient.embed(config, texts, EmbeddingTaskType.RETRIEVAL_DOCUMENT, INDEX_TIMEOUT);
     validateBatchResult(batch, toEmbed.size());
     int actualDim = batch.dimensions();
     String confirmedFingerprint = config.fingerprintForDimension(actualDim);
-    statusRegistry.recordSuccess(ownerId, config, actualDim);
 
     List<EmbeddingUpsert.MemoryWrite> writes = new ArrayList<>(toEmbed.size());
     for (int i = 0; i < toEmbed.size(); i++) {
-      PreparedMemory prepared = toEmbed.get(i);
+      Prepared<EmbeddingWorkItem.MemoryItem> prepared = toEmbed.get(i);
       String vectorLiteral = EmbeddingVectors.toPgLiteral(batch.vectors().get(i));
       EmbeddingUpsert.MemoryWrite write =
           EmbeddingUpsert.MemoryWrite.builder()
@@ -173,44 +186,51 @@ public class MemoryEmbeddingIndexer {
               .build();
       writes.add(write);
     }
-    embeddingStore.upsertMemoryEmbeddings(writes);
-    return new BatchOutcome(touched + toEmbed.size(), confirmedFingerprint);
+    int written = embeddingStore.upsertMemoryEmbeddings(scope, writes);
+    if (written > 0) {
+      statusRegistry.recordSuccess(ownerId, config, actualDim);
+    }
+    return new BatchOutcome(touched + written, confirmedFingerprint);
   }
 
   private BatchOutcome processEpisodes(
-      String ownerId, ResolvedEmbeddingConfig config, String activeFingerprint) {
-    List<EmbeddingWorkItem.EpisodeItem> candidates =
-        embeddingStore.findEpisodesNeedingEmbedding(ownerId, activeFingerprint, BATCH_SIZE);
+      IndexScope scope, ResolvedEmbeddingConfig config, String activeFingerprint) {
+    String ownerId = scope.ownerId();
+    List<Prepared<EmbeddingWorkItem.EpisodeItem>> candidates =
+        prepare(
+            (limit, offset) ->
+                embeddingStore.findEpisodesNeedingEmbedding(
+                    ownerId, activeFingerprint, limit, offset),
+            MemoryEmbeddingIndexer::formatEpisodeText);
     if (candidates.isEmpty()) {
       return new BatchOutcome(0, activeFingerprint);
     }
-    List<PreparedEpisode> toEmbed = new ArrayList<>(candidates.size());
+    List<Prepared<EmbeddingWorkItem.EpisodeItem>> toEmbed = new ArrayList<>(candidates.size());
     int touched = 0;
-    for (EmbeddingWorkItem.EpisodeItem item : candidates) {
-      String text = formatEpisodeText(item);
-      String contentHash = DigestUtils.sha256Hex(text);
+    for (Prepared<EmbeddingWorkItem.EpisodeItem> candidate : candidates) {
+      EmbeddingWorkItem.EpisodeItem item = candidate.item();
+      String contentHash = candidate.contentHash();
       if (isUnchanged(activeFingerprint, item, contentHash)) {
         touched +=
             embeddingStore.touchEpisodeEmbedding(
                 ownerId, item.id(), contentHash, activeFingerprint, item.sourceUpdatedAt());
       } else {
-        toEmbed.add(new PreparedEpisode(item, text, contentHash));
+        toEmbed.add(candidate);
       }
     }
-    if (toEmbed.isEmpty()) {
+    if (toEmbed.isEmpty() || !embeddingStore.isCurrent(scope)) {
       return new BatchOutcome(touched, activeFingerprint);
     }
-    List<String> texts = toEmbed.stream().map(PreparedEpisode::text).toList();
+    List<String> texts = toEmbed.stream().map(Prepared::text).toList();
     EmbeddingBatchResult batch =
         embeddingClient.embed(config, texts, EmbeddingTaskType.RETRIEVAL_DOCUMENT, INDEX_TIMEOUT);
     validateBatchResult(batch, toEmbed.size());
     int actualDim = batch.dimensions();
     String confirmedFingerprint = config.fingerprintForDimension(actualDim);
-    statusRegistry.recordSuccess(ownerId, config, actualDim);
 
     List<EmbeddingUpsert.EpisodeWrite> writes = new ArrayList<>(toEmbed.size());
     for (int i = 0; i < toEmbed.size(); i++) {
-      PreparedEpisode prepared = toEmbed.get(i);
+      Prepared<EmbeddingWorkItem.EpisodeItem> prepared = toEmbed.get(i);
       String vectorLiteral = EmbeddingVectors.toPgLiteral(batch.vectors().get(i));
       EmbeddingUpsert.EpisodeWrite write =
           EmbeddingUpsert.EpisodeWrite.builder()
@@ -225,8 +245,11 @@ public class MemoryEmbeddingIndexer {
               .build();
       writes.add(write);
     }
-    embeddingStore.upsertEpisodeEmbeddings(writes);
-    return new BatchOutcome(touched + toEmbed.size(), confirmedFingerprint);
+    int written = embeddingStore.upsertEpisodeEmbeddings(scope, writes);
+    if (written > 0) {
+      statusRegistry.recordSuccess(ownerId, config, actualDim);
+    }
+    return new BatchOutcome(touched + written, confirmedFingerprint);
   }
 
   private String resolveActiveFingerprint(String ownerId, ResolvedEmbeddingConfig config) {
@@ -316,22 +339,37 @@ public class MemoryEmbeddingIndexer {
   private record BatchOutcome(int processedCount, String confirmedFingerprint) {}
 
   /**
-   * 已格式化并计算哈希的个人记忆条目。
+   * 通过敏感内容检查、准备向量化的工作项。
    *
-   * @param item 原始记忆工作项
-   * @param text 格式化待向量化文本
-   * @param contentHash 文本 SHA-256 哈希
+   * @param <T> 原始投影类型
+   * @param item 待索引的个人记忆或历史任务
+   * @param text 将发送至向量服务的完整文本
+   * @param contentHash 用于判断内容是否变化的文本摘要
    */
-  private record PreparedMemory(
-      EmbeddingWorkItem.MemoryItem item, String text, String contentHash) {}
+  private record Prepared<T extends EmbeddingWorkItem>(T item, String text, String contentHash) {}
 
-  /**
-   * 已格式化并计算哈希的历史情景任务条目。
-   *
-   * @param item 原始情景任务工作项
-   * @param text 格式化待向量化文本
-   * @param contentHash 文本 SHA-256 哈希
-   */
-  private record PreparedEpisode(
-      EmbeddingWorkItem.EpisodeItem item, String text, String contentHash) {}
+  /** 只对允许外发的内容计算索引。跳过敏感项后继续翻页，避免挡住较早的正常记录。 */
+  private static <T extends EmbeddingWorkItem> List<Prepared<T>> prepare(
+      BiFunction<Integer, Integer, List<T>> page, Function<T, String> format) {
+    LinkedHashMap<String, Prepared<T>> batch = new LinkedHashMap<>();
+    int offset = 0;
+    while (offset < MybatisMemoryEmbeddingStore.MAX_RECENT_EPISODES) {
+      int limit = offset == 0 ? BATCH_SIZE : 128;
+      List<T> rows = page.apply(limit, offset);
+      for (T item : rows) {
+        String text = format.apply(item);
+        if (PersonalMemoryPolicy.isSafeText(text)) {
+          batch.put(item.id(), new Prepared<>(item, text, DigestUtils.sha256Hex(text)));
+          if (batch.size() == BATCH_SIZE) {
+            return List.copyOf(batch.values());
+          }
+        }
+      }
+      if (rows.size() < limit) {
+        break;
+      }
+      offset += rows.size();
+    }
+    return List.copyOf(batch.values());
+  }
 }

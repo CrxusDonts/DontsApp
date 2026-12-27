@@ -1,6 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.embedding;
 
 import com.donts.backend.agent.application.embedding.port.EmbeddingProgressReader;
+import com.donts.backend.agent.infrastructure.persistence.embedding.EmbeddingWorkItem.IndexScope;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -18,24 +19,36 @@ public class MybatisMemoryEmbeddingStore implements EmbeddingProgressReader {
   /** 记忆与情景向量表 Mapper。 */
   private final MemoryEmbeddingMapper mapper;
 
+  /** 两个开关都有效时才允许索引。关闭再重新打开也会使在途的请求失效。 */
+  public IndexScope indexScope(String ownerId) {
+    return mapper.indexScope(ownerId);
+  }
+
+  public boolean isCurrent(IndexScope scope) {
+    return scope.equals(indexScope(scope.ownerId()));
+  }
+
   /** 查询待建索引或需按新内容/新指纹重算的个人记忆批次。 */
   @Transactional(readOnly = true)
   public List<EmbeddingWorkItem.MemoryItem> findMemoriesNeedingEmbedding(
-      String ownerId, String activeFingerprint, int limit) {
-    return mapper.findMemoriesNeedingEmbedding(ownerId, activeFingerprint, limit);
+      String ownerId, String activeFingerprint, int limit, int offset) {
+    return mapper.findMemoriesNeedingEmbedding(ownerId, activeFingerprint, limit, offset);
   }
 
   /** 查询待建索引或需按新状态/新指纹重算的历史情景任务批次（覆盖最近 2,000 条终态任务）。 */
   @Transactional(readOnly = true)
   public List<EmbeddingWorkItem.EpisodeItem> findEpisodesNeedingEmbedding(
-      String ownerId, String activeFingerprint, int limit) {
+      String ownerId, String activeFingerprint, int limit, int offset) {
     return mapper.findEpisodesNeedingEmbedding(
-        ownerId, activeFingerprint, MAX_RECENT_EPISODES, limit);
+        ownerId, activeFingerprint, MAX_RECENT_EPISODES, limit, offset);
   }
 
   /** 在短事务内批量写入个人记忆向量索引。 */
   @Transactional
-  public int upsertMemoryEmbeddings(List<EmbeddingUpsert.MemoryWrite> writes) {
+  public int upsertMemoryEmbeddings(IndexScope scope, List<EmbeddingUpsert.MemoryWrite> writes) {
+    if (!isCurrent(scope)) {
+      return 0;
+    }
     int total = 0;
     for (EmbeddingUpsert.MemoryWrite write : writes) {
       total += mapper.upsertMemoryEmbedding(write);
@@ -45,7 +58,10 @@ public class MybatisMemoryEmbeddingStore implements EmbeddingProgressReader {
 
   /** 在短事务内批量写入历史情景任务向量索引。 */
   @Transactional
-  public int upsertEpisodeEmbeddings(List<EmbeddingUpsert.EpisodeWrite> writes) {
+  public int upsertEpisodeEmbeddings(IndexScope scope, List<EmbeddingUpsert.EpisodeWrite> writes) {
+    if (!isCurrent(scope)) {
+      return 0;
+    }
     int total = 0;
     for (EmbeddingUpsert.EpisodeWrite write : writes) {
       total += mapper.upsertEpisodeEmbedding(write);

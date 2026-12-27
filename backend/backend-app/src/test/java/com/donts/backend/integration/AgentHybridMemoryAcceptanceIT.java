@@ -423,11 +423,13 @@ class AgentHybridMemoryAcceptanceIT extends ManualTaskRuns {
     RunLease lease = activePreferenceRun(owner, session, "记住周报先列风险");
     var disabled = new AtomicBoolean();
     var armed = new AtomicBoolean();
+    var requested = new AtomicBoolean();
     String path = "/privacy-" + UUID.randomUUID();
     var endpoint =
         mockEmbeddingServer.createContext(
             path + "/embeddings",
             exchange -> {
+              requested.set(true);
               // 在独立线程和连接上变更开关。若检索跨 HTTP 持有账号锁，调用方会超时并读到原条目。
               if (armed.compareAndSet(true, false)) {
                 var settings =
@@ -449,6 +451,16 @@ class AgentHybridMemoryAcceptanceIT extends ManualTaskRuns {
       assertThat(disabled).isTrue();
       assertThat(personalMemories.recall(lease)).isEmpty();
       assertThat(personalMemories.list(owner)).hasSize(1);
+
+      UUID account = UUID.fromString(owner);
+      task(account, conversation(account, "另一个会话"), "整理周报", "已完成", "completed");
+      requested.set(false);
+      assertThat(embeddingIndexer.processOwner(owner)).isZero();
+      assertThat(requested).isFalse();
+
+      personalMemories.settings(owner, UUID.randomUUID().toString(), 2L, true);
+      assertThat(embeddingIndexer.processOwner(owner)).isEqualTo(2);
+      assertThat(requested).isTrue();
     } finally {
       mockEmbeddingServer.removeContext(endpoint);
       finishRun(lease);
