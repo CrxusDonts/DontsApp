@@ -41,7 +41,7 @@ class Harness204Test {
     var store = new InMemoryAgentStateStore();
     var productMapper = com.donts.backend.common.json.JsonUtils.sharedMapper();
     for (int i = 0; i < 2; i++) {
-      try (var harness = HarnessFixture.empty(model, store, null)) {
+      try (var harness = HarnessFixture.minimal(model, store)) {
         assertThat(harness.getToolkit().getToolNames()).isEmpty();
         var ctx = RuntimeContext.builder().userId("owner").sessionId("task").build();
         var events =

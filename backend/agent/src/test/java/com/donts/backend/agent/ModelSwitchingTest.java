@@ -10,6 +10,7 @@ import com.donts.backend.agent.application.model.dto.*;
 import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
+import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
 import com.donts.backend.agent.infrastructure.engine.model.AgentModelFactory;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.model.*;
@@ -301,7 +302,6 @@ class ModelSwitchingTest {
     var selections = mock(TaskModelSelections.class);
     var factory = mock(AgentModelFactory.class);
     var tasks = mock(TaskBudgetStore.class);
-    var memory = mock(com.donts.backend.agent.application.memory.port.PersonalMemoryStore.class);
     var lease = lease();
     var binding =
         currentBinding()
@@ -324,21 +324,11 @@ class ModelSwitchingTest {
         new com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel(
             selections, factory, lease);
     model.setModelGate(new com.donts.backend.agent.infrastructure.execution.task.AgentModelGate());
-    var middleware =
-        new com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware(
-            tasks,
-            mock(ExecutionHistoryStore.class),
-            lease,
-            defaultPolicy(),
-            CurrentEngineFixtures.snapshot(lease, false, false),
-            () -> true,
-            reactor.core.scheduler.Schedulers.immediate(),
-            memory,
-            java.util.Set.of(),
-            null);
+    when(tasks.remaining(lease)).thenReturn(binding.remaining());
+    var fixture =
+        new HarnessFixture(lease, defaultPolicy(), tasks, mock(ExecutionHistoryStore.class));
     try (var harness =
-        com.donts.backend.agent.infrastructure.engine.HarnessFixture.empty(
-            model, new io.agentscope.core.state.InMemoryAgentStateStore(), middleware)) {
+        fixture.empty(model, new io.agentscope.core.state.InMemoryAgentStateStore())) {
       harness
           .streamEvents(
               "test",

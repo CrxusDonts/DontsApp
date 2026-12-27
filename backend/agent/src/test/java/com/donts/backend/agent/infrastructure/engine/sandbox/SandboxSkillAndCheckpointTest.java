@@ -12,7 +12,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.skill.AgentSkills;
@@ -277,7 +276,6 @@ class SandboxSkillAndCheckpointTest {
             snapshot,
             () -> true,
             Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
             Set.of(),
             null);
     middleware.onSandboxBatchComplete(turnCheckpoints::incrementAndGet);

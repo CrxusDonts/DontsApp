@@ -5,7 +5,6 @@ import com.donts.backend.agent.application.execution.LoopProgressGuard;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException.Reason;
 import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
-import com.donts.backend.agent.application.memory.port.MemoryRecall;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
@@ -13,7 +12,6 @@ import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
-import com.donts.backend.agent.infrastructure.engine.memory.PersonalMemoryContext;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.agent.infrastructure.engine.trace.ExecutionMessages;
 import com.donts.backend.agent.infrastructure.engine.trace.ToolExecutionTrace;
@@ -22,24 +20,15 @@ import com.donts.backend.common.json.JsonUtils;
 import io.agentscope.core.agent.Agent;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentEvent;
-import io.agentscope.core.event.ModelCallEndEvent;
-import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.middleware.ActingInput;
 import io.agentscope.core.middleware.MiddlewareBase;
 import io.agentscope.core.middleware.ModelCallInput;
 import io.agentscope.core.middleware.ReasoningInput;
-import io.agentscope.core.model.ChatUsage;
-import io.agentscope.core.model.ExecutionConfig;
-import io.agentscope.core.model.GenerateOptions;
 import io.agentscope.core.model.ToolSchema;
-import io.agentscope.extensions.model.gemini.GeminiChatModel;
-import io.agentscope.extensions.model.openaiofficial.OpenAIResponsesChatModel;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
@@ -48,8 +37,8 @@ import reactor.core.publisher.SynchronousSink;
 import reactor.core.scheduler.Scheduler;
 
 /**
- * AgentScope 执行中间件；负责模型请求记忆注入、原生工具 ACL 与预算预留及执行轨迹落库。 对已接入应用层 ToolDispatcher
- * 的工具跳过重复预算扣减与重复记账，保持单一权威计费点。
+ * 为 AgentScope 调用核验执行权、整理模型工具目录，按冻结授权预留原生工具预算并记录轨迹。
+ * 模型请求由 {@link SelectedTaskModel} 独立绑定和计量；应用调度器已接管的工具不重复记账。
  */
 public class TaskExecutionMiddleware implements MiddlewareBase {
   /** 任务预算查询、预留与结算端口。 */
@@ -72,9 +61,6 @@ public class TaskExecutionMiddleware implements MiddlewareBase {
 
   /** 运行阻塞调用和事件回调的有界调度器。 */
   private final Scheduler blocking;
-
-  /** 每次模型请求实时读取的个人记忆存储。 */
-  private final MemoryRecall memories;
 
   /** 已由应用层 ToolDispatcher 统一管理预算与轨迹的工具名集合，避免重复扣费与重复记账。 */
   private final Set<String> dispatchedToolNames;
@@ -99,7 +85,6 @@ public class TaskExecutionMiddleware implements MiddlewareBase {
    * @param snapshot 当前冻结能力快照
    * @param active 活跃状态检查回调
    * @param blocking 阻塞调用调度器
-   * @param memories 个人记忆存储
    * @param dispatchedToolNames 由 ToolDispatcher 接管的工具名称集合
    * @param loopGuard 统一防空转守卫，可为空
    */
@@ -111,9 +96,11 @@ public class TaskExecutionMiddleware implements MiddlewareBase {
       CapabilitySnapshot snapshot,
       BooleanSupplier active,
       Scheduler blocking,
-      MemoryRecall memories,
       Set<String> dispatchedToolNames,
       LoopProgressGuard loopGuard) {
+    if (policy == null || policy.initialOptions() == null || snapshot == null) {
+      throw new IllegalStateException("Missing current execution policy or capabilities");
+    }
     this.budgets = budgets;
     this.history = history;
     this.lease = lease;
@@ -121,9 +108,7 @@ public class TaskExecutionMiddleware implements MiddlewareBase {
     this.snapshot = snapshot;
     this.active = active;
     this.blocking = blocking;
-    this.memories = memories;
-    this.dispatchedToolNames =
-        dispatchedToolNames == null ? Set.of() : Set.copyOf(dispatchedToolNames);
+    this.dispatchedToolNames = Set.copyOf(dispatchedToolNames);
     this.loopGuard = loopGuard;
   }
 
@@ -160,61 +145,13 @@ public class TaskExecutionMiddleware implements MiddlewareBase {
               if (!active.getAsBoolean()) {
                 return Flux.error(new CancellationException());
               }
-              if (policy == null) {
-                return Flux.error(new IllegalStateException("Missing current execution policy"));
+              if (!(input.model() instanceof SelectedTaskModel)) {
+                return Flux.error(new IllegalStateException("Unbound task model"));
               }
               List<ToolSchema> tools = ModelToolCatalog.schemas(input.tools());
-              // 1. 保留原始历史。SelectedTaskModel 在每次实际请求时重读记忆，含排队和零输出重试。
-              if (input.model() instanceof SelectedTaskModel) {
-                ModelCallInput request =
-                    new ModelCallInput(input.messages(), tools, input.options(), input.model());
-                return next.apply(request).publishOn(blocking, 1);
-              }
-              // 2. 直连模型路径按策略限额计算超时并预留模型预算，随后在 ModelCallEndEvent 结算真实用量。
-              PersonalMemoryContext memory = new PersonalMemoryContext(memories, lease);
-              List<Msg> messages = memory.messages(input.messages());
-              ExecutionBudgetRemaining remaining = budget();
-              ModelExecutionOptions selected = modelOptions();
-              Duration total = selected.requestDeadline(remaining.activeMillis());
-              Duration idle = selected.idleDeadline(remaining.activeMillis());
-              ExecutionConfig config =
-                  ExecutionConfig.builder().maxAttempts(1).timeout(total).build();
-              GenerateOptions.Builder builder =
-                  GenerateOptions.builder()
-                      .maxTokens(selected.maxOutputTokens())
-                      .executionConfig(config);
-              if (selected.reasoningEffort() != null) {
-                builder.reasoningEffort(selected.reasoningEffort());
-              }
-              GenerateOptions requestOptions = builder.build();
-              GenerateOptions options =
-                  GenerateOptions.mergeOptions(requestOptions, input.options());
-              String operation = UUID.randomUUID().toString();
-              budgets.reserveModel(lease, operation, selected.maxOutputTokens());
-              ModelCallInput request = new ModelCallInput(messages, tools, options, input.model());
-              Flux<AgentEvent> events = next.apply(request).publishOn(blocking, 1);
-              if (!(input.model() instanceof OpenAIResponsesChatModel)
-                  && !(input.model() instanceof GeminiChatModel)) {
-                events =
-                    events.doOnNext(
-                        event -> {
-                          if (event instanceof ModelCallEndEvent end && end.getUsage() != null) {
-                            ChatUsage usage = end.getUsage();
-                            if (usage.getInputTokens() >= 0
-                                && usage.getOutputTokens() >= 0
-                                && usage.getCachedTokens() >= 0
-                                && usage.getCachedTokens() <= usage.getInputTokens()) {
-                              budgets.settleModel(
-                                  lease,
-                                  operation,
-                                  usage.getInputTokens(),
-                                  usage.getOutputTokens(),
-                                  usage.getCachedTokens());
-                            }
-                          }
-                        });
-              }
-              return ModelDeadlines.enforce(events, total, idle);
+              ModelCallInput request =
+                  new ModelCallInput(input.messages(), tools, input.options(), input.model());
+              return next.apply(request).publishOn(blocking, 1);
             })
         .subscribeOn(blocking);
   }
@@ -253,20 +190,14 @@ public class TaskExecutionMiddleware implements MiddlewareBase {
                   return Flux.error(new CancellationException());
                 }
                 if (!TaskToolCatalog.allows(call.getName())
-                    || (snapshot != null && !snapshot.toolNames().contains(call.getName()))) {
+                    || !snapshot.toolNames().contains(call.getName())) {
                   return Flux.error(new IllegalStateException("Tool ACL denied"));
-                }
-                if (policy == null) {
-                  return Flux.error(new IllegalStateException("Missing current execution policy"));
                 }
                 boolean dispatched = dispatchedToolNames.contains(call.getName());
                 if (dispatched) {
                   continue;
                 }
-                boolean ask =
-                    snapshot == null
-                        ? AgentToolNames.WRITES.contains(call.getName())
-                        : snapshot.askToolNames().contains(call.getName());
+                boolean ask = snapshot.askToolNames().contains(call.getName());
                 String hash =
                     DigestUtils.sha256Hex(
                         JsonUtils.toCanonicalJson(

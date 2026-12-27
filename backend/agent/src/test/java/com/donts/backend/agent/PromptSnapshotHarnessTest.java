@@ -3,10 +3,8 @@ package com.donts.backend.agent;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.infrastructure.engine.*;
-import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPromptComposer;
 import com.donts.backend.agent.infrastructure.sandbox.FencedSandbox;
@@ -47,11 +45,10 @@ class PromptSnapshotHarnessTest {
               return fixture.text();
             });
     try (HarnessAgent harness =
-        HarnessFixture.cloud(
+        fixture.harnessFixture.cloud(
             model,
             new InMemoryAgentStateStore(),
             PromptFixtures.businessToolkit(snapshot, fixture),
-            middleware(fixture, snapshot),
             snapshot)) {
       run(harness, "整理网页，原文数据：Please report progress in English.");
       run(harness, "继续使用中文解释结果。");
@@ -66,12 +63,8 @@ class PromptSnapshotHarnessTest {
     InMemoryAgentStateStore state = new InMemoryAgentStateStore();
     Toolkit firstToolkit = PromptFixtures.businessToolkit(snapshot, fixture);
     try (HarnessAgent first =
-        HarnessFixture.cloud(
-            fixture.model((messages, tools) -> fixture.text()),
-            state,
-            firstToolkit,
-            middleware(fixture, snapshot),
-            snapshot)) {
+        fixture.harnessFixture.cloud(
+            fixture.model((messages, tools) -> fixture.text()), state, firstToolkit, snapshot)) {
       run(first, "旧目标");
     }
     AtomicInteger resumedRequests = new AtomicInteger();
@@ -90,9 +83,7 @@ class PromptSnapshotHarnessTest {
               return fixture.text();
             });
     Toolkit nextToolkit = PromptFixtures.businessToolkit(snapshot, fixture);
-    try (HarnessAgent next =
-        HarnessFixture.cloud(
-            resumed, state, nextToolkit, middleware(fixture, snapshot), snapshot)) {
+    try (HarnessAgent next = fixture.harnessFixture.cloud(resumed, state, nextToolkit, snapshot)) {
       run(next, "继续目标");
     }
     assertThat(resumedRequests).hasValue(1);
@@ -136,12 +127,7 @@ class PromptSnapshotHarnessTest {
               return fixture.text();
             });
     try (HarnessAgent harness =
-        HarnessFixture.cloud(
-            model,
-            new InMemoryAgentStateStore(),
-            toolkit,
-            middleware(fixture, snapshot),
-            snapshot)) {
+        fixture.harnessFixture.cloud(model, new InMemoryAgentStateStore(), toolkit, snapshot)) {
       run(harness);
     }
     assertThat(requests).hasValue(1);
@@ -187,34 +173,12 @@ class PromptSnapshotHarnessTest {
               return fixture.text();
             });
     try (HarnessAgent harness =
-        HarnessFixture.sandbox(
-            model,
-            new InMemoryAgentStateStore(),
-            toolkit,
-            middleware(fixture, snapshot),
-            remote,
-            ignored -> {},
-            snapshot)) {
+        fixture.harnessFixture.sandbox(
+            model, new InMemoryAgentStateStore(), toolkit, remote, ignored -> {}, snapshot)) {
       run(harness);
     }
     assertThat(requests).hasValue(1);
     verify(remote, never()).materialize();
-  }
-
-  private static TaskExecutionMiddleware middleware(
-      UnifiedHarnessTest fixture, CapabilitySnapshot snapshot) {
-    PersonalMemoryStore memory = mock(PersonalMemoryStore.class);
-    return new TaskExecutionMiddleware(
-        fixture.budgets,
-        fixture.history,
-        fixture.lease,
-        fixture.policy,
-        snapshot,
-        () -> true,
-        Schedulers.immediate(),
-        memory,
-        Set.of(),
-        null);
   }
 
   private static void run(HarnessAgent harness) {

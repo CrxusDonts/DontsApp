@@ -5,7 +5,6 @@ import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.PromptFixtures;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.serviceconfig.dto.ToolServiceProvider;
 import com.donts.backend.agent.application.serviceconfig.port.ToolServiceConnection;
@@ -38,7 +37,6 @@ import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.ExecutionLimits;
 import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
-import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.skill.SkillToolHandler;
 import com.donts.backend.agent.infrastructure.persistence.skill.AgentSkillMapper;
 import com.donts.backend.agent.infrastructure.persistence.skill.AgentSkillRow;
@@ -396,26 +394,14 @@ class AgentSkillsRuntimeTest {
             .initialOptions(ModelExecutionOptions.defaults())
             .build();
     CapabilitySnapshot snapshot = skillSnapshot("t-skill", frozen);
-    TaskExecutionMiddleware execution =
-        new TaskExecutionMiddleware(
-            budgets,
-            history,
-            lease,
-            policy,
-            snapshot,
-            () -> true,
-            Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
-            Set.of(),
-            null);
+    var fixture = new HarnessFixture(lease, policy, budgets, history);
 
     Toolkit nonSandboxToolkit = toolkitForSkills(snapshot);
     nonSandboxToolkit.registerTool(
         new SkillToolHandler(service, lease, frozen, false, null, Schedulers.immediate()));
     RuntimeContext aliceCtx = RuntimeContext.builder().userId("alice").build();
     HarnessAgent nonSandboxAgent =
-        HarnessFixture.cloud(
-            mockModel, new InMemoryAgentStateStore(), nonSandboxToolkit, execution, snapshot);
+        fixture.cloud(mockModel, new InMemoryAgentStateStore(), nonSandboxToolkit, snapshot);
     try {
       Msg reply =
           nonSandboxAgent
@@ -516,25 +502,13 @@ class AgentSkillsRuntimeTest {
             .initialOptions(ModelExecutionOptions.defaults())
             .build();
     CapabilitySnapshot snapshot = skillSnapshot("t-skill-md", frozen);
-    TaskExecutionMiddleware execution =
-        new TaskExecutionMiddleware(
-            budgets,
-            history,
-            lease,
-            policy,
-            snapshot,
-            () -> true,
-            Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
-            Set.of(),
-            null);
+    var fixture = new HarnessFixture(lease, policy, budgets, history);
 
     Toolkit sandboxSkillToolkit = toolkitForSkills(snapshot);
     sandboxSkillToolkit.registerTool(
         new SkillToolHandler(service, lease, frozen, true, null, Schedulers.immediate()));
     HarnessAgent sandboxAgent =
-        HarnessFixture.cloud(
-            mockModel, new InMemoryAgentStateStore(), sandboxSkillToolkit, execution, snapshot);
+        fixture.cloud(mockModel, new InMemoryAgentStateStore(), sandboxSkillToolkit, snapshot);
     try {
       Msg reply =
           sandboxAgent

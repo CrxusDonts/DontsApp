@@ -29,7 +29,6 @@ import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputEx
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.mcp.dto.McpActionContent;
 import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
@@ -262,7 +261,6 @@ class AgentSemanticContractsAndReliabilityTest {
   void taskExecutionMiddlewareAppliesLoopProgressGuardToNonDispatchedToolsOnly() {
     TaskBudgetStore budgets = mock(TaskBudgetStore.class);
     ExecutionHistoryStore history = mock(ExecutionHistoryStore.class);
-    PersonalMemoryStore memories = mock(PersonalMemoryStore.class);
     LoopProgressGuard guard = new LoopProgressGuard();
     RunLease lease =
         RunLease.builder()
@@ -302,7 +300,6 @@ class AgentSemanticContractsAndReliabilityTest {
             snapshot,
             () -> true,
             Schedulers.immediate(),
-            memories,
             Set.of(AgentToolNames.READ_REF),
             guard);
 

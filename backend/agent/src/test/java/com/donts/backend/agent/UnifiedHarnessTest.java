@@ -166,6 +166,8 @@ class UnifiedHarnessTest {
               com.donts.backend.agent.application.model.dto.ModelExecutionOptions.defaults())
           .build();
 
+  final HarnessFixture harnessFixture = new HarnessFixture(lease, policy, budgets, history);
+
   {
     when(budgets.remaining(any())).thenReturn(new ExecutionBudgetRemaining(600000, 128));
     when(tavily.toolkit(any(), any())).thenAnswer(ignored -> new Toolkit());
@@ -366,20 +368,6 @@ class UnifiedHarnessTest {
     return kit;
   }
 
-  TaskExecutionMiddleware middleware(CapabilitySnapshot snapshot) {
-    return new TaskExecutionMiddleware(
-        budgets,
-        history,
-        lease,
-        policy,
-        snapshot,
-        () -> true,
-        Schedulers.immediate(),
-        mock(PersonalMemoryStore.class),
-        Set.of(),
-        null);
-  }
-
   private static StreamSink textOnlySink(java.util.function.Consumer<String> onText) {
     return new StreamSink() {
       @Override
@@ -545,13 +533,11 @@ class UnifiedHarnessTest {
             .executionInputs(
                 com.donts.backend.agent.application.sandbox.dto.ExecutionInputs.empty())
             .build();
-    var middleware = middleware(snapshot);
     try (var harness =
-        HarnessFixture.cloud(
+        harnessFixture.cloud(
             model((messages, tools) -> text()),
             new InMemoryAgentStateStore(),
             restricted,
-            middleware,
             snapshot)) {
       assertThat(harness.getToolkit().getToolNames())
           .contains(AgentToolNames.SEARCH)
@@ -562,7 +548,7 @@ class UnifiedHarnessTest {
   @Test
   void fixedCatalogReservesEveryAllowedToolAndRejectsHostAndLegacyPlanTools() {
     CapabilitySnapshot snapshot = currentSnapshot();
-    var middleware = middleware(snapshot);
+    var middleware = harnessFixture.middleware(snapshot);
     var calls = new AtomicInteger();
     Set<String> allowed = new HashSet<>(currentNames());
     for (String name : allowed) {
@@ -603,7 +589,6 @@ class UnifiedHarnessTest {
             currentSnapshot(),
             () -> false,
             Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
             Set.of(),
             null);
     var dispatched = new java.util.concurrent.atomic.AtomicBoolean();
@@ -640,10 +625,8 @@ class UnifiedHarnessTest {
                       CurrentEngineFixtures.initialTools(currentNames()));
               return text();
             });
-    var middleware = middleware(snapshot);
     try (var harness =
-        HarnessFixture.cloud(
-            model, new InMemoryAgentStateStore(), toolkit(), middleware, snapshot)) {
+        harnessFixture.cloud(model, new InMemoryAgentStateStore(), toolkit(), snapshot)) {
       assertThat(TaskToolCatalog.NON_SANDBOX_TOOLS)
           .containsAll(currentNames())
           .containsAll(TavilyOperation.NAMES);
@@ -659,16 +642,12 @@ class UnifiedHarnessTest {
     Toolkit missing = toolkit();
     missing.removeTool(AgentToolNames.READ_REF);
     assertThatThrownBy(
-            () ->
-                HarnessFixture.cloud(
-                    model, new InMemoryAgentStateStore(), missing, middleware, snapshot))
+            () -> harnessFixture.cloud(model, new InMemoryAgentStateStore(), missing, snapshot))
         .isInstanceOf(IllegalStateException.class);
     Toolkit extra = toolkit();
     extra.registerTool(stubTool("shell", "denied"));
     assertThatThrownBy(
-            () ->
-                HarnessFixture.cloud(
-                    model, new InMemoryAgentStateStore(), extra, middleware, snapshot))
+            () -> harnessFixture.cloud(model, new InMemoryAgentStateStore(), extra, snapshot))
         .isInstanceOf(IllegalStateException.class);
   }
 
@@ -691,10 +670,8 @@ class UnifiedHarnessTest {
                                 .build()))
                     .finishReason("tool_calls")
                     .build());
-    var middleware = middleware(snapshot);
     try (var harness =
-        HarnessFixture.cloud(
-            model, new InMemoryAgentStateStore(), toolkit(), middleware, snapshot)) {
+        harnessFixture.cloud(model, new InMemoryAgentStateStore(), toolkit(), snapshot)) {
       var events =
           harness
               .streamEvents("目标", RuntimeContext.builder().userId("owner").sessionId("run").build())
@@ -751,10 +728,8 @@ class UnifiedHarnessTest {
                         .finishReason("tool_calls")
                         .build()
                     : text());
-    var middleware = middleware(snapshot);
     try (var harness =
-        HarnessFixture.cloud(
-            model, new InMemoryAgentStateStore(), toolkit(), middleware, snapshot)) {
+        harnessFixture.cloud(model, new InMemoryAgentStateStore(), toolkit(), snapshot)) {
       var events =
           harness
               .streamEvents("目标", RuntimeContext.builder().userId("owner").sessionId("run").build())

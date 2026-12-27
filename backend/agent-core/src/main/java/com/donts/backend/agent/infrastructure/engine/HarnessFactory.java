@@ -6,11 +6,10 @@ import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.RunBindings.Host;
 import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
+import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.agent.infrastructure.engine.observability.LangfuseAgentMiddleware;
-import com.donts.backend.agent.infrastructure.engine.prompt.AgentPrompt;
 import com.donts.backend.agent.infrastructure.engine.prompt.AgentPromptComposer;
 import io.agentscope.core.model.ExecutionConfig;
-import io.agentscope.core.model.Model;
 import io.agentscope.core.permission.PermissionBehavior;
 import io.agentscope.core.permission.PermissionContextState;
 import io.agentscope.core.permission.PermissionContextState.Builder;
@@ -23,7 +22,6 @@ import io.agentscope.harness.agent.bus.WorkspaceAsyncToolRegistry;
 import io.agentscope.harness.agent.bus.WorkspaceMessageBus;
 import io.agentscope.harness.agent.filesystem.remote.RemoteFilesystem;
 import io.agentscope.harness.agent.filesystem.remote.store.InMemoryStore;
-import java.time.Duration;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -33,10 +31,10 @@ import java.util.Set;
  */
 public final class HarnessFactory {
   /** 框架隐式异步等待工具名，本适配层显式移除该能力。 */
-  static final String WAIT_ASYNC = "wait_async_results";
+  private static final String WAIT_ASYNC = "wait_async_results";
 
   /** 出现未授权隐式工具或快照失配时的拒绝原因。 */
-  static final String UNEXPECTED = "Unexpected implicit tools";
+  private static final String UNEXPECTED = "Unexpected implicit tools";
 
   /** 远端沙箱只开放四项文件系统工具，其他检索统一使用 execute。 */
   private static final Set<String> IMPLICIT_SEARCH =
@@ -59,7 +57,7 @@ public final class HarnessFactory {
    * @return 已通过工具完整性校验的 HarnessAgent
    */
   public static HarnessAgent agent(
-      Model model,
+      SelectedTaskModel model,
       AgentStateStore state,
       Toolkit toolkit,
       TaskExecutionMiddleware execution,
@@ -110,7 +108,7 @@ public final class HarnessFactory {
 
   /** 远端文件系统只在此统一装配完成后挂接；不能替换核心的权限、中间件或模型预算。 */
   private static HarnessAgent.Builder configured(
-      Model model,
+      SelectedTaskModel model,
       AgentStateStore state,
       Toolkit toolkit,
       TaskExecutionMiddleware execution,
@@ -123,36 +121,8 @@ public final class HarnessFactory {
           case CLOUD -> AgentPromptComposer.compose(snapshot);
           case LOCAL -> AgentPromptComposer.desktop(snapshot);
         };
-    HarnessAgent.Builder builder =
-        base(model, state, toolkit, snapshot.sandboxEnabled(), execution);
-    if (tracing != null) {
-      builder.middleware(tracing);
-    }
-    if (compaction != null) {
-      builder.middleware(compaction);
-    }
-    return builder.permissionContext(permissions(snapshot)).middleware(execution).sysPrompt(prompt);
-  }
-
-  /** 将已核验的快照翻译成 SDK 权限：所有冻结工具统一放行 ALLOW，需要人工审批的动作在工具内落库后抛 ToolSuspendException 挂起。 */
-  static PermissionContextState permissions(CapabilitySnapshot snapshot) {
-    Builder permissions = PermissionContextState.builder().mode(PermissionMode.DONT_ASK);
-    String ruleId = snapshot.sandboxEnabled() ? "server-task-sandbox-v1" : "server-owner-tools-v3";
-    for (String name : snapshot.toolNames()) {
-      PermissionRule rule = new PermissionRule(name, null, PermissionBehavior.ALLOW, ruleId);
-      permissions.addAllowRule(name, rule);
-    }
-    return permissions.build();
-  }
-
-  static HarnessAgent.Builder base(
-      Model model,
-      AgentStateStore state,
-      Toolkit toolkit,
-      boolean sandbox,
-      TaskExecutionMiddleware execution) {
-    ExecutionBudgetRemaining remaining = execution == null ? null : execution.budget();
-    ModelExecutionOptions options = execution == null ? null : execution.modelOptions();
+    ExecutionBudgetRemaining remaining = execution.budget();
+    ModelExecutionOptions options = execution.modelOptions();
     HarnessAgent.Builder builder =
         HarnessAgent.builder()
             .name("DontsApp")
@@ -163,20 +133,15 @@ public final class HarnessFactory {
             .toolkit(toolkit)
             .middleware(new ModelToolCatalog())
             .middleware(new ResponseLanguage())
-            .maxIters(remaining == null ? (sandbox ? 30 : 12) : remaining.maxIterations())
+            .maxIters(remaining.maxIterations())
             .maxRetries(1);
     ExecutionConfig modelExecution =
         ExecutionConfig.builder()
             .maxAttempts(1)
-            .timeout(
-                remaining == null
-                    ? Duration.ofSeconds(90)
-                    : options.requestDeadline(remaining.activeMillis()))
+            .timeout(options.requestDeadline(remaining.activeMillis()))
             .build();
     builder.modelExecutionConfig(modelExecution);
-    PermissionContextState permissionContext =
-        PermissionContextState.builder().mode(PermissionMode.DONT_ASK).build();
-    if (!sandbox) {
+    if (!snapshot.sandboxEnabled()) {
       builder.disableFilesystemTools().disableShellTool();
     } else {
       builder.enablePendingToolRecovery(false);
@@ -184,9 +149,16 @@ public final class HarnessFactory {
       builder.messageBus(new WorkspaceMessageBus(coordination, "/bus"));
       builder.asyncToolRegistry(new WorkspaceAsyncToolRegistry(coordination, "/async"));
     }
+    if (tracing != null) {
+      builder.middleware(tracing);
+    }
+    if (compaction != null) {
+      builder.middleware(compaction);
+    }
     return builder
-        .permissionContext(permissionContext)
-        .sysPrompt(AgentPrompt.CORE.text())
+        .permissionContext(permissions(snapshot))
+        .middleware(execution)
+        .sysPrompt(prompt)
         .disableWebTools()
         .disableSubagents()
         .disableDynamicSubagents()
@@ -202,5 +174,16 @@ public final class HarnessFactory {
         .disableCompaction()
         .disableToolResultEviction()
         .enableAgentTracingLog(false);
+  }
+
+  /** 将已核验的快照翻译成 SDK 权限：所有冻结工具统一放行 ALLOW，需要人工审批的动作在工具内落库后抛 ToolSuspendException 挂起。 */
+  static PermissionContextState permissions(CapabilitySnapshot snapshot) {
+    Builder permissions = PermissionContextState.builder().mode(PermissionMode.DONT_ASK);
+    String ruleId = snapshot.sandboxEnabled() ? "server-task-sandbox-v1" : "server-owner-tools-v3";
+    for (String name : snapshot.toolNames()) {
+      PermissionRule rule = new PermissionRule(name, null, PermissionBehavior.ALLOW, ruleId);
+      permissions.addAllowRule(name, rule);
+    }
+    return permissions.build();
   }
 }

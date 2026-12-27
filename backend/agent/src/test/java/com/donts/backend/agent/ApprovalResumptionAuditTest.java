@@ -7,14 +7,13 @@ import com.donts.backend.agent.application.approval.dto.OperationReceipt;
 import com.donts.backend.agent.application.approval.dto.ProposalResolution;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
+import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
 import com.donts.backend.agent.infrastructure.engine.InitialInputFixture;
-import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.approval.ApprovalResumption;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.ApprovalRequiredException;
 import com.donts.backend.common.error.BusinessException;
@@ -43,7 +42,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-import reactor.core.scheduler.Schedulers;
 import tools.jackson.databind.JsonNode;
 
 class ApprovalResumptionAuditTest {
@@ -114,22 +112,12 @@ class ApprovalResumptionAuditTest {
             return Mono.just(ToolResultBlock.text("authoritative read result"));
           }
         });
-    var middleware =
-        new TaskExecutionMiddleware(
-            tasks,
-            mock(ExecutionHistoryStore.class),
-            lease,
-            policy,
-            CurrentEngineFixtures.snapshot(lease, false, false),
-            () -> true,
-            Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
-            java.util.Set.of(),
-            null);
+    var fixture = new HarnessFixture(lease, policy, tasks, mock(ExecutionHistoryStore.class));
+    var middleware = fixture.middleware(CurrentEngineFixtures.snapshot(lease, false, false));
     try (var agent =
         ReActAgent.builder()
             .name("DontsApp")
-            .model(model)
+            .model(fixture.selected(model))
             .toolkit(toolkit)
             .stateStore(store)
             .middleware(middleware)

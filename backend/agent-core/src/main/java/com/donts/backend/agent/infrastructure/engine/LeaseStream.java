@@ -97,7 +97,6 @@ public class LeaseStream {
             snapshot,
             control::keepRunning,
             ports.agentBlockingScheduler(),
-            ports.personalMemory(),
             dispatchedNames,
             progress);
     registry = new RunToolRegistry(snapshot);

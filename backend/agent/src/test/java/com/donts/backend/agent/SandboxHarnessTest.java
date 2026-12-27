@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.RunLease;
@@ -21,7 +20,6 @@ import io.agentscope.core.tool.*;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.*;
-import reactor.core.scheduler.Schedulers;
 
 class SandboxHarnessTest {
   private static RunLease lease() {
@@ -56,21 +54,11 @@ class SandboxHarnessTest {
     var lease = lease();
     var policy = CurrentEngineFixtures.policy(lease);
     var snapshot = PromptFixtures.snapshot(Set.of(), true, true, false);
+    var fixture = new HarnessFixture(lease, policy, budgets, mock(ExecutionHistoryStore.class));
     for (String name : List.of("execute", "write_file", "publish_output", "load_skill")) {
       var call = ToolUseBlock.builder().id(name).name(name).input(Map.of()).build();
       var input = new ActingInput(List.of(call));
-      var plain =
-          new TaskExecutionMiddleware(
-              budgets,
-              mock(ExecutionHistoryStore.class),
-              lease,
-              policy,
-              snapshot,
-              () -> true,
-              Schedulers.immediate(),
-              mock(PersonalMemoryStore.class),
-              Set.of(),
-              null);
+      var plain = fixture.middleware(snapshot);
       assertThatCode(
               () ->
                   plain
@@ -81,18 +69,7 @@ class SandboxHarnessTest {
                           ignored -> Flux.empty())
                       .blockLast())
           .doesNotThrowAnyException();
-      var enabled =
-          new TaskExecutionMiddleware(
-              budgets,
-              mock(ExecutionHistoryStore.class),
-              lease,
-              policy,
-              snapshot,
-              () -> true,
-              Schedulers.immediate(),
-              mock(PersonalMemoryStore.class),
-              Set.of(),
-              null);
+      var enabled = fixture.middleware(snapshot);
       assertThatCode(
               () ->
                   enabled
@@ -113,24 +90,14 @@ class SandboxHarnessTest {
     var toolkit = preSandboxToolkit(snapshot);
     var budgets = mock(TaskBudgetStore.class);
     when(budgets.remaining(any())).thenReturn(new ExecutionBudgetRemaining(600_000, 128));
-    var execution =
-        new TaskExecutionMiddleware(
-            budgets,
-            mock(ExecutionHistoryStore.class),
-            lease,
-            CurrentEngineFixtures.policy(lease),
-            snapshot,
-            () -> true,
-            Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
-            Set.of(),
-            null);
+    var fixture =
+        new HarnessFixture(
+            lease, CurrentEngineFixtures.policy(lease), budgets, mock(ExecutionHistoryStore.class));
     try (var harness =
-        HarnessFixture.sandbox(
+        fixture.sandbox(
             mock(Model.class),
             new InMemoryAgentStateStore(),
             toolkit,
-            execution,
             mock(FencedSandbox.class),
             ignored -> {},
             snapshot)) {
@@ -156,25 +123,15 @@ class SandboxHarnessTest {
     var toolkit = preSandboxToolkit(snapshot);
     var budgets = mock(TaskBudgetStore.class);
     when(budgets.remaining(any())).thenReturn(new ExecutionBudgetRemaining(600_000, 128));
-    var execution =
-        new TaskExecutionMiddleware(
-            budgets,
-            mock(ExecutionHistoryStore.class),
-            lease,
-            CurrentEngineFixtures.policy(lease),
-            snapshot,
-            () -> true,
-            Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
-            Set.of(),
-            null);
+    var fixture =
+        new HarnessFixture(
+            lease, CurrentEngineFixtures.policy(lease), budgets, mock(ExecutionHistoryStore.class));
     var called = new java.util.concurrent.atomic.AtomicInteger();
     try (var harness =
-        HarnessFixture.sandbox(
+        fixture.sandbox(
             mock(Model.class),
             new InMemoryAgentStateStore(),
             toolkit,
-            execution,
             mock(FencedSandbox.class),
             c -> {
               called.incrementAndGet();

@@ -7,13 +7,13 @@ import com.donts.backend.agent.application.execution.dto.ExecutionErrorCode;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemStatus;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.ExecutionLimits;
+import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
 import com.donts.backend.agent.infrastructure.engine.NativeToolFailure;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.trace.ToolExecutionTrace;
@@ -71,7 +71,6 @@ class ToolExecutionTraceTest {
             CurrentEngineFixtures.snapshot(lease, false, false),
             () -> true,
             Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
             Set.of(),
             null);
     middleware
@@ -159,22 +158,12 @@ class ToolExecutionTraceTest {
                     .withState(resultState));
           }
         });
-    var middleware =
-        new TaskExecutionMiddleware(
-            budgets,
-            history,
-            lease,
-            defaultPolicy(),
-            CurrentEngineFixtures.snapshot(lease, false, false),
-            () -> true,
-            Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
-            Set.of(),
-            null);
+    var fixture = new HarnessFixture(lease, defaultPolicy(), budgets, history);
+    var middleware = fixture.middleware(CurrentEngineFixtures.snapshot(lease, false, false));
     try (var agent =
         ReActAgent.builder()
             .name("agent")
-            .model(model)
+            .model(fixture.selected(model))
             .toolkit(toolkit)
             .middleware(middleware)
             .build()) {
@@ -259,7 +248,6 @@ class ToolExecutionTraceTest {
             CurrentEngineFixtures.snapshot(lease, false, false),
             () -> true,
             Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
             Set.of(),
             null);
     ToolUseBlock tool =

@@ -5,228 +5,141 @@ import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
-import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
-import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.domain.task.model.ExecutionLimits;
+import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentEvent;
+import io.agentscope.core.message.Msg;
+import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.middleware.ModelCallInput;
+import io.agentscope.core.model.Model;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import reactor.core.publisher.Flux;
 import reactor.core.scheduler.Schedulers;
 
 class TaskModelCallTest {
+  private final RunLease lease =
+      new RunLease("run", "task", "conversation", "owner", "session", 1, 1, null);
+  private final TaskBudgetStore budgets = mock(TaskBudgetStore.class);
+  private final ExecutionHistoryStore history = mock(ExecutionHistoryStore.class);
+  private final HarnessFixture fixture =
+      new HarnessFixture(lease, CurrentEngineFixtures.policy(lease), budgets, history);
+  private final Model provider = mock(Model.class);
+  private final List<Msg> messages =
+      List.of(Msg.builder().role(MsgRole.USER).textContent("question").build());
+
   @Test
-  void nativeHookRefreshesMemoryWithoutChangingOriginalInputOrModel() {
-    var budgets = mock(TaskBudgetStore.class);
+  void refreshesMemoryWithoutChangingOriginalInputOrModel() {
     var memories = mock(PersonalMemoryStore.class);
-    var lease = currentLease();
     when(memories.recall(lease)).thenReturn("偏好简洁", "");
     when(budgets.remaining(lease)).thenReturn(new ExecutionBudgetRemaining(600000, 128));
-    var middleware =
-        new TaskExecutionMiddleware(
-            budgets,
-            mock(ExecutionHistoryStore.class),
-            lease,
-            currentPolicy(),
-            null,
-            () -> true,
-            Schedulers.immediate(),
-            memories,
-            Set.of(),
-            null);
-    var messages =
-        List.of(io.agentscope.core.message.Msg.builder().textContent("question").build());
-    var model = mock(io.agentscope.core.model.Model.class);
-    var input = new ModelCallInput(messages, List.of(), null, model);
-    var requests = new java.util.ArrayList<ModelCallInput>();
-    var stream =
-        middleware.onModelCall(
-            null,
-            RuntimeContext.builder().build(),
-            input,
-            next -> {
-              requests.add(next);
+    var selected = fixture.selected(provider);
+    selected.bindPersonalMemory(memories, Schedulers.immediate());
+    var requests = new ArrayList<List<Msg>>();
+    when(provider.stream(anyList(), anyList(), any()))
+        .thenAnswer(
+            call -> {
+              requests.add(call.getArgument(0));
               return Flux.empty();
             });
+    var stream = stream(selected, true);
     stream.blockLast();
     stream.blockLast();
-    assertThat(requests.getFirst().messages().getFirst().getTextContent()).contains("偏好简洁");
-    assertThat(requests.getLast().messages()).isSameAs(messages);
-    assertThat(requests).allSatisfy(request -> assertThat(request.model()).isSameAs(model));
-    assertThat(input.messages()).hasSize(1);
+    assertThat(requests.getFirst().getFirst().getTextContent()).contains("偏好简洁");
+    assertThat(requests.getLast()).containsExactlyElementsOf(messages);
+    assertThat(messages).singleElement().extracting(Msg::getTextContent).isEqualTo("question");
     verify(budgets, times(2)).reserveModel(eq(lease), anyString(), eq(16384));
   }
 
   @Test
-  void nativeHookReservesOncePerSubscriptionBeforeInvokingProvider() {
-    var budgets = mock(TaskBudgetStore.class);
-    var lease = currentLease();
+  void reservesOncePerSubscriptionBeforeInvokingProvider() {
     when(budgets.remaining(lease)).thenReturn(new ExecutionBudgetRemaining(600000, 128));
     var reservations = new AtomicInteger();
     doAnswer(ignored -> reservations.incrementAndGet())
         .when(budgets)
         .reserveModel(eq(lease), anyString(), eq(16384));
-    var middleware =
-        new TaskExecutionMiddleware(
-            budgets,
-            mock(ExecutionHistoryStore.class),
-            lease,
-            currentPolicy(),
-            null,
-            () -> true,
-            Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
-            Set.of(),
-            null);
-    var input = new ModelCallInput(List.of(), List.of(), null, null);
     var dispatches = new AtomicInteger();
-    var stream =
-        middleware.onModelCall(
-            null,
-            RuntimeContext.builder().build(),
-            input,
-            next -> {
-              assertThat(next.messages()).isSameAs(input.messages());
-              assertThat(next.model()).isSameAs(input.model());
-              assertThat(reservations).hasValue(dispatches.get() + 1);
-              dispatches.incrementAndGet();
-              return Flux.<AgentEvent>empty();
+    when(provider.stream(anyList(), anyList(), any()))
+        .thenAnswer(
+            call -> {
+              assertThat(reservations).hasValue(dispatches.incrementAndGet());
+              return Flux.empty();
             });
+    var stream = stream(fixture.selected(provider), true);
     assertThat(reservations).hasValue(0);
     stream.blockLast();
     stream.blockLast();
     assertThat(dispatches).hasValue(2);
-    verify(budgets, times(2)).reserveModel(eq(lease), anyString(), eq(16384));
+    var ids = ArgumentCaptor.forClass(String.class);
+    verify(budgets, times(2)).reserveModel(eq(lease), ids.capture(), eq(16384));
+    assertThat(ids.getAllValues()).doesNotHaveDuplicates();
   }
 
   @Test
   void revokedExecutionNeverReservesOrInvokesProvider() {
-    var budgets = mock(TaskBudgetStore.class);
-    var lease = currentLease();
-    var middleware =
-        new TaskExecutionMiddleware(
-            budgets,
-            mock(ExecutionHistoryStore.class),
-            lease,
-            currentPolicy(),
-            null,
-            () -> false,
-            Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
-            Set.of(),
-            null);
-    var dispatches = new AtomicInteger();
-    var input = new ModelCallInput(List.of(), List.of(), null, null);
-    assertThatThrownBy(
-            () ->
-                middleware
-                    .onModelCall(
-                        null,
-                        RuntimeContext.builder().build(),
-                        input,
-                        next -> {
-                          dispatches.incrementAndGet();
-                          return Flux.empty();
-                        })
-                    .blockLast())
-        .isInstanceOf(CancellationException.class);
-    verifyNoInteractions(budgets);
-    assertThat(dispatches).hasValue(0);
+    var stream = stream(fixture.selected(provider), false);
+    assertThatThrownBy(stream::blockLast).isInstanceOf(CancellationException.class);
+    verifyNoInteractions(budgets, provider);
   }
 
   @Test
   void exhaustedBudgetNeverInvokesProvider() {
-    var budgets = mock(TaskBudgetStore.class);
-    var lease = currentLease();
     when(budgets.remaining(lease)).thenReturn(new ExecutionBudgetRemaining(600000, 128));
     var failure = new IllegalStateException("budget exhausted");
     doThrow(failure).when(budgets).reserveModel(eq(lease), anyString(), eq(16384));
-    var middleware =
-        new TaskExecutionMiddleware(
-            budgets,
-            mock(ExecutionHistoryStore.class),
-            lease,
-            currentPolicy(),
-            null,
-            () -> true,
-            Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
-            Set.of(),
-            null);
-    var dispatches = new AtomicInteger();
-    var input = new ModelCallInput(List.of(), List.of(), null, null);
-    assertThatThrownBy(
-            () ->
-                middleware
-                    .onModelCall(
-                        null,
-                        RuntimeContext.builder().build(),
-                        input,
-                        next -> {
-                          dispatches.incrementAndGet();
-                          return Flux.empty();
-                        })
-                    .blockLast())
-        .isSameAs(failure);
-    assertThat(dispatches).hasValue(0);
+    var stream = stream(fixture.selected(provider), true);
+    assertThatThrownBy(stream::blockLast).isSameAs(failure);
+    verifyNoInteractions(provider);
   }
 
   @Test
-  void missingPolicyCannotDispatchModelOrReserveLegacyBudget() {
-    var budgets = mock(TaskBudgetStore.class);
-    var lease = currentLease();
+  void missingPolicyCannotDispatchModelOrReserveBudget() {
+    var missing = new HarnessFixture(lease, null, budgets, history);
+    var snapshot = CurrentEngineFixtures.snapshot(lease, false, false);
+    assertThatIllegalStateException().isThrownBy(() -> missing.middleware(snapshot));
+    verifyNoInteractions(budgets, provider);
+  }
+
+  @Test
+  void directProviderCannotBypassRequestBinding() {
+    var stream = stream(provider, true);
+    assertThatIllegalStateException()
+        .isThrownBy(stream::blockLast)
+        .withMessageContaining("Unbound");
+    verifyNoInteractions(budgets, provider);
+  }
+
+  private Flux<AgentEvent> stream(Model model, boolean active) {
     var middleware =
         new TaskExecutionMiddleware(
             budgets,
-            mock(ExecutionHistoryStore.class),
+            history,
             lease,
-            null,
-            null,
-            () -> true,
+            fixture.policy(),
+            CurrentEngineFixtures.snapshot(lease, false, false),
+            () -> active,
             Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
             Set.of(),
             null);
-    var dispatches = new AtomicInteger();
-    assertThatThrownBy(
-            () ->
-                middleware
-                    .onModelCall(
-                        null,
-                        RuntimeContext.builder().build(),
-                        new ModelCallInput(List.of(), List.of(), null, null),
-                        next -> {
-                          dispatches.incrementAndGet();
-                          return Flux.empty();
-                        })
-                    .blockLast())
-        .isInstanceOf(IllegalStateException.class);
-    assertThat(dispatches).hasValue(0);
-    verifyNoInteractions(budgets);
-  }
-
-  private RunLease currentLease() {
-    return RunLease.builder().taskId("task").ownerId("owner").build();
-  }
-
-  private ExecutionPolicySnapshot currentPolicy() {
-    return ExecutionPolicySnapshot.builder()
-        .ownerId("owner")
-        .taskId("task")
-        .budgetEpoch(1)
-        .limits(ExecutionLimits.defaults())
-        .modelId("m")
-        .modelVersion("v")
-        .initialOptions(ModelExecutionOptions.defaults())
-        .build();
+    var input = new ModelCallInput(messages, List.of(), null, model);
+    return middleware.onModelCall(
+        null,
+        RuntimeContext.empty(),
+        input,
+        next -> {
+          assertThat(next.messages()).isSameAs(input.messages());
+          assertThat(next.model()).isSameAs(input.model());
+          return next.model().stream(next.messages(), next.tools(), next.options())
+              .thenMany(Flux.empty());
+        });
   }
 }

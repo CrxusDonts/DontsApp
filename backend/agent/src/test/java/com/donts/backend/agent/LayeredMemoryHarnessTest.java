@@ -26,7 +26,9 @@ import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.AgentScopeToolBridge;
+import com.donts.backend.agent.infrastructure.engine.HarnessFactory;
 import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
+import com.donts.backend.agent.infrastructure.engine.RunBindings;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.memory.MemoryToolHandler;
 import com.donts.backend.identity.api.ExecutionIdentity;
@@ -103,7 +105,6 @@ class LayeredMemoryHarnessTest {
             snapshot,
             () -> true,
             Schedulers.immediate(),
-            preferences,
             dispatcher.registeredNames(),
             null);
     var priorTask = UUID.randomUUID();
@@ -235,8 +236,20 @@ class LayeredMemoryHarnessTest {
                 default -> throw new AssertionError("Unexpected model request");
               };
             });
+    var run = new HarnessFixture(lease, fixture.policy, fixture.budgets, fixture.history);
+    var selected = run.selected(model);
+    selected.bindPersonalMemory(preferences, Schedulers.immediate());
     try (var harness =
-        HarnessFixture.cloud(model, new InMemoryAgentStateStore(), toolkit, middleware, snapshot)) {
+        HarnessFactory.agent(
+            selected,
+            new InMemoryAgentStateStore(),
+            toolkit,
+            middleware,
+            null,
+            null,
+            snapshot,
+            RunBindings.Host.CLOUD,
+            java.util.Optional.empty())) {
       var context =
           RuntimeContext.builder().userId(owner.toString()).sessionId(lease.runId()).build();
       var events =

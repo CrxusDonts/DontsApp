@@ -7,17 +7,12 @@ import static org.mockito.Mockito.when;
 
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.mcp.dto.McpScope;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
-import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
-import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
-import com.donts.backend.agent.domain.task.model.ExecutionLimits;
 import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
-import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentResultEvent;
 import io.agentscope.core.event.RequireExternalExecutionEvent;
@@ -43,7 +38,6 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-import reactor.core.scheduler.Schedulers;
 
 class McpActionHarnessTest {
   @Test
@@ -58,12 +52,7 @@ class McpActionHarnessTest {
             .fencing(1)
             .goalRevision(1)
             .build();
-    var policy =
-        ExecutionPolicySnapshot.builder()
-            .budgetEpoch(1)
-            .limits(ExecutionLimits.defaults())
-            .initialOptions(ModelExecutionOptions.defaults())
-            .build();
+    var policy = CurrentEngineFixtures.policy(lease);
     var baseSnapshot = CurrentEngineFixtures.snapshot(lease, false, false);
     Set<String> names = new HashSet<>(baseSnapshot.toolNames());
     names.addAll(AgentToolNames.MCP_NAMES);
@@ -128,20 +117,8 @@ class McpActionHarnessTest {
         };
     var budgets = mock(TaskBudgetStore.class);
     when(budgets.remaining(any())).thenReturn(new ExecutionBudgetRemaining(600000, 100));
-    var middleware =
-        new TaskExecutionMiddleware(
-            budgets,
-            mock(ExecutionHistoryStore.class),
-            lease,
-            policy,
-            snapshot,
-            () -> true,
-            Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
-            Set.of(),
-            null);
-    try (var harness =
-        HarnessFixture.cloud(model, new InMemoryAgentStateStore(), toolkit, middleware, snapshot)) {
+    var fixture = new HarnessFixture(lease, policy, budgets, mock(ExecutionHistoryStore.class));
+    try (var harness = fixture.cloud(model, new InMemoryAgentStateStore(), toolkit, snapshot)) {
       var ctx = RuntimeContext.builder().userId("owner").sessionId("run").build();
       var events =
           harness.streamEvents("修改", ctx).collectList().block(java.time.Duration.ofSeconds(10));

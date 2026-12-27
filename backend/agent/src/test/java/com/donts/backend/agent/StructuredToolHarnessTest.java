@@ -17,7 +17,6 @@ import com.donts.backend.agent.application.mcp.dto.McpActionContent;
 import com.donts.backend.agent.application.mcp.dto.McpConnectionData;
 import com.donts.backend.agent.application.mcp.dto.McpScope;
 import com.donts.backend.agent.application.mcp.port.McpConnectionStore;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
@@ -29,7 +28,6 @@ import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.domain.task.model.ApprovalMode;
 import com.donts.backend.agent.domain.task.model.ExecutionLimits;
 import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
-import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.mcp.McpCallToolHandler;
 import com.donts.backend.agent.infrastructure.mcp.McpGateway;
 import com.donts.backend.common.error.BusinessException;
@@ -276,20 +274,8 @@ class StructuredToolHarnessTest {
     }
     TaskBudgetStore budgets = mock(TaskBudgetStore.class);
     when(budgets.remaining(lease)).thenReturn(new ExecutionBudgetRemaining(600000, 128));
-    TaskExecutionMiddleware middleware =
-        new TaskExecutionMiddleware(
-            budgets,
-            mock(ExecutionHistoryStore.class),
-            lease,
-            policy,
-            snapshot,
-            () -> true,
-            Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
-            Set.of(),
-            null);
-    var harness =
-        HarnessFixture.cloud(model, new InMemoryAgentStateStore(), toolkit, middleware, snapshot);
+    var fixture = new HarnessFixture(lease, policy, budgets, mock(ExecutionHistoryStore.class));
+    var harness = fixture.cloud(model, new InMemoryAgentStateStore(), toolkit, snapshot);
     try (harness) {
       return harness
           .streamEvents("目标", RuntimeContext.builder().userId("owner").sessionId("run").build())

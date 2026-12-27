@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
@@ -68,7 +67,6 @@ class TaskReaderCapabilityTest {
             snapshotWith(Set.of("search")),
             () -> true,
             Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
             Set.of(),
             null);
     var input =
@@ -99,7 +97,6 @@ class TaskReaderCapabilityTest {
             snapshotWith(Set.of("search", "read_doc")),
             () -> true,
             Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
             Set.of(),
             null);
     assertThatCode(
@@ -134,7 +131,6 @@ class TaskReaderCapabilityTest {
             snapshotWith(Set.of("edit_file", "write_file")),
             () -> true,
             Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
             Set.of(),
             null);
     List<String> order = new ArrayList<>();

@@ -25,8 +25,7 @@ import reactor.core.scheduler.Schedulers;
 
 class ExecutionPolicyTransportTest {
   @Test
-  void officialResponsesTransportReceivesOutputOptionAndKeepsUntrustedUsageReserved()
-      throws Exception {
+  void boundResponsesTransportAppliesLimitsAndSettlesOnlyObservedUsageOnce() throws Exception {
     var request = new AtomicReference<Map>();
     var includeUsage = new java.util.concurrent.atomic.AtomicBoolean(true);
     var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -89,34 +88,14 @@ class ExecutionPolicyTransportTest {
               options,
               List.of());
       var lease = RunLease.builder().ownerId("owner").taskId("task").runId("run").build();
-      var runInput =
-          RunInput.builder()
-              .lease(lease)
-              .modelId("fixture-profile")
-              .modelVersion("fixture-version")
-              .policy(policy)
-              .build();
       var budgets = mock(TaskBudgetStore.class);
       when(budgets.remaining(lease)).thenReturn(new ExecutionBudgetRemaining(600_000, 128));
       var memories = mock(PersonalMemoryStore.class);
       when(memories.recall(lease)).thenReturn("偏好中文");
-      var middleware =
-          new TaskExecutionMiddleware(
-              budgets,
-              mock(ExecutionHistoryStore.class),
-              lease,
-              policy,
-              null,
-              () -> true,
-              Schedulers.boundedElastic(),
-              memories,
-              Set.of(),
-              null);
-      try (var harness =
-          HarnessFixture.empty(
-              ModelTestFactory.create(factory, runInput),
-              new InMemoryAgentStateStore(),
-              middleware)) {
+      var fixture = new HarnessFixture(lease, policy, budgets, mock(ExecutionHistoryStore.class));
+      var selected = fixture.selected(factory);
+      selected.bindPersonalMemory(memories, Schedulers.boundedElastic());
+      try (var harness = fixture.empty(selected, new InMemoryAgentStateStore())) {
         harness
             .streamEvents("test", RuntimeContext.builder().userId("owner").sessionId("run").build())
             .collectList()
@@ -126,16 +105,13 @@ class ExecutionPolicyTransportTest {
           .containsEntry("max_output_tokens", 20_000)
           .doesNotContainKey("reasoning");
       assertThat(JsonUtils.toJson(request.get())).contains("偏好中文");
-      verify(budgets).reserveModel(eq(lease), anyString(), eq(20_000));
-      verify(budgets, never()).settleModel(any(), anyString(), anyInt(), anyInt(), anyInt());
+      var requestId = org.mockito.ArgumentCaptor.forClass(String.class);
+      verify(budgets).reserveModel(eq(lease), requestId.capture(), eq(20_000));
+      verify(budgets).settleModel(lease, requestId.getValue(), 31, 17, 5);
       reset(budgets);
       when(budgets.remaining(lease)).thenReturn(new ExecutionBudgetRemaining(600_000, 128));
       includeUsage.set(false);
-      try (var harness =
-          HarnessFixture.empty(
-              ModelTestFactory.create(factory, runInput),
-              new InMemoryAgentStateStore(),
-              middleware)) {
+      try (var harness = fixture.empty(selected, new InMemoryAgentStateStore())) {
         harness
             .streamEvents(
                 "test", RuntimeContext.builder().userId("owner").sessionId("run2").build())
@@ -152,7 +128,7 @@ class ExecutionPolicyTransportTest {
   @org.junit.jupiter.params.ParameterizedTest
   @org.junit.jupiter.params.provider.ValueSource(
       longs = {0L, 17L, 4294967296L, 4294967313L, 2147483648L})
-  void officialUsageNeverSettlesReservedModelBudget(long outputTokens) throws Exception {
+  void unobservedSdkUsageNeverSettlesReservedModelBudget(long outputTokens) throws Exception {
     var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
     server.createContext(
         "/responses",
@@ -218,26 +194,12 @@ class ExecutionPolicyTransportTest {
               .build();
       var budgets = mock(TaskBudgetStore.class);
       when(budgets.remaining(lease)).thenReturn(new ExecutionBudgetRemaining(600_000, 128));
-      var memories = mock(PersonalMemoryStore.class);
-      when(memories.recall(lease)).thenReturn("");
-      var middleware =
-          new TaskExecutionMiddleware(
-              budgets,
-              mock(ExecutionHistoryStore.class),
-              lease,
-              policy,
-              null,
-              () -> true,
-              Schedulers.boundedElastic(),
-              memories,
-              Set.of(),
-              null);
+      var fixture = new HarnessFixture(lease, policy, budgets, mock(ExecutionHistoryStore.class));
+      // 故意绕开请求观测器构造 SDK 模型。框架事件中的规整计数（含窄化后的值）不能触发第二条结算路径。
       var factory = ModelTestFactory.factory(endpoint);
-      try (var harness =
-          HarnessFixture.empty(
-              ModelTestFactory.create(factory, runInput),
-              new InMemoryAgentStateStore(),
-              middleware)) {
+      var provider = ModelTestFactory.create(factory, runInput);
+      var selected = fixture.selected(provider);
+      try (var harness = fixture.empty(selected, new InMemoryAgentStateStore())) {
         harness
             .streamEvents("test", RuntimeContext.builder().userId("owner").sessionId("run").build())
             .collectList()

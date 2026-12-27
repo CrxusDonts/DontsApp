@@ -128,8 +128,7 @@ class AgentPromptsTest {
 
   @Test
   void realHarnessUsesTheBundledAnswerPromptWithoutRequestingAModel() {
-    try (var harness =
-        HarnessFixture.empty(mock(Model.class), new InMemoryAgentStateStore(), null)) {
+    try (var harness = HarnessFixture.minimal(mock(Model.class), new InMemoryAgentStateStore())) {
       assertThat(harness.getDelegate().getSysPrompt()).contains(AgentPrompt.CORE.text());
       assertThat(harness.getToolkit().getToolNames()).isEmpty();
     }

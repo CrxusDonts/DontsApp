@@ -5,7 +5,6 @@ import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.capability.TaskToolCatalog;
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
@@ -143,7 +142,6 @@ class AgentToolPolicyTest {
               snapshot,
               () -> true,
               Schedulers.immediate(),
-              mock(PersonalMemoryStore.class),
               Set.of(),
               null);
       ToolUseBlock call = ToolUseBlock.builder().id("call").name(code).input(Map.of()).build();

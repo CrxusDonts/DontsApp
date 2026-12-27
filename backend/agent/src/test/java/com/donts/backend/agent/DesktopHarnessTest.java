@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 import com.donts.backend.agent.application.capability.TaskToolCatalog;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
@@ -12,9 +11,9 @@ import com.donts.backend.agent.infrastructure.engine.HarnessFactory;
 import com.donts.backend.agent.infrastructure.engine.RunBindings.Host;
 import com.donts.backend.agent.infrastructure.engine.RunToolRegistry;
 import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
+import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentResultEvent;
-import io.agentscope.core.model.Model;
 import io.agentscope.core.state.InMemoryAgentStateStore;
 import io.agentscope.core.tool.ToolBase;
 import io.agentscope.core.tool.Toolkit;
@@ -23,7 +22,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import reactor.core.scheduler.Schedulers;
 
 class DesktopHarnessTest {
   private static final String READ = AgentToolNames.READ_FILE;
@@ -37,18 +35,7 @@ class DesktopHarnessTest {
       if (!names.isEmpty()) {
         registry.add(read());
       }
-      var execution =
-          new TaskExecutionMiddleware(
-              fixture.budgets,
-              fixture.history,
-              fixture.lease,
-              fixture.policy,
-              snapshot,
-              () -> true,
-              Schedulers.immediate(),
-              mock(PersonalMemoryStore.class),
-              Set.of(),
-              null);
+      var execution = fixture.harnessFixture.middleware(snapshot);
       var model =
           fixture.model(
               (messages, tools) -> {
@@ -62,7 +49,7 @@ class DesktopHarnessTest {
               });
       try (var agent =
           HarnessFactory.agent(
-              model,
+              fixture.harnessFixture.selected(model),
               new InMemoryAgentStateStore(),
               registry.toolkit(),
               execution,
@@ -94,7 +81,7 @@ class DesktopHarnessTest {
     assertThatThrownBy(
             () ->
                 HarnessFactory.agent(
-                    mock(Model.class),
+                    mock(SelectedTaskModel.class),
                     new InMemoryAgentStateStore(),
                     new Toolkit(),
                     mock(TaskExecutionMiddleware.class),

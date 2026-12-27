@@ -6,7 +6,6 @@ import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.execution.tool.ToolDispatcher;
-import com.donts.backend.agent.application.memory.port.PersonalMemoryStore;
 import com.donts.backend.agent.application.task.dto.ExecutionBudgetRemaining;
 import com.donts.backend.agent.application.task.dto.ExecutionPolicySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
@@ -14,7 +13,6 @@ import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.AgentScopeToolBridge;
 import com.donts.backend.agent.infrastructure.engine.HarnessFixture;
-import com.donts.backend.agent.infrastructure.engine.TaskExecutionMiddleware;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentResultEvent;
 import io.agentscope.core.event.RequireExternalExecutionEvent;
@@ -130,20 +128,8 @@ class EditHarnessTest {
         };
     var tasks = mock(TaskBudgetStore.class);
     when(tasks.remaining(any())).thenReturn(new ExecutionBudgetRemaining(600000, 100));
-    var middleware =
-        new TaskExecutionMiddleware(
-            tasks,
-            mock(ExecutionHistoryStore.class),
-            lease,
-            policy,
-            snapshot,
-            () -> true,
-            Schedulers.immediate(),
-            mock(PersonalMemoryStore.class),
-            java.util.Set.of(),
-            null);
-    try (var harness =
-        HarnessFixture.cloud(model, new InMemoryAgentStateStore(), toolkit, middleware, snapshot)) {
+    var fixture = new HarnessFixture(lease, policy, tasks, mock(ExecutionHistoryStore.class));
+    try (var harness = fixture.cloud(model, new InMemoryAgentStateStore(), toolkit, snapshot)) {
       var ctx = RuntimeContext.builder().userId("owner").sessionId("run").build();
       var events =
           harness.streamEvents("修改", ctx).collectList().block(java.time.Duration.ofSeconds(10));
