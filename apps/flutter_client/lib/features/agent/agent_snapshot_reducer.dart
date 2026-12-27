@@ -3,12 +3,27 @@ import 'dart:convert';
 import 'agent_effort_options.dart';
 import 'agent_protocol_events.dart';
 
-const agentLiveActivityKeys = <String>[
-  'liveExecutionItems',
-  'thinkingSummary',
-  'thinkingSummaryBytes',
-  'lastLiveActivityKind',
-];
+bool _sameAgentTurn(Map<String, dynamic> previous, Map<String, dynamic> next) =>
+    previous['goalRevision'] == next['goalRevision'] &&
+    previous['wakeStartedAt'] == next['wakeStartedAt'];
+
+/// Execution records belong to the goal. A background wake begins a new
+/// assistant response with its own thinking summary and UTF-8 byte budget.
+List<String> retainedAgentActivityKeys(
+  Map<String, dynamic> previous,
+  Map<String, dynamic> next,
+) {
+  if (_sameAgentTurn(previous, next)) {
+    return const [
+      'liveExecutionItems',
+      'thinkingSummary',
+      'thinkingSummaryBytes',
+      'lastLiveActivityKind',
+    ];
+  }
+  if (previous['goalRevision'] != next['goalRevision']) return const [];
+  return const ['liveExecutionItems'];
+}
 
 typedef ReducedAgentSnapshot = ({
   Map<String, dynamic> conversation,
@@ -203,7 +218,7 @@ ReducedAgentSnapshot? reduceAgentSnapshotEvent({
     // A wake keeps the original task, approvals and outputs. Its prior
     // answer now lives in a separate conversation message.
     for (final key in [
-      if (old['wakeStartedAt'] == incoming['wakeStartedAt']) ...[
+      if (_sameAgentTurn(old, incoming)) ...[
         'messageHistory',
         'closedMessages',
         'currentMessageId',
@@ -218,14 +233,13 @@ ReducedAgentSnapshot? reduceAgentSnapshotEvent({
         incoming[key] = old[key];
       }
     }
-    if (old['goalRevision'] == incoming['goalRevision']) {
-      if (!incoming.containsKey('delegatedTasks') &&
-          old.containsKey('delegatedTasks')) {
-        incoming['delegatedTasks'] = old['delegatedTasks'];
-      }
-      for (final key in agentLiveActivityKeys) {
-        if (old.containsKey(key)) incoming[key] = old[key];
-      }
+    if (old['goalRevision'] == incoming['goalRevision'] &&
+        !incoming.containsKey('delegatedTasks') &&
+        old.containsKey('delegatedTasks')) {
+      incoming['delegatedTasks'] = old['delegatedTasks'];
+    }
+    for (final key in retainedAgentActivityKeys(old, incoming)) {
+      if (old.containsKey(key)) incoming[key] = old[key];
     }
     if (!isAgentTaskSuperseded(incoming) && isAgentTaskSuperseded(old)) {
       incoming['supersededByTaskId'] = old['supersededByTaskId'];
@@ -241,6 +255,12 @@ ReducedAgentSnapshot? reduceAgentSnapshotEvent({
     }
     list[index] = incoming;
     return index;
+  }
+
+  Map<String, dynamic> workspaceTask() {
+    if (update is! Map) return mutableTaskAt(index);
+    final updated = mergeTaskUpdate(agentMap(update));
+    return ensureTasks()[updated];
   }
 
   if (event.kind == 'message') {
@@ -313,24 +333,8 @@ ReducedAgentSnapshot? reduceAgentSnapshotEvent({
     if (output['id'] is! String || output['relativePath'] is! String) {
       throw ResyncRequired();
     }
-    final task = mutableTaskAt(index);
-    final entries = agentList(task['workspaceOutputs']);
-    if (update is Map) {
-      final incoming = agentMap(update);
-      if (incoming['id'] != eventTaskId ||
-          incoming['conversationId'] != event.conversationId ||
-          incoming['goalRevision'] is! int) {
-        throw ResyncRequired();
-      }
-      if (task['messageHistory'] != null &&
-          task['goalRevision'] != incoming['goalRevision']) {
-        throw ResyncRequired();
-      }
-      if (task['goalRevision'] != incoming['goalRevision']) {
-        agentLiveActivityKeys.forEach(task.remove);
-      }
-      task.addAll(incoming);
-    }
+    final entries = agentList(tasks[index]['workspaceOutputs']);
+    final task = workspaceTask();
     final position = entries.indexWhere(
       (e) =>
           e['id'] == output['id'] ||
@@ -346,24 +350,8 @@ ReducedAgentSnapshot? reduceAgentSnapshotEvent({
       index >= 0 &&
       command.isNotEmpty) {
     if (command['callId'] is! String) throw ResyncRequired();
-    final task = mutableTaskAt(index);
-    final entries = agentList(task['sandboxCommands']);
-    if (update is Map) {
-      final incoming = agentMap(update);
-      if (incoming['id'] != eventTaskId ||
-          incoming['conversationId'] != event.conversationId ||
-          incoming['goalRevision'] is! int) {
-        throw ResyncRequired();
-      }
-      if (task['messageHistory'] != null &&
-          task['goalRevision'] != incoming['goalRevision']) {
-        throw ResyncRequired();
-      }
-      if (task['goalRevision'] != incoming['goalRevision']) {
-        agentLiveActivityKeys.forEach(task.remove);
-      }
-      task.addAll(incoming);
-    }
+    final entries = agentList(tasks[index]['sandboxCommands']);
+    final task = workspaceTask();
     final position = entries.indexWhere(
       (e) => e['callId'] == command['callId'],
     );

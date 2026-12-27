@@ -155,11 +155,10 @@ class AgentSnapshot {
       conversation,
       [
         for (final task in tasks)
-          if (oldTasks[task['id']] case final old?
-              when old['goalRevision'] == task['goalRevision'])
+          if (oldTasks[task['id']] case final old?)
             {
               ...task,
-              for (final key in agentLiveActivityKeys)
+              for (final key in retainedAgentActivityKeys(old, task))
                 if (old.containsKey(key)) key: old[key],
             }
           else

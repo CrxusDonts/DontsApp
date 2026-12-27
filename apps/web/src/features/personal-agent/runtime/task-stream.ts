@@ -1,6 +1,6 @@
 import type { BackendComponents } from '@dontsapp/api-client';
 import { collectSupersededTaskIds } from '../conversation/latest-task-edit';
-import { deriveLiveContextUsage } from './task-stream-reconcile';
+import { deriveLiveContextUsage, retainedTaskStream } from './task-stream-reconcile';
 import {
   type ConversationMessage,
   type DeliveryItem,
@@ -99,9 +99,7 @@ function mergeTaskUpdate(
   )
     throw new TaskResyncRequired();
   if (current?.messageHistory && current.goalRevision !== update.goalRevision) throw new TaskResyncRequired();
-  // A wake continues the same task, but starts a new assistant stream.
-  const stream = (current?.wakeStartedAt ?? null) === (update.wakeStartedAt ?? null) ? current : undefined;
-  const activityEvents = current?.activityEvents ?? [];
+  const { stream, activityEvents = [] } = retainedTaskStream(current, update);
   return {
     ...update,
     deliveries: deliveriesOverride ?? update.deliveries ?? current?.deliveries ?? [],
@@ -290,11 +288,8 @@ export function applyTaskEvent(snapshot: TaskSnapshot, event: TaskEvent): TaskSn
       const index = existing.findIndex(item => item.callId === command.callId);
       const sandboxCommands =
         index >= 0 ? existing.map((item, idx) => (idx === index ? command : item)) : [...existing, command];
-      return {
-        ...task,
-        ...(update ? mergeTaskUpdate(task, update, event) : {}),
-        sandboxCommands,
-      };
+      const next = update ? mergeTaskUpdate(task, update, event) : task;
+      return { ...next, sandboxCommands };
     });
   } else if (update !== undefined) {
     const next = mergeTaskUpdate(current, update, event);

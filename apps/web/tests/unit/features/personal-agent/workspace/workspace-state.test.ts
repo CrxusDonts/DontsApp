@@ -177,6 +177,27 @@ describe('workspace-state and SSE workspace events', () => {
     expect(afterCmd.sequence).toBe(3);
     expect(afterCmd.tasks[0]?.sandboxCommands).toEqual([command]);
 
+    const thinking: TaskEvent = { ...cmdEvent, kind: 'thinking_delta', payload: { text: '上轮思考' } };
+    const previous = {
+      ...afterCmd,
+      tasks: [
+        { ...afterCmd.tasks[0]!, currentMessageId: 'previous', currentText: '上轮回答', activityEvents: [thinking] },
+      ],
+    };
+    const resumed = { ...baseTask, wakeStartedAt: '2026-11-20T00:01:00Z' };
+    for (const event of [outputEvent, cmdEvent]) {
+      const updated = applyTaskEvent(previous, {
+        ...event,
+        sequence: 4,
+        payload: { ...event.payload, task: resumed },
+      }).tasks[0];
+      expect(updated?.activityEvents).toEqual([]);
+      expect(updated?.currentText).toBeUndefined();
+      expect(updated?.currentMessageId).toBeUndefined();
+      expect(updated?.sandboxCommands).toEqual([command]);
+      expect(updated?.workspaceOutputs).toEqual([output]);
+    }
+
     const model = buildWorkspaceTaskData(afterCmd.tasks[0]!);
     expect(taskHasWorkspaceContent(model)).toBe(true);
     expect(countWorkspaceItems(model)).toBe(1);

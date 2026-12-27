@@ -125,6 +125,14 @@ export function deriveLiveContextUsage(
   return { contextUsage: nextUsage };
 }
 
+/** Execution records belong to a goal. Streaming text and thinking belong to a single answer. */
+export function retainedTaskStream(previous: PersonalTask | undefined, next: PersonalTask) {
+  if (!previous || previous.goalRevision !== next.goalRevision) return { stream: undefined, activityEvents: undefined };
+  const { activityEvents } = previous;
+  if ((previous.wakeStartedAt ?? null) === (next.wakeStartedAt ?? null)) return { stream: previous, activityEvents };
+  return { stream: undefined, activityEvents: activityEvents?.filter(event => event.kind !== 'thinking_delta') };
+}
+
 function mergeActivityEvents(
   oldEvents: TaskEvent[] | undefined,
   nextEvents: TaskEvent[] | undefined,
@@ -165,11 +173,11 @@ export function retainActivity(fresh: TaskSnapshot, previous: TaskSnapshot | nul
     const old = previousById.get(task.id);
     if (!old) return task;
     if (task === old) return old;
+    const retained = retainedTaskStream(old, task);
     const closedMessages =
-      (old.wakeStartedAt ?? null) === (task.wakeStartedAt ?? null) &&
-      old.closedMessages &&
-      (!task.closedMessages || old.closedMessages.length > task.closedMessages.length)
-        ? old.closedMessages
+      retained.stream?.closedMessages &&
+      (!task.closedMessages || retained.stream.closedMessages.length > task.closedMessages.length)
+        ? retained.stream.closedMessages
         : task.closedMessages;
     const sandboxCommands =
       old.sandboxCommands && (!task.sandboxCommands || old.sandboxCommands.length > task.sandboxCommands.length)
@@ -179,7 +187,7 @@ export function retainActivity(fresh: TaskSnapshot, previous: TaskSnapshot | nul
       old.goalRevision === task.goalRevision && old.workspaceOutputs?.length
         ? mergeWorkspaceOutputs(task.workspaceOutputs ?? [], old.workspaceOutputs)
         : task.workspaceOutputs;
-    const activityEvents = mergeActivityEvents(old.activityEvents, task.activityEvents);
+    const activityEvents = mergeActivityEvents(retained.activityEvents, task.activityEvents);
     const merged: PersonalTask =
       closedMessages === task.closedMessages &&
       sandboxCommands === task.sandboxCommands &&

@@ -229,6 +229,76 @@ it('retains thinking through task replacement and snapshot resynchronization wit
   expect(replayed.tasks[0]?.activityEvents).toEqual([thinking]);
 });
 
+it('starts fresh thinking on each background wake while retaining executions and same-turn thinking on reconnect', () => {
+  const execution: TaskEvent = {
+    ...event,
+    eventId: 'execution',
+    kind: 'activity',
+    payload: {
+      executionItem: {
+        id: 'call',
+        taskId: task.id,
+        callId: 'search',
+        kind: 'tool',
+        name: 'search_knowledge',
+        status: 'completed',
+        preview: '材料',
+        outputPreview: '已核对',
+        durationMillis: 1,
+        startedAt: task.createdAt,
+        revision: 1,
+      },
+    },
+  };
+  const thinking: TaskEvent = {
+    ...event,
+    sequence: 4,
+    kind: 'thinking_delta',
+    payload: { text: '安排分工' },
+  };
+  const before = applyTaskEvent(applyTaskEvent(snapshot, execution), thinking);
+  const revised = { ...task, goalRevision: 2 };
+  const changed = applyTaskEvent(before, { ...event, sequence: 5, kind: 'task', payload: { task: revised } });
+  expect(changed.tasks[0]?.activityEvents).toEqual([]);
+  const reloaded = retainActivity({ ...snapshot, sequence: 5, tasks: [revised] }, before);
+  expect(reloaded.tasks[0]?.activityEvents).toBeUndefined();
+  const archived = {
+    id: 'initial',
+    conversationId: 'c',
+    kind: 'background_reply' as const,
+    role: 'assistant' as const,
+    linkedTaskId: task.id,
+    content: '已安排分工',
+    createdAt: task.updatedAt,
+    references: [],
+  };
+  const resumed = { ...task, wakeStartedAt: '2026-12-26T08:00:00Z' };
+  const wake: TaskEvent = {
+    ...event,
+    eventId: 'wake',
+    sequence: 5,
+    kind: 'message',
+    payload: { task: resumed, message: archived },
+  };
+  const fresh = { ...snapshot, sequence: 5, messages: [archived], tasks: [resumed] };
+  for (const state of [applyTaskEvent(before, wake), retainActivity(fresh, before)]) {
+    expect(state.tasks[0]?.activityEvents).toEqual([execution]);
+    expect(state.messages).toEqual([archived]);
+    const summary = { ...thinking, eventId: 'summary', sequence: 6, payload: { text: '整理分工结果' } };
+    const next = applyTaskEvent(applyTaskEvent(state, wake), summary);
+    const connected = retainActivity({ ...fresh, sequence: 6 }, next);
+    expect(connected.tasks[0]?.activityEvents).toEqual([execution, summary]);
+    const again = applyTaskEvent(connected, {
+      ...event,
+      eventId: 'next-wake',
+      sequence: 7,
+      kind: 'task',
+      payload: { task: { ...resumed, wakeStartedAt: '2026-12-26T08:03:00Z' } },
+    });
+    expect(retainActivity(again, connected).tasks[0]?.activityEvents).toEqual([execution]);
+  }
+});
+
 it('replays sandbox events by sequence without falling back to resync', async () => {
   for (const kind of ['sandbox_state', 'workspace_checkpointed'] as const) {
     const value: TaskEvent = {

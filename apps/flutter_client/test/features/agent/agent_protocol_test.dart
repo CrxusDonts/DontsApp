@@ -480,6 +480,88 @@ void main() {
       isNull,
     );
   });
+  test('后台接续保留任务执行记录，思考和字节上限按轮次重置，同轮重连继续追加', () {
+    const task = {'id': 't', 'conversationId': 'c', 'goalRevision': 1};
+    const resumed = {...task, 'wakeStartedAt': '2026-12-26T08:00:00Z'};
+    const step = {
+      'id': 'call',
+      'taskId': 't',
+      'revision': 1,
+      'status': 'completed',
+    };
+    const archived = {
+      'id': 'initial',
+      'kind': 'background_reply',
+      'role': 'assistant',
+      'linkedTaskId': 't',
+      'content': '已安排分工',
+    };
+    AgentEvent thinking(int n, String text) =>
+        AgentEvent('c', 't', n, 'thinking_delta', {'text': text});
+    final before = AgentSnapshot({'id': 'c'}, [task], 0)
+        .apply(AgentEvent('c', 't', 1, 'activity', {'executionItem': step}))
+        .apply(thinking(2, 'x' * 65536));
+    for (final (kind, sandbox) in [
+      (
+        'workspace_output',
+        {
+          'output': {'id': 'o', 'relativePath': 'outputs/a'},
+        },
+      ),
+      (
+        'sandbox_command',
+        {
+          'command': {'callId': 'cmd', 'state': 'succeeded'},
+        },
+      ),
+    ]) {
+      final row = before
+          .apply(
+            AgentEvent('c', 't', 3, kind, {
+              'sandbox': sandbox,
+              'task': resumed,
+            }),
+          )
+          .tasks
+          .single;
+      expect(row['thinkingSummary'], isNull);
+      expect(agentList(row['liveExecutionItems']).single, step);
+    }
+    final wake = AgentEvent('c', 't', 3, 'message', {
+      'message': archived,
+      'task': resumed,
+    });
+    final fresh = AgentSnapshot(
+      {'id': 'c'},
+      [resumed],
+      3,
+      messages: [archived],
+    );
+    for (final state in [
+      before.apply(wake),
+      fresh.retainingActivityFrom(before),
+    ]) {
+      final row = state.tasks.single;
+      expect(row['thinkingSummaryBytes'], isNull);
+      expect(row['thinkingSummary'], isNull);
+      expect(row['lastLiveActivityKind'], isNull);
+      expect(agentList(row['liveExecutionItems']).single, step);
+      expect(state.messages.single, archived);
+      final next = state.apply(wake).apply(thinking(4, '整理'));
+      final connected = fresh.copyWith(sequence: 4).retainingActivityFrom(next);
+      final continued = connected.apply(thinking(5, '分工结果'));
+      expect(continued.tasks.single['thinkingSummary'], '整理分工结果');
+      expect(continued.tasks.single['thinkingSummaryBytes'], 18);
+      expect(continued.tasks.single['lastLiveActivityKind'], 'thinking_delta');
+      final again = continued.apply(
+        AgentEvent('c', 't', 6, 'task', {
+          'task': {...resumed, 'wakeStartedAt': '2026-12-26T08:03:00Z'},
+        }),
+      );
+      expect(again.tasks.single['thinkingSummary'], isNull);
+      expect(agentList(again.tasks.single['liveExecutionItems']).single, step);
+    }
+  });
   test('workspace output and terminal events update task without full task payload', () {
     final state = AgentSnapshot.fromJson({
       'conversation': {'id': 'c'},
