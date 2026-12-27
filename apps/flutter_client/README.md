@@ -95,9 +95,37 @@ flutter test --no-pub \
 
 ## macOS 签名与自动更新
 
-本地完成 release 构建后可用 `scripts/sign_macos.sh` 签发 DMG 试用包。推送 `flutter-macos-vX.Y.Z` 标签后，[macOS 发布工作流](../../.github/workflows/build-flutter-macos.yml) 会完成签名和公证，将安装包、更新归档和签名清单一起发布到 GitHub Release。正式版构建号必须高于当前版本。
+首次安装从[最新正式版](https://github.com/CrxusDonts/DontsApp/releases/latest)下载 DMG。已经安装正式版时，在设置中点「检查更新」，或等应用自动检查。确认安装后，Flutter、编辑器、本机 Agent 与 JVM 一起更新。退出前仍会检查未保存正文。`.delta` 由 Sparkle 使用，无需自行下载或解压。
 
-Sparkle 从 [GitHub 最新正式版的更新清单](https://github.com/CrxusDonts/DontsApp/releases/latest/download/appcast.xml) 检查更新，校验清单与 ZIP 的签名。安装退出前仍会检查未保存正文。使用 0.2.64 或更早版本时，请先从 [最新发布页](https://github.com/CrxusDonts/DontsApp/releases/latest) 手动安装一次新版。
+### 哪些用户会下载差分包
+
+假设上一正式版构建号是 101，新版是 102。构建号来自 `CFBundleVersion`，对应 `pubspec.yaml` 版本中 `+` 后面的数字。Sparkle 从[签名清单](https://github.com/CrxusDonts/DontsApp/releases/latest/download/appcast.xml)读取更新。
+
+| 当前安装 | 实际下载 |
+| --- | --- |
+| 构建 101，清单提供 `deltaFrom="101"`，组件检查通过 | 优先下载差分包，在本机还原完整的 102 |
+| 构建 100，或来源组件与记录不符 | 直接下载 102 的完整 ZIP，无需逐版安装 |
+| 构建 101，差分下载中断、差分验签失败或补丁无法应用 | Sparkle 尝试重新下载同一版本的完整 ZIP。若最终应用签名验证失败，停止安装 |
+
+差分只减少下载量，安装后仍是完整应用。首次加入 JVM 时，新文件也要下载，后续沿用同一套运行时的版本通常更省流量。使用 0.2.64 或更早版本时，请先从最新发布页手动安装一次新版。
+
+### 正式版怎样生成和验证增量
+
+本地完成 Release 构建后可用 [sign_macos.sh](scripts/sign_macos.sh) 签发 DMG 试用包。推送 `flutter-macos-vX.Y.Z` 标签后，[发布工作流](../../.github/workflows/build-flutter-macos.yml)签名、公证并装订应用，生成 DMG 和完整 ZIP。正式版构建号必须递增。
+
+1. [下载脚本](scripts/macos_update_source.sh)记录 GitHub Latest 的发布 ID 和标签，从该标签取清单和完整 ZIP。签名步骤单独运行，先核对清单签名和构建号，再用清单中的长度和签名核对 ZIP。验签前不会解包旧 ZIP。
+2. [差分脚本](scripts/macos_delta.mjs)从两份最终 ZIP 解出应用，检查签名团队、应用标识、更新公钥和 Sparkle 版本，使用项目锁定的 `BinaryDelta` 生成并回放补丁。还原包须通过代码签名校验，文件内容、权限和符号链接必须与目标一致。
+3. [清单脚本](scripts/prepare_macos_appcast.mjs)为完整 ZIP 和合格的差分包分别签名，最后签署包含发布说明的清单。下载上一版 ZIP 失败、差分无法验证、差分超过 ZIP 的 7/8 时，清单只提供完整 ZIP。清单签名错误或构建号倒退会停止发布。
+4. 工作流从草稿重新下载资产，核对文件集合与 `SHA256SUMS`，再确认 Latest 和来源清单仍与生成时一致。若基线有变，需重新生成。重跑草稿时会移除同一目标版本已失效的差分，已发布标签不会被覆盖。
+
+需要仅发布完整包时，把仓库变量 `DONTSAPP_MACOS_FULL_UPDATE_ONLY` 设为 `true` 再构建，恢复增量时清除该变量。这个开关只影响新构建，不会撤回已发布的资产。协议细节见 [Sparkle 增量更新文档](https://sparkle-project.org/documentation/delta-updates/)。
+
+完成[本机 Agent 与 macOS 构建](#本机-agent-与-macos-构建)后，可从仓库根目录运行[更新验收](../../tests/tooling/macos-update.test.mjs)。测试使用临时应用副本和一次性签名密钥，不需要发布凭据，不替换已安装的应用。
+
+```bash
+DONTSAPP_UPDATE_TEST_APP="$PWD/apps/flutter_client/build/macos/Build/Products/Release/DontsApp.app" \
+  node --test tests/tooling/macos-update.test.mjs
+```
 
 ## 原生架构与主要能力
 

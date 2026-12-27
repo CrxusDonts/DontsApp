@@ -48,6 +48,7 @@ python3 backend/scripts/test_blog.py --client-root "$PWD" --caddy # 隔离博客
 | 端云共用会话契约 | 在 `backend/` 执行 `./mvnw -pl agent-local -am test` 和 `python3 scripts/test_agent.py --scenario delegation --skip-browser` | [同一组断言](../backend/docs/testing.md#agent-持久层集成-pagent-integration)分别读写 SQLite 和 PostgreSQL，使用可控模型。检查 31 轮问答后的重发、压缩、待审恢复、取消和分工中途插入独立问题 |
 | 云端后台分工（Web） | `python3 backend/scripts/test_agent.py --client-root "$PWD" --scenario delegation` | 可控模型并行读取两份材料。Chromium 检查首答、一次汇总和重载后的详情。HTTP 检查跨账号隔离、追加指令及停止一项或全部 |
 | 云端后台分工（Flutter macOS） | `python3 apps/flutter_client/scripts/test_java_workspace.py --agent-delegation --jar backend/backend-app/target/donts-backend.jar --flutter "$(command -v flutter)"` | 通过云端 API 检查原生界面的分工与会话重开 |
+| macOS 增量更新 | [构建后在仓库根目录运行 Sparkle 验收](../apps/flutter_client/README.md#正式版怎样生成和验证增量) | 用实际 Release 应用的临时副本生成两个构建，核对发布基线、全量回退、清单与差分签名、回放后的助手及 XPC。普通 `test:tooling` 未指定应用时只跑可跨平台执行的部分。 |
 | Mac 本机离线恢复 | `bash backend/scripts/build-local-agent.sh` | Apple Silicon 和 arm64 JDK 25。生成随包 JVM 后注入中断记录，重启检查 SQLite 回执。已批准且结果不明的命令不能重放 |
 | Mac 应用权限 | 先执行上一行，再分别运行 `python3 backend/scripts/test_macos_shell.py` 和 `python3 backend/scripts/test_macos_local_agent.py` | 检查 Shell 隔离和临时签名宿主的目录授权。要用 Flutter Release 产物，见[签名与发布检查](../backend/docs/testing.md#检查应用权限和签名)。Apple 公证需单独核对发布记录 |
 | Mac 本机审批重启与中途提问 | `python3 backend/scripts/test_macos_local_agent.py --real openai --approval-restart` | 付费模型。在待审时强杀 JVM，重新授权并恢复原审批，批准后只写一次。换成 `--real gemini --workers --interleave`，检查中途插入的写入请求审批后，原有三项只读结果才汇总 |
