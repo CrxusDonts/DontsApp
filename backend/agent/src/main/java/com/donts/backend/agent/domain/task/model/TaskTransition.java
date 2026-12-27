@@ -2,6 +2,7 @@ package com.donts.backend.agent.domain.task.model;
 
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import java.util.Objects;
 import lombok.Builder;
 
 /**
@@ -26,5 +27,15 @@ public record TaskTransition(
     if (next == null || eventIntent == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
+  }
+
+  /** 正常答复和等待审批仍可接收分工。停止、受阻或授权变化时，旧分工不能再请求模型。 */
+  public boolean invalidatesDelegations(AgentTask previous) {
+    return next.status() == TaskStatus.STOPPING
+        || next.status() == TaskStatus.CANCELLED
+        || next.status() == TaskStatus.BLOCKED
+        || previous.goalRevision() != next.goalRevision()
+        || previous.budgetEpoch() != next.budgetEpoch()
+        || !Objects.equals(previous.sessionDigest(), next.sessionDigest());
   }
 }

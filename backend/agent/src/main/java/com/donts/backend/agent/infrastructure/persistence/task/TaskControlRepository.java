@@ -139,11 +139,7 @@ class TaskControlRepository {
               : ErrorCode.OPERATION_CONFLICT;
       throw new BusinessException(conflict);
     }
-    if (next.status() == TaskStatus.STOPPING
-        || next.status() == TaskStatus.CANCELLED
-        || previous.goalRevision() != next.goalRevision()
-        || previous.budgetEpoch() != next.budgetEpoch()
-        || !Objects.equals(previous.sessionDigest(), next.sessionDigest())) {
+    if (transition.invalidatesDelegations(previous)) {
       tasks.cancelRunningDelegations(previous.ownerId(), previous.id());
     }
     // 2. 在同一事务内执行迁移要求附带的提案作废、流闭合与新目标修订初始交付项初始化。

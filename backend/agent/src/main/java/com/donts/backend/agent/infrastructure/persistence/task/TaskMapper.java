@@ -1,6 +1,7 @@
 package com.donts.backend.agent.infrastructure.persistence.task;
 
 import com.donts.backend.agent.application.task.dto.TaskRunBinding;
+import com.donts.backend.agent.domain.task.model.TaskStatus;
 import java.time.Instant;
 import java.util.List;
 import org.apache.ibatis.annotations.Insert;
@@ -477,6 +478,12 @@ public interface TaskMapper {
   @Update(
       "UPDATE agent_tasks SET status=#{status},durable_pending=true,in_flight_model_request=CASE WHEN #{status}='running' THEN in_flight_model_request ELSE NULL END,answer=#{answer},blocker=#{blocker},updated_at=now() WHERE id=#{task}")
   void forceTaskStatus(String task, String status, String answer, String blocker);
+
+  /** 审批、超时及外部回执在主运行之外阻塞任务，也要在同一会话事务内停止分工。 */
+  default void blockTask(String owner, String task, String blocker) {
+    forceTaskStatus(task, TaskStatus.BLOCKED.getCode(), null, blocker);
+    cancelRunningDelegations(owner, task);
+  }
 
   /**
    * 在提案决断或外部操作核实完成后，安全将处于 waiting_confirmation 的任务重新放回排队态。

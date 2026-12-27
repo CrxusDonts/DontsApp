@@ -11,6 +11,9 @@ import org.apache.ibatis.annotations.Update;
 /** 业务归属与已交接分工的证据。唤醒受理、排队与重试由 Durable 负责。 */
 @Mapper
 public interface TaskWakeMapper {
+  /** 仅同一授权周期内可自行继续的父任务允许分工继续执行和唤醒。 */
+  String ELIGIBLE_PARENT = "t.status IN ('queued','running','waiting_confirmation','completed')";
+
   /** 归属当前任务和预算周期的分工。 */
   String SAME_BUDGET =
       """
@@ -18,8 +21,9 @@ public interface TaskWakeMapper {
       JOIN agent_tasks t ON t.id=d.parent_task_id AND t.owner_id=d.owner_id
       JOIN agent_runs r ON r.id=d.run_id AND r.task_id=t.id AND r.budget_epoch=t.budget_epoch
       WHERE t.owner_id=#{owner} AND t.id=#{task} AND d.dispatch_id IS NOT NULL
-        AND t.superseded_by_task_id IS NULL AND t.status NOT IN ('cancelled','stopping')
-      """;
+        AND t.superseded_by_task_id IS NULL AND
+      """
+          + ELIGIBLE_PARENT;
 
   /** 取消和唤醒共用同一组授权、目标和预算条件。 */
   String CURRENT_WORK =

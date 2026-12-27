@@ -76,6 +76,7 @@ class CaptureConfirmReplayTest {
         .when(mapper)
         .resolve("proposal", "expired", null);
     when(taskMapper.task("owner", "task")).thenReturn(task);
+    doCallRealMethod().when(taskMapper).blockTask("owner", "task", "proposal_expired");
     when(conversations.lockConversation("owner", "conversation")).thenReturn("conversation");
     doAnswer(
             i -> {
@@ -123,6 +124,7 @@ class CaptureConfirmReplayTest {
     assertThatThrownBy(() -> decisions.reject(session, "proposal", "operation", digest))
         .isInstanceOf(BusinessException.class);
     verifyNoInteractions(captures);
+    verify(taskMapper).cancelRunningDelegations("owner", "task");
     verify(mapper, times(1)).record("owner", "operation", "proposal", "confirm", digest);
   }
 }

@@ -29,9 +29,10 @@ public interface BackgroundJobMapper {
                AND t.session_digest=d.dispatch_session_digest AND t.superseded_by_task_id IS NULL
                AND t.attributes->'executionPolicies'->(r.budget_epoch::text)
                    ->'initialOptions'->>'requestTimeoutSeconds' IS NOT NULL
-               AND t.status NOT IN ('stopping','cancelled')) AS eligible,
-             d.status,d.dispatch_id,d.durable_job_id AS job_id,d.trace_parent,
+               AND
       """
+          + TaskWakeMapper.ELIGIBLE_PARENT
+          + ") AS eligible, d.status,d.dispatch_id,d.durable_job_id AS job_id,d.trace_parent,"
           + DEADLINE
           + """
                  AS deadline
@@ -55,9 +56,11 @@ public interface BackgroundJobMapper {
       @Param("conversation") String conversation,
       @Param("task") String task);
 
+  /** 父任务可能在官方受理回执返回前受阻。首次绑定时补交停止请求，重放不重新打开已完成的停止。 */
   @Update(
       """
-      UPDATE agent_delegated_tasks d SET durable_job_id=#{job}
+      UPDATE agent_delegated_tasks d SET durable_job_id=#{job},
+        cancel_pending=d.cancel_pending OR (d.durable_job_id IS NULL AND d.status='cancelled')
       FROM agent_tasks t
       WHERE d.owner_id=#{owner} AND d.parent_task_id=#{task} AND d.id=#{child}
         AND d.dispatch_id IS NOT NULL AND (d.durable_job_id IS NULL OR d.durable_job_id=#{job})

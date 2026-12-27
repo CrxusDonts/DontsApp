@@ -228,6 +228,9 @@ class TaskLeaseCoordinator {
     if (updated != 1) {
       throw new BusinessException(ErrorCode.AGENT_LEASE_LOST);
     }
+    if (transition.invalidatesDelegations(aggregate)) {
+      tasks.cancelRunningDelegations(lease.ownerId(), lease.taskId());
+    }
     if (transition.invalidatePendingProposals()) {
       approvals.invalidate(lease.taskId(), TaskStatus.CANCELLED.getCode());
     }
@@ -283,8 +286,7 @@ class TaskLeaseCoordinator {
         continue;
       }
       approvals.invalidate(taskId, ProposalStatus.EXPIRED.getCode());
-      tasks.forceTaskStatus(
-          taskId, TaskStatus.BLOCKED.getCode(), null, TaskBlockerCode.PROPOSAL_EXPIRED.getCode());
+      tasks.blockTask(original.getOwnerId(), taskId, TaskBlockerCode.PROPOSAL_EXPIRED.getCode());
       TaskRow saved = control.requireTask(original.getOwnerId(), taskId);
       items.add(
           new ExpiredTaskRecoveryItem(

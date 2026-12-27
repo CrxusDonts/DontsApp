@@ -61,6 +61,9 @@ class ExternalActionBudgetTest {
     when(mapper.rejectBeforeDispatch(eq(lease), anyString())).thenReturn(1);
     when(approvals.get("owner", "proposal")).thenReturn(row);
     when(taskMapper.task("owner", "task")).thenReturn(task);
+    doCallRealMethod()
+        .when(taskMapper)
+        .blockTask("owner", "task", "budget_exhausted_before_dispatch");
     var store =
         new MybatisExternalActionStore(
             mapper,
@@ -85,6 +88,7 @@ class ExternalActionBudgetTest {
     verify(mapper).proposal("proposal", "rejected", null);
     verify(mapper, never()).proposal("proposal", "unknown", null);
     verify(taskMapper).forceTaskStatus("task", "blocked", null, "budget_exhausted_before_dispatch");
+    verify(taskMapper).cancelRunningDelegations("owner", "task");
     verify(mapper, never()).refundWriteReservation(anyString(), anyLong());
   }
 }

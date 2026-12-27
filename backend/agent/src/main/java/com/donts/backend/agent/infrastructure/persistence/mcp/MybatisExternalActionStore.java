@@ -439,8 +439,7 @@ public class MybatisExternalActionStore implements ExternalActionStore {
     if (TaskStatus.fromCode(t.getStatus()) == TaskStatus.WAITING_CONFIRMATION
         && t.getGoalRevision() == p.getGoalRevision()) {
       if (operation == null) {
-        taskMapper.forceTaskStatus(
-            t.getId(), TaskStatus.BLOCKED.getCode(), null, "external_action_rejected");
+        taskMapper.blockTask(t.getOwnerId(), t.getId(), "external_action_rejected");
       } else if (!approvals.pending(t.getId(), t.getGoalRevision())) {
         taskMapper.requeue(t.getId());
         if (eventPublisher != null) {
@@ -483,7 +482,7 @@ public class MybatisExternalActionStore implements ExternalActionStore {
     external.proposal(l.proposalId(), ProposalStatus.REJECTED.getCode(), null);
     if (TaskStatus.fromCode(task.getStatus()) == TaskStatus.WAITING_CONFIRMATION
         && task.getGoalRevision() == proposal.getGoalRevision()) {
-      taskMapper.forceTaskStatus(task.getId(), TaskStatus.BLOCKED.getCode(), null, reason);
+      taskMapper.blockTask(task.getOwnerId(), task.getId(), reason);
     }
     events.appendTask(task, ConversationEventKind.APPROVAL);
   }

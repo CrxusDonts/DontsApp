@@ -15,7 +15,9 @@ import com.donts.backend.agent.application.task.dto.EnqueueTaskCommand;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.dto.TaskRunBinding;
 import com.donts.backend.agent.application.task.port.DelegatedTaskStore;
+import com.donts.backend.agent.application.task.port.TaskBudgetStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
+import com.donts.backend.agent.domain.task.model.AgentToolNames;
 import com.donts.backend.agent.infrastructure.engine.durable.cloud.BackgroundCompletionDelivery;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost;
 import com.donts.backend.agent.infrastructure.persistence.checkpoint.DurableSessionRecords;
@@ -83,6 +85,7 @@ class AgentQueueSignalIT extends ManualTaskRuns {
   @Autowired BackgroundJobMapper jobs;
   @Autowired TaskWake wakes;
   @Autowired TaskBudgetMapper budgets;
+  @Autowired TaskBudgetStore charges;
   @Autowired SandboxMapper sandbox;
   @Autowired ExternalActionMapper external;
   @Autowired SessionBackend durable;
@@ -295,6 +298,91 @@ class AgentQueueSignalIT extends ManualTaskRuns {
     assertThat(history.events(owner, chat, beforeWake))
         .filteredOn(event -> event.payload().message() != null)
         .hasSize(1);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"execution_interrupted", "proposal_rejected", "proposal_expired"})
+  void blockedParentStopsReadersButStillSettlesDispatchedUsage(String reason) throws Exception {
+    SessionReference session = signedIn();
+    String owner = session.ownerId();
+    String chat =
+        conversations.createConversation(session, UUID.randomUUID().toString(), null, null).id();
+    String task = enqueue(session, chat, "核对三章并整理笔记");
+    RunLease parent = claimRun().orElseThrow();
+    var finished = completedChild(parent, "第一章");
+    var readers =
+        children.start(
+            parent,
+            "remaining",
+            java.util.List.of(
+                new DelegatedAssignment("第二章", null, null),
+                new DelegatedAssignment("第三章", null, null)));
+    String active = readers.tasks().getFirst().id();
+    String late = readers.tasks().getLast().id();
+    String job = UUID.randomUUID().toString();
+    assertThat(jobs.accept(owner, chat, task, active, job)).isOne();
+    RunLease reader = jobs.owned(owner, task, active).lease();
+    String request = UUID.randomUUID().toString();
+    charges.reserveDelegatedModel(reader, request, 16);
+    if (!reason.equals("execution_interrupted")) {
+      var content = authoring.compileCreateProposal(parent, "笔记", "第一章小结", null);
+      var proposal = fence.fenced(parent, () -> approvals.freezeCreate(parent, "note", content));
+      tasks.finish(parent, null, "approval_required");
+      assertThat(tasks.findView(owner, task).orElseThrow().status())
+          .isEqualTo("waiting_confirmation");
+      fence.assertReadable(reader);
+      if (reason.equals("proposal_rejected")) {
+        approvals.reject(session, proposal.id(), UUID.randomUUID().toString(), proposal.digest());
+      } else {
+        jdbc.update(
+            "UPDATE agent_proposals SET expires_at=now()-interval '1 minute' WHERE id=?",
+            proposal.id());
+        tasks.expireProposals();
+      }
+    } else {
+      tasks.finish(parent, null, reason);
+    }
+
+    var blocked = tasks.findView(owner, task).orElseThrow();
+    assertThat(blocked.status()).isEqualTo("blocked");
+    assertThat(blocked.blocker()).isEqualTo(reason);
+    assertThat(blocked.delegatedTasks())
+        .extracting(child -> child.status())
+        .containsExactly("succeeded", "cancelled", "cancelled");
+    assertThat(jobs.stopping(active).jobId()).isEqualTo(job);
+    assertThat(jobs.owned(owner, task, finished.job().childId()).eligible()).isFalse();
+    assertThat(jobs.stopping(late)).isNull();
+    String delayedJob = UUID.randomUUID().toString();
+    assertThat(jobs.accept(owner, chat, task, late, delayedJob)).isOne();
+    assertThat(jobs.stopping(late).jobId()).isEqualTo(delayedJob);
+    jobs.stopped(late, delayedJob);
+    assertThat(jobs.accept(owner, chat, task, late, delayedJob)).isOne();
+    assertThat(jobs.stopping(late)).isNull();
+    assertThatThrownBy(
+            () -> charges.reserveDelegatedModel(reader, UUID.randomUUID().toString(), 16))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.AGENT_LEASE_LOST));
+    assertThatThrownBy(
+            () ->
+                charges.reserveTool(
+                    reader, AgentToolNames.SEARCH, "late", "a".repeat(64), false, false))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.AGENT_LEASE_LOST));
+    charges.settleDelegatedModel(reader, request, 10, 5, 0);
+    charges.settleDelegatedModel(reader, request, 10, 5, 0);
+    assertThat(budgets.modelReservation(request).settled()).isTrue();
+    assertThat(budgets.modelReservation(request).chargedOutput()).isEqualTo(5);
+    reports.wake(finished);
+    assertThat(wakes.ready(owner, task)).isNull();
+    tasks.resume(session, task, UUID.randomUUID().toString(), parent.goalRevision());
+    RunLease resumed = claimRun().orElseThrow();
+    assertThat(tasks.loadRunInput(resumed).background()).isNull();
+    complete(resumed, "新一轮已完成");
+    reports.wake(finished);
+    assertThat(wakes.ready(owner, task)).isNull();
+    assertThat(history.snapshot(owner, chat).messages()).isEmpty();
   }
 
   @ParameterizedTest

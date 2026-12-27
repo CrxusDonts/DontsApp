@@ -466,7 +466,7 @@ public class MybatisApprovalStore implements ApprovalStore {
   @Override
   public void blockTask(
       String ownerId, String taskId, String blocker, ConversationEventKind eventKind) {
-    tasks.forceTaskStatus(taskId, TaskStatus.BLOCKED.getCode(), null, blocker);
+    tasks.blockTask(ownerId, taskId, blocker);
     TaskRow saved = tasks.task(ownerId, taskId);
     events.appendTask(saved, eventKind);
   }
