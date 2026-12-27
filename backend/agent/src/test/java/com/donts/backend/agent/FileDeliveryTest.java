@@ -229,6 +229,7 @@ class FileDeliveryTest {
     var first = savedEdit("intro", "doc", 1, "引言", "实验");
     var next = savedEdit("next", "doc", 2, "实验", null).toBuilder().receipt(null);
     var timeout = new EngineRunResult.Failed("model_request_timeout", null, null);
+    var paused = new EngineRunResult.PausedForDecision("next", "document_edit", "继续保存");
     for (String status : List.of("unknown", "executing")) {
       when(approvals.listForTask("owner", "task"))
           .thenReturn(List.of(first, next.status(status).build()));
@@ -236,6 +237,13 @@ class FileDeliveryTest {
           .isEqualTo("external_outcome_unknown");
       assertThat(delivery.assess(input, answer).blockerCode())
           .isEqualTo("external_outcome_unknown");
+      var suspended = delivery.assess(input, paused);
+      if (status.equals("executing")) {
+        assertThat(suspended.verdict()).isEqualTo(DeliveryVerdict.AWAITING_DECISION);
+      } else {
+        assertThat(suspended.verdict()).isEqualTo(DeliveryVerdict.PARTIAL_DELIVERED);
+        assertThat(suspended.blockerCode()).isEqualTo("external_outcome_unknown");
+      }
     }
     when(approvals.listForTask("owner", "task"))
         .thenReturn(List.of(first, next.status("pending").build()));

@@ -269,15 +269,10 @@ public class MybatisTaskBudgetStore implements TaskBudgetStore {
   @Override
   @Transactional
   public void reserveTool(
-      RunLease lease,
-      String toolName,
-      String callId,
-      String inputHash,
-      boolean ask,
-      boolean trustedRecovery) {
+      RunLease lease, String toolName, String callId, String inputHash, boolean ask) {
     // 1. 锁定会话与租约围栏，校验工具名、调用标识与输入 SHA-256 摘要。
     if (lease != null && lease.childId() != null) {
-      if (ask || trustedRecovery || toolName == null || !BACKGROUND_READS.contains(toolName)) {
+      if (ask || toolName == null || !BACKGROUND_READS.contains(toolName)) {
         throw new BusinessException(ErrorCode.AGENT_SCOPE_REQUIRED);
       }
       fence.assertReadable(lease);

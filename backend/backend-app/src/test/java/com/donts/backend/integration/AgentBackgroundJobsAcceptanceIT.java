@@ -156,7 +156,7 @@ class AgentBackgroundJobsAcceptanceIT extends ManualTaskRuns {
     assertThatThrownBy(
             () ->
                 budgets.reserveTool(
-                    reader, AgentToolNames.WRITE_DOC, "write", "a".repeat(64), false, false))
+                    reader, AgentToolNames.WRITE_DOC, "write", "a".repeat(64), false))
         .isInstanceOf(BusinessException.class);
 
     // 在官方 Job 尚未注册时点击单停。已发出的请求只允许在原分工上补结算一次。

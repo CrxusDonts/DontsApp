@@ -126,7 +126,7 @@ class LeaseStreamVisionTest {
             mock(DemandSandbox.class),
             null,
             null);
-    bindings.register(context, new RunToolRegistry(snapshot), ignored -> {});
+    bindings.register(context, new RunToolRegistry(snapshot));
 
     ArgumentCaptor<BooleanSupplier> docVision = ArgumentCaptor.forClass(BooleanSupplier.class);
     verify(docTools).toolkit(eq(lease), any(), any(), any(), any(), docVision.capture());

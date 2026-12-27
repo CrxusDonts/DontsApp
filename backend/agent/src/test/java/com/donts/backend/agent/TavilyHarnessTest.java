@@ -178,13 +178,7 @@ class TavilyHarnessTest {
             EngineRunResult.Completed.class,
             completed -> assertThat(completed.candidateAnswer()).isEqualTo("依据工具材料给出回答"));
     verify(budgets)
-        .reserveTool(
-            eq(lease),
-            eq(AgentToolNames.WEB_SEARCH),
-            anyString(),
-            anyString(),
-            eq(false),
-            eq(false));
+        .reserveTool(eq(lease), eq(AgentToolNames.WEB_SEARCH), anyString(), anyString(), eq(false));
     verify(gateway).execute(any(), any(), any(), any(), any());
     verify(materials)
         .external(eq(lease), anyString(), startsWith("tavily:"), anyString(), anyString(), any());
@@ -195,13 +189,7 @@ class TavilyHarnessTest {
   void exhaustedBudgetStopsBeforeTheProviderRequest() {
     doThrow(new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED))
         .when(budgets)
-        .reserveTool(
-            eq(lease),
-            eq(AgentToolNames.WEB_SEARCH),
-            anyString(),
-            anyString(),
-            eq(false),
-            eq(false));
+        .reserveTool(eq(lease), eq(AgentToolNames.WEB_SEARCH), anyString(), anyString(), eq(false));
     assertThatThrownBy(
             () ->
                 engine(true)

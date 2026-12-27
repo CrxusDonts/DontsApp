@@ -14,11 +14,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.donts.backend.agent.application.approval.dto.OperationReceipt;
-import com.donts.backend.agent.application.approval.dto.ProposalKind;
-import com.donts.backend.agent.application.approval.dto.ProposalStatus;
-import com.donts.backend.agent.application.approval.dto.ProposalSummary;
-import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.execution.LoopProgressGuard;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemStatus;
@@ -35,7 +30,6 @@ import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.domain.task.model.ProposalRef;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
@@ -46,7 +40,6 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -83,15 +76,6 @@ class ToolDispatcherAndLoopGuardTest {
   /** 测试参数键。 */
   private static final String PARAM_HANDLE = "handle";
 
-  /** 测试提案标识。 */
-  private static final String PROPOSAL_ID = "prop-1";
-
-  /** 测试目标文档标识。 */
-  private static final String TARGET_DOC_ID = "doc-1";
-
-  /** 测试回执操作标识。 */
-  private static final String RECEIPT_OP_ID = "op-1";
-
   /** 测试输入摘要一。 */
   private static final String HASH_ONE = "hash-1";
 
@@ -107,9 +91,6 @@ class ToolDispatcherAndLoopGuardTest {
   /** 测试通用成功文本。 */
   private static final String OK_TEXT = "ok";
 
-  /** 测试通用写入结果文本。 */
-  private static final String FRESH_RESULT = "fresh";
-
   /** 测试固定时钟。 */
   private static final Clock FIXED_CLOCK =
       Clock.fixed(Instant.parse("2026-11-25T00:00:00Z"), ZoneOffset.UTC);
@@ -119,9 +100,6 @@ class ToolDispatcherAndLoopGuardTest {
 
   /** 测试执行轨迹存储模拟对象。 */
   private ExecutionHistoryStore history;
-
-  /** 测试审批存储模拟对象。 */
-  private ApprovalStore approvals;
 
   /** 测试实时身份校验模拟对象。 */
   private ExecutionIdentity identity;
@@ -139,7 +117,6 @@ class ToolDispatcherAndLoopGuardTest {
   void setUp() {
     budgets = mock(TaskBudgetStore.class);
     history = mock(ExecutionHistoryStore.class);
-    approvals = mock(ApprovalStore.class);
     identity = mock(ExecutionIdentity.class);
     loopGuard = new LoopProgressGuard();
     lease =
@@ -174,13 +151,7 @@ class ToolDispatcherAndLoopGuardTest {
     assertThatThrownBy(
             () ->
                 new ToolDispatcher(
-                    List.of(first, duplicate),
-                    budgets,
-                    history,
-                    approvals,
-                    loopGuard,
-                    identity,
-                    FIXED_CLOCK))
+                    List.of(first, duplicate), budgets, history, loopGuard, identity, FIXED_CLOCK))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining(READ_TOOL);
 
@@ -193,7 +164,7 @@ class ToolDispatcherAndLoopGuardTest {
     assertThatThrownBy(
             () ->
                 new ToolDispatcher(
-                    List.of(blank), budgets, history, approvals, loopGuard, identity, FIXED_CLOCK))
+                    List.of(blank), budgets, history, loopGuard, identity, FIXED_CLOCK))
         .isInstanceOf(IllegalStateException.class);
 
     ToolHandler<String, String> second =
@@ -236,13 +207,12 @@ class ToolDispatcherAndLoopGuardTest {
 
     ToolOutcome<?> outcome =
         dispatcher.dispatch(
-            lease, snap, CALL_ID, READ_TOOL, Map.of(PARAM_HANDLE, " d1 "), activeControl, false);
+            lease, snap, CALL_ID, READ_TOOL, Map.of(PARAM_HANDLE, " d1 "), activeControl, null);
 
     assertThat(decodeCount.get()).isEqualTo(1);
     assertThat(capturedInput.get()).isEqualTo(new DecodedQuery("d1"));
     assertThat(outcome).isInstanceOf(ToolOutcome.Succeeded.class);
-    verify(budgets)
-        .reserveTool(eq(lease), eq(READ_TOOL), eq(CALL_ID), anyString(), eq(false), eq(false));
+    verify(budgets).reserveTool(eq(lease), eq(READ_TOOL), eq(CALL_ID), anyString(), eq(false));
 
     ArgumentCaptor<ExecutionItemDetail> detailCaptor =
         ArgumentCaptor.forClass(ExecutionItemDetail.class);
@@ -279,7 +249,7 @@ class ToolDispatcherAndLoopGuardTest {
             READ_TOOL,
             Map.of(),
             activeControl,
-            false);
+            null);
 
     assertThat(invokeCount.get()).isZero();
     verifyNoInteractions(budgets);
@@ -313,7 +283,7 @@ class ToolDispatcherAndLoopGuardTest {
     assertThatThrownBy(
             () ->
                 dispatcher.dispatch(
-                    lease, allowed, CALL_ID, READ_TOOL, Map.of(), activeControl, false))
+                    lease, allowed, CALL_ID, READ_TOOL, Map.of(), activeControl, null))
         .isInstanceOfSatisfying(
             BusinessException.class,
             error -> assertThat(error.getCode()).isEqualTo(ErrorCode.UNAUTHENTICATED));
@@ -321,141 +291,17 @@ class ToolDispatcherAndLoopGuardTest {
     when(identity.isActive(new SessionReference(OWNER_ID, SESSION_DIGEST))).thenReturn(true);
     RunControl stopped = () -> false;
     assertThatThrownBy(
-            () -> dispatcher.dispatch(lease, allowed, CALL_ID, READ_TOOL, Map.of(), stopped, false))
+            () -> dispatcher.dispatch(lease, allowed, CALL_ID, READ_TOOL, Map.of(), stopped, null))
         .isInstanceOf(CancellationException.class);
 
     CapabilitySnapshot withoutRead = snapshot(Set.of(WRITE_TOOL), Set.of(WRITE_TOOL));
     ToolOutcome<?> outcome =
-        dispatcher.dispatch(lease, withoutRead, CALL_ID, READ_TOOL, Map.of(), activeControl, false);
+        dispatcher.dispatch(lease, withoutRead, CALL_ID, READ_TOOL, Map.of(), activeControl, null);
     assertThat(outcome).isInstanceOf(ToolOutcome.Failed.class);
     ToolOutcome.Failed<?> denied = (ToolOutcome.Failed<?>) outcome;
     assertThat(denied.category()).isEqualTo(ToolFailureCategory.PERMISSION_DENIED);
     assertThat(denied.code()).isEqualTo("tool_not_authorized");
     assertThat(denied.retryable()).isFalse();
-    assertThat(invokeCount.get()).isZero();
-    verifyNoInteractions(budgets, history);
-  }
-
-  @Test
-  void dispatchReplaysAppliedApprovalReceiptWithoutReinvokingHandler() {
-    AtomicInteger decodeCount = new AtomicInteger();
-    AtomicInteger invokeCount = new AtomicInteger();
-    ToolHandler<String, String> writeHandler =
-        stubHandler(
-            WRITE_TOOL,
-            ToolAccessMode.APPROVAL_REQUIRED,
-            raw -> {
-              decodeCount.incrementAndGet();
-              return "decoded";
-            },
-            (in, call) -> {
-              invokeCount.incrementAndGet();
-              return new ToolOutcome.Succeeded<>(FRESH_RESULT, FRESH_RESULT, List.of(), Map.of());
-            });
-    OperationReceipt cachedReceipt =
-        OperationReceipt.builder()
-            .action("document_edit")
-            .targetId(TARGET_DOC_ID)
-            .operationId(RECEIPT_OP_ID)
-            .revision(5L)
-            .resultHash("sha-applied")
-            .changedBlockIds(List.of("b1"))
-            .build();
-    ProposalSummary appliedProposal =
-        ProposalSummary.builder()
-            .id(PROPOSAL_ID)
-            .taskId(TASK_ID)
-            .kind(ProposalKind.DOCUMENT_EDIT.getCode())
-            .targetId(TARGET_DOC_ID)
-            .baseRevision(4L)
-            .goalRevision(1L)
-            .summary("更新正文段落")
-            .digest("digest-prop")
-            .status(ProposalStatus.APPLIED.getCode())
-            .receipt(cachedReceipt)
-            .build();
-    when(approvals.byCall(OWNER_ID, TASK_ID, 1L, CALL_ID)).thenReturn(Optional.of(appliedProposal));
-
-    ToolDispatcher dispatcher = dispatcher(List.of(writeHandler));
-    CapabilitySnapshot snap = snapshot(Set.of(WRITE_TOOL), Set.of(WRITE_TOOL));
-
-    ToolOutcome<?> outcome =
-        dispatcher.dispatch(lease, snap, CALL_ID, WRITE_TOOL, Map.of(), activeControl, true);
-
-    assertThat(decodeCount.get()).isZero();
-    assertThat(invokeCount.get()).isZero();
-    verifyNoInteractions(budgets, history);
-    assertThat(outcome).isInstanceOf(ToolOutcome.Succeeded.class);
-    ToolOutcome.Succeeded<?> replayed = (ToolOutcome.Succeeded<?>) outcome;
-    assertThat(replayed.value()).isEqualTo(cachedReceipt);
-    assertThat(replayed.metadata()).containsEntry("replayed", true);
-    assertThat(replayed.metadata()).containsEntry("proposalId", PROPOSAL_ID);
-    assertThat(replayed.metadata()).containsEntry("operationId", RECEIPT_OP_ID);
-    assertThat(replayed.refs())
-        .containsExactly(
-            new ProposalRef(PROPOSAL_ID, ProposalKind.DOCUMENT_EDIT.getCode(), TARGET_DOC_ID));
-  }
-
-  @Test
-  void dispatchInterceptsUnknownAndExecutingProposalsToPreventDuplicateSideEffects() {
-    AtomicInteger invokeCount = new AtomicInteger();
-    ToolHandler<String, String> writeHandler =
-        stubHandler(
-            WRITE_TOOL,
-            ToolAccessMode.APPROVAL_REQUIRED,
-            raw -> "decoded",
-            (in, call) -> {
-              invokeCount.incrementAndGet();
-              return new ToolOutcome.Succeeded<>(FRESH_RESULT, FRESH_RESULT, List.of(), Map.of());
-            });
-    ToolDispatcher dispatcher = dispatcher(List.of(writeHandler));
-    CapabilitySnapshot snap = snapshot(Set.of(WRITE_TOOL), Set.of(WRITE_TOOL));
-
-    for (ProposalStatus status : List.of(ProposalStatus.UNKNOWN, ProposalStatus.EXECUTING)) {
-      ProposalSummary inFlight =
-          ProposalSummary.builder()
-              .id(PROPOSAL_ID)
-              .taskId(TASK_ID)
-              .kind(ProposalKind.MCP_ACTION.getCode())
-              .targetId("conn-1")
-              .baseRevision(0L)
-              .goalRevision(1L)
-              .summary("触发远端写入")
-              .digest("digest-ext")
-              .status(status.getCode())
-              .build();
-      when(approvals.byCall(OWNER_ID, TASK_ID, 1L, CALL_ID)).thenReturn(Optional.of(inFlight));
-
-      ToolOutcome<?> outcome =
-          dispatcher.dispatch(lease, snap, CALL_ID, WRITE_TOOL, Map.of(), activeControl, true);
-
-      assertThat(outcome).isInstanceOf(ToolOutcome.OutcomeUnknown.class);
-      ToolOutcome.OutcomeUnknown<?> unknown = (ToolOutcome.OutcomeUnknown<?>) outcome;
-      assertThat(unknown.callId()).isEqualTo(CALL_ID);
-      assertThat(unknown.operationId()).isEqualTo(PROPOSAL_ID);
-      assertThat(unknown.targetRef())
-          .isEqualTo(new ProposalRef(PROPOSAL_ID, ProposalKind.MCP_ACTION.getCode(), "conn-1"));
-    }
-
-    ProposalSummary pending =
-        ProposalSummary.builder()
-            .id(PROPOSAL_ID)
-            .taskId(TASK_ID)
-            .kind(ProposalKind.DOCUMENT_EDIT.getCode())
-            .targetId(TARGET_DOC_ID)
-            .baseRevision(1L)
-            .goalRevision(1L)
-            .summary("等待用户确认")
-            .digest("digest-p")
-            .status(ProposalStatus.PENDING.getCode())
-            .build();
-    when(approvals.byCall(OWNER_ID, TASK_ID, 1L, CALL_ID)).thenReturn(Optional.of(pending));
-    ToolOutcome<?> awaiting =
-        dispatcher.dispatch(lease, snap, CALL_ID, WRITE_TOOL, Map.of(), activeControl, true);
-    assertThat(awaiting).isInstanceOf(ToolOutcome.AwaitingDecision.class);
-    ToolOutcome.AwaitingDecision<?> decision = (ToolOutcome.AwaitingDecision<?>) awaiting;
-    assertThat(decision.proposalId()).isEqualTo(PROPOSAL_ID);
-
     assertThat(invokeCount.get()).isZero();
     verifyNoInteractions(budgets, history);
   }
@@ -481,7 +327,7 @@ class ToolDispatcherAndLoopGuardTest {
             WRITE_TOOL,
             arguments,
             activeControl,
-            false);
+            null);
 
     assertThat(outcome)
         .isInstanceOfSatisfying(
@@ -510,7 +356,7 @@ class ToolDispatcherAndLoopGuardTest {
             });
     doThrow(new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED))
         .when(budgets)
-        .reserveTool(any(), anyString(), anyString(), anyString(), anyBoolean(), anyBoolean());
+        .reserveTool(any(), anyString(), anyString(), anyString(), anyBoolean());
 
     ToolDispatcher dispatcher = dispatcher(List.of(handler));
     ToolOutcome<?> outcome =
@@ -521,7 +367,7 @@ class ToolDispatcherAndLoopGuardTest {
             READ_TOOL,
             Map.of(PARAM_HANDLE, "d1"),
             activeControl,
-            false);
+            null);
 
     assertThat(invokeCount.get()).isZero();
     assertThat(outcome).isInstanceOf(ToolOutcome.Failed.class);
@@ -547,11 +393,11 @@ class ToolDispatcherAndLoopGuardTest {
     Map<String, Object> args = Map.of(PARAM_HANDLE, "m1");
 
     ToolOutcome<?> first =
-        dispatcher.dispatch(lease, snap, "call-a", READ_TOOL, args, activeControl, false);
+        dispatcher.dispatch(lease, snap, "call-a", READ_TOOL, args, activeControl, null);
     ToolOutcome<?> second =
-        dispatcher.dispatch(lease, snap, "call-b", READ_TOOL, args, activeControl, false);
+        dispatcher.dispatch(lease, snap, "call-b", READ_TOOL, args, activeControl, null);
     ToolOutcome<?> third =
-        dispatcher.dispatch(lease, snap, "call-c", READ_TOOL, args, activeControl, false);
+        dispatcher.dispatch(lease, snap, "call-c", READ_TOOL, args, activeControl, null);
 
     assertThat(((ToolOutcome.Failed<?>) first).category())
         .isEqualTo(ToolFailureCategory.TRANSIENT_IO);
@@ -563,10 +409,9 @@ class ToolDispatcherAndLoopGuardTest {
     assertThat(stopped.code()).isEqualTo(TaskBlockerCode.NO_PROGRESS_STOPPED.getCode());
     assertThat(stopped.retryable()).isFalse();
     verify(budgets, times(3))
-        .reserveTool(eq(lease), eq(READ_TOOL), anyString(), anyString(), eq(false), eq(false));
+        .reserveTool(eq(lease), eq(READ_TOOL), anyString(), anyString(), eq(false));
     verify(budgets, never())
-        .reserveTool(
-            eq(lease), eq(WRITE_TOOL), anyString(), anyString(), anyBoolean(), anyBoolean());
+        .reserveTool(eq(lease), eq(WRITE_TOOL), anyString(), anyString(), anyBoolean());
   }
 
   @Test
@@ -597,17 +442,11 @@ class ToolDispatcherAndLoopGuardTest {
 
   private boolean recordStaleFailure(RunLease runLease, String inputHash, String diagnostic) {
     return loopGuard.recordFailure(
-        runLease,
-        READ_TOOL,
-        TARGET_DOC_ID,
-        inputHash,
-        ToolFailureCategory.STALE_VERSION,
-        diagnostic);
+        runLease, READ_TOOL, "doc-1", inputHash, ToolFailureCategory.STALE_VERSION, diagnostic);
   }
 
   private ToolDispatcher dispatcher(List<ToolHandler<?, ?>> handlers) {
-    return new ToolDispatcher(
-        handlers, budgets, history, approvals, loopGuard, identity, FIXED_CLOCK);
+    return new ToolDispatcher(handlers, budgets, history, loopGuard, identity, FIXED_CLOCK);
   }
 
   private static CapabilitySnapshot snapshot(Set<String> tools, Set<String> askTools) {

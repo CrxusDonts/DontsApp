@@ -113,9 +113,7 @@ class TaskReaderCapabilityTest {
                     .blockLast())
         .doesNotThrowAnyException();
     assertThat(dispatch).hasValue(1);
-    verify(budgets)
-        .reserveTool(
-            eq(lease), eq("read_doc"), anyString(), anyString(), anyBoolean(), anyBoolean());
+    verify(budgets).reserveTool(eq(lease), eq("read_doc"), anyString(), anyString(), anyBoolean());
   }
 
   @Test

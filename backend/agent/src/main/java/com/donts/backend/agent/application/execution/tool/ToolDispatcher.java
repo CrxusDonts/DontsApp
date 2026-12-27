@@ -1,9 +1,5 @@
 package com.donts.backend.agent.application.execution.tool;
 
-import com.donts.backend.agent.application.approval.dto.OperationReceipt;
-import com.donts.backend.agent.application.approval.dto.ProposalStatus;
-import com.donts.backend.agent.application.approval.dto.ProposalSummary;
-import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.execution.LoopProgressGuard;
 import com.donts.backend.agent.application.execution.dto.ToolAccessMode;
 import com.donts.backend.agent.application.execution.dto.ToolCall;
@@ -18,7 +14,6 @@ import com.donts.backend.agent.application.sandbox.port.SandboxFiles;
 import com.donts.backend.agent.application.task.dto.CapabilitySnapshot;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
-import com.donts.backend.agent.domain.task.model.ProposalRef;
 import com.donts.backend.agent.domain.task.model.ReadOnlyPolicy;
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.common.digest.DigestUtils;
@@ -34,7 +29,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
@@ -43,7 +37,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
 /**
- * 统一工具调度器；集中负责启动期去重注册、能力快照与实时会话鉴权、入参一次性解码、审批回执重放、
+ * 统一工具调度器；集中负责启动期去重注册、能力快照与实时会话鉴权、入参一次性解码、
  * 工具预算预留、防空转守卫与结构化执行轨迹落库。
  */
 @Component
@@ -62,11 +56,6 @@ public class ToolDispatcher implements ToolDispatchRegistry {
    * 任务工具预算预留端口。
    */
   private final TaskBudgetStore budgets;
-
-  /**
-   * 审批提案与操作回执查询端口（用于断点恢复重放）。
-   */
-  private final ApprovalStore approvals;
 
   /**
    * 重复失败防空转守卫。
@@ -89,7 +78,6 @@ public class ToolDispatcher implements ToolDispatchRegistry {
    * @param registeredHandlers Spring 收集的全部工具处理器
    * @param budgets 任务预算存储端口
    * @param history 执行轨迹存储端口
-   * @param approvals 审批存储端口
    * @param loopGuard 防空转守卫
    * @param identity 会话实时校验接口
    * @param clock 可信时钟
@@ -98,7 +86,6 @@ public class ToolDispatcher implements ToolDispatchRegistry {
       List<ToolHandler<?, ?>> registeredHandlers,
       TaskBudgetStore budgets,
       ExecutionHistoryStore history,
-      ApprovalStore approvals,
       LoopProgressGuard loopGuard,
       ExecutionIdentity identity,
       Clock clock) {
@@ -116,23 +103,9 @@ public class ToolDispatcher implements ToolDispatchRegistry {
     }
     this.handlers = Collections.unmodifiableMap(index);
     this.budgets = budgets;
-    this.approvals = approvals;
     this.loopGuard = loopGuard;
     this.identity = identity;
     this.tracer = new ToolExecutionTracer(history, clock);
-  }
-
-  /**
-   * 按精确工具名查找已注册处理器。
-   *
-   * @param toolName 精确工具名
-   * @return 对应工具处理器，未注册时返回空
-   */
-  public Optional<ToolHandler<?, ?>> handler(String toolName) {
-    if (StringUtils.isBlank(toolName)) {
-      return Optional.empty();
-    }
-    return Optional.ofNullable(handlers.get(toolName.strip()));
   }
 
   /**
@@ -173,7 +146,7 @@ public class ToolDispatcher implements ToolDispatchRegistry {
   }
 
   /**
-   * 统一执行单次工具调用：鉴权与能力核对 -> 审批回执重放 -> 参数解码 -> 预算预留 -> 执行 -> 防空转 -> 轨迹落库。
+   * 派发新的工具调用。已提交的审批由检查点恢复流程读取权威回执，不通过工具再次执行。
    *
    * @param lease 当前运行可信租约
    * @param snapshot 冻结的能力快照
@@ -181,7 +154,7 @@ public class ToolDispatcher implements ToolDispatchRegistry {
    * @param toolName 目标工具名
    * @param rawArguments 模型传入的原始参数
    * @param control 取消与截止时刻控制句柄
-   * @param trustedRecovery 是否处于受信任断点恢复路径
+   * @param sandboxFiles 仅供已授权沙箱使用的文件访问入口，可以为空
    * @return 封闭结构化工具执行结果
    */
   public ToolOutcome<?> dispatch(
@@ -191,19 +164,6 @@ public class ToolDispatcher implements ToolDispatchRegistry {
       String toolName,
       Map<String, Object> rawArguments,
       RunControl control,
-      boolean trustedRecovery) {
-    return dispatch(
-        lease, snapshot, callId, toolName, rawArguments, control, trustedRecovery, null);
-  }
-
-  public ToolOutcome<?> dispatch(
-      RunLease lease,
-      CapabilitySnapshot snapshot,
-      String callId,
-      String toolName,
-      Map<String, Object> rawArguments,
-      RunControl control,
-      boolean trustedRecovery,
       SandboxFiles sandboxFiles) {
     // 1. 先检查实时会话有效性与运行取消控制，防止撤销会话或已取消运行继续派发工具。
     SessionReference session = new SessionReference(lease.ownerId(), lease.sessionDigest());
@@ -227,22 +187,14 @@ public class ToolDispatcher implements ToolDispatchRegistry {
           "仅可使用本轮冻结能力清单中声明的工具。");
     }
 
-    // 2. 规范化参数并计算稳定 SHA-256 指纹，供幂等预算、审批重放和防空转共用。
+    // 2. 规范化参数并计算稳定 SHA-256 指纹，供预算审计和防空转共用。
     Map<String, Object> safeArgs = Objects.requireNonNullElse(rawArguments, Map.of());
     String canonicalInput = JsonUtils.toCanonicalJson(safeArgs);
     String inputHash = DigestUtils.sha256Hex(canonicalInput);
     String normalizedCallId =
         StringUtils.isBlank(callId) ? UUID.randomUUID().toString() : callId.strip();
 
-    // 3. 需审批或用户交互类工具在恢复时先检查已存在的提案回执：已应用则直接重放，未知则阻断重发。
-    if (trustedRecovery && requiresApprovalReplay(handler.accessMode())) {
-      Optional<ToolOutcome<?>> replayed = checkApprovalReplay(lease, normalizedCallId);
-      if (replayed.isPresent()) {
-        return replayed.get();
-      }
-    }
-
-    // 4. 在预算预留和执行之前落库 RUNNING 轨迹，并按 Schema 一次性解码强类型参数。
+    // 3. 在预算预留和执行之前落库 RUNNING 轨迹，并按 Schema 一次性解码强类型参数。
     TraceSession traceSession = tracer.begin(lease, handler, normalizedCallId, safeArgs);
     Object decoded;
     try {
@@ -261,10 +213,10 @@ public class ToolDispatcher implements ToolDispatchRegistry {
       return guarded;
     }
 
-    // 5. 按任务工具预算策略原子预留额度；耗尽时返回明确不可重试失败并写回轨迹。
-    boolean ask = requiresApprovalReplay(handler.accessMode());
+    // 4. 按任务工具预算策略原子预留额度；耗尽时返回明确不可重试失败并写回轨迹。
+    boolean ask = requiresDecision(handler.accessMode());
     try {
-      budgets.reserveTool(lease, toolName, normalizedCallId, inputHash, ask, trustedRecovery);
+      budgets.reserveTool(lease, toolName, normalizedCallId, inputHash, ask);
     } catch (BusinessException failure) {
       if (failure.getCode() == ErrorCode.AGENT_BUDGET_EXHAUSTED) {
         ToolOutcome<?> exhausted =
@@ -280,7 +232,7 @@ public class ToolDispatcher implements ToolDispatchRegistry {
       throw failure;
     }
 
-    // 6. 构造可信调用上下文并执行具体处理器，再经防空转守卫判定后落终态执行轨迹。
+    // 5. 构造可信调用上下文并执行具体处理器，再经防空转守卫判定后落终态执行轨迹。
     ToolCall call =
         ToolCall.builder()
             .lease(lease)
@@ -297,41 +249,6 @@ public class ToolDispatcher implements ToolDispatchRegistry {
         applyLoopGuard(lease, toolName, extractTargetKey(safeArgs), inputHash, rawOutcome);
     tracer.finish(lease, traceSession, finalOutcome);
     return finalOutcome;
-  }
-
-  private Optional<ToolOutcome<?>> checkApprovalReplay(RunLease lease, String callId) {
-    Optional<ProposalSummary> existing =
-        approvals.byCall(lease.ownerId(), lease.taskId(), lease.goalRevision(), callId);
-    if (existing.isEmpty()) {
-      return Optional.empty();
-    }
-    ProposalSummary proposal = existing.get();
-    ProposalStatus status = ProposalStatus.fromCode(proposal.status());
-    if (status == ProposalStatus.APPLIED) {
-      OperationReceipt receipt = proposal.receipt();
-      ProposalRef ref = new ProposalRef(proposal.id(), proposal.kind(), proposal.targetId());
-      Map<String, Object> metadata = new LinkedHashMap<>();
-      metadata.put("replayed", true);
-      metadata.put("proposalId", proposal.id());
-      if (receipt != null && receipt.operationId() != null) {
-        metadata.put("operationId", receipt.operationId());
-      }
-      return Optional.of(
-          new ToolOutcome.Succeeded<>(
-              receipt != null ? receipt : proposal, "已复用该调用此前批准并落地的权威回执。", List.of(ref), metadata));
-    }
-    if (status == ProposalStatus.EXECUTING || status == ProposalStatus.UNKNOWN) {
-      ProposalRef ref = new ProposalRef(proposal.id(), proposal.kind(), proposal.targetId());
-      String opId = proposal.receipt() == null ? proposal.id() : proposal.receipt().operationId();
-      return Optional.of(
-          new ToolOutcome.OutcomeUnknown<>(callId, opId, ref, "原批准操作正在执行或远端结果未知，禁止自动重放，请先核实原操作。"));
-    }
-    if (status == ProposalStatus.PENDING) {
-      return Optional.of(
-          new ToolOutcome.AwaitingDecision<>(
-              callId, proposal.id(), proposal.kind(), proposal.summary()));
-    }
-    return Optional.empty();
   }
 
   @SuppressWarnings("unchecked")
@@ -406,7 +323,7 @@ public class ToolDispatcher implements ToolDispatchRegistry {
         retryable ? "请核对最新版本或修正参数后重试。" : "请停止重复该调用并向用户说明受阻原因。");
   }
 
-  private static boolean requiresApprovalReplay(ToolAccessMode mode) {
+  private static boolean requiresDecision(ToolAccessMode mode) {
     return mode == ToolAccessMode.APPROVAL_REQUIRED || mode == ToolAccessMode.USER_INTERACTION;
   }
 

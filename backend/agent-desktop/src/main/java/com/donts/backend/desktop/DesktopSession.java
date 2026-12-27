@@ -352,7 +352,6 @@ final class DesktopSession extends MainTurnHarness<DesktopSession.Command> {
               answer = text;
           case EngineRunResult.PausedForDecision _ ->
               paused = Conversation.AWAITING.equals(run.turn().status());
-          case EngineRunResult.OutcomeUnknown _ -> failure = DesktopFailure.UNCERTAIN;
           default -> failure = DesktopFailure.MODEL;
         }
       }

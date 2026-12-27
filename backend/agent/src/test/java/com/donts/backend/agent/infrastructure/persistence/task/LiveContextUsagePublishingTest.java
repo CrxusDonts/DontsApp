@@ -158,8 +158,7 @@ class LiveContextUsagePublishingTest {
           }
 
           @Override
-          public void reserveTool(
-              RunLease l, String t, String c, String h, boolean ask, boolean tr) {
+          public void reserveTool(RunLease l, String t, String c, String h, boolean ask) {
             throw new UnsupportedOperationException();
           }
 

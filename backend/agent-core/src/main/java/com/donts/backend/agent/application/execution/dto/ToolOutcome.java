@@ -13,8 +13,7 @@ public sealed interface ToolOutcome<O>
     permits ToolOutcome.Succeeded,
         ToolOutcome.Failed,
         ToolOutcome.NeedsCorrection,
-        ToolOutcome.AwaitingDecision,
-        ToolOutcome.OutcomeUnknown {
+        ToolOutcome.AwaitingDecision {
   /**
    * 工具调用已确认成功并返回结构化业务值与可引用对象。
    *
@@ -69,17 +68,5 @@ public sealed interface ToolOutcome<O>
    * @param <O> 业务返回值类型
    */
   record AwaitingDecision<O>(String callId, String proposalId, String proposalKind, String summary)
-      implements ToolOutcome<O> {}
-
-  /**
-   * 写入或远端命令已派发但结果尚未确认；调用方不得自动重放，应先通过原操作标识核实。
-   *
-   * @param callId 原始工具调用标识
-   * @param operationId 用于幂等核实的原操作标识
-   * @param targetRef 受影响目标的工作引用，可为空
-   * @param diagnostic 脱敏诊断说明
-   * @param <O> 业务返回值类型
-   */
-  record OutcomeUnknown<O>(String callId, String operationId, WorkRef targetRef, String diagnostic)
       implements ToolOutcome<O> {}
 }

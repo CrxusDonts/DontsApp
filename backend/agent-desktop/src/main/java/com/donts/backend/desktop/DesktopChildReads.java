@@ -79,7 +79,6 @@ final class DesktopChildReads {
             name,
             id,
             DigestUtils.sha256Hex(JsonUtils.toCanonicalJson(call.getInput())),
-            false,
             false);
     Step step = new Step(id, name, path(call.getInput().get("path")), Conversation.RUNNING);
     int index;

@@ -150,7 +150,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
             AgentToolNames.CAPTURE,
             Map.of("action", "create", "title", "架构灵感", "rawText", "通过通用 system_action 统一审批"),
             () -> true,
-            false);
+            null);
     assertThat(createCapOutcome).isInstanceOf(ToolOutcome.AwaitingDecision.class);
     String capProposalId = ((ToolOutcome.AwaitingDecision<?>) createCapOutcome).proposalId();
     pauseForApproval(defaultLease);
@@ -183,7 +183,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
             AgentToolNames.CAPTURE,
             Map.of("action", "stats"),
             () -> true,
-            false);
+            null);
     assertThat(statsOutcome).isInstanceOf(ToolOutcome.Succeeded.class);
     assertThat(((CaptureStatsSummary) ((ToolOutcome.Succeeded<?>) statsOutcome).value()).total())
         .isEqualTo(1);
@@ -197,7 +197,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
             AgentToolNames.MANAGE_DOC,
             Map.of("action", "favorite", "documentId", doc.id(), "favorite", true),
             () -> true,
-            false);
+            null);
     assertThat(favOutcome).isInstanceOf(ToolOutcome.AwaitingDecision.class);
     String favProposalId = ((ToolOutcome.AwaitingDecision<?>) favOutcome).proposalId();
     pauseForApproval(defaultLease2);
@@ -217,7 +217,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
             AgentToolNames.CAPTURE,
             Map.of("action", "trash", "captureId", captureId),
             () -> true,
-            false);
+            null);
     assertThat(trashOutcome).isInstanceOf(ToolOutcome.AwaitingDecision.class);
     String trashProposalId = ((ToolOutcome.AwaitingDecision<?>) trashOutcome).proposalId();
     pauseForApproval(defaultLease3);
@@ -243,7 +243,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
             AgentToolNames.CAPTURE,
             Map.of("action", "add_tag", "captureId", captureId, "tagName", "系统工具"),
             () -> true,
-            false);
+            null);
     assertThat(tagOutcome).isInstanceOf(ToolOutcome.Succeeded.class);
     ToolOutcome<?> getCapOutcome =
         dispatcher.dispatch(
@@ -253,7 +253,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
             AgentToolNames.CAPTURE,
             Map.of("action", "get", "captureId", captureId),
             () -> true,
-            false);
+            null);
     CaptureDetail fetchedCap = (CaptureDetail) ((ToolOutcome.Succeeded<?>) getCapOutcome).value();
     assertThat(fetchedCap.trashedAt()).isNull();
     assertThat(fetchedCap.tags()).extracting(t -> t.name()).contains("系统工具");
@@ -267,7 +267,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
                 AgentToolNames.MANAGE_DOC,
                 Map.of("action", "tree"),
                 () -> true,
-                false))
+                null))
         .isInstanceOf(ToolOutcome.Succeeded.class);
     assertThat(
             dispatcher.dispatch(
@@ -277,7 +277,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
                 AgentToolNames.MANAGE_DOC,
                 Map.of("action", "create_tag", "name", "架构"),
                 () -> true,
-                false))
+                null))
         .isInstanceOf(ToolOutcome.Succeeded.class);
     assertThat(
             dispatcher.dispatch(
@@ -287,7 +287,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
                 AgentToolNames.MANAGE_DOC,
                 Map.of("action", "checkpoint", "documentId", doc.id(), "summary", "首版里程碑"),
                 () -> true,
-                false))
+                null))
         .isInstanceOf(ToolOutcome.Succeeded.class);
 
     // 3c. Phase 3 workspace：只读全套 + BYPASS 下 preferences_update 与 skill_save 自动执行。
@@ -299,7 +299,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
             AgentToolNames.WORKSPACE,
             Map.of("action", "navigation"),
             () -> true,
-            false);
+            null);
     NavigationStateView nav = (NavigationStateView) ((ToolOutcome.Succeeded<?>) navOutcome).value();
     assertThat(nav.favorites()).extracting(item -> item.id()).contains(doc.id());
 
@@ -311,7 +311,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
                 AgentToolNames.WORKSPACE,
                 Map.of("action", "activity", "range", "7d", "timeZone", "Asia/Shanghai"),
                 () -> true,
-                false))
+                null))
         .isInstanceOf(ToolOutcome.Succeeded.class);
     assertThat(
             dispatcher.dispatch(
@@ -321,7 +321,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
                 AgentToolNames.WORKSPACE,
                 Map.of("action", "conversations_list"),
                 () -> true,
-                false))
+                null))
         .isInstanceOf(ToolOutcome.Succeeded.class);
     assertThat(
             dispatcher.dispatch(
@@ -331,7 +331,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
                 AgentToolNames.WORKSPACE,
                 Map.of("action", "schedules_list"),
                 () -> true,
-                false))
+                null))
         .isInstanceOf(ToolOutcome.Succeeded.class);
 
     assertThat(
@@ -342,7 +342,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
                 AgentToolNames.WORKSPACE,
                 Map.of("action", "preferences_update", "theme", "dark", "documentFont", "serif"),
                 () -> true,
-                false))
+                null))
         .isInstanceOf(ToolOutcome.Succeeded.class);
     ToolOutcome<?> prefGet =
         dispatcher.dispatch(
@@ -352,7 +352,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
             AgentToolNames.WORKSPACE,
             Map.of("action", "preferences_get"),
             () -> true,
-            false);
+            null);
     PreferencesView prefs = (PreferencesView) ((ToolOutcome.Succeeded<?>) prefGet).value();
     assertThat(prefs.theme()).isEqualTo("dark");
     assertThat(prefs.documentFont()).isEqualTo("serif");
@@ -366,7 +366,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
                 AgentToolNames.WORKSPACE,
                 Map.of("action", "skill_save", "skillMd", skillMd),
                 () -> true,
-                false))
+                null))
         .isInstanceOf(ToolOutcome.Succeeded.class);
     ToolOutcome<?> skillsList =
         dispatcher.dispatch(
@@ -376,7 +376,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
             AgentToolNames.WORKSPACE,
             Map.of("action", "skills_list", "query", "weekly-review"),
             () -> true,
-            false);
+            null);
     assertThat(skillsList).isInstanceOf(ToolOutcome.Succeeded.class);
     assertThat((List<?>) ((ToolOutcome.Succeeded<?>) skillsList).value()).isNotEmpty();
 
@@ -400,7 +400,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
                 "tags",
                 List.of("Agent")),
             () -> true,
-            false);
+            null);
     assertThat(publishOutcome).isInstanceOf(ToolOutcome.AwaitingDecision.class);
     String publishPropId = ((ToolOutcome.AwaitingDecision<?>) publishOutcome).proposalId();
     pauseForApproval(bypassLease);
@@ -428,7 +428,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
             AgentToolNames.MANAGE_BLOG,
             Map.of("action", "get", "documentId", doc.id()),
             () -> true,
-            false);
+            null);
     PostDetail postDetail = (PostDetail) ((ToolOutcome.Succeeded<?>) blogGet).value();
     assertThat(postDetail.post()).isNotNull();
     assertThat(postDetail.post().status()).isEqualTo("published");
@@ -442,7 +442,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
             AgentToolNames.MANAGE_BLOG,
             Map.of("action", "share_create", "documentId", doc.id()),
             () -> true,
-            false);
+            null);
     assertThat(shareOutcome).isInstanceOf(ToolOutcome.AwaitingDecision.class);
     String sharePropId = ((ToolOutcome.AwaitingDecision<?>) shareOutcome).proposalId();
     pauseForApproval(bypassLease2);
@@ -464,7 +464,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
             AgentToolNames.MANAGE_BLOG,
             Map.of("action", "share_list", "documentId", doc.id()),
             () -> true,
-            false);
+            null);
     @SuppressWarnings("unchecked")
     List<ShareSummary> shares = (List<ShareSummary>) ((ToolOutcome.Succeeded<?>) shareList).value();
     assertThat(shares).hasSize(1);
@@ -479,7 +479,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
                 AgentToolNames.MANAGE_BLOG,
                 Map.of("action", "unpublish", "documentId", doc.id()),
                 () -> true,
-                false))
+                null))
         .isInstanceOf(ToolOutcome.Succeeded.class);
     assertThat(
             dispatcher.dispatch(
@@ -489,7 +489,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
                 AgentToolNames.MANAGE_BLOG,
                 Map.of("action", "share_revoke", "documentId", doc.id()),
                 () -> true,
-                false))
+                null))
         .isInstanceOf(ToolOutcome.Succeeded.class);
 
     // 4. 安全红线：物理永久删除、清空回收站、切换审批模式一律在参数边界硬拒绝。
@@ -507,7 +507,7 @@ class AgentSystemToolsAcceptanceIT extends ManualTaskRuns {
               forbidden.getKey(),
               Map.of("action", forbidden.getValue()),
               () -> true,
-              false);
+              null);
       assertThat(rejected).isInstanceOf(ToolOutcome.Failed.class);
       assertThat(((ToolOutcome.Failed<?>) rejected).category())
           .isEqualTo(ToolFailureCategory.INVALID_ARGUMENTS);

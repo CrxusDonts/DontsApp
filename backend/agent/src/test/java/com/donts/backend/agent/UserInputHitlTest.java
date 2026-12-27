@@ -430,8 +430,7 @@ class UserInputHitlTest {
             references, materials, materialStore, mock(ConversationStore.class)));
     handlers.addAll(UnifiedHarnessTest.systemToolHandlers(approvalService));
     var dispatcher =
-        new ToolDispatcher(
-            handlers, budgets, history, approvalStore, null, null, java.time.Clock.systemUTC());
+        new ToolDispatcher(handlers, budgets, history, null, null, java.time.Clock.systemUTC());
     var bridge = new AgentScopeToolBridge(dispatcher, Schedulers.immediate());
 
     var taskCheckpoint = new InMemoryAgentStateStore();

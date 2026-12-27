@@ -5,6 +5,9 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import com.donts.backend.agent.application.approval.ApprovalService;
+import com.donts.backend.agent.application.approval.dto.OperationReceipt;
+import com.donts.backend.agent.application.approval.dto.ProposalResolution;
+import com.donts.backend.agent.application.approval.dto.ProposalSummary;
 import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.capability.TaskToolCatalog;
 import com.donts.backend.agent.application.content.DocumentAuthoringService;
@@ -71,6 +74,8 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.ObjectProvider;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -100,6 +105,7 @@ class UnifiedHarnessTest {
   final TaskMaterialStore materialStore = mock(TaskMaterialStore.class);
   final ExecutionIdentity identity = mock(ExecutionIdentity.class);
   final ApprovalService approvals = mock(ApprovalService.class);
+  final ApprovalStore approvalStore = mock(ApprovalStore.class);
   final KnowledgeMaterials materials = mock(KnowledgeMaterials.class);
   final KnowledgeApi knowledgeApi = mock(KnowledgeApi.class);
   final OpenReference openReference = mock(OpenReference.class);
@@ -271,7 +277,6 @@ class UnifiedHarnessTest {
                     .remaining(new ExecutionBudgetRemaining(600000, 128))
                     .dispatchAllowed(true)
                     .build());
-    var approvalStore = mock(ApprovalStore.class);
     var handlers =
         new ArrayList<com.donts.backend.agent.application.execution.tool.ToolHandler<?, ?>>();
     handlers.add(unifiedSearch);
@@ -282,7 +287,6 @@ class UnifiedHarnessTest {
             handlers,
             budgets,
             history,
-            approvalStore,
             new LoopProgressGuard(),
             identity,
             java.time.Clock.systemUTC());
@@ -347,12 +351,11 @@ class UnifiedHarnessTest {
             handlers,
             budgets,
             history,
-            mock(ApprovalStore.class),
             new LoopProgressGuard(),
             identity,
             java.time.Clock.systemUTC());
     new AgentScopeToolBridge(dispatcher, Schedulers.immediate())
-        .attach(kit, lease, currentSnapshot(), () -> true, null, ignored -> {});
+        .attach(kit, lease, currentSnapshot(), () -> true, null);
     for (Toolkit source :
         List.of(
             authoringTools.toolkit(
@@ -563,8 +566,7 @@ class UnifiedHarnessTest {
                 return Flux.empty();
               })
           .blockLast();
-      verify(budgets)
-          .reserveTool(eq(lease), eq(name), anyString(), anyString(), anyBoolean(), anyBoolean());
+      verify(budgets).reserveTool(eq(lease), eq(name), anyString(), anyString(), anyBoolean());
     }
     assertThat(calls).hasValue(allowed.size());
     clearInvocations(budgets);
@@ -681,6 +683,100 @@ class UnifiedHarnessTest {
           .noneMatch(RequireUserConfirmEvent.class::isInstance)
           .anyMatch(RequireExternalExecutionEvent.class::isInstance);
     }
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"bypass", "applied", "pending"})
+  void captureUsesOneBudgetReservationAndOneReceiptRegardlessOfDecisionTiming(String timing) {
+    boolean bypass = timing.equals("bypass");
+    var snapshot =
+        currentSnapshot().toBuilder()
+            .approvalMode(bypass ? ApprovalMode.BYPASS : ApprovalMode.DEFAULT)
+            .build();
+    String call = AgentToolNames.CAPTURE;
+    var proposal =
+        ProposalSummary.builder()
+            .id("p-create")
+            .taskId(lease.taskId())
+            .kind("system_action")
+            .goalRevision(1)
+            .summary("创建卡片")
+            .status("pending")
+            .build();
+    var receipt =
+        OperationReceipt.builder()
+            .operationId("op-create")
+            .targetId("card")
+            .action("system_action")
+            .revision(1)
+            .changedBlockIds(List.of())
+            .build();
+    var applied =
+        ProposalResolution.builder()
+            .callId(call)
+            .goalRevision(1)
+            .proposalId(proposal.id())
+            .status("applied")
+            .receipt(receipt)
+            .build();
+    when(approvals.prepareSystemAction(eq(lease), eq(call), any())).thenReturn(proposal);
+    when(approvals.createAutoApprovedSystemAction(eq(lease), eq(call), any())).thenReturn(receipt);
+    // 提案落库到 SDK 发出挂起事件之间，用户可能已经批准。
+    when(approvalStore.byCall(lease.ownerId(), lease.taskId(), lease.goalRevision(), call))
+        .thenReturn(
+            Optional.of(
+                timing.equals("pending")
+                    ? proposal
+                    : proposal.toBuilder().status("applied").receipt(receipt).build()));
+    when(approvalStore.resolutions(lease, List.of(call))).thenReturn(List.of(applied));
+    var requests = new AtomicInteger();
+    var factory = mock(AgentModelFactory.class);
+    when(factory.createBound(any(), any()))
+        .thenReturn(
+            model(
+                (messages, tools) -> {
+                  switch (requests.incrementAndGet()) {
+                    case 1:
+                      return toolCall("tool_search", Map.of("query", call));
+                    case 2:
+                      return toolCall(call, Map.of("action", "create", "rawText", "归档"));
+                    default:
+                      assertThat(
+                              messages.stream()
+                                  .flatMap(
+                                      msg -> msg.getContentBlocks(ToolResultBlock.class).stream())
+                                  .filter(result -> call.equals(result.getId())))
+                          .singleElement()
+                          .satisfies(
+                              result ->
+                                  assertThat(result.getOutput().toString()).contains("op-create"));
+                      return text();
+                  }
+                }));
+    var engine = engine(factory, mock(SandboxExecution.class), mock(PersonalMemoryStore.class));
+    Supplier<EngineRunResult> execute =
+        () ->
+            engine.execute(
+                runInput(snapshot),
+                textOnlySink(ignored -> {}),
+                () -> true,
+                CurrentEngineFixtures.completeDelivery());
+    var result = execute.get();
+    if (timing.equals("pending")) {
+      assertThat(result)
+          .isInstanceOfSatisfying(
+              EngineRunResult.PausedForDecision.class,
+              paused -> assertThat(paused.proposalId()).isEqualTo(proposal.id()));
+      assertThat(requests).hasValue(2);
+      result = execute.get();
+    }
+    assertThat(result).isInstanceOf(EngineRunResult.Completed.class);
+    assertThat(requests).hasValue(3);
+    verify(budgets).reserveTool(eq(lease), eq(call), eq(call), anyString(), eq(true));
+    verify(approvals, times(bypass ? 0 : 1)).prepareSystemAction(eq(lease), eq(call), any());
+    verify(approvals, times(bypass ? 1 : 0))
+        .createAutoApprovedSystemAction(eq(lease), eq(call), any());
+    verify(approvalStore, times(bypass ? 0 : 1)).resolutions(lease, List.of(call));
   }
 
   @Test
@@ -1122,13 +1218,7 @@ class UnifiedHarnessTest {
               return null;
             })
         .when(budgets)
-        .reserveTool(
-            eq(lease),
-            eq(AgentToolNames.SEARCH),
-            anyString(),
-            anyString(),
-            anyBoolean(),
-            anyBoolean());
+        .reserveTool(eq(lease), eq(AgentToolNames.SEARCH), anyString(), anyString(), anyBoolean());
     var calls = new AtomicInteger();
     var factory = mock(AgentModelFactory.class);
     when(factory.createBound(any(), any()))
@@ -1162,13 +1252,7 @@ class UnifiedHarnessTest {
             CurrentEngineFixtures.completeDelivery());
     assertThat(((EngineRunResult.Completed) result).candidateAnswer()).isEqualTo("统一回答");
     verify(budgets)
-        .reserveTool(
-            eq(lease),
-            eq(AgentToolNames.SEARCH),
-            anyString(),
-            anyString(),
-            anyBoolean(),
-            anyBoolean());
+        .reserveTool(eq(lease), eq(AgentToolNames.SEARCH), anyString(), anyString(), anyBoolean());
   }
 
   @Test

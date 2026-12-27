@@ -63,7 +63,7 @@ class CaptureExtractTest {
         evidence, tavily.captureExtract(lease, url, () -> true, budgets, history).orElseThrow());
     verify(gateway, times(1)).execute(eq("owner"), any(), any(), any(), any());
     verify(budgets, times(1))
-        .reserveTool(eq(lease), eq("web_fetch"), anyString(), anyString(), eq(false), eq(false));
+        .reserveTool(eq(lease), eq("web_fetch"), anyString(), anyString(), eq(false));
     verify(history)
         .toolExecution(eq(lease), argThat(detail -> "completed".equals(detail.item().status())));
   }

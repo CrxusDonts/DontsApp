@@ -162,8 +162,7 @@ class AgentToolPolicyTest {
       if (allowed.contains(code)) {
         assertThatCode(execute::run).doesNotThrowAnyException();
         assertThat(dispatches).hasValue(1);
-        verify(store)
-            .reserveTool(eq(lease), eq(code), anyString(), anyString(), anyBoolean(), anyBoolean());
+        verify(store).reserveTool(eq(lease), eq(code), anyString(), anyString(), anyBoolean());
       } else {
         assertThatThrownBy(execute::run)
             .isInstanceOf(IllegalStateException.class)

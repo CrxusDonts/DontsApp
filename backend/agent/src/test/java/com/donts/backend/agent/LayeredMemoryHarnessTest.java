@@ -11,7 +11,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.capability.TaskToolCatalog;
 import com.donts.backend.agent.application.execution.LoopProgressGuard;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
@@ -89,13 +88,12 @@ class LayeredMemoryHarnessTest {
             List.of(memoryHandler),
             fixture.budgets,
             fixture.history,
-            mock(ApprovalStore.class),
             new LoopProgressGuard(),
             identity,
             Clock.systemUTC());
     var toolkit = fixture.toolkit(snapshot);
     var bridge = new AgentScopeToolBridge(dispatcher, Schedulers.immediate());
-    bridge.attach(toolkit, lease, snapshot, () -> true, null, ignored -> {});
+    bridge.attach(toolkit, lease, snapshot, () -> true, null);
     var middleware =
         new TaskExecutionMiddleware(
             fixture.budgets,
@@ -263,8 +261,7 @@ class LayeredMemoryHarnessTest {
     }
     assertThat(turn).hasValue(6);
     verify(fixture.budgets, times(5))
-        .reserveTool(
-            eq(lease), eq(AgentToolNames.MEMORY), anyString(), anyString(), eq(false), eq(false));
+        .reserveTool(eq(lease), eq(AgentToolNames.MEMORY), anyString(), anyString(), eq(false));
     verify(preferences).observeReceipt(lease, observed);
     verify(preferences).listActive(lease, "周报", 0, 50);
     verify(preferences).correctReceipt(lease, id, 1, corrected);

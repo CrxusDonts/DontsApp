@@ -278,16 +278,10 @@ final class LocalModels implements TaskModelRequestPort, TaskBudgetStore, ModelA
 
   @Override
   public synchronized void reserveTool(
-      RunLease lease,
-      String name,
-      String callId,
-      String hash,
-      boolean ask,
-      boolean trustedRecovery) {
+      RunLease lease, String name, String callId, String hash, boolean ask) {
     run.requireWorking(lease);
     if (!snapshot.toolNames().contains(name)
         || ask != snapshot.askToolNames().contains(name)
-        || trustedRecovery
         || callId == null
         || callId.isBlank()
         || tools.contains(callId)) {

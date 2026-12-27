@@ -2,7 +2,6 @@ package com.donts.backend.agent.infrastructure.engine;
 
 import com.donts.backend.agent.application.execution.dto.DeliveryProgress;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
-import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.execution.port.RunControl;
 import com.donts.backend.agent.application.execution.port.ToolDispatchRegistry;
 import com.donts.backend.agent.application.task.dto.RunInput;
@@ -36,10 +35,7 @@ public interface RunBindings {
   Host host();
 
   /** 按本轮的能力快照挂接工具。 */
-  default void register(
-      LeaseExecutionContext context,
-      RunToolRegistry registry,
-      Consumer<ToolOutcome<?>> onOutcome) {}
+  default void register(LeaseExecutionContext context, RunToolRegistry registry) {}
 
   /** 补充宿主的工作材料，历史和当前目标由核心依序写入。 */
   default void appendContext(RunInput input, List<Msg> messages, boolean first) {}

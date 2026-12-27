@@ -7,12 +7,16 @@ import static org.mockito.Mockito.*;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.donts.backend.agent.application.approval.dto.ProposalSummary;
+import com.donts.backend.agent.application.approval.port.ApprovalStore;
 import com.donts.backend.agent.application.execution.LoopProgressGuard;
 import com.donts.backend.agent.application.execution.TaskDelivery;
 import com.donts.backend.agent.application.execution.TaskRunner;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
 import com.donts.backend.agent.application.execution.dto.IncompleteModelOutputException;
 import com.donts.backend.agent.application.execution.port.DocumentWorkflowRunner;
+import com.donts.backend.agent.application.material.port.TaskMaterialStore;
+import com.donts.backend.agent.application.sandbox.port.WorkspaceOutputStore;
 import com.donts.backend.agent.application.task.TaskCoordinator;
 import com.donts.backend.agent.application.task.dto.RunInput;
 import com.donts.backend.agent.application.task.dto.RunLease;
@@ -20,6 +24,7 @@ import com.donts.backend.agent.application.task.dto.StreamDeltaBatch;
 import com.donts.backend.agent.application.task.port.AgentEngine;
 import com.donts.backend.agent.application.task.port.StreamSink;
 import com.donts.backend.agent.application.task.port.TaskBudgetStore;
+import com.donts.backend.agent.application.task.port.TaskStore;
 import com.donts.backend.agent.application.task.port.TaskStreamStore;
 import com.donts.backend.agent.domain.task.model.DeliveryAssessment;
 import com.donts.backend.agent.domain.task.model.DeliveryVerdict;
@@ -187,6 +192,53 @@ class AgentWorkerSessionTest {
     var worker = worker(tasks, budgets, streams, delivery, engine, identity);
     invokeExecute(worker, lease);
     verify(tasks).finish(eq(lease), any(), eq("model_execution_failed"));
+  }
+
+  @Test
+  void aLostOperationReceiptSupersedesTheEarlierApprovalPauseAtCommit() throws Exception {
+    var lease = lease();
+    var tasks = mock(TaskCoordinator.class);
+    var approvals = mock(ApprovalStore.class);
+    var delivery =
+        new TaskDelivery(
+            mock(TaskStore.class),
+            approvals,
+            mock(WorkspaceOutputStore.class),
+            mock(TaskMaterialStore.class));
+    var identity = mock(ExecutionIdentity.class);
+    when(identity.isActive(any())).thenReturn(true);
+    when(tasks.loadRunInput(lease)).thenReturn(runInput(lease));
+    var proposal =
+        ProposalSummary.builder()
+            .id("op")
+            .taskId(lease.taskId())
+            .kind("mcp_action")
+            .goalRevision(lease.goalRevision())
+            .status("unknown")
+            .build();
+    when(approvals.listForTask(lease.ownerId(), lease.taskId())).thenReturn(List.of(proposal));
+    AgentEngine engine =
+        (input, sink, control, check) ->
+            new EngineRunResult.PausedForDecision(proposal.id(), proposal.kind(), "执行中");
+
+    invokeExecute(
+        worker(
+            tasks,
+            mock(TaskBudgetStore.class),
+            mock(TaskStreamStore.class),
+            delivery,
+            engine,
+            identity),
+        lease);
+
+    verify(tasks)
+        .finish(
+            eq(lease),
+            argThat(
+                report ->
+                    report.verdict() == DeliveryVerdict.BLOCKED
+                        && "external_outcome_unknown".equals(report.blockerCode())),
+            isNull());
   }
 
   @Test

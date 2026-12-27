@@ -65,7 +65,7 @@ class EditHarnessTest {
                 null, null, Schedulers.immediate())
             .toolkit(lease, snapshot.toolNames(), false);
     new AgentScopeToolBridge(mock(ToolDispatcher.class), Schedulers.immediate())
-        .attach(toolkit, lease, snapshot, () -> true, null, ignored -> {});
+        .attach(toolkit, lease, snapshot, () -> true, null);
     for (String name : snapshot.toolNames()) {
       if (AgentToolNames.TOOL_SEARCH.equals(name)) {
         continue;

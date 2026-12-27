@@ -84,13 +84,7 @@ class ApprovalResumptionAuditTest {
     doThrow(new BusinessException(ErrorCode.AGENT_BUDGET_EXHAUSTED))
         .doNothing()
         .when(tasks)
-        .reserveTool(
-            eq(lease),
-            eq(AgentToolNames.SEARCH),
-            anyString(),
-            anyString(),
-            anyBoolean(),
-            anyBoolean());
+        .reserveTool(eq(lease), eq(AgentToolNames.SEARCH), anyString(), anyString(), anyBoolean());
     var call = call(AgentToolNames.SEARCH, ToolCallState.PENDING);
     var model =
         model(
@@ -143,7 +137,6 @@ class ApprovalResumptionAuditTest {
               eq(AgentToolNames.SEARCH),
               eq("call-audit"),
               argThat(hash -> hash != null && hash.matches("[0-9a-f]{64}")),
-              eq(false),
               eq(false));
       var resumed = store.get("owner", "budget-run", "agent_state", AgentState.class).orElseThrow();
       assertThat(

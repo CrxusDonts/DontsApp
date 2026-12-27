@@ -2,7 +2,6 @@ package com.donts.backend.desktop;
 
 import com.donts.backend.agent.application.capability.TaskToolCatalog;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
-import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.model.port.ModelAccess;
 import com.donts.backend.agent.application.sandbox.dto.ExecutionInputs;
 import com.donts.backend.agent.application.task.dto.BackgroundCompletion;
@@ -35,7 +34,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -225,10 +223,7 @@ final class DesktopEngine {
     }
 
     @Override
-    public void register(
-        LeaseExecutionContext context,
-        RunToolRegistry registry,
-        Consumer<ToolOutcome<?>> onOutcome) {
+    public void register(LeaseExecutionContext context, RunToolRegistry registry) {
       tools.forEach(registry::add);
       registry.addDiscovery(run.lease(), search, skills, null, Schedulers.boundedElastic());
     }

@@ -183,7 +183,7 @@ public class TaskExecutionMiddleware implements MiddlewareBase {
       Function<ActingInput, Flux<AgentEvent>> next) {
     return Flux.defer(
             () -> {
-              // 信任恢复断点中的原审批调用；调度器负责首次派发及其执行轨迹。
+              // 验证本轮工具权限。调度器接管的调用由调度器负责预算和执行轨迹。
               List<ToolUseBlock> tracedCalls = new ArrayList<>();
               for (ToolUseBlock call : input.toolCalls()) {
                 if (!active.getAsBoolean()) {
@@ -202,7 +202,7 @@ public class TaskExecutionMiddleware implements MiddlewareBase {
                     DigestUtils.sha256Hex(
                         JsonUtils.toCanonicalJson(
                             call.getInput() == null ? java.util.Map.of() : call.getInput()));
-                budgets.reserveTool(lease, call.getName(), call.getId(), hash, ask, false);
+                budgets.reserveTool(lease, call.getName(), call.getId(), hash, ask);
                 tracedCalls.add(call);
               }
               // 2. 判定本批次是否包含沙箱写/执行工具，并为原生工具绑定执行轨迹观察者与批次收口 Checkpoint。

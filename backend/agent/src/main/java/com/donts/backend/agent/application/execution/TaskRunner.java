@@ -274,12 +274,6 @@ public class TaskRunner {
 
   private static String resolveForcedBlocker(
       EngineRunResult result, DeliveryAssessment assessment) {
-    if (result instanceof EngineRunResult.PausedForDecision) {
-      return TaskBlockerCode.APPROVAL_REQUIRED.getCode();
-    }
-    if (result instanceof EngineRunResult.OutcomeUnknown) {
-      return TaskBlockerCode.EXTERNAL_OUTCOME_UNKNOWN.getCode();
-    }
     if (result instanceof EngineRunResult.Failed failed) {
       return preferCommittedBlocker(assessment, failed.blockerCode());
     }

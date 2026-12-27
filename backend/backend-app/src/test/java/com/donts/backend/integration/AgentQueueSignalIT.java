@@ -364,9 +364,7 @@ class AgentQueueSignalIT extends ManualTaskRuns {
             BusinessException.class,
             ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.AGENT_LEASE_LOST));
     assertThatThrownBy(
-            () ->
-                charges.reserveTool(
-                    reader, AgentToolNames.SEARCH, "late", "a".repeat(64), false, false))
+            () -> charges.reserveTool(reader, AgentToolNames.SEARCH, "late", "a".repeat(64), false))
         .isInstanceOfSatisfying(
             BusinessException.class,
             ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.AGENT_LEASE_LOST));

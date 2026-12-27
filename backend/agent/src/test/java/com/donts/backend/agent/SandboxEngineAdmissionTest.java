@@ -77,13 +77,7 @@ class SandboxEngineAdmissionTest {
     handlers.addAll(UnifiedHarnessTest.systemToolHandlers(fixture.approvals));
     var dispatcher =
         new ToolDispatcher(
-            handlers,
-            fixture.budgets,
-            fixture.history,
-            approvals,
-            null,
-            null,
-            java.time.Clock.systemUTC());
+            handlers, fixture.budgets, fixture.history, null, null, java.time.Clock.systemUTC());
     var bridge = new AgentScopeToolBridge(dispatcher, Schedulers.immediate());
     return new AgentScopeEngine(
         memory,

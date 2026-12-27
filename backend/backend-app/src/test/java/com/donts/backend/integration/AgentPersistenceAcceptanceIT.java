@@ -1530,7 +1530,7 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
     String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(encoded));
     var tool = ToolUseBlock.builder().id("large-call").name("write_file").input(arguments).build();
 
-    budgets.reserveTool(lease, tool.getName(), tool.getId(), hash, false, false);
+    budgets.reserveTool(lease, tool.getName(), tool.getId(), hash, false);
     var trace = new ToolExecutionTrace(history, lease, List.of(tool));
     trace.finishDirect(tool.getId(), "{\"status\":\"completed\"}", null);
     var page = history.executionItems(owner, task.id(), null);
@@ -2091,7 +2091,7 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
     var lease = claimRun().orElseThrow();
     for (int n = 0; n < 512; n++)
       budgets.reserveTool(
-          lease, "search", java.util.UUID.randomUUID().toString(), "a".repeat(64), false, false);
+          lease, "search", java.util.UUID.randomUUID().toString(), "a".repeat(64), false);
     assertThatThrownBy(
             () ->
                 budgets.reserveTool(
@@ -2099,7 +2099,6 @@ class AgentPersistenceAcceptanceIT extends ManualTaskRuns {
                     "read_doc",
                     java.util.UUID.randomUUID().toString(),
                     "a".repeat(64),
-                    false,
                     false))
         .isInstanceOf(BusinessException.class);
     assertThat(conversations.snapshot(owner, c).tasks().getFirst().toolCalls()).isEqualTo(512);

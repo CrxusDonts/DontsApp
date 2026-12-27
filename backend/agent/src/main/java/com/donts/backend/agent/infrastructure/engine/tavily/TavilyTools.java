@@ -166,7 +166,7 @@ public class TavilyTools {
     authorize(lease, active);
     String tool = TavilyOperation.EXTRACT.getCode();
     String call = UUID.randomUUID().toString();
-    budgets.reserveTool(lease, tool, call, DigestUtils.sha256Hex(url), false, false);
+    budgets.reserveTool(lease, tool, call, DigestUtils.sha256Hex(url), false);
     ToolUseBlock toolUse = ToolUseBlock.builder().name(tool).id(call).input(input).build();
     ToolExecutionTrace trace = new ToolExecutionTrace(history, lease, List.of(toolUse));
     try {

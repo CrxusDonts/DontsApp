@@ -89,7 +89,7 @@ final class AgentScopeLoop {
           throw phase.failure();
         }
 
-        // 结果未知或需用户决策时，即使同一流还报告了可自动处理的外部请求，也必须先停下。
+        // 需要用户决策时，即使同一流还报告了可自动处理的外部请求，也必须先停下。
         if (phase.stopped() != null) {
           return phase.stopped();
         }
@@ -161,9 +161,7 @@ final class AgentScopeLoop {
       boolean modelInterrupted,
       Optional<Function<String, DeliveryProgress>> deliveryCheck,
       EngineRunResult toolOutcome) {
-    if (toolOutcome instanceof EngineRunResult.OutcomeUnknown
-        || !modelInterrupted
-        || deliveryCheck.isEmpty()) {
+    if (!modelInterrupted || deliveryCheck.isEmpty()) {
       return toolOutcome;
     }
     EngineRunResult committed = stoppedForDeliveryOutcome(deliveryCheck.orElseThrow().apply(null));
@@ -191,7 +189,7 @@ final class AgentScopeLoop {
    *
    * @param answer 本阶段完整候选答复
    * @param partialText 本阶段最近一次模型调用已流式输出的助手正文片段，用于 MAX_TOKENS 恢复分析
-   * @param stopped 已观察到的产品挂起或未知结果
+   * @param stopped SDK 挂起时仍需用户决策的提案
    * @param external 本阶段有可由权威回执接续的工具调用
    * @param modelCalled 本阶段是否发起过模型调用，用于跨轮重置连续外部调用上限
    * @param failure SDK 订阅异常，正常结束时为空

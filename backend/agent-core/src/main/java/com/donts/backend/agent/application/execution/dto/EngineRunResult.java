@@ -1,7 +1,6 @@
 package com.donts.backend.agent.application.execution.dto;
 
 import com.donts.backend.agent.domain.task.model.DeliveryEvidence;
-import com.donts.backend.agent.domain.task.model.WorkRef;
 import java.util.List;
 
 /**
@@ -9,10 +8,7 @@ import java.util.List;
  * 最终任务能否判为完成统一由应用层 TaskDelivery 结合持久化权威事实裁决。
  */
 public sealed interface EngineRunResult
-    permits EngineRunResult.Completed,
-        EngineRunResult.PausedForDecision,
-        EngineRunResult.Failed,
-        EngineRunResult.OutcomeUnknown {
+    permits EngineRunResult.Completed, EngineRunResult.PausedForDecision, EngineRunResult.Failed {
   /**
    * 模型或工作流循环已正常结束，产出候选答复及本轮新补充的交付证据，交由 TaskDelivery 核验。
    *
@@ -44,16 +40,5 @@ public sealed interface EngineRunResult
    * @param partialAnswer 失败前已形成的部分答复，可为空
    */
   record Failed(String blockerCode, String diagnostic, String partialAnswer)
-      implements EngineRunResult {}
-
-  /**
-   * 执行循环因某项外部操作或命令结果未知而中止依赖步骤，待用户或后台核实。
-   *
-   * @param proposalId 关联提案标识，非提案场景可为空
-   * @param operationId 用于核实的原操作标识
-   * @param targetRef 受影响对象的工作引用，可为空
-   * @param diagnostic 脱敏诊断说明
-   */
-  record OutcomeUnknown(String proposalId, String operationId, WorkRef targetRef, String diagnostic)
       implements EngineRunResult {}
 }

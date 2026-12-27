@@ -2,7 +2,6 @@ package com.donts.backend.agent.infrastructure.engine;
 
 import com.donts.backend.agent.application.execution.dto.DeliveryProgress;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
-import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.execution.port.RunControl;
 import com.donts.backend.agent.application.execution.port.ToolDispatchRegistry;
 import com.donts.backend.agent.application.mcp.port.ExternalActionStore;
@@ -20,7 +19,6 @@ import io.agentscope.core.tool.Toolkit;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 
@@ -73,8 +71,7 @@ final class CloudRunTools implements RunBindings, RunBindings.Approvals {
   }
 
   @Override
-  public void register(
-      LeaseExecutionContext context, RunToolRegistry registry, Consumer<ToolOutcome<?>> onOutcome) {
+  public void register(LeaseExecutionContext context, RunToolRegistry registry) {
     RunInput input = context.input();
     RunLease lease = input.lease();
     RunControl control = context.control();
@@ -95,7 +92,7 @@ final class CloudRunTools implements RunBindings, RunBindings.Approvals {
     // 将统一应用层 ToolDispatcher 管理的全部工具（如 search / read_ref / memory）桥接注册到工具箱。
     if (tools.toolBridge() != null) {
       Toolkit dispatched = new Toolkit();
-      tools.toolBridge().attach(dispatched, lease, snapshot, control, session, onOutcome);
+      tools.toolBridge().attach(dispatched, lease, snapshot, control, session);
       registry.addDispatched(dispatched);
     }
     if (snapshot.toolNames().contains(AgentToolNames.DELEGATE_TASKS)) {

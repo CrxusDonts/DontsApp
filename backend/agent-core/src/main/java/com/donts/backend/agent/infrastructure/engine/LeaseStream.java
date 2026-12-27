@@ -3,7 +3,6 @@ package com.donts.backend.agent.infrastructure.engine;
 import com.donts.backend.agent.application.capability.TaskToolCatalog;
 import com.donts.backend.agent.application.execution.LoopProgressGuard;
 import com.donts.backend.agent.application.execution.dto.EngineRunResult;
-import com.donts.backend.agent.application.execution.dto.ToolOutcome;
 import com.donts.backend.agent.application.execution.port.RunControl;
 import com.donts.backend.agent.application.execution.port.ToolDispatchRegistry;
 import com.donts.backend.agent.application.model.dto.ModelExecutionOptions;
@@ -69,14 +68,6 @@ public class LeaseStream {
   /** 本轮已授权工具，同时作为恢复时的查询上限。 */
   private RunToolRegistry registry;
 
-  /** 桥接工具在并行工作线程中产生的首个待决策操作。 */
-  private final AtomicReference<ToolOutcome.AwaitingDecision<?>> bridgedPending =
-      new AtomicReference<>();
-
-  /** 桥接工具在并行工作线程中产生的首个结果未知操作。 */
-  private final AtomicReference<ToolOutcome.OutcomeUnknown<?>> bridgedUnknown =
-      new AtomicReference<>();
-
   HarnessAgent harness(SelectedTaskModel model) {
     RunInput input = context.input();
     RunControl control = context.control();
@@ -104,7 +95,7 @@ public class LeaseStream {
       interactive = new InteractiveAnswerTool(FencedAgentStateStore.checkpointId(lease));
       registry.add(interactive);
     }
-    tools.register(context, registry, this::observe);
+    tools.register(context, registry);
     context.sandbox().ifPresent(remote -> registry.addDispatched(remote.workspace()));
     Toolkit toolkit = registry.toolkit();
     ModelExecutionOptions fallbackOptions = input.policy().initialOptions();
@@ -214,10 +205,13 @@ public class LeaseStream {
     if (cancelledBySignal.get() || !control.keepRunning()) {
       throw new CancellationException();
     }
-    EngineRunResult stopped =
-        stoppedForToolOutcome(stoppedSignal.get(), bridgedPending.get(), bridgedUnknown.get());
     return new StreamResult(
-        answer.get(), partialText.toString(), stopped, external.get(), modelCalled.get(), failure);
+        answer.get(),
+        partialText.toString(),
+        stoppedSignal.get(),
+        external.get(),
+        modelCalled.get(),
+        failure);
   }
 
   /** 在最后一次正文增量中一次交付已验证的演示，保持消息历史和最终答复完全一致。 */
@@ -297,28 +291,5 @@ public class LeaseStream {
     } else {
       partialText.append(delta, 0, remaining);
     }
-  }
-
-  private void observe(ToolOutcome<?> outcome) {
-    if (outcome instanceof ToolOutcome.AwaitingDecision<?> decision) {
-      bridgedPending.compareAndSet(null, decision);
-    } else if (outcome instanceof ToolOutcome.OutcomeUnknown<?> unknown) {
-      bridgedUnknown.compareAndSet(null, unknown);
-    }
-  }
-
-  private static EngineRunResult stoppedForToolOutcome(
-      EngineRunResult paused,
-      ToolOutcome.AwaitingDecision<?> pending,
-      ToolOutcome.OutcomeUnknown<?> unknown) {
-    if (unknown != null) {
-      return new EngineRunResult.OutcomeUnknown(
-          null, unknown.operationId(), unknown.targetRef(), unknown.diagnostic());
-    }
-    if (pending != null) {
-      return new EngineRunResult.PausedForDecision(
-          pending.proposalId(), pending.proposalKind(), pending.summary());
-    }
-    return paused;
   }
 }

@@ -360,10 +360,9 @@ class DesktopDelegationTest extends DesktopScenario {
                   new DesktopEngine.Credentials(SECRET, null),
                   new DesktopMemory(files));
       var ledger = task.models();
-      ledger.reserveTool(run.lease(), "read_file", "first", "hash", false, false);
+      ledger.reserveTool(run.lease(), "read_file", "first", "hash", false);
       ledger.reserveDelegatedModel(run.lease(), "child-1", 8192);
-      assertThatThrownBy(
-              () -> ledger.reserveTool(run.lease(), "read_file", "next", "hash", false, false))
+      assertThatThrownBy(() -> ledger.reserveTool(run.lease(), "read_file", "next", "hash", false))
           .isInstanceOf(BusinessException.class);
       assertThatThrownBy(() -> ledger.reserveDelegatedModel(run.lease(), "child-2", 8192))
           .isInstanceOf(ParentRequestReservedException.class);

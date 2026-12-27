@@ -193,15 +193,14 @@ class AgentExecutionPolicyAcceptanceIT extends ManualTaskRuns {
                 .executionInputs(ExecutionInputs.empty())
                 .build());
     var lease = claimRun().orElseThrow();
-    budgets.reserveTool(lease, "write_doc", "call-1", "a".repeat(64), true, false);
-    assertThatThrownBy(
-            () -> budgets.reserveTool(lease, "capture", "call-2", "not-sha256", true, false))
+    budgets.reserveTool(lease, "write_doc", "call-1", "a".repeat(64), true);
+    assertThatThrownBy(() -> budgets.reserveTool(lease, "capture", "call-2", "not-sha256", true))
         .isInstanceOf(RuntimeException.class);
     jdbc.update("UPDATE agent_runs SET status='blocked' WHERE id=?", lease.runId());
     jdbc.update("UPDATE agent_tasks SET status='queued' WHERE id=?", task.id());
     var resumed = claimRun().orElseThrow();
-    budgets.reserveTool(resumed, "edit_doc", "call-2", "b".repeat(64), true, false);
-    budgets.reserveTool(resumed, "search", "read-1", "c".repeat(64), false, false);
+    budgets.reserveTool(resumed, "edit_doc", "call-2", "b".repeat(64), true);
+    budgets.reserveTool(resumed, "search", "read-1", "c".repeat(64), false);
     assertThat(
             jdbc.queryForObject(
                 "SELECT sum(tool_calls) FROM agent_runs WHERE task_id=?", Integer.class, task.id()))
@@ -214,7 +213,7 @@ class AgentExecutionPolicyAcceptanceIT extends ManualTaskRuns {
         .isEqualTo(3);
     tasks.cancel(owner, task.id());
     assertThatThrownBy(
-            () -> budgets.reserveTool(resumed, "search", "read-2", "c".repeat(64), false, false))
+            () -> budgets.reserveTool(resumed, "search", "read-2", "c".repeat(64), false))
         .isInstanceOf(RuntimeException.class);
     tasks.finish(resumed, null, "test");
   }
@@ -470,7 +469,7 @@ class AgentExecutionPolicyAcceptanceIT extends ManualTaskRuns {
     var lease = claimRun().orElseThrow();
     try {
       for (int i = 0; i < 81; i++)
-        budgets.reserveTool(lease, "search", "call-" + i, "a".repeat(64), false, false);
+        budgets.reserveTool(lease, "search", "call-" + i, "a".repeat(64), false);
       assertThat(
               jdbc.queryForObject(
                   "SELECT tool_calls FROM agent_runs WHERE id=?", Integer.class, lease.runId()))

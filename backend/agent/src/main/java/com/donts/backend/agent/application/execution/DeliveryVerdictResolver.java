@@ -105,16 +105,16 @@ final class DeliveryVerdictResolver {
     boolean hasDelivered = hasSubstantiveDelivery(items);
     String verifiedAnswer = bundle.missingCitations().isEmpty() ? candidateAnswer : null;
 
-    // 1. 分支一：明确等待用户审批或澄清回复。
+    // 在 SDK 挂起与收尾之间，外部操作可能已由执行中转为结果未知，此时不能再请求批准。
     if (engineResult instanceof EngineRunResult.PausedForDecision) {
+      if (facts.proposals().stream()
+          .anyMatch(p -> ProposalStatus.UNKNOWN.getCode().equals(p.status()))) {
+        return unknownAssessment(items, requirements, hasDelivered);
+      }
       return new DeliveryAssessment(
           DeliveryVerdict.AWAITING_DECISION, items, requirements, null, null, null);
     }
-    // 2. 分支二：外部操作结果未知，保留所有已完成交付项并阻止自动重放。
-    if (engineResult instanceof EngineRunResult.OutcomeUnknown) {
-      return unknownAssessment(items, requirements, hasDelivered);
-    }
-    // 3. 分支三：后续执行失败；若有已交付产物或回执则进入 PARTIAL_DELIVERED，绝不抹除已完成成果。
+    // 后续执行失败时保留已交付的产物和回执。
     if (engineResult instanceof EngineRunResult.Failed failed) {
       DeliveryAssessment committed =
           TaskBlockerCode.isModelFailure(failed.blockerCode())
@@ -124,7 +124,7 @@ final class DeliveryVerdictResolver {
           ? committed
           : failedAssessment(failed, items, requirements, verifiedAnswer, hasDelivered);
     }
-    // 4. 分支四：执行循环正常结束，按全部权威交付项与挂起约束做最终裁决。
+    // 执行循环正常结束，按全部权威交付项与挂起约束做最终裁决。
     return completedAssessment(
         facts,
         items,

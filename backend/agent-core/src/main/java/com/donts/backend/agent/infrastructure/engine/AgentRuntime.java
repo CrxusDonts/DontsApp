@@ -195,9 +195,6 @@ public final class AgentRuntime {
     } else if (result instanceof EngineRunResult.PausedForDecision paused) {
       tracer.finishSpan(
           rootSpan, paused.summary(), AgentTracer.LEVEL_DEFAULT, "paused_for_decision");
-    } else if (result instanceof EngineRunResult.OutcomeUnknown unknown) {
-      tracer.finishSpan(
-          rootSpan, unknown.diagnostic(), AgentTracer.LEVEL_WARNING, "outcome_unknown");
     } else if (result instanceof EngineRunResult.Failed failed) {
       tracer.finishSpan(
           rootSpan, failed.diagnostic(), AgentTracer.LEVEL_ERROR, failed.blockerCode());

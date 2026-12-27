@@ -117,22 +117,15 @@ public interface TaskBudgetStore {
   }
 
   /**
-   * 为一次工具调用校验参数摘要并按规则预留工具预算；恢复已批准的同调用不重复扣费。
+   * 为首次派发的工具调用校验参数摘要并预留预算。恢复已审批的调用时直接注入回执，无需再次预留。
    *
    * @param lease 当前运行租约
    * @param toolName 精确工具名称
    * @param callId 工具调用标识
    * @param inputHash 规范化参数的 SHA-256 摘要
    * @param ask 是否属于需要用户批准或回复的工具
-   * @param trustedRecovery 是否处于受信任断点恢复回放路径
    */
-  void reserveTool(
-      RunLease lease,
-      String toolName,
-      String callId,
-      String inputHash,
-      boolean ask,
-      boolean trustedRecovery);
+  void reserveTool(RunLease lease, String toolName, String callId, String inputHash, boolean ask);
 
   /**
    * 聚合指定会话全部已结算且有效输入 token 为正的模型请求 Prompt 缓存命中统计；无有效已结算请求时返回 null。

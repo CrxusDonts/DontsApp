@@ -11,7 +11,6 @@ import com.donts.backend.agent.application.execution.port.ExecutionHistoryStore;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.task.model.AgentToolCatalog;
 import com.donts.backend.agent.domain.task.model.AgentToolMetadata;
-import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
 import com.donts.backend.common.json.JsonUtils;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -122,10 +121,6 @@ final class ToolExecutionTracer {
     } else if (outcome instanceof ToolOutcome.AwaitingDecision<?> pending) {
       status = ExecutionItemStatus.WAITING_CONFIRMATION.getCode();
       rawOutput = Objects.requireNonNullElse(pending.summary(), pending.proposalId());
-    } else if (outcome instanceof ToolOutcome.OutcomeUnknown<?> unknown) {
-      status = ExecutionItemStatus.UNKNOWN.getCode();
-      errorCode = TaskBlockerCode.EXTERNAL_OUTCOME_UNKNOWN.getCode();
-      rawOutput = unknown.diagnostic();
     } else {
       ToolOutcome.Failed<?> failed = (ToolOutcome.Failed<?>) outcome;
       status =

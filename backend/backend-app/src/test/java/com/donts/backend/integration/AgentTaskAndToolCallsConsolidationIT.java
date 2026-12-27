@@ -549,8 +549,8 @@ class AgentTaskAndToolCallsConsolidationIT extends ManualTaskRuns {
 
     // 1. tool_attempt：同 (task_id, goal_revision, call_id) 允许追加多行重试审计（200 字符 call_id）
     String toolName64 = "t".repeat(64);
-    taskBudgetStore.reserveTool(lease, toolName64, callId200, hashA, false, false);
-    taskBudgetStore.reserveTool(lease, toolName64, callId200, hashB, false, false);
+    taskBudgetStore.reserveTool(lease, toolName64, callId200, hashA, false);
+    taskBudgetStore.reserveTool(lease, toolName64, callId200, hashB, false);
     assertThat(
             jdbc.queryForObject(
                 "SELECT count(*) FROM agent_tool_calls WHERE task_id=? AND call_kind='tool_attempt' AND call_id=?",
