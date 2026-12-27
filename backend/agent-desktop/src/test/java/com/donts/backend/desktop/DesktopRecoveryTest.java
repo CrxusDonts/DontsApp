@@ -2,6 +2,7 @@ package com.donts.backend.desktop;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
@@ -12,7 +13,13 @@ import com.donts.backend.agent.domain.task.delegation.DelegatedAssignment;
 import com.donts.backend.agent.infrastructure.engine.superagent.SuperAgentHost;
 import com.donts.backend.common.json.JsonUtils;
 import com.donts.backend.desktop.workspace.WorkspaceTools.CommandMode;
+import io.agentscope.core.model.ToolSchema;
+import io.agentscope.durable.DurableException;
 import io.agentscope.durable.DurableRuntime;
+import io.agentscope.durable.DurableTypes.SessionKey;
+import io.agentscope.durable.DurableTypes.ThreadKey;
+import io.agentscope.durable.DurableTypes.TurnStatus;
+import io.agentscope.durable.SessionBackend;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,8 +27,13 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
+import reactor.core.publisher.Sinks;
 
 /** 在真实受理点、中断窗口与落盘故障处核验客户端、会话库和框架回执一致。 */
 class DesktopRecoveryTest extends DesktopScenario {
@@ -208,6 +220,80 @@ class DesktopRecoveryTest extends DesktopScenario {
       assertThat(resumed.path("status").asString()).as(resumed.toString()).isEqualTo("completed");
       assertThat(resumed.path("text").asString()).isEqualTo("继续完成第一项");
       assertThat(client.get().path("messages").size()).isEqualTo(5);
+    }
+  }
+
+  @Test
+  void aTransientWakeAdmissionFailureRetriesOnlyTheHandoff() throws Exception {
+    var request = send("先核对材料，结果齐后续答", "read");
+    String operation = request.get("operationId").toString();
+    var main = new ThreadKey(new SessionKey("desktop", id), "main");
+    var ready = new CountDownLatch(1);
+    Sinks.Empty<Void> release = Sinks.empty();
+    var replies = new LinkedBlockingQueue<String>();
+    var wakes = new AtomicInteger();
+    Consumer<Map<String, Object>> output =
+        event -> {
+          if (event.get("child") instanceof Map<?, ?> child
+              && Boolean.TRUE.equals(child.get("reporting"))) {
+            ready.countDown();
+          }
+          if ("done".equals(event.get("event"))) {
+            replies.add(event.get("text").toString());
+          }
+          if ("wake".equals(event.get("event"))) {
+            wakes.incrementAndGet();
+          }
+        };
+    var parents = new AtomicInteger();
+    when(model.stream(anyList(), any(), any()))
+        .thenAnswer(
+            invocation -> {
+              List<ToolSchema> tools = invocation.getArgument(1);
+              if (tools.stream().noneMatch(tool -> "delegate_tasks".equals(tool.getName()))) {
+                return answer("已核实 RD-991");
+              }
+              return switch (parents.incrementAndGet()) {
+                case 1 ->
+                    call("delegate_tasks", Map.of("assignments", List.of(Map.of("goal", "核对来源"))));
+                case 2 -> release.asMono().thenMany(answer("已安排"));
+                default -> answer("核实完成");
+              };
+            });
+    try (var files = new SqliteConversations(profile);
+        var durable = DesktopState.open(files.directory(), id);
+        var state = mockStatic(DesktopState.class)) {
+      // 只在接续提交前注入一次不可用，真实 SQLite 队列、主回合与后台 Job 继续运行。
+      var backend = mock(SessionBackend.class, delegatesTo(durable));
+      doNothing().when(backend).close();
+      state.when(() -> DesktopState.open(files.directory(), id)).thenReturn(backend);
+      var atHandoff = new AtomicReference<TurnStatus>();
+      doAnswer(
+              invocation -> {
+                String first = durable.admission(main, operation).orElseThrow().turnId();
+                atHandoff.set(durable.turn(main, first).status());
+                throw new DurableException(DurableException.Code.UNAVAILABLE, "wake unavailable");
+              })
+          .doAnswer(delegatesTo(durable))
+          .when(backend)
+          .submit(eq(main), argThat(value -> !operation.equals(value)), any());
+      try (var host =
+          new DesktopHost(
+              files,
+              new DesktopEngine(access -> factory),
+              output,
+              new DesktopMemory(files),
+              false)) {
+        host.handle("submit", "send", request);
+        assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+        release.tryEmitEmpty();
+        assertThat(replies.poll(10, TimeUnit.SECONDS)).isEqualTo("已安排");
+        assertThat(replies.poll(10, TimeUnit.SECONDS)).isEqualTo("核实完成");
+        assertThat(atHandoff.get()).isEqualTo(TurnStatus.RUNNING);
+        assertThat(wakes).hasValue(1);
+        assertThat(files.require(id).turns()).hasSize(2);
+        verify(model, times(4)).stream(anyList(), any(), any());
+      }
     }
   }
 
