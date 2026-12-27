@@ -1,5 +1,6 @@
 import 'package:uuid/uuid.dart';
 
+import 'local_agent_models.dart';
 import 'local_agent_process.dart';
 import 'local_agent_report.dart';
 import 'local_agent_storage.dart';
@@ -40,11 +41,7 @@ class LocalApproval {
   final String preview;
 }
 
-typedef LocalResumeTarget = ({
-  LocalProvider provider,
-  String model,
-  bool requiresMcp,
-});
+typedef LocalResumeTarget = ({LocalModel model, bool requiresMcp});
 
 class LocalThread {
   LocalThread.draft() : id = const Uuid().v4();
@@ -58,6 +55,7 @@ class LocalThread {
     if (workspace != null && (workspaceIdentity?.isEmpty ?? true)) {
       throw const LocalAgentFailure('incompatible');
     }
+    if (data['model'] case final value?) model = readLocalModel(value);
     resumeTarget = _readResumeTarget(data);
     final history = (data['messages'] as List).cast<LocalPayload>();
     contextUsage = data['contextUsage'] as LocalPayload?;
@@ -124,14 +122,8 @@ class LocalThread {
 
   static LocalResumeTarget? _readResumeTarget(LocalPayload data) {
     if (data['resumable'] != true) return null;
-    final provider = LocalProvider.values.asNameMap()[data['provider']];
-    final model = data['model'];
-    if (provider == null || model is! String || model.trim().isEmpty) {
-      throw const LocalAgentFailure('incompatible');
-    }
     return (
-      provider: provider,
-      model: model,
+      model: readLocalModel(data['resumeModel']),
       requiresMcp: data['requiresMcp'] as bool,
     );
   }
@@ -230,6 +222,7 @@ class LocalThread {
   // Retain task IDs until the host validates all groups or confirms a stop.
   final _suspended = <String>{};
   LocalResumeTarget? resumeTarget;
+  LocalModel? model;
   bool suspended(String? task) => _suspended.contains(task);
   bool canStop(LocalChildReport child) =>
       child.running || (child.reporting && suspended(child.taskId));
@@ -257,7 +250,7 @@ class LocalThread {
     if (next != null &&
         ids == null &&
         (cancelled != null || next != resumeTarget || next.requiresMcp)) {
-      // The next provider/model must be selected explicitly before its key is read.
+      // Another suspended task may have used a different account version.
       resumeTarget = next;
       return;
     }
@@ -349,6 +342,7 @@ class LocalThread {
       throw const LocalAgentFailure('workspace_mismatch');
     }
     pending = value;
+    model = value.model;
     draft = value.content;
     workspace = value.workspace;
     if (!persisted) workspaceIdentity = value.workspaceIdentity;
@@ -357,6 +351,7 @@ class LocalThread {
 
   void begin(LocalSubmission submission) {
     operationId = submission.operationId;
+    model = submission.model;
     compactionFailure = null;
     _activeMode = submission.commandMode;
     _latest = null;

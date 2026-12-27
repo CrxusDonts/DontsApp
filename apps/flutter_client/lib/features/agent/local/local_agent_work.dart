@@ -14,9 +14,14 @@ import 'local_agent_thread.dart';
 /// Background work stays attached to the conversation while the main
 /// composer is available for the next turn.
 class LocalAgentWorkPanel extends StatelessWidget {
-  const LocalAgentWorkPanel({super.key, required this.controller});
+  const LocalAgentWorkPanel({
+    super.key,
+    required this.controller,
+    required this.onManage,
+  });
 
   final LocalAgentController controller;
+  final VoidCallback onManage;
 
   @override
   Widget build(BuildContext context) {
@@ -146,16 +151,28 @@ class LocalAgentWorkPanel extends StatelessWidget {
 
   Widget _resume(BuildContext context, LocalResumeTarget target) {
     final issue = controller.current.workspaceIssue;
-    final matching =
-        controller.models.selected == target.provider &&
-        controller.models.model == target.model;
+    final models = controller.models;
+    final matching = models.containsVersion(target.model);
     final (message, label, action) = issue != null
         ? (issue.message, '重新授权', () => controller.chooseWorkspace())
+        : models.loading
+        ? ('正在核对任务使用的模型…', '', null)
+        : models.failed
+        ? (
+            '暂时无法读取账号的模型服务。',
+            '重试',
+            () async {
+              await controller.refreshModels();
+              if (controller.current.resumeTarget == target) {
+                await controller.resume();
+              }
+            },
+          )
         : !matching
         ? (
-            '恢复任务需要原模型 ${target.provider.label} · ${target.model}。',
-            '选择模型',
-            () => showLocalAgentModels(context, controller),
+            '恢复任务需要原模型 ${target.model.modelName}，不能改用其他模型。可停止任务后重新发送。',
+            '模型服务',
+            onManage,
           )
         : target.requiresMcp &&
               (controller.mcp == null ||
@@ -181,10 +198,12 @@ class LocalAgentWorkPanel extends StatelessWidget {
           : message,
       rounded: true,
       margin: const EdgeInsets.only(bottom: 8),
-      trailing: TextButton(
-        onPressed: controller.available ? action : null,
-        child: Text(label),
-      ),
+      trailing: action == null
+          ? null
+          : TextButton(
+              onPressed: controller.available ? action : null,
+              child: Text(label),
+            ),
     );
   }
 }

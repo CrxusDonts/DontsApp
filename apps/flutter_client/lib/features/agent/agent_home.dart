@@ -9,6 +9,8 @@ import 'agent_soft_theme.dart';
 import 'agent_draft_start.dart';
 import 'agent_home_widgets.dart';
 import 'agent_mobile_layout.dart';
+import 'agent_protocol.dart' show agentList;
+import 'agent_quick_menu.dart' show orderedAgentConversations;
 
 class AgentHome extends StatelessWidget {
   const AgentHome({
@@ -23,8 +25,9 @@ class AgentHome extends StatelessWidget {
     this.onNewConversation,
     this.onFillPrompt,
     this.onToggleSidebar,
-    this.sidebarVisible = true,
+    this.sidebarVisible = false,
     this.mobileTopBar,
+    this.additionalAction,
     this.composer,
     this.starterPills,
   });
@@ -40,19 +43,18 @@ class AgentHome extends StatelessWidget {
   final VoidCallback? onToggleSidebar;
   final bool sidebarVisible;
   final Widget? mobileTopBar;
+  final Widget? additionalAction;
   final Widget? composer;
   final Widget? starterPills;
 
   static List<Map<String, dynamic>> _prioritizedConversations(
-    List<Map<String, dynamic>> conversations, {
+    Iterable<Map<String, dynamic>> conversations, {
     required int limit,
   }) {
-    final sorted = List<Map<String, dynamic>>.of(conversations)
-      ..sort((a, b) {
-        final priority = agentHomePriority(a).compareTo(agentHomePriority(b));
-        if (priority != 0) return priority;
-        return '${b['updatedAt'] ?? ''}'.compareTo('${a['updatedAt'] ?? ''}');
-      });
+    final sorted = orderedAgentConversations(
+      conversations,
+      priority: agentHomePriority,
+    );
     return sorted.take(limit).toList(growable: false);
   }
 
@@ -66,7 +68,13 @@ class AgentHome extends StatelessWidget {
     final da = context.da;
     final foldableWide = agentIsFoldableWide(context);
     final sidebarCollapsed = WorkspaceSidebarChromeScope.isCollapsedOf(context);
-    final quickResume = _prioritizedConversations(conversations, limit: 2);
+    final historyVisible = sidebarVisible && !sidebarCollapsed && !foldableWide;
+    final quickResume = _prioritizedConversations(
+      historyVisible
+          ? conversations.where((c) => agentList(c['attention']).isNotEmpty)
+          : conversations,
+      limit: 2,
+    );
     final pills =
         starterPills ??
         AgentDraftStart(
@@ -124,6 +132,7 @@ class AgentHome extends StatelessWidget {
                     ),
                   ),
                   if (!foldableWide) ...<Widget>[
+                    ?additionalAction,
                     AgentSoftIconButton(
                       tooltip: '定时任务',
                       icon: LucideIcons.calendarClock,
@@ -183,7 +192,8 @@ class AgentHome extends StatelessWidget {
                           const SizedBox(height: 16),
                           ?composer,
                           pills,
-                          if (quickResume.isNotEmpty || loading) ...<Widget>[
+                          if (quickResume.isNotEmpty ||
+                              (loading && !historyVisible)) ...<Widget>[
                             const SizedBox(height: 14),
                             Padding(
                               padding: const EdgeInsets.symmetric(

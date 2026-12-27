@@ -706,48 +706,62 @@ void main() {
         },
       );
 
-      testWidgets(
-        'hero pre-conversation submits initialReasoningEffort and clears it on new conversation',
-        (tester) async {
-          DaMotion.disableContinuousAnimations = true;
-          addTearDown(() => DaMotion.disableContinuousAnimations = false);
-          tester.view.devicePixelRatio = 1;
-          tester.view.physicalSize = const Size(1280, 900);
-          addTearDown(tester.view.resetDevicePixelRatio);
-          addTearDown(tester.view.resetPhysicalSize);
+      testWidgets('新对话使用本轮选择的模型和强度，创建后下一份草稿重新跟随账号默认', (tester) async {
+        DaMotion.disableContinuousAnimations = true;
+        addTearDown(() => DaMotion.disableContinuousAnimations = false);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(1280, 900);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
 
-          final api = _EffortCompactApi(initialProfileId: 'p-gemini');
-          addTearDown(api.events.close);
+        final api = _EffortCompactApi(initialProfileId: 'p-gemini');
+        addTearDown(api.events.close);
 
-          await tester.pumpWidget(_wrapApp(AgentScreen(api: api)));
-          await tester.pumpAndSettle();
+        await tester.pumpWidget(_wrapApp(AgentScreen(api: api)));
+        await tester.pumpAndSettle();
 
-          // Select 'high' in pre-conversation picker.
-          await tester.tap(find.byKey(const ValueKey('agent-model-picker')));
-          await tester.pumpAndSettle();
-          await tester.tap(
-            find.byKey(const ValueKey('agent-effort-option-high')),
-          );
-          await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('agent-model-picker')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('GPT-5.4'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('agent-effort-option-high')),
+        );
+        await tester.pumpAndSettle();
 
-          final composer = find.byWidgetPredicate(
-            (w) =>
-                w is TextField &&
-                (w.decoration?.hintText?.startsWith('向 Agent 提问') ?? false),
-          );
-          await tester.enterText(composer, '首条带思考强度的消息');
-          await tester.pump();
-          await tester.tap(find.byTooltip('发送'));
-          await tester.pumpAndSettle();
+        final composer = find.byWidgetPredicate(
+          (w) =>
+              w is TextField &&
+              (w.decoration?.hintText?.startsWith('向 Agent 提问') ?? false),
+        );
+        await tester.enterText(composer, '首条带思考强度的消息');
+        await tester.pump();
+        await tester.tap(find.byTooltip('发送'));
+        await tester.pumpAndSettle();
 
-          expect(api.createPosts, hasLength(1));
-          expect(api.createPosts.single['initialReasoningEffort'], 'high');
-          expect(api.messagePosts, hasLength(1));
+        expect(api.createPosts, hasLength(1));
+        expect(api.createPosts.single['initialReasoningEffort'], 'high');
+        expect(
+          api.createPosts.single['initialModelSelection']['profileId'],
+          'p-gpt54',
+        );
+        expect(api.messagePosts, hasLength(1));
+        await tester.tap(find.text('新对话').first);
+        await tester.pumpAndSettle();
+        expect(find.text('Gemini 4 Neon'), findsOneWidget);
+        expect(
+          tester
+              .widget<Text>(
+                find.byKey(const ValueKey('agent-model-effort-suffix')),
+              )
+              .data,
+          '· 中',
+        );
+        expect(api.modelPuts, isEmpty);
 
-          await tester.pumpWidget(const SizedBox.shrink());
-          await tester.pump(const Duration(seconds: 1));
-        },
-      );
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(seconds: 1));
+      });
     },
   );
 

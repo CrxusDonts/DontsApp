@@ -2427,7 +2427,7 @@ void main() {
       final composerDeco = composerCard.decoration!;
       expect(composerDeco.color, da.readingSurface);
       expect(composerDeco.border, isA<Border>());
-      expect(composerDeco.boxShadow, hasLength(1));
+      expect(composerDeco.boxShadow, da.shadowGlass);
       expect(composerDeco.borderRadius, DaTokens.light.borderRadiusHeroPanel);
 
       // 5. Borderless active sidebar tile.

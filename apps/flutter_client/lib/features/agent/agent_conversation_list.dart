@@ -240,235 +240,229 @@ class AgentConversationList extends StatelessWidget {
     final query = searchController.text;
     final searching = query.isNotEmpty;
     final expandedByDefault = searching || fullHistory || isTouch;
-    final entries =
-        conversations
-            .where(
-              (c) => '${c['title'] ?? ''}'.toLowerCase().contains(
-                query.toLowerCase(),
+    final search = query.toLowerCase();
+    final entries = conversations.where(
+      (c) => '${c['title'] ?? ''}'.toLowerCase().contains(search),
+    );
+    final groups = groupAgentConversations(entries, DateTime.now());
+
+    final controls = Padding(
+      padding: isTouch
+          ? const EdgeInsets.fromLTRB(12, 12, 12, 8)
+          : const EdgeInsets.fromLTRB(10, 10, 10, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (isTouch)
+            DaPressFeedback(
+              key: const ValueKey('agent-touch-new-conversation'),
+              variant: DaPressVariant.capsule,
+              onTap: () {
+                WorkspaceMobileDrawerScope.maybeOf(context)?.closeDrawer();
+                onCreateConversation();
+              },
+              child: Container(
+                height: 44,
+                decoration: BoxDecoration(
+                  color: da.accentSoft,
+                  borderRadius: da.borderRadiusRibbon,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Icon(LucideIcons.plus, size: 16, color: da.accentFg),
+                    const SizedBox(width: 6),
+                    Text(
+                      '新对话',
+                      style: da.uiTextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: da.ink,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             )
-            .toList()
-          ..sort(
-            (a, b) =>
-                '${b['updatedAt'] ?? ''}'.compareTo('${a['updatedAt'] ?? ''}'),
+          else ...<Widget>[
+            AgentSidebarActionRow(
+              icon: LucideIcons.squarePen,
+              label: '新对话',
+              onTap: () {
+                WorkspaceMobileDrawerScope.maybeOf(context)?.closeDrawer();
+                onCreateConversation();
+              },
+            ),
+            if (onSchedules != null) ...<Widget>[
+              const SizedBox(height: 2),
+              AgentSidebarActionRow(
+                key: const ValueKey('agent-sidebar-schedules'),
+                icon: LucideIcons.calendarClock,
+                label: '定时任务',
+                selected: schedulesSelected,
+                onTap: () {
+                  WorkspaceMobileDrawerScope.maybeOf(context)?.closeDrawer();
+                  onSchedules!();
+                },
+              ),
+            ],
+          ],
+          if (conversations.isNotEmpty || searching) ...<Widget>[
+            SizedBox(height: isTouch ? 10 : 8),
+            AgentConversationSearchField(
+              controller: searchController,
+              onChanged: onSearchChanged,
+              touch: isTouch,
+            ),
+          ],
+        ],
+      ),
+    );
+    final placeholder = groups.isNotEmpty
+        ? null
+        : loading && conversations.isEmpty
+        ? Padding(
+            key: const ValueKey('agent-history-skeleton'),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: DaSkeleton(
+              enabled: true,
+              child: Column(
+                children: <Widget>[
+                  for (var i = 0; i < 5; i++)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 9,
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              i.isEven ? '历史对话标题占位长度参考' : '简短历史对话标题',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: da.uiTextStyle(
+                                fontSize: isTouch ? 13.5 : 12.5,
+                                color: da.ink,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '10m',
+                            style: da.uiTextStyle(
+                              fontSize: 11,
+                              color: da.fgFaint,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          )
+        : Padding(
+            key: const ValueKey('agent-history-empty'),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Text(
+                searching ? '没有匹配的会话' : '暂无历史会话',
+                style: da.uiTextStyle(
+                  fontSize: isTouch ? 13 : 12,
+                  color: da.fgFaint,
+                ),
+              ),
+            ),
           );
-    final groups = groupAgentConversations(entries, DateTime.now());
+    final rows = <Widget>[
+      for (final group in groups) ...<Widget>[
+        AgentConversationDateGroupHeader(
+          label: group.label,
+          count: group.items.length,
+          expanded: expandedByDefault
+              ? !collapsedSearchGroups.contains(group.label)
+              : expandedGroups.contains(group.label),
+          onTap: () => onToggleGroup(group.label),
+        ),
+        for (final conversation in group.items)
+          DaAnimatedDisclosure(
+            key: ValueKey('agent-conv-disclosure-${conversation['id']}'),
+            expanded: expandedByDefault
+                ? !collapsedSearchGroups.contains(group.label)
+                : expandedGroups.contains(group.label),
+            child: AgentConversationTile(
+              key: ValueKey('agent-conv-tile-${conversation['id']}'),
+              touch: isTouch,
+              conversation: conversation,
+              selected: conversation['id'] == selectedId,
+              onSelect: () {
+                WorkspaceMobileDrawerScope.maybeOf(context)?.closeDrawer();
+                onSelectConversation('${conversation['id']}');
+              },
+              onLocateAttention: (target) {
+                WorkspaceMobileDrawerScope.maybeOf(context)?.closeDrawer();
+                onLocateAttention('${conversation['id']}', target);
+              },
+              onDelete:
+                  onDeleteConversation == null ||
+                      conversation['unavailable'] == true
+                  ? null
+                  : () => onDeleteConversation!(
+                      '${conversation['id']}',
+                      conversation,
+                    ),
+            ),
+          ),
+      ],
+    ];
 
     return Material(
       color: da.glass,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
+        children: [
           if (!isTouch) ?header,
-          Padding(
-            padding: isTouch
-                ? const EdgeInsets.fromLTRB(12, 12, 12, 8)
-                : const EdgeInsets.fromLTRB(10, 10, 10, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                if (isTouch)
-                  DaPressFeedback(
-                    key: const ValueKey('agent-touch-new-conversation'),
-                    variant: DaPressVariant.capsule,
-                    onTap: () {
-                      WorkspaceMobileDrawerScope.maybeOf(
-                        context,
-                      )?.closeDrawer();
-                      onCreateConversation();
-                    },
-                    child: Container(
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: da.accentSoft,
-                        borderRadius: da.borderRadiusRibbon,
+          Expanded(
+            child: LayoutBuilder(
+              builder: (_, bounds) {
+                // In short Mac windows the shell leaves little room between
+                // navigation and account controls. Scroll actions with results.
+                final scrollControls = !isTouch && bounds.maxHeight < 200;
+                final history = ListView(
+                  key: const ValueKey('agent-history-list'),
+                  primary: false,
+                  keyboardDismissBehavior: isTouch
+                      ? ScrollViewKeyboardDismissBehavior.onDrag
+                      : ScrollViewKeyboardDismissBehavior.manual,
+                  padding: const EdgeInsets.fromLTRB(8, 2, 8, 12),
+                  children: [
+                    if (scrollControls) ...[controls, ?placeholder],
+                    ...rows,
+                  ],
+                );
+                if (scrollControls) return history;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    controls,
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: DaMotion.fadeOverlayOf(context),
+                        switchInCurve: DaMotion.snappyCurve,
+                        switchOutCurve: DaMotion.tactileCurve,
+                        child: placeholder == null
+                            ? history
+                            : SingleChildScrollView(
+                                primary: false,
+                                child: placeholder,
+                              ),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: <Widget>[
-                          Icon(
-                            LucideIcons.plus,
-                            size: 16,
-                            color: da.accentFg,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '新对话',
-                            style: da.uiTextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: da.ink,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else ...<Widget>[
-                  AgentSidebarActionRow(
-                    icon: LucideIcons.squarePen,
-                    label: '新对话',
-                    onTap: () {
-                      WorkspaceMobileDrawerScope.maybeOf(
-                        context,
-                      )?.closeDrawer();
-                      onCreateConversation();
-                    },
-                  ),
-                  if (onSchedules != null) ...<Widget>[
-                    const SizedBox(height: 2),
-                    AgentSidebarActionRow(
-                      key: const ValueKey('agent-sidebar-schedules'),
-                      icon: LucideIcons.calendarClock,
-                      label: '定时任务',
-                      selected: schedulesSelected,
-                      onTap: () {
-                        WorkspaceMobileDrawerScope.maybeOf(
-                          context,
-                        )?.closeDrawer();
-                        onSchedules!();
-                      },
                     ),
                   ],
-                ],
-                if (conversations.isNotEmpty || searching) ...<Widget>[
-                  SizedBox(height: isTouch ? 10 : 8),
-                  AgentConversationSearchField(
-                    controller: searchController,
-                    onChanged: onSearchChanged,
-                    touch: isTouch,
-                  ),
-                ],
-              ],
-            ),
-          ),
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: DaMotion.fadeOverlayOf(context),
-              switchInCurve: DaMotion.snappyCurve,
-              switchOutCurve: DaMotion.tactileCurve,
-              child: entries.isEmpty
-                  ? loading && conversations.isEmpty
-                        ? Padding(
-                            key: const ValueKey('agent-history-skeleton'),
-                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                            child: DaSkeleton(
-                              enabled: true,
-                              child: ListView(
-                                primary: false,
-                                padding: EdgeInsets.zero,
-                                physics: const NeverScrollableScrollPhysics(),
-                                children: <Widget>[
-                                  for (var i = 0; i < 5; i++)
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 9,
-                                      ),
-                                      child: Row(
-                                        children: <Widget>[
-                                          Expanded(
-                                            child: Text(
-                                              i.isEven
-                                                  ? '历史对话标题占位长度参考'
-                                                  : '简短历史对话标题',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: da.uiTextStyle(
-                                                fontSize: isTouch ? 13.5 : 12.5,
-                                                color: da.ink,
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            '10m',
-                                            style: da.uiTextStyle(
-                                              fontSize: 11,
-                                              color: da.fgFaint,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          )
-                        : Padding(
-                            key: const ValueKey('agent-history-empty'),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 20,
-                            ),
-                            child: Align(
-                              alignment: Alignment.topLeft,
-                              child: Text(
-                                searching ? '没有匹配的会话' : '暂无历史会话',
-                                style: da.uiTextStyle(
-                                  fontSize: isTouch ? 13 : 12,
-                                  color: da.fgFaint,
-                                ),
-                              ),
-                            ),
-                          )
-                  : ListView(
-                      key: const ValueKey('agent-history-list'),
-                      keyboardDismissBehavior: isTouch
-                          ? ScrollViewKeyboardDismissBehavior.onDrag
-                          : ScrollViewKeyboardDismissBehavior.manual,
-                      padding: const EdgeInsets.fromLTRB(8, 2, 8, 12),
-                      children: <Widget>[
-                        for (final group in groups) ...<Widget>[
-                          AgentConversationDateGroupHeader(
-                            label: group.label,
-                            count: group.items.length,
-                            expanded: expandedByDefault
-                                ? !collapsedSearchGroups.contains(group.label)
-                                : expandedGroups.contains(group.label),
-                            onTap: () => onToggleGroup(group.label),
-                          ),
-                          for (final conversation in group.items)
-                            DaAnimatedDisclosure(
-                              key: ValueKey(
-                                'agent-conv-disclosure-${conversation['id']}',
-                              ),
-                              expanded: expandedByDefault
-                                  ? !collapsedSearchGroups.contains(group.label)
-                                  : expandedGroups.contains(group.label),
-                              child: AgentConversationTile(
-                                key: ValueKey(
-                                  'agent-conv-tile-${conversation['id']}',
-                                ),
-                                touch: isTouch,
-                                conversation: conversation,
-                                selected: conversation['id'] == selectedId,
-                                onSelect: () {
-                                  WorkspaceMobileDrawerScope.maybeOf(context)
-                                      ?.closeDrawer();
-                                  onSelectConversation('${conversation['id']}');
-                                },
-                                onLocateAttention: (target) {
-                                  WorkspaceMobileDrawerScope.maybeOf(context)
-                                      ?.closeDrawer();
-                                  onLocateAttention(
-                                    '${conversation['id']}',
-                                    target,
-                                  );
-                                },
-                                onDelete:
-                                    onDeleteConversation == null ||
-                                        conversation['unavailable'] == true
-                                    ? null
-                                    : () => onDeleteConversation!(
-                                        '${conversation['id']}',
-                                        conversation,
-                                      ),
-                              ),
-                            ),
-                        ],
-                      ],
-                    ),
+                );
+              },
             ),
           ),
           if (isTouch && (onSchedules != null || onSettings != null))

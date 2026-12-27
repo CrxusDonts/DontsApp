@@ -4,11 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/features/agent/agent_goal_operation.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_controller.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_process.dart';
-import 'package:dontsapp_client/features/agent/local/local_agent_screen.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_storage.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 
@@ -46,12 +44,7 @@ Future<LocalAgentController> _open(
     ),
   );
   addTearDown(vm.dispose);
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: workspaceTheme(Brightness.light),
-      home: LocalAgentScreen(controller: vm, onCloud: () {}),
-    ),
-  );
+  await tester.pumpWidget(localAgentTestApp(vm));
   await tester.pumpAndSettle();
   return vm;
 }
@@ -79,7 +72,6 @@ void main() {
   testWidgets('父任务先回答，追加和单停沿用原任务，后台汇报不插入下一轮，断线重连不重复', (tester) async {
     final helper = LocalAgentFixture();
     final vm = await _open(tester, helper);
-    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
     vm.current.draft = '请并行查两份资料';
     await vm.send();
     final id = vm.current.id;
@@ -209,7 +201,6 @@ void main() {
   testWidgets('唤醒和用户发送竞争时保留待发，旧停止操作不能取消新的主回合', (tester) async {
     final helper = LocalAgentFixture();
     final vm = await _open(tester, helper);
-    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
     vm.current.draft = '核对文件';
     await vm.send();
     final original = vm.current.operationId;
@@ -247,8 +238,9 @@ void main() {
     expect(helper.sends.last['operationId'], helper.sends[1]['operationId']);
   });
 
-  testWidgets('重启后无需凭据也能停止未恢复的分工和主回合，取消后可以关闭会话', (tester) async {
+  testWidgets('重启后账号模型服务离线也能停止未恢复的分工和主回合，取消后可以关闭会话', (tester) async {
     final helper = LocalAgentFixture();
+    helper.api.offline = true;
     const id = 'paused';
     const source = {
       'conversationId': id,
@@ -267,8 +259,8 @@ void main() {
       'taskId': 'second',
       'operationId': 'active',
       'resumable': true,
-      'provider': 'openai',
-      'model': 'demo',
+      'model': localModel,
+      'resumeModel': localModel,
       'requiresMcp': false,
       'messages': [
         {'role': 'user', 'text': '查看资料', 'operationId': 'old-op'},
@@ -293,8 +285,7 @@ void main() {
         });
         return {
           'resumable': true,
-          'provider': 'gemini',
-          'model': 'another',
+          'resumeModel': otherModel,
           'requiresMcp': false,
         };
       }
@@ -312,7 +303,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(vm.current.suspended('first'), isTrue);
     expect(vm.current.suspended('second'), isTrue);
-    expect(vm.current.resumeTarget?.model, 'demo');
+    expect(vm.current.resumeTarget?.model.modelName, 'demo');
     await tester.tap(find.byTooltip('停止子任务 1'));
     await tester.pumpAndSettle();
     expect(helper.stoppedChildren.single, {
@@ -321,7 +312,7 @@ void main() {
       'childId': 'worker-1',
     });
     expect(vm.current.children, isEmpty);
-    expect(vm.current.resumeTarget?.model, 'another');
+    expect(vm.current.resumeTarget?.model.modelName, 'other');
     await vm.cancel(operationId: 'active');
     await tester.pumpAndSettle();
     expect(helper.cancellations.single, active);
@@ -346,8 +337,8 @@ void main() {
       'status': 'idle',
       'updatedAt': 1700000000000,
       'resumable': true,
-      'provider': 'openai',
-      'model': 'demo',
+      'model': localModel,
+      'resumeModel': localModel,
       'requiresMcp': true,
       'messages': [
         {'role': 'user', 'text': '查看资料', 'operationId': 'old-op'},
@@ -378,7 +369,6 @@ void main() {
       return {'taskIds': []};
     };
     final vm = await _open(tester, helper);
-    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
     await vm.select('offline');
     await tester.pumpAndSettle();
     expect(helper.resumes, isEmpty);
@@ -402,7 +392,7 @@ void main() {
     expect(helper.sends, isEmpty);
   });
 
-  testWidgets('重启时逐组校验原模型和原项目，所有凭据通过后才启动后台任务', (tester) async {
+  testWidgets('重启时逐组核对原账号模型版本、原项目和 MCP 授权后才启动后台任务', (tester) async {
     final helper = LocalAgentFixture();
     const path = '/tmp/初始项目';
     const id = 'saved';
@@ -414,8 +404,9 @@ void main() {
       'workspaceIdentity': helper.workspaceIdentity,
       'status': 'idle',
       'resumable': true,
-      'provider': 'openai',
-      'model': 'demo',
+      'model':
+          otherModel, // The newer question used a different account profile.
+      'resumeModel': localModel,
       'requiresMcp': false,
       'messages': <LocalPayload>[
         {'role': 'user', 'text': '核对资料', 'operationId': 'turn-1'},
@@ -450,25 +441,24 @@ void main() {
       ],
     };
     helper.onResume = () => helper.resumes.length == 1
-        ? {
-            'resumable': true,
-            'provider': 'gemini',
-            'model': 'other',
-            'requiresMcp': true,
-          }
+        ? {'resumable': true, 'resumeModel': otherModel, 'requiresMcp': true}
         : {
             'taskIds': ['first', 'second'],
           };
     final vm = await _open(tester, helper);
     await _configureMcp(vm);
-    await vm.configure(LocalProvider.gemini, 'other', 'another-key');
+    helper.api.primary = false;
+    await vm.refreshModels();
     await vm.select(id);
     await tester.pumpAndSettle();
     expect(find.textContaining('恢复任务需要原模型'), findsOneWidget);
     expect(vm.running, isFalse);
     expect(helper.resumes, isEmpty);
     helper.workspaceIdentity = 'wrong-folder';
-    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
+    helper.api.primary = true;
+    helper.api.secondary = false;
+    await vm.refreshModels();
+    await vm.resume();
     await tester.pumpAndSettle();
     expect(find.text('重新授权'), findsWidgets);
     expect(vm.current.workspaceIssue?.code, 'workspace_mismatch');
@@ -481,14 +471,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(helper.resumes.single, {
       'conversationId': id,
-      'provider': 'openai',
-      'model': 'demo',
-      'apiKey': 'test-secret',
+      'model': localModel,
       'workspace': path,
       'workspaceIdentity': 'directory-1',
     });
     expect(vm.running, isFalse);
-    expect(vm.current.resumeTarget?.model, 'other');
+    expect(vm.current.resumeTarget?.model.modelName, 'other');
     await vm.resume();
     expect(helper.resumes, hasLength(1));
     expect(find.text('等待恢复'), findsNWidgets(3));
@@ -509,13 +497,14 @@ void main() {
     expect(helper.sends, isEmpty);
     expect(vm.current.pending, isNull);
     expect(vm.current.draft, '新的问题');
-    await vm.configure(LocalProvider.gemini, 'other', '');
+    helper.api.secondary = true;
+    await vm.refreshModels();
+    await vm.resume();
     await vm.select(id);
     await tester.pumpAndSettle();
     expect(vm.current.resumeTarget, isNull);
     expect(helper.resumes, hasLength(2));
-    expect(helper.resumes.last['apiKey'], 'another-key');
-    expect(helper.resumes.last['provider'], 'gemini');
+    expect(helper.resumes.last['model'], otherModel);
     expect(helper.resumes.last['mcp'], {
       'endpoint': 'https://docs.example.com/mcp',
       'readTools': ['read_doc'],
@@ -583,8 +572,8 @@ void main() {
       'resumable': true,
       'requiresMcp': false,
       'commandMode': 'shell',
-      'provider': 'openai',
-      'model': 'demo',
+      'model': localModel,
+      'resumeModel': localModel,
       'messages': [
         {'role': 'user', 'text': '请执行检查', 'operationId': 'initial'},
         {
@@ -623,7 +612,6 @@ void main() {
       };
     };
     final vm = await _open(tester, helper);
-    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
     await vm.select(id);
     await tester.pumpAndSettle();
     expect(helper.resumes, hasLength(1));

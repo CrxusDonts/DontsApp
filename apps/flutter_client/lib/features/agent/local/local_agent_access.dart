@@ -9,7 +9,7 @@ String localAccessLabel(LocalAccess access) =>
     access == LocalAccess.execute ? '可执行 · Shell' : access.label;
 
 const localShellNotice =
-    '任意 Shell 命令可修改或删除项目文件。批准整条命令后不会逐个文件再确认。命令不能联网，输出会发给模型。退出码非零、停止或超时都不会回滚。';
+    '任意 Shell 命令可修改或删除项目文件。批准整条命令后不会逐个文件再确认。命令不能联网，输出经服务端发给模型。退出码非零、停止或超时都不会回滚。';
 
 /// Keep the scope visible inside the permission menu, before selection.
 class LocalAccessMenu extends StatelessWidget {

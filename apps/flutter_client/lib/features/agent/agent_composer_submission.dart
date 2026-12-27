@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../data/api_client.dart';
 import '../../platform/device_time.dart';
 import 'agent_protocol.dart' show agentMap;
+import 'agent_composer_model_state.dart';
 import 'agent_context_meter.dart';
 import 'agent_controller.dart';
 import 'agent_conversation_draft.dart';
@@ -148,9 +149,7 @@ class AgentComposerSubmission extends ChangeNotifier {
     String? documentId,
     String? captureId,
     Future<bool> Function()? beforeSend,
-    Map<String, Object?>? Function()? initialModelSelection,
-    String? Function()? initialReasoningEffort,
-    VoidCallback? onConversationCreatedClearHeroEffort,
+    AgentComposerModel? draftModel,
   }) async {
     final owner = _owner;
     final originalConversation = controller.id;
@@ -296,9 +295,8 @@ class AgentComposerSubmission extends ChangeNotifier {
 
       final timeZone = await readDeviceTimeZone();
       if (!_isCurrent(originalConversation, owner)) return;
-      final model = creating ? initialModelSelection?.call() : null;
-      if (creating && initialModelSelection != null && model == null) return;
-      final reasoningEffort = creating ? initialReasoningEffort?.call() : null;
+      final model = creating ? draftModel : null;
+      if (model != null && !model.checkDraft(onNotice)) return;
 
       final source = article?.source;
       _MessageScope? operationScope;
@@ -307,11 +305,11 @@ class AgentComposerSubmission extends ChangeNotifier {
         messageText,
         createConversation: creating,
         replaceTask: replaceTask,
-        initialModelSelection: model,
-        initialReasoningEffort: reasoningEffort,
+        initialModelSelection: model?.initialSelection,
+        initialReasoningEffort: model?.heroReasoningEffort,
         onConversationCreated: (conversation, operation) {
-          onConversationCreatedClearHeroEffort?.call();
           if (!_isCurrent(conversation, owner)) return;
+          model?.resetDraftModel();
           submittedConversation = conversation;
           if (draft.matches(null, owner)) draft.adopt(conversation, owner);
           if (excerpt != null) {

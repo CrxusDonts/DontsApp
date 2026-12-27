@@ -7,15 +7,19 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../ui/core/ui_core.dart';
 import '../agent_composer_action.dart';
+import '../agent_composer_model.dart';
+import '../agent_composer_surface.dart';
 import '../agent_composer_toolbar.dart';
 import '../agent_context_meter.dart';
 import '../agent_protocol.dart';
+import '../agent_settings.dart';
 import '../agent_slash_commands.dart';
 import '../agent_ui_kit.dart';
 import 'local_agent_access.dart';
+import 'local_agent_approval.dart';
 import 'local_agent_controller.dart';
 import 'local_agent_mcp.dart';
-import 'local_agent_models.dart';
+import 'local_agent_details.dart';
 import 'local_agent_process.dart';
 import 'local_agent_report.dart';
 import 'local_agent_storage.dart';
@@ -34,10 +38,6 @@ Future<void> compactLocalContext(
     showDaToast(context, '保留重点最多 $agentCompactInstructionMaxCodePoints 字。');
     return;
   }
-  if (vm.models.model == null) {
-    await showLocalAgentModels(context, vm);
-    return;
-  }
   final result = await vm.compact(
     instruction: command?.instruction,
     command: command == null ? null : draft,
@@ -48,8 +48,15 @@ Future<void> compactLocalContext(
 }
 
 class LocalAgentComposer extends StatefulWidget {
-  const LocalAgentComposer({super.key, required this.controller});
+  const LocalAgentComposer({
+    super.key,
+    required this.controller,
+    this.executionPicker,
+    this.onOpenModels,
+  });
   final LocalAgentController controller;
+  final Widget? executionPicker;
+  final Future<void> Function()? onOpenModels;
 
   @override
   State<LocalAgentComposer> createState() => _LocalAgentComposerState();
@@ -101,6 +108,8 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
       thread.canStartTurn &&
       thread.workspaceIssue == null &&
       !vm.mcpChanged &&
+      !vm.models.loading &&
+      (thread.pending == null || !vm.modelChanged) &&
       !thread.commandBlocked;
 
   void _prefillCompact() {
@@ -124,13 +133,43 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
       return;
     }
     if (!_canSend || thread.draft.trim().isEmpty) return;
-    final provider = thread.pending?.provider ?? vm.models.selected;
-    if (vm.models.names[provider] == null) {
-      await showLocalAgentModels(context, vm);
+    if (vm.models.failed) {
+      await vm.refreshModels();
+      return;
+    }
+    if (thread.pending == null && vm.needsModel) {
+      await _manageModels();
+      return;
+    }
+    if (thread.pending == null && vm.choice.selectedId == null) {
+      await showAgentModelPickerSheet(context, vm, onManage: _manageModels);
       return;
     }
     await vm.send();
     if (mounted && thread == vm.current) _focus.requestFocus();
+  }
+
+  Future<void> _manageModels() async {
+    final controller = vm;
+    if (controller.closed) return;
+    if (widget.onOpenModels case final open?) {
+      await open();
+    } else {
+      await whileLocalAgentOpen<void>(
+        controller,
+        (track) => showDaDialog<void>(
+          context: context,
+          builder: (context) {
+            track(context);
+            return AgentSettings(
+              api: controller.models.api,
+              tabs: const [AgentSettingsTab.models],
+            );
+          },
+        ),
+      );
+    }
+    if (!controller.closed) await controller.refreshModels();
   }
 
   @override
@@ -141,14 +180,18 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
     final path = thread.workspace;
     final workspaceIssue = thread.workspaceIssue;
     final editable = vm.available && thread.canEditDraft;
-    final work = LocalAgentWorkPanel(controller: vm);
+    final work = LocalAgentWorkPanel(controller: vm, onManage: _manageModels);
     if (thread.approval case final approval?) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           work,
-          _ApprovalCard(key: ValueKey(approval.id), vm: vm, approval: approval),
+          LocalApprovalCard(
+            key: ValueKey(approval.id),
+            vm: vm,
+            approval: approval,
+          ),
         ],
       );
     }
@@ -173,13 +216,31 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                     ? const LocalAgentFailure('mcp_changed').message
                     : thread.commandBlocked
                     ? '执行模式已变化或无法核对。请改为草稿，重新选择项目权限。'
-                    : '这条消息尚未确认发送。重试会沿用 ${pending.provider.label} 的 ${pending.model} 和「${localAccessLabel(pending.access)}」权限。'),
+                    : vm.modelChanged && !vm.models.failed && !vm.models.loading
+                    ? '待发消息的模型已变更。请改为草稿后重新选择模型。'
+                    : '这条消息尚未确认发送。重试会沿用 ${pending.model.modelName} 和「${localAccessLabel(pending.access)}」权限。'),
             rounded: true,
             margin: const EdgeInsets.only(bottom: 8),
             trailing: TextButton(
               onPressed: vm.available ? vm.editPending : null,
               child: const Text('改为草稿'),
             ),
+          ),
+        if (vm.ready &&
+            thread.resumeTarget == null &&
+            !thread.running &&
+            !vm.models.loading &&
+            (vm.models.failed ||
+                pending == null &&
+                    thread.failure?.code != 'model_changed' &&
+                    vm.error?.code != 'model_changed' &&
+                    vm.modelChanged))
+          DaBanner(
+            message: vm.models.failed
+                ? '暂时无法读取模型服务。可以继续浏览本机记录和编辑草稿。'
+                : '这段对话的模型已变更，请重新选择。',
+            rounded: true,
+            margin: const EdgeInsets.only(bottom: 8),
           ),
         work,
         if (vm.compacting || thread.running && !thread.suspended(thread.taskId))
@@ -207,8 +268,8 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
               ],
             ),
           ),
-        AgentSoftPanel(
-          padding: const EdgeInsets.fromLTRB(14, 9, 10, 10),
+        AgentComposerSurface(
+          focusNode: _focus,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -230,40 +291,30 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                                     '当前有任务进行中，完成后可压缩上下文',
                         ),
                 ),
-              TextField(
+              agentComposerField(
+                context,
                 key: const ValueKey('local-agent-input'),
                 controller: _input,
                 focusNode: _focus,
-                minLines: 2,
-                maxLines: 6,
                 readOnly: !editable,
                 onChanged: (text) => thread.draft = text,
-                keyboardType: TextInputType.multiline,
-                style: da.uiTextStyle(fontSize: 14, height: 1.55),
-                decoration: InputDecoration(
-                  isDense: true,
-                  filled: false,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-                  hintText: thread.running
-                      ? '本机任务正在运行'
-                      : '输入消息，Shift + Enter 换行',
-                  hintStyle: da.uiTextStyle(fontSize: 14, color: da.fgFaint),
-                ),
+                hint: thread.running
+                    ? '本机任务正在运行'
+                    : path != null
+                    ? '向 Agent 提问，或说明要在项目里做什么…'
+                    : thread.bound
+                    ? '向 Agent 提问…'
+                    : '向 Agent 提问，或选择项目处理文件和代码…',
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Wrap(
-                        spacing: 4,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+              Padding(
+                padding: agentToolbarInsets,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: AgentComposerControls(
                         children: [
+                          ?widget.executionPicker,
+                          AgentModelPicker(model: vm, onManage: _manageModels),
                           if (path != null || !thread.bound)
                             _ProjectButton(controller: vm),
                           if (path != null &&
@@ -279,7 +330,6 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                               shellAvailable: thread.commandAvailable == true,
                               onChanged: vm.setAccess,
                             ),
-                          _ModelButton(controller: vm),
                           if (!vm.mcpChanged)
                             LocalMcpToggle(
                               connection: vm.mcp,
@@ -296,54 +346,54 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                         ],
                       ),
                     ),
-                  ),
-                  if (thread.contextUsage case final usage?)
-                    AgentContextMeter(
-                      snapshot: AgentSnapshot(
-                        {'id': thread.id},
-                        const [],
-                        thread.messages.length,
-                        contextUsage: usage,
+                    if (thread.contextUsage case final usage?)
+                      AgentContextMeter(
+                        snapshot: AgentSnapshot(
+                          {'id': thread.id},
+                          const [],
+                          thread.messages.length,
+                          contextUsage: usage,
+                        ),
+                        compacting: vm.compacting,
+                        switching: vm.busy && !vm.compacting,
+                        hasPendingSubmission: pending != null,
+                        onPrefillCompact: vm.canRequestCompact
+                            ? _prefillCompact
+                            : null,
+                        tight: true,
                       ),
-                      compacting: vm.compacting,
-                      switching: vm.busy && !vm.compacting,
-                      hasPendingSubmission: pending != null,
-                      onPrefillCompact: vm.canRequestCompact
-                          ? _prefillCompact
-                          : null,
-                      tight: true,
+                    const SizedBox(width: 8),
+                    ValueListenableBuilder(
+                      valueListenable: _input,
+                      builder: (context, value, _) => AgentComposerAction(
+                        // A wake can arrive mid-draft. Keep the editor intact,
+                        // but only offer Stop while the local input is read-only.
+                        value: thread.running ? TextEditingValue.empty : value,
+                        hasSendableContentWithoutText: false,
+                        canSend:
+                            parseAgentSlashCommand(value.text) != null &&
+                                pending == null
+                            ? vm.canCompact
+                            : _canSend,
+                        allowSlashCommands: vm.canCompact || vm.compacting,
+                        sendLabel: pending != null
+                            ? '重试发送'
+                            : parseAgentSlashCommand(value.text) != null
+                            ? '压缩上下文'
+                            : '发送',
+                        onSend: _send,
+                        activeRunningTask: thread.running,
+                        onStopRunningTask: vm.available && !thread.stopping
+                            ? () => vm.cancel(operationId: operationId)
+                            : null,
+                        stopLabel: '停止本机任务',
+                        busy: vm.busy || thread.stopping,
+                        preparingSend: false,
+                        compacting: vm.compacting,
+                      ),
                     ),
-                  const SizedBox(width: 8),
-                  ValueListenableBuilder(
-                    valueListenable: _input,
-                    builder: (context, value, _) => AgentComposerAction(
-                      // A wake can arrive mid-draft. Keep the editor intact,
-                      // but only offer Stop while the local input is read-only.
-                      value: thread.running ? TextEditingValue.empty : value,
-                      hasSendableContentWithoutText: false,
-                      canSend:
-                          parseAgentSlashCommand(value.text) != null &&
-                              pending == null
-                          ? vm.canCompact
-                          : _canSend,
-                      allowSlashCommands: vm.canCompact || vm.compacting,
-                      sendLabel: pending != null
-                          ? '重试发送'
-                          : parseAgentSlashCommand(value.text) != null
-                          ? '压缩上下文'
-                          : '发送',
-                      onSend: _send,
-                      activeRunningTask: thread.running,
-                      onStopRunningTask: vm.available && !thread.stopping
-                          ? () => vm.cancel(operationId: operationId)
-                          : null,
-                      stopLabel: '停止本机任务',
-                      busy: vm.busy || thread.stopping,
-                      preparingSend: false,
-                      compacting: vm.compacting,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -359,8 +409,12 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                     if (thread.commandAvailable == false) '当前环境不支持隔离命令。',
                     if (!thread.commandBlocked)
                       switch (thread.access) {
-                        LocalAccess.read => '仅可读取项目文件。读取的内容可能发送给模型服务。',
-                        LocalAccess.edit => '可读取项目文件，每次修改文件都要确认。',
+                        LocalAccess.read =>
+                          thread.persisted
+                              ? '项目只读。'
+                              : '项目只读。消息和用到的文件内容会通过 DontsApp 服务端发给所选模型。',
+                        LocalAccess.edit =>
+                          '修改文件前需确认。消息和用到的文件内容会通过 DontsApp 服务端发给所选模型。',
                         LocalAccess.execute =>
                           '每条命令和直接编辑都需确认。$localShellNotice',
                       },
@@ -374,24 +428,6 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _ModelButton extends StatelessWidget {
-  const _ModelButton({required this.controller});
-  final LocalAgentController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final model = controller.current.pending?.model ?? controller.models.model;
-    return _OptionButton(
-      icon: LucideIcons.sparkles,
-      label: model ?? '设置模型',
-      tooltip: model ?? '设置本机模型',
-      onPressed: controller.busy
-          ? null
-          : () => showLocalAgentModels(context, controller),
     );
   }
 }
@@ -480,98 +516,4 @@ class _OptionButton extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _ApprovalCard extends StatelessWidget {
-  const _ApprovalCard({super.key, required this.vm, required this.approval});
-  final LocalAgentController vm;
-  final LocalApproval approval;
-
-  @override
-  Widget build(BuildContext context) {
-    final da = context.da;
-    final command = approval.tool == 'execute';
-    final canApprove = vm.current.canApprove(approval);
-    final access = canApprove ? approval.shellAccess : LocalShellAccess.invalid;
-    final project = switch (approval.tool) {
-      'execute' || 'edit_file' || 'write_file' => true,
-      _ => false,
-    };
-    final operationId = vm.current.operationId;
-    return AgentSoftPanel(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(switch (access) {
-            LocalShellAccess.invalid => '无法批准这次请求',
-            LocalShellAccess.git => '允许只读查询 Git 仓库？',
-            LocalShellAccess.java => '仅允许这条命令使用 Java/JDK？',
-            LocalShellAccess.node => '仅允许这条命令使用 Node.js？',
-            _ when command => '允许执行这条命令？',
-            _ => '允许${localToolLabel(approval.tool)}？',
-          }, style: da.uiTextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          if (command || approval.shellAccess == LocalShellAccess.invalid)
-            Text(switch (access) {
-              LocalShellAccess.invalid => '请求的命令权限与本轮授权不符。请拒绝或停止任务。',
-              LocalShellAccess.git =>
-                '本次项目文件和 Git 仓库均为只读。允许读取索引和提交历史，其中可能包含以往的敏感内容。命令不能联网，输出会发给模型。',
-              LocalShellAccess.java => 'JDK 程序和运行库只读。$localShellNotice',
-              LocalShellAccess.node =>
-                'Node.js 程序只读，可读取主机名等系统信息。$localShellNotice',
-              LocalShellAccess.standard => localShellNotice,
-            }, style: da.uiTextStyle(color: da.accentFg, fontSize: 13)),
-          if (vm.current.workspace case final workspace? when project)
-            SelectableText(
-              workspace,
-              style: da.uiTextStyle(fontSize: 12.5, color: da.fgMuted),
-            ),
-          if (approval.path case final path?
-              when project && path.isNotEmpty && path != '.')
-            SelectableText(path, style: da.uiTextStyle(fontSize: 13)),
-          DaCodeBlock(
-            code: approval.preview,
-            language: command ? 'shell' : 'text',
-            wrapped: true,
-            selectable: true,
-            highlightEnabled: false,
-            headerLabel: switch (approval.tool) {
-              'execute' when canApprove => '完整命令 · /bin/sh',
-              'execute' => '命令权限不符',
-              'mcp_discover' => '外部服务与工具',
-              'mcp_call' => '外部服务与外发参数',
-              'memory' => '记忆内容与适用范围',
-              _ => '修改预览',
-            },
-          ),
-          Wrap(
-            alignment: WrapAlignment.end,
-            spacing: 10,
-            children: [
-              TextButton(
-                onPressed: vm.available
-                    ? () => vm.cancel(operationId: operationId)
-                    : null,
-                child: const Text('停止任务'),
-              ),
-              OutlinedButton(
-                onPressed: vm.available
-                    ? () => vm.decide(approval, false)
-                    : null,
-                child: const Text('拒绝'),
-              ),
-              FilledButton(
-                onPressed: vm.available && canApprove
-                    ? () => vm.decide(approval, true)
-                    : null,
-                child: const Text('允许一次'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }

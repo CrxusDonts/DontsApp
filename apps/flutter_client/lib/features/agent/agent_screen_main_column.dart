@@ -9,6 +9,7 @@ import '../../ui/core/ui_core.dart';
 import 'agent_controller.dart';
 import 'agent_conversation_header.dart';
 import 'agent_home.dart';
+import 'agent_execution_place.dart';
 import 'agent_location.dart';
 import 'agent_mobile_layout.dart';
 import 'agent_overview_rail.dart';
@@ -64,6 +65,7 @@ int computeAgentSidebarFingerprint({
         c['id'],
         c['title'],
         c['updatedAt'],
+        c['unavailable'],
         Object.hashAll([
           for (final a in agentList(c['attention']))
             Object.hash(
@@ -175,7 +177,9 @@ class AgentScreenMainColumn extends StatelessWidget {
     required this.composerKey,
     required this.showComposer,
     required this.home,
-    required this.desktopHomeComposer,
+    this.desktopHome,
+    this.executionPlace,
+    this.onCreateElsewhere,
     required this.switching,
     this.loadingConversationId,
     required this.forking,
@@ -202,6 +206,7 @@ class AgentScreenMainColumn extends StatelessWidget {
     required this.onCompactConversation,
     required this.onCreateConversation,
     required this.onSettings,
+    this.onConfigureModel,
     this.onOpenMemorySettings,
     required this.onExpand,
     required this.onClose,
@@ -254,7 +259,9 @@ class AgentScreenMainColumn extends StatelessWidget {
   final GlobalKey composerKey;
   final bool showComposer;
   final bool home;
-  final bool desktopHomeComposer;
+  final Widget? desktopHome;
+  final AgentExecutionPlace? executionPlace;
+  final VoidCallback? onCreateElsewhere;
   final bool switching;
   final String? loadingConversationId;
   final bool forking;
@@ -283,6 +290,7 @@ class AgentScreenMainColumn extends StatelessWidget {
   onCompactConversation;
   final VoidCallback onCreateConversation;
   final VoidCallback onSettings;
+  final VoidCallback? onConfigureModel;
   final VoidCallback? onOpenMemorySettings;
   final VoidCallback? onExpand;
   final VoidCallback? onClose;
@@ -335,6 +343,8 @@ class AgentScreenMainColumn extends StatelessWidget {
         children: <Widget>[
           if (!home)
             AgentConversationHeader(
+              executionPlace: executionPlace,
+              onCreateElsewhere: onCreateElsewhere,
               snapshot: vm.snapshot,
               conversations: vm.conversations,
               hideSidebar: usesShellSidebar ? outerCollapsed : hideSidebar,
@@ -417,32 +427,8 @@ class AgentScreenMainColumn extends StatelessWidget {
               margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             ),
-          if (desktopHomeComposer)
-            Expanded(
-              child: AgentHome(
-                conversations: vm.conversations,
-                loading: vm.loadingConversations,
-                onSchedules: () =>
-                    onNavigate(agentLocation(AgentView.schedules)),
-                onSettings: onSettings,
-                onConversation: onSelectConversation,
-                onHistory: onOpenHistory ?? () {},
-                onLocateAttention: onLocateAttention,
-                onNewConversation: onCreateConversation,
-                onFillPrompt: onFillPrompt,
-                onToggleSidebar: onToggleSidebar,
-                sidebarVisible: sidebarVisible,
-                starterPills: buildDraftStart(
-                  showHeading: false,
-                  centered: true,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                ),
-                composer: KeyedSubtree(
-                  key: composerKey,
-                  child: buildComposer(maxWidth: mainColumnMaxWidth),
-                ),
-              ),
-            )
+          if (desktopHome case final hero?)
+            Expanded(child: hero)
           else ...<Widget>[
             Expanded(
               child: AnimatedSwitcher(
@@ -529,7 +515,7 @@ class AgentScreenMainColumn extends StatelessWidget {
                           onEditLatestTask: focusTask == null
                               ? onEditLatestTask
                               : null,
-                          onOpenSettings: onSettings,
+                          onOpenSettings: onConfigureModel ?? onSettings,
                           onRevokeMemory: vm.revokeMemoryUpdate,
                           onOpenMemorySettings:
                               onOpenMemorySettings ?? onSettings,

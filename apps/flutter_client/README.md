@@ -91,7 +91,7 @@ flutter test --no-pub \
   test/features/agent/local_agent_history_test.dart
 ```
 
-在上面的 `test_macos_local_agent.py --app` 命令末尾加 `--real openai` 或 `--real gemini` 会产生模型费用。每次可另选一个[真实模型验收场景](../../backend/docs/testing.md#本机-agent-与随包-jvm)。`--approval-restart` 检查待审时中断、恢复预览和批准后文件只追加一行。`--workers --interleave` 检查第二条消息与第一项任务的唤醒顺序。签名宿主使用临时目录授权，系统选目录界面仍需在应用内核对。
+先启动 Docker 并构建 `backend-app`。真实场景会启动隔离后端并配置临时账号模型。在上面的 `test_macos_local_agent.py --app` 命令末尾加 `--real openai` 或 `--real gemini` 会产生模型费用。每次可另选一个[真实模型验收场景](../../backend/docs/testing.md#本机-agent-与随包-jvm)。`--approval-restart` 检查待审时中断、恢复预览和批准后文件只追加一行。`--workers --interleave` 检查第二条消息与第一项任务的唤醒顺序。签名宿主使用临时目录授权，系统选目录界面仍需在应用内核对。
 
 ## macOS 签名与自动更新
 
@@ -141,7 +141,7 @@ DONTSAPP_UPDATE_TEST_APP="$PWD/apps/flutter_client/build/macos/Build/Products/Re
 
 ### Agent 操作
 
-在 Apple 芯片 Mac 的 Agent 侧栏选择「云端」或「本机」。切换时只更换历史列表。**每段对话固定在创建它的一端。** 云端任务可以在手机上接着看。本机任务在切换页面后仍可运行，退出账号时断开本机进程。
+在 Apple 芯片 Mac 上，Agent 侧栏合并展示带位置标记的云端和本机对话。新对话从输入框选择位置。**首条消息受理后位置固定。** 已有对话的位置菜单只提供在另一端新建对话。云端任务可以在手机上接着看。本机任务在切换页面后仍可运行，退出账号时断开本机进程。
 
 **在云端整理本周收集。** 首页按待确认、执行中、排队中和最近更新排列对话。点待确认项定位到任务或提案，审阅后再决定。
 
@@ -149,7 +149,7 @@ DONTSAPP_UPDATE_TEST_APP="$PWD/apps/flutter_client/build/macos/Build/Products/Re
 - 在右侧概览打开执行轨迹、子任务、提案和产物。文章提案附带多个文件时，展开「工作区文件」按版本打开。文件树按完整路径筛选，清空搜索后恢复先前的折叠状态。
 - 云端支持默认审批、Bypass 免审批、检查点回滚和对话分支。设置中可以搜索长期记忆、筛选「有来源对话」的条目和核对远程 MCP 授权。定时任务目录可暂停或恢复计划。会话已满时，需要在新会话重新安排。
 
-**在本机修改项目文件。** 右上角打开「本机模型」，填入 GPT Responses 或 Gemini 的模型 ID 和 API Key。模型凭据存入本机钥匙串，使用在线模型时，消息和读入上下文的项目内容会发给模型服务。
+**在本机修改项目文件。** 新对话选择「本机」，直接使用账号默认模型，或在模型选择器调整模型和思考强度。「设置 → 模型服务」统一维护账号可用模型。消息和读入上下文的项目内容会通过 DontsApp 服务端发给所选模型。
 
 - 可以直接提问。要处理项目，在首次发送前点「选择项目」。目录随对话固定。「项目权限」默认只读，可为当前轮选择「可编辑」。隔离检查通过后还可选「可执行 · 任意 Shell（/bin/sh）」。每次编辑或执行都要确认，批准一条命令包括它调用的脚本，可能改删项目文件。命令不能联网。
 - 打开「本机执行记录」查看操作回执。批准后掉线，先核实结果。重启时按提示匹配原模型、原目录和所需的外部工具。尚未决定的审批在授权恢复后重新展示，重连不会自动批准。等待审批也计入本机任务的 15 分钟，原任务和后台接续合计最多请求模型 24 次。
@@ -162,7 +162,7 @@ DONTSAPP_UPDATE_TEST_APP="$PWD/apps/flutter_client/build/macos/Build/Products/Re
 ## 开发约定与边界
 
 - 登录令牌放在平台安全存储中。[文档草稿](lib/data/document_draft_store.dart)持久化到本机，按服务地址、账号与文档隔离。恢复时核对基准修订，保留冲突和未来版本的草稿。[Agent 待受理请求](lib/features/agent/agent_submission_store.dart)单独按会话存储。
-- [本机进程](lib/features/agent/local/local_agent_process.dart)使用版本 5 的私有管道。断线后按会话、原操作号和原文核对待发消息。后台唤醒沿用 `taskId`，每轮另有 `operationId`。按轮次和角色区分首答、用户输入与续答。参见[恢复逻辑](lib/features/agent/local/local_agent_recovery.dart)和[本机协议](../../docs/agent-protocol.md#本机怎样区分每一轮)。
+- [本机进程](lib/features/agent/local/local_agent_process.dart)使用版本 6 的私有管道。[模型传输](lib/features/agent/local/local_model_transport.dart)用当前会话接收生成流，按调用号取消和返回结果。断线后按会话、原操作号和原文核对待发消息。后台唤醒沿用 `taskId`，每轮另有 `operationId`。按轮次和角色区分首答、用户输入与续答。参见[恢复逻辑](lib/features/agent/local/local_agent_recovery.dart)和[本机协议](../../docs/agent-protocol.md#本机怎样区分每一轮)。
 - API 适配层：接口契约以 [Java OpenAPI](../../backend/backend-app/src/main/resources/static/openapi.yaml) 为准。由于 Dart OpenAPI 生成器仍存在 [探针记录的契约与生成问题](tool/openapi_probe/README.md)，客户端目前由 Dio 适配层统一校验响应并解析数据。
 - 真机验收边界：自动化集成测试用测试替身模拟 Keychain，重点覆盖协议与真实 WebView 桥接；物理中文输入法与 VoiceOver 仍需在真机人工核验。
 

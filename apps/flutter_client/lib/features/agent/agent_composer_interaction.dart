@@ -214,6 +214,7 @@ class AgentComposerInteraction {
   Widget build({
     required BuildContext context,
     required VoidCallback? onOrganizeCapture,
+    Widget? executionPicker,
     Widget? contextMeterControl,
     double maxWidth = 768.0,
     AgentMobileComposerConfig? mobileConfig,
@@ -332,6 +333,7 @@ class AgentComposerInteraction {
       onOrganizeCapture: onOrganizeCapture,
       onPickContext: (type) => pickContext(context, type),
       onSelectQuickItem: _selectQuick,
+      executionPicker: executionPicker,
       approvalControl: _draft.readOnly
           ? null
           : AgentApprovalModePicker(controller: _controller),
@@ -478,9 +480,7 @@ class AgentComposerInteraction {
       captureId: ids?.captureId,
       quickMaterials: materials,
       beforeSend: _beforeSend(),
-      initialModelSelection: _model.initialSelection,
-      initialReasoningEffort: _model.initialReasoningEffort,
-      onConversationCreatedClearHeroEffort: _model.clearHeroReasoningEffort,
+      draftModel: _model,
     );
   }
 
@@ -505,9 +505,7 @@ class AgentComposerInteraction {
       documentId: ids.documentId,
       captureId: ids.captureId,
       beforeSend: _beforeSend(),
-      initialModelSelection: _model.initialSelection,
-      initialReasoningEffort: _model.initialReasoningEffort,
-      onConversationCreatedClearHeroEffort: _model.clearHeroReasoningEffort,
+      draftModel: _model,
     );
   }
 

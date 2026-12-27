@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_execution_place.dart';
 import 'agent_status_tag.dart';
 import 'agent_protocol.dart';
 
@@ -304,6 +305,11 @@ class _AgentConversationTileState extends State<AgentConversationTile> {
                       ),
                       child: Row(
                         children: <Widget>[
+                          if (AgentExecutionPlace.of(widget.conversation)
+                              case final place?) ...[
+                            AgentExecutionLabel(place, iconOnly: true),
+                            const SizedBox(width: 7),
+                          ],
                           Expanded(
                             child: Text(
                               agentConversationTitle(widget.conversation),

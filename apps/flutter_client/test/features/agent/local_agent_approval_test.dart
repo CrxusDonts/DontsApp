@@ -5,8 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:dontsapp_client/app/workspace_theme.dart';
-import 'package:dontsapp_client/features/agent/local/local_agent_screen.dart';
+import 'package:dontsapp_client/features/agent/local/local_agent_controller.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_storage.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_thread.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
@@ -46,8 +45,8 @@ void main() {
         'status': id == 'approval' ? 'awaiting_approval' : 'running',
         'taskId': 'task-$id',
         'operationId': 'op-$id',
-        'provider': 'openai',
-        'model': 'demo',
+        'model': localModel,
+        'resumeModel': localModel,
         'resumable': true,
         'requiresMcp': false,
         'messages': [
@@ -56,21 +55,23 @@ void main() {
         'children': [],
       };
     }
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: workspaceTheme(Brightness.light),
-        home: LocalAgentScreen(controller: vm, onCloud: () {}),
-      ),
+    helper.api.primary = false;
+    await vm.browse();
+    expect(vm.browsed, isTrue);
+    expect(vm.ready, isFalse);
+    expect(helper.api.reads, 0);
+    expect(
+      vm.conversations.where((item) => item.containsKey('attention')),
+      hasLength(2),
     );
+    await tester.pumpWidget(localAgentTestApp(vm));
     await tester.pumpAndSettle();
     expect(vm.awaitingApproval, isTrue);
     expect(vm.running, isFalse);
-    expect(find.text('待确认'), findsOneWidget);
-    expect(find.text('待恢复').hitTestable(), findsOneWidget);
     expect(find.text('未展开的正文'), findsNothing);
     expect(helper.opened, isEmpty);
     expect(helper.resumes, isEmpty);
-    await tester.tap(find.text('待确认'));
+    await vm.select('approval');
     await tester.pumpAndSettle();
     expect(helper.opened, ['approval']);
     expect(vm.current.approval, isNull);
@@ -90,24 +91,27 @@ void main() {
     await vm.newConversation();
     await tester.pumpAndSettle();
     expect(vm.awaitingApproval, isFalse);
-    expect(find.text('待确认'), findsNothing);
-    expect(find.text('待恢复'), findsOneWidget);
-    await tester.tap(find.text('待恢复'));
+    expect(
+      vm.conversations.where((item) => item.containsKey('attention')),
+      hasLength(1),
+    );
+    await vm.select('task');
     await tester.pumpAndSettle();
     expect(helper.opened, ['approval', 'task']);
-    expect(vm.current.resumeTarget?.model, 'demo');
-    expect(find.text('待恢复'), findsOneWidget);
+    expect(vm.current.resumeTarget?.model.modelName, 'demo');
+    expect(find.textContaining('恢复任务需要原模型'), findsOneWidget);
     expect(helper.resumes, isEmpty);
     expect(helper.decisions, isEmpty);
     helper.onResume = () => {
       'taskIds': ['task-task'],
     };
-    await vm.configure(LocalProvider.openai, 'demo', 'test-credential');
+    helper.api.primary = true;
+    await vm.refreshModels();
+    await vm.resume();
     await tester.pumpAndSettle();
     expect(helper.resumes.single['conversationId'], 'task');
     expect(vm.running, isTrue);
-    expect(find.text('待恢复'), findsNothing);
-    expect(find.byTooltip('处理中'), findsOneWidget);
+    expect(vm.current.resumeTarget, isNull);
   });
 
   testWidgets('待审命令中断后绑定原项目和模型才可操作，未获授权仍可停止', (tester) async {
@@ -126,16 +130,10 @@ void main() {
       ),
     );
     addTearDown(vm.dispose);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: workspaceTheme(Brightness.light),
-        home: LocalAgentScreen(controller: vm, onCloud: () {}),
-      ),
-    );
+    await tester.pumpWidget(localAgentTestApp(vm));
     await tester.pumpAndSettle();
     const workspace = '/tmp/授权项目';
     final identity = helper.workspaceIdentity;
-    await vm.configure(LocalProvider.openai, 'demo', 'test-credential');
     await vm.chooseWorkspace(pick: () async => workspace);
     vm.setAccess(LocalAccess.execute);
     vm.current.draft = '写入项目检查结果';
@@ -161,8 +159,8 @@ void main() {
       saved.addAll({
         'status': 'awaiting_approval',
         'resumable': true,
-        'provider': 'openai',
-        'model': 'demo',
+        'model': localModel,
+        'resumeModel': localModel,
         'requiresMcp': false,
         'commandMode': 'shell',
         'taskId': task,
@@ -199,7 +197,8 @@ void main() {
     expect(helper.resumes, isEmpty);
     expect(approve, findsNothing);
 
-    await vm.configure(LocalProvider.gemini, 'other', 'another-credential');
+    helper.api.primary = false;
+    await vm.refreshModels();
     helper.workspaceIdentity = identity;
     await vm.chooseWorkspace(pick: () async => workspace);
     await tester.pumpAndSettle();
@@ -213,15 +212,15 @@ void main() {
       helper.event('approval', approval);
       return binding.future;
     };
-    final resume = vm.configure(LocalProvider.openai, 'demo', '');
+    helper.api.primary = true;
+    await vm.refreshModels();
+    final resume = vm.resume();
     await tester.pumpAndSettle();
     expect(helper.resumes.single, {
       'conversationId': id,
       'workspace': workspace,
       'workspaceIdentity': identity,
-      'provider': 'openai',
-      'model': 'demo',
-      'apiKey': 'test-credential',
+      'model': localModel,
     });
     expect(vm.current.approval, isNull);
     expect(approve, findsNothing);
@@ -247,7 +246,7 @@ void main() {
     expect(vm.awaitingApproval, isFalse);
 
     // A different pending request can still be cancelled if its original
-    // credentials were removed. No send, approval or resume is replayed.
+    // account model was disabled. No send, approval or resume is replayed.
     helper.event('approval', {
       ...approval,
       'approvalId': 'approval-2',
@@ -256,7 +255,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(approve, findsOneWidget);
     await interrupt();
-    await vm.forget(LocalProvider.openai);
+    helper.api.primary = false;
     await vm.connect();
     await tester.pumpAndSettle();
     expect(vm.current.suspended(task), isTrue);

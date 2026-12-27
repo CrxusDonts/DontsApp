@@ -272,12 +272,41 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? query,
     CancelToken? cancelToken,
+  }) => _eventStream(
+    'GET',
+    path,
+    _bearer?.call(),
+    query: query,
+    cancelToken: cancelToken,
+  );
+
+  /// Start exactly one authenticated generation. Never reconnect or replay
+  /// a POST when the consumer loses its stream.
+  Stream<List<int>> postStream(
+    String path, {
+    required Object data,
+    required CancelToken cancelToken,
+  }) => _eventStream(
+    'POST',
+    path,
+    _bearer?.call(),
+    data: data,
+    cancelToken: cancelToken,
+  );
+
+  Stream<List<int>> _eventStream(
+    String method,
+    String path,
+    String? token, {
+    Object? data,
+    Map<String, dynamic>? query,
+    CancelToken? cancelToken,
   }) async* {
-    final token = _bearer?.call();
     final response = await _request<ResponseBody>(
-      'GET',
+      method,
       path,
       token,
+      data: data,
       query: query,
       cancelToken: cancelToken,
       streamed: true,

@@ -9,7 +9,7 @@ import 'local_agent_controller.dart';
 import 'local_agent_process.dart';
 import 'local_agent_report.dart';
 
-/// Local data and model credentials must disappear with their account, even
+/// Local data and tool settings must disappear with their account, even
 /// if an overlay is still above the workspace when authentication expires.
 Future<T?> whileLocalAgentOpen<T>(
   LocalAgentController controller,

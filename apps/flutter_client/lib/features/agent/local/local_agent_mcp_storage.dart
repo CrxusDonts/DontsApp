@@ -186,7 +186,6 @@ class _LocalMcpVault {
     required bool authenticated,
     required bool publicDns,
     required String token,
-    required LocalPayload models,
   }) async {
     final old = await read();
     if (old?.connection.revision != expectedRevision) {
@@ -204,9 +203,11 @@ class _LocalMcpVault {
     if (authenticated) {
       if (token.isNotEmpty) {
         if (token.length > 8192 ||
-            !RegExp(r'^[A-Za-z0-9._~+/-]+={0,2}$').hasMatch(token) ||
-            next._includes(token)) {
+            !RegExp(r'^[A-Za-z0-9._~+/-]+={0,2}$').hasMatch(token)) {
           throw const LocalAgentFailure('mcp_token');
+        }
+        if (next._includes(token)) {
+          throw const LocalAgentFailure('mcp_credential_conflict');
         }
         salt = const Uuid().v4();
         proof = _McpRecord.binding(salt, token);
@@ -221,8 +222,6 @@ class _LocalMcpVault {
         proof = old.proof;
       }
     }
-    final record = _McpRecord(next, salt, proof);
-    record.checkAll(models);
     final raw = jsonEncode({
       'revision': next.revision,
       'endpoint': next.endpoint,
@@ -250,12 +249,11 @@ class _LocalMcpVault {
     await _secure.delete(key: _metadata);
   }
 
-  Future<LocalPayload> forRequest(String revision, LocalPayload models) async {
+  Future<LocalPayload> forRequest(String revision) async {
     final saved = await read();
     if (saved == null || saved.connection.revision != revision) {
       throw const LocalAgentFailure('mcp_changed');
     }
-    saved.checkAll(models);
     final connection = saved.connection;
     String? credential;
     if (connection.authenticated) {
@@ -275,7 +273,7 @@ class _LocalMcpVault {
   }
 }
 
-/// Keychain-only check for accidental credential reuse and interrupted writes.
+/// Keychain-only binding for detecting mismatched or interrupted writes.
 /// It is never exposed as a version, used for authentication or sent in IPC.
 class _McpRecord {
   _McpRecord(this.connection, this.salt, this.proof);
@@ -287,21 +285,4 @@ class _McpRecord {
       sha256.convert(utf8.encode(jsonEncode([salt, value]))).toString();
 
   bool matches(String value) => salt != null && binding(salt!, value) == proof;
-
-  void checkModel(String apiKey, String model) {
-    if (matches(apiKey) || matches(model) || connection._includes(apiKey)) {
-      throw const LocalAgentFailure('mcp_credential_conflict');
-    }
-  }
-
-  void checkAll(LocalPayload models) {
-    for (final provider in LocalProvider.values) {
-      if (models[provider.name] case {
-        'apiKey': final String key,
-        'model': final String model,
-      }) {
-        checkModel(key, model);
-      }
-    }
-  }
 }

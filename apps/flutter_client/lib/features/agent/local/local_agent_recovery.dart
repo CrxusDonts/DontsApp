@@ -58,6 +58,7 @@ extension _LocalAgentRecovery on LocalAgentController {
       updated.restoreEarlier(old);
       if (old.pending == null && updated.pending == null) {
         updated.draft = old.draft;
+        if (old.draft.isNotEmpty) updated.model = old.model;
       }
       restored[old.id] = updated;
     }
@@ -83,8 +84,8 @@ extension _LocalAgentRecovery on LocalAgentController {
   }
 }
 
-/// Resume only work already accepted on this Mac. Credentials are restricted
-/// to the selected model and a freshly verified grant for the same project.
+/// Resume only work already accepted on this Mac, using each task's
+/// original account model version and a freshly verified project grant.
 extension LocalAgentWork on LocalAgentController {
   Future<void> resume() => _perform(() async {
     final thread = current;
@@ -93,32 +94,53 @@ extension LocalAgentWork on LocalAgentController {
   });
 
   Future<void> _resumeIfReady(LocalThread thread) async {
-    final target = thread.resumeTarget;
-    if (target == null || thread.workspaceIssue != null || _disposed) return;
-    try {
-      final revision = target.requiresMcp ? _mcp?.revision : null;
-      if (target.requiresMcp && revision == null) return;
-      final credentials = await _storage.resumeCredentials(
-        target.provider,
-        target.model,
-        mcpRevision: revision,
+    if (thread.resumeTarget == null ||
+        thread.workspaceIssue != null ||
+        _disposed) {
+      return;
+    }
+    if (models.loading) {
+      // Keep browsing, cancellation and project selection available offline.
+      final target = thread.resumeTarget;
+      unawaited(
+        models.load().then((_) async {
+          if (available &&
+              thread == current &&
+              thread.resumeTarget == target &&
+              !models.failed) {
+            await resume();
+          }
+        }),
       );
-      if (_disposed || current != thread) return;
-      models = credentials.models;
-      final authorization = credentials.authorization;
-      if (authorization == null) return;
-      if (revision != null && revision != _mcp?.revision) {
-        throw const LocalAgentFailure('mcp_changed');
+      return;
+    }
+    if (models.failed) return;
+    final seen = <LocalResumeTarget>{};
+    try {
+      while (thread.resumeTarget != null) {
+        final target = thread.resumeTarget!;
+        if (!models.containsVersion(target.model)) return;
+        if (!seen.add(target)) throw const LocalAgentFailure('incompatible');
+        final revision = target.requiresMcp ? _mcp?.revision : null;
+        if (target.requiresMcp && revision == null) return;
+        final mcp = revision == null
+            ? null
+            : await _storage.mcpForRequest(revision);
+        if (_disposed || current != thread) return;
+        if (revision != null && revision != _mcp?.revision) {
+          throw const LocalAgentFailure('mcp_changed');
+        }
+        final receipt = await _process.request('resume', {
+          'conversationId': thread.id,
+          'model': target.model.toJson(),
+          'mcp': ?mcp,
+          'workspace': ?thread.workspace,
+          'workspaceIdentity': ?thread.workspaceIdentity,
+        });
+        if (_disposed || current != thread) return;
+        // An approval or wake may precede this receipt. Keep the live thread.
+        thread.acceptResume(receipt);
       }
-      final receipt = await _process.request('resume', {
-        'conversationId': thread.id,
-        ...authorization,
-        'workspace': ?thread.workspace,
-        'workspaceIdentity': ?thread.workspaceIdentity,
-      });
-      if (_disposed || current != thread) return;
-      // An approval or wake may precede this receipt. Keep the live thread.
-      thread.acceptResume(receipt);
     } on LocalAgentFailure catch (failure) {
       if (_disposed) return;
       ready = _process.connected;

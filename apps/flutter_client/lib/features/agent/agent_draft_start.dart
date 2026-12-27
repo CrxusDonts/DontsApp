@@ -13,12 +13,13 @@ class AgentDraftStart extends StatelessWidget {
     this.centered = true,
     this.padding = const EdgeInsets.symmetric(horizontal: 16),
     this.document = false,
+    this.project = false,
     this.capture = false,
     this.organize,
     this.organizing = false,
   });
   final ValueChanged<String> fill;
-  final bool document, capture, organizing, showHeading, centered;
+  final bool project, document, capture, organizing, showHeading, centered;
   final EdgeInsetsGeometry padding;
   final VoidCallback? organize;
 
@@ -34,7 +35,26 @@ class AgentDraftStart extends StatelessWidget {
             bool highlighted,
           })
         >[
-          if (capture && organize != null)
+          if (project) ...[
+            (
+              label: '了解项目',
+              icon: LucideIcons.folderOpen,
+              select: () => fill('请阅读项目说明和主要目录，概括用途、结构和入口。'),
+              highlighted: true,
+            ),
+            (
+              label: '查找文件',
+              icon: LucideIcons.search,
+              select: () => fill('请在项目中帮我找到这些内容所在的文件：'),
+              highlighted: false,
+            ),
+            (
+              label: '整理文档',
+              icon: LucideIcons.fileText,
+              select: () => fill('请查看项目文档，列出需要补充或更新的地方。'),
+              highlighted: false,
+            ),
+          ] else if (capture && organize != null)
             (
               label: '按卡片生成文章',
               icon: LucideIcons.inbox,
@@ -69,18 +89,20 @@ class AgentDraftStart extends StatelessWidget {
               highlighted: false,
             ),
           ],
-          (
-            label: '检索知识库',
-            icon: LucideIcons.search,
-            select: () => fill('请在知识库查找与以下问题相关的依据：'),
-            highlighted: false,
-          ),
-          (
-            label: '起草笔记',
-            icon: LucideIcons.filePenLine,
-            select: () => fill('请结合我的知识库，起草一篇结构清晰的主题笔记：'),
-            highlighted: false,
-          ),
+          if (!project)
+            (
+              label: '检索知识库',
+              icon: LucideIcons.search,
+              select: () => fill('请在知识库查找与以下问题相关的依据：'),
+              highlighted: false,
+            ),
+          if (!project)
+            (
+              label: '起草笔记',
+              icon: LucideIcons.filePenLine,
+              select: () => fill('请结合我的知识库，起草一篇结构清晰的主题笔记：'),
+              highlighted: false,
+            ),
         ];
     final chips = DaHorizontalStrip(
       child: SingleChildScrollView(

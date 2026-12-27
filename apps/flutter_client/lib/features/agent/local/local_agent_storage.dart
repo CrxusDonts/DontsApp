@@ -7,18 +7,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:uuid/uuid.dart';
 
 import '../agent_submission_store.dart';
+import 'local_agent_models.dart';
 import 'local_agent_process.dart';
 
 part 'local_agent_mcp_storage.dart';
-
-enum LocalProvider {
-  openai('GPT Responses', 'gpt-6.2-sol'),
-  gemini('Gemini', 'gemini-4-hydrogen');
-
-  const LocalProvider(this.label, this.suggestedModel);
-  final String suggestedModel;
-  final String label;
-}
 
 enum LocalAccess {
   read('只读'),
@@ -29,18 +21,8 @@ enum LocalAccess {
   final String label;
 }
 
-class LocalModels {
-  const LocalModels([
-    this.selected = LocalProvider.openai,
-    this.names = const {},
-  ]);
-  final LocalProvider selected;
-  final Map<LocalProvider, String> names;
-  String? get model => names[selected];
-}
-
-/// The secure record belongs to the signed-in account and this API origin.
-/// Only non-secret model names are retained by the UI between requests.
+/// A private outbox per server and account. Only explicitly enabled external
+/// tools need credentials from the macOS keychain.
 class LocalAgentStorage implements LocalMcpSettings {
   LocalAgentStorage(
     String origin,
@@ -54,13 +36,6 @@ class LocalAgentStorage implements LocalMcpSettings {
   final AgentSubmissionStore outbox;
   late final _mcp = _LocalMcpVault(scope);
   static final _lastAccess = <String, Future<void>>{};
-  static const _storage = FlutterSecureStorage(
-    mOptions: MacOsOptions(
-      accountName: 'com.ddonts.dontsapp.flutter.local-agent',
-      usesDataProtectionKeychain: false,
-    ),
-  );
-  String get _key => 'model.v1:$scope';
 
   // Serialize credential changes and one-turn request assembly, including
   // across controllers recreated for the same account.
@@ -81,63 +56,6 @@ class LocalAgentStorage implements LocalMcpSettings {
     }
   }
 
-  Future<T> _keychain<T>(Future<T> Function(LocalPayload data) action) =>
-      _locked(() async {
-        final raw = await _storage.read(key: _key);
-        final data = raw == null
-            ? <String, dynamic>{}
-            : jsonDecode(raw) as LocalPayload;
-        return action(data);
-      });
-
-  LocalModels _metadata(LocalPayload data) {
-    if (data.isEmpty) return const LocalModels();
-    final selected = LocalProvider.values.byName(data['provider'] as String);
-    final names = {
-      for (final provider in LocalProvider.values)
-        if (data.containsKey(provider.name))
-          provider: data[provider.name]['model'] as String,
-    };
-    if (!names.containsKey(selected)) throw const LocalAgentFailure('keychain');
-    return LocalModels(selected, names);
-  }
-
-  Future<LocalModels> models() => _keychain((data) async => _metadata(data));
-
-  String _apiKey(LocalPayload data, LocalProvider provider) {
-    if (data[provider.name] case {'apiKey': final String secret}
-        when secret.isNotEmpty) {
-      return secret;
-    }
-    throw const LocalAgentFailure('missing_key');
-  }
-
-  /// Fetch the model and credential under the same account lock. A change
-  /// from another window must not redirect a pending turn to a new model.
-  Future<({LocalModels models, LocalPayload? authorization})> resumeCredentials(
-    LocalProvider provider,
-    String model, {
-    String? mcpRevision,
-  }) => _keychain((data) async {
-    final models = _metadata(data);
-    if (models.selected != provider || models.model != model) {
-      return (models: models, authorization: null);
-    }
-    final key = _apiKey(data, provider);
-    final mcp = mcpRevision == null
-        ? null
-        : await _mcp.forRequest(mcpRevision, data);
-    return (
-      models: models,
-      authorization: <String, dynamic>{
-        'provider': provider.name,
-        'model': model,
-        'apiKey': key,
-        'mcp': ?mcp,
-      },
-    );
-  });
-
   @override
   Future<LocalMcpConnection?> mcp() =>
       _locked(() async => (await _mcp.read())?.connection);
@@ -150,15 +68,14 @@ class LocalAgentStorage implements LocalMcpSettings {
     required bool authenticated,
     bool publicDns = false,
     String token = '',
-  }) => _keychain(
-    (models) => _mcp.save(
+  }) => _locked(
+    () => _mcp.save(
       expectedRevision: expectedRevision,
       endpoint: endpoint,
       readTools: readTools,
       authenticated: authenticated,
       publicDns: publicDns,
       token: token,
-      models: models,
     ),
   );
 
@@ -166,75 +83,26 @@ class LocalAgentStorage implements LocalMcpSettings {
   Future<void> forgetMcp(String expectedRevision) =>
       _locked(() => _mcp.forget(expectedRevision));
 
-  /// Resolve credentials for this exact operation. Nothing from this payload
-  /// goes into the outbox, a log or a long-lived controller field.
-  Future<LocalPayload> request(LocalSubmission submission) =>
-      _keychain((models) async {
-        if (!submission.validWorkspace) {
-          throw const LocalAgentFailure('unverified_submission');
-        }
-        if (!submission.validMode) {
-          throw const LocalAgentFailure('command_unavailable');
-        }
-        final key = _apiKey(models, submission.provider);
-        final revision = submission.mcpRevision;
-        return {
-          ...submission._input,
-          'text': submission.content,
-          'apiKey': key,
-          if (revision != null) 'mcp': await _mcp.forRequest(revision, models),
-        };
-      });
+  Future<LocalPayload> mcpForRequest(String revision) =>
+      _locked(() => _mcp.forRequest(revision));
 
-  Future<LocalModels> configure(
-    LocalProvider provider, {
-    required String model,
-    required String apiKey,
-  }) => _keychain((data) async {
-    final secret = apiKey.trim().isNotEmpty
-        ? apiKey.trim()
-        : data[provider.name]?['apiKey'];
-    if (secret is! String || secret.isEmpty) {
-      throw const LocalAgentFailure('missing_key');
+  Future<LocalPayload> request(LocalSubmission submission) async {
+    if (!submission.validWorkspace) {
+      throw const LocalAgentFailure('unverified_submission');
     }
-    if (secret.length > 8192 ||
-        secret.codeUnits.any((c) => c <= 32 || c >= 127)) {
-      throw const LocalAgentFailure('key_format');
+    if (!submission.validMode) {
+      throw const LocalAgentFailure('command_unavailable');
     }
-    if (secret == model.trim() ||
-        !RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,159}$')
-            .hasMatch(model.trim())) {
-      throw const LocalAgentFailure('model_name');
-    }
-    final connection = await _mcp.read();
-    connection?.checkModel(secret, model.trim());
-    data['provider'] = provider.name;
-    data[provider.name] = {'model': model.trim(), 'apiKey': secret};
-    final updated = _metadata(data);
-    await _storage.write(key: _key, value: jsonEncode(data));
-    return updated;
-  });
+    return {
+      ...submission._input,
+      'text': submission.content,
+      if (submission.mcpRevision case final revision?)
+        'mcp': await mcpForRequest(revision),
+    };
+  }
 
-  Future<LocalModels> forget(LocalProvider provider) => _keychain((data) async {
-    data.remove(provider.name);
-    if (data['provider'] == provider.name) {
-      final next = LocalProvider.values
-          .where((p) => data.containsKey(p.name))
-          .firstOrNull;
-      if (next == null) {
-        await _storage.delete(key: _key);
-        return const LocalModels();
-      }
-      data['provider'] = next.name;
-    }
-    final updated = _metadata(data);
-    await _storage.write(key: _key, value: jsonEncode(data));
-    return updated;
-  });
-
-  // A namespace disjoint from any cloud origin or conversation. Only an
-  // unacknowledged submission lives here. API keys are fetched separately.
-  static const _local = 'local-agent-v1';
+  // Never send a staged request to a destination the user didn't select.
+  static const _local = 'local-agent-v2';
   Future<List<LocalPayload>> pending() => outbox.list(_local, scope, _local);
   Future<void> stage(LocalSubmission submission) =>
       outbox.write(_local, scope, _local, submission.toJson());
@@ -251,7 +119,6 @@ class LocalSubmission {
     this.workspaceIdentity,
     this.mcpRevision,
     this.commandMode,
-    required this.provider,
     required this.model,
     required this.access,
   });
@@ -264,8 +131,7 @@ class LocalSubmission {
     workspaceIdentity: data['workspaceIdentity'] as String?,
     mcpRevision: data['mcpRevision'] as String?,
     commandMode: data['commandMode'] as String?,
-    provider: LocalProvider.values.byName(data['provider'] as String),
-    model: data['model'] as String,
+    model: readLocalModel(data['model']),
     access: LocalAccess.values.byName(data['access'] as String),
   );
 
@@ -276,8 +142,7 @@ class LocalSubmission {
   final String? workspaceIdentity;
   final String? mcpRevision;
   final String? commandMode;
-  final LocalProvider provider;
-  final String model;
+  final LocalModel model;
   final LocalAccess access;
 
   // A damaged grant must not discard the draft or turn into fresh authority.
@@ -293,8 +158,7 @@ class LocalSubmission {
     'operationId': operationId,
     'workspace': workspace,
     'workspaceIdentity': ?workspaceIdentity,
-    'provider': provider.name,
-    'model': model,
+    'model': model.toJson(),
     'access': access.name,
     'commandMode': ?commandMode,
   };

@@ -5,10 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_controller.dart';
+import 'package:dontsapp_client/features/agent/local/local_agent_models.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_process.dart';
-import 'package:dontsapp_client/features/agent/local/local_agent_screen.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_storage.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 
@@ -60,17 +59,7 @@ Future<LocalAgentController> _open(
     ),
   );
   addTearDown(vm.dispose);
-  await tester.pumpWidget(
-    buildWorkspaceShadApp(
-      themeMode: ThemeMode.light,
-      appBuilder: (_) => MaterialApp(
-        theme: workspaceTheme(Brightness.light),
-        home: Scaffold(
-          body: LocalAgentScreen(controller: vm, onCloud: () {}),
-        ),
-      ),
-    ),
-  );
+  await tester.pumpWidget(localAgentTestApp(vm));
   await tester.pumpAndSettle();
   await vm.select(_id);
   await tester.pumpAndSettle();
@@ -180,13 +169,12 @@ void main() {
       outbox: outbox,
     );
     await storage.stage(
-      const LocalSubmission(
+      LocalSubmission(
         conversationId: _id,
         operationId: 'op-1',
         content: '核对第 1 份记录',
         workspace: null,
-        provider: LocalProvider.openai,
-        model: 'demo',
+        model: readLocalModel(localModel),
         access: LocalAccess.read,
       ),
     );
@@ -238,10 +226,9 @@ void main() {
     expect(older.turns.last.operationId, 'op-37');
   });
 
-  testWidgets('按钮和 /compact 复用选中的本机模型，允许查看历史，不创建伪消息，失败保留草稿', (tester) async {
+  testWidgets('按钮和 /compact 复用选中的账号模型，允许查看历史，不创建伪消息，失败保留草稿', (tester) async {
     final helper = LocalAgentFixture()..conversations[_id] = _history();
     final vm = await _open(tester, helper);
-    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
     await tester.pumpAndSettle();
     final input = find.byKey(const ValueKey('local-agent-input'));
     await tester.enterText(input, '下次继续核对');
@@ -252,7 +239,7 @@ void main() {
     expect(find.text('正在压缩上下文…'), findsOneWidget);
     final request = helper.compactions.single;
     expect(request['operationId'], matches(r'^[a-f0-9-]{36}$'));
-    expect(request['model'], 'demo');
+    expect(request['model'], localModel);
     expect(request['conversationId'], _id);
     expect(request, isNot(contains('instruction')));
     await vm.loadEarlier(vm.current);
@@ -293,7 +280,6 @@ void main() {
   testWidgets('压缩只占用发起会话，其他会话仍可审批和停止，切换项目不能重启进程', (tester) async {
     final helper = LocalAgentFixture()..conversations[_id] = _history();
     final vm = await _open(tester, helper);
-    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
     await vm.newConversation();
     final active = vm.current;
     active.draft = '请记住我的偏好';
@@ -322,7 +308,7 @@ void main() {
     await tester.tap(find.text('允许一次'));
     await tester.pumpAndSettle();
     expect(helper.decisions.single['conversationId'], active.id);
-    await tester.tap(find.byTooltip('停止本机任务'));
+    await tester.tap(find.byKey(const ValueKey('agent-composer-stop')));
     await tester.pumpAndSettle();
     expect(helper.cancellations.single['conversationId'], active.id);
     expect(active.running, isFalse);
@@ -350,7 +336,6 @@ void main() {
   testWidgets('压缩回执超时后管道仍可用，晚到回执只更新原会话，不重复发起压缩', (tester) async {
     final helper = LocalAgentFixture()..conversations[_id] = _history();
     final vm = await _open(tester, helper);
-    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
     final waiting = helper.waitForCompaction = Completer<void>();
     final original = vm.current;
     const command = '/compact 保留日期';
@@ -391,7 +376,6 @@ void main() {
   testWidgets('压缩中管道真正断开，重连核对同一会话，保留草稿且不重放', (tester) async {
     final helper = LocalAgentFixture()..conversations[_id] = _history();
     final vm = await _open(tester, helper);
-    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
     helper.waitForCompaction = Completer<void>();
     vm.current.draft = '/compact';
     final pending = vm.compact(command: '/compact');

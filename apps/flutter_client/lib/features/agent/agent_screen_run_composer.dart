@@ -83,6 +83,12 @@ extension _AgentScreenRunComposer on _AgentScreenState {
           ? null
           : () => _composerRequests.organizeCapture(context, _singleCaptureId!),
       mobileConfig: _buildMobileComposerConfig(snapshot),
+      executionPicker: _canChoosePlace
+          ? AgentExecutionPicker(
+              place: AgentExecutionPlace.cloud,
+              onChanged: _choosePlace,
+            )
+          : null,
       contextMeterControl: snapshot == null
           ? null
           : AgentContextMeter(

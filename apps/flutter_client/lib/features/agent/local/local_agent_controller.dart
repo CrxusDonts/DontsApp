@@ -4,20 +4,33 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../data/api_client.dart';
+import '../agent_composer_model_state.dart';
+import '../agent_effort_options.dart';
 import '../agent_goal_operation.dart';
+import '../agent_model_profiles.dart';
+import 'local_agent_models.dart';
 import 'local_agent_process.dart';
 import 'local_agent_report.dart';
 import 'local_agent_storage.dart';
 import 'local_agent_thread.dart';
 
 part 'local_agent_history.dart';
+part 'local_agent_selection.dart';
+part 'local_agent_connection.dart';
 part 'local_agent_recovery.dart';
 
 /// Owned by the authenticated app session, not by the route. A task can keep
 /// running while the user looks at a different conversation or document.
-class LocalAgentController extends ChangeNotifier {
-  LocalAgentController(this._storage, {LocalAgentProcess? process})
-    : _process = process ?? LocalAgentProcess(_storage.scope) {
+class LocalAgentController extends ChangeNotifier
+    implements AgentModelPickerSource {
+  LocalAgentController(
+    this._storage, {
+    required ApiClient api,
+    LocalAgentProcess? process,
+  }) : models = AgentModelCatalogSource(api),
+       _process = process ?? LocalAgentProcess(_storage.scope, api: api) {
+    models.addListener(_notify);
     _subscription = _process.events.listen(_onEvent);
   }
 
@@ -25,13 +38,22 @@ class LocalAgentController extends ChangeNotifier {
   final LocalAgentProcess _process;
   late final StreamSubscription<LocalPayload> _subscription;
   final _threads = <String, LocalThread>{};
+  // The host records a profile when it accepts a turn. Until then, keep only
+  // the user's selection when an inactive, empty editor releases its history.
+  final _nextModels = <String, LocalModel>{};
   final _history = <String, LocalPayload>{};
   // Cold-start hints contain no operation or credential. Once opened, only
   // the live thread may drive this conversation's indicator.
   final _unopenedWork = <String, LocalPayload>{};
   LocalThread _draft = LocalThread.draft();
   late LocalThread current = _draft;
-  LocalModels models = const LocalModels();
+  final AgentModelCatalogSource models;
+  @override
+  Listenable get changes => this;
+  @override
+  AgentModelChoice get choice => _choice;
+  Future<void> refreshModels() => models.load(refresh: true);
+
   LocalMcpSettings get mcpSettings => _storage;
   LocalMcpConnection? _mcp;
   LocalMcpConnection? get mcp => _mcp;
@@ -64,6 +86,11 @@ class LocalAgentController extends ChangeNotifier {
   bool busy = false;
   bool get compacting => current.compacting;
   bool ready = false;
+  bool browsed = false;
+  Future<void>? _browsing;
+  Future<void>? _activating;
+  final _staged = <String, LocalPayload>{};
+
   bool get available => ready && !_disposed && !busy;
   bool get closed => _disposed;
   bool get running => _threads.values.any((thread) => thread.usingHost);
@@ -72,6 +99,8 @@ class LocalAgentController extends ChangeNotifier {
       _unopenedWork.values.any((item) => item['kind'] == 'approval');
 
   List<LocalPayload> get conversations => [
+    for (final entry in _staged.entries)
+      if (!_history.containsKey(entry.key)) entry.value,
     for (final entry in _history.entries)
       {
         ...entry.value,
@@ -101,6 +130,10 @@ class LocalAgentController extends ChangeNotifier {
           ? failure
           : const LocalAgentFailure('storage_error');
       if (opening || !_process.connected) ready = false;
+      if (!_process.connected) browsed = false;
+      if (_error?.code == 'model_changed' && !modelChanged) {
+        unawaited(refreshModels());
+      }
       if (_error?.code == 'mcp_changed') {
         // A second window may have replaced the connection while this draft
         // was open. Never carry its selection over to the new endpoint.
@@ -138,53 +171,14 @@ class LocalAgentController extends ChangeNotifier {
     throw const LocalAgentFailure('incompatible');
   }
 
-  Future<void> connect() async {
-    if (ready) return;
-    await _perform(() async {
-      await _process.connect();
-      final result = await _process.request('list');
-      if (_disposed) return;
-      _history.clear();
-      _unopenedWork.clear();
-      for (final item
-          in (result['conversations'] as List).cast<LocalPayload>()) {
-        final id = item['id'] as String;
-        final summary = {
-          ...item,
-          'updatedAt': DateTime.fromMillisecondsSinceEpoch(
-            item['updatedAt'] as int,
-            isUtc: true,
-          ).toIso8601String(),
-        };
-        if (summary.remove('attention') case [final LocalPayload target]) {
-          _unopenedWork[id] = {...target, 'status': 'resumable'};
-        }
-        _history[id] = summary;
-      }
-      await _recover();
-      if (_disposed) return;
-      await _probe(current);
-      if (_disposed) return;
-      ready = _process.connected;
-      // Keychain denial must not make saved conversations unreadable.
-      try {
-        final saved = await _storage.models();
-        if (!_disposed) models = saved;
-      } on LocalAgentFailure catch (failure) {
-        _error = failure;
-      }
-      if (_disposed) return;
-      _selectedMcp = null;
-      _mcp = null;
-      try {
-        final connection = await _storage.mcp();
-        if (!_disposed) _mcp = connection;
-      } on LocalAgentFailure catch (failure) {
-        _error ??= failure;
-      }
-      await _resumeIfReady(current);
-    }, opening: true);
+  /// Reading the shared sidebar must not authorize tools, resume a task
+  /// or contact a model on a user's behalf.
+  Future<void> browse() {
+    if (browsed || _disposed) return Future.value();
+    return _browsing ??= _browse().whenComplete(() => _browsing = null);
   }
+
+  Future<void> connect() => _activate(restoreCurrent: true);
 
   bool _unavailable(String id) => _history[id]?['unavailable'] == true;
 
@@ -228,11 +222,15 @@ class LocalAgentController extends ChangeNotifier {
     await _resumeIfReady(next);
   }
 
-  Future<void> select(String id) => _perform(() async {
-    await _show(_threads[id] ?? await _read(id));
-  });
+  Future<void> select(String id) async {
+    await _activate();
+    await _perform(() async => _show(_threads[id] ?? await _read(id)));
+  }
 
-  Future<void> newConversation() => _perform(() => _show(_draft));
+  Future<void> newConversation() async {
+    await _activate();
+    await _perform(() => _show(_draft));
+  }
 
   Future<void> _probe(LocalThread thread, {String? selected}) async {
     final path = selected ?? thread.workspace;
@@ -270,53 +268,31 @@ class LocalAgentController extends ChangeNotifier {
     }
   }
 
-  Future<void> delete(String id) => _perform(() async {
-    if (_unavailable(id)) throw const LocalAgentFailure('storage_error');
-    final thread = _threads[id];
-    if (thread?.hasWork == true || _unopenedWork.containsKey(id)) {
-      throw const LocalAgentFailure('busy');
-    }
-    // Include any acknowledged operation whose initial outbox cleanup
-    // failed, so deleting history cannot revive it as an unsent message.
-    for (final record in await _storage.pending()) {
-      if (_disposed) return;
-      if (record['conversationId'] == id) {
-        await _storage.confirm(LocalSubmission.read(record));
+  Future<void> delete(String id) async {
+    await _activate();
+    await _perform(() async {
+      if (_unavailable(id)) throw const LocalAgentFailure('storage_error');
+      final thread = _threads[id];
+      if (thread?.hasWork == true || _unopenedWork.containsKey(id)) {
+        throw const LocalAgentFailure('busy');
       }
-    }
-    if (thread?.persisted ?? true) {
-      await _process.request('delete', {'conversationId': id});
-    }
-    if (_disposed) return;
-    _threads.remove(id);
-    _history.remove(id);
-    if (current.id == id) await _show(_draft);
-  });
-
-  Future<void> configure(
-    LocalProvider provider,
-    String model,
-    String secret,
-  ) async {
-    if (_disposed) return;
-    final updated = await _storage.configure(
-      provider,
-      model: model,
-      apiKey: secret,
-    );
-    if (_disposed) return;
-    models = updated;
-    if (_error?.code == 'keychain') _error = null;
-    _notify();
-    if (current.resumeTarget != null) await resume();
-  }
-
-  Future<void> forget(LocalProvider provider) async {
-    if (_disposed) return;
-    final updated = await _storage.forget(provider);
-    if (_disposed) return;
-    models = updated;
-    _notify();
+      // Include any acknowledged operation whose initial outbox cleanup
+      // failed, so deleting history cannot revive it as an unsent message.
+      for (final record in await _storage.pending()) {
+        if (_disposed) return;
+        if (record['conversationId'] == id) {
+          await _storage.confirm(LocalSubmission.read(record));
+        }
+      }
+      if (thread?.persisted ?? true) {
+        await _process.request('delete', {'conversationId': id});
+      }
+      if (_disposed) return;
+      _threads.remove(id);
+      _nextModels.remove(id);
+      _history.remove(id);
+      if (current.id == id) await _show(_draft);
+    });
   }
 
   Future<void> chooseWorkspace({Future<String?> Function()? pick}) =>
@@ -415,6 +391,7 @@ class LocalAgentController extends ChangeNotifier {
     if (thread.draft.trim().length > 65536) {
       throw const LocalAgentFailure('too_long');
     }
+    final model = _requireModel(thread);
     final submission =
         thread.pending ??
         LocalSubmission(
@@ -426,13 +403,13 @@ class LocalAgentController extends ChangeNotifier {
           mcpRevision: _selectedMcp,
           commandMode: thread.access == LocalAccess.execute ? 'shell' : null,
           access: thread.workspace == null ? LocalAccess.read : thread.access,
-          provider: models.selected,
-          model: models.model ?? (throw const LocalAgentFailure('missing_key')),
+          model: model,
         );
     final payload = await _storage.request(submission);
     if (_disposed) return;
     await _storage.stage(submission);
     if (_disposed) return;
+    _nextModels.remove(thread.id);
     _track(thread);
     _selectedMcp = null;
     try {
@@ -522,7 +499,7 @@ class LocalAgentController extends ChangeNotifier {
     if (_disposed) return;
     if (event['event'] == 'disconnected') {
       _selectedMcp = null;
-      ready = false;
+      ready = browsed = false;
       _error = LocalAgentFailure(event['code'] as String);
       for (final thread in _threads.values) {
         thread.compactionOperation = null;
@@ -541,6 +518,10 @@ class LocalAgentController extends ChangeNotifier {
       } else if (thread == null) {
         return;
       }
+      if (event['event'] == 'done' &&
+          thread?.failure?.code == 'model_changed') {
+        unawaited(refreshModels());
+      }
       if (thread != null) _releaseIfIdle(thread);
       _notify();
     } catch (_) {
@@ -557,8 +538,11 @@ class LocalAgentController extends ChangeNotifier {
     _history.clear();
     _unopenedWork.clear();
     _threads.clear();
+    _nextModels.clear();
     current = _draft = LocalThread.draft();
-    models = const LocalModels();
+    _staged.clear();
+    models.removeListener(_notify);
+    models.dispose();
     _selectedMcp = null;
     _mcp = null;
     notifyListeners();

@@ -5,14 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/features/agent/agent_interactive_card.dart';
 import 'package:dontsapp_client/features/agent/agent_location.dart';
 import 'package:dontsapp_client/features/agent/agent_markdown_view.dart';
 import 'package:dontsapp_client/features/agent/agent_submission_store.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_controller.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_process.dart';
-import 'package:dontsapp_client/features/agent/local/local_agent_screen.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_storage.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 
@@ -38,31 +36,13 @@ void main() {
     final vm = helper.start(storage);
     var switched = false;
     await tester.pumpWidget(
-      MaterialApp(
-        theme: workspaceTheme(Brightness.light),
-        home: LocalAgentScreen(controller: vm, onCloud: () => switched = true),
-      ),
+      localAgentTestApp(vm, onCloud: () => switched = true),
     );
     await tester.pumpAndSettle();
     expect(vm.available, isTrue);
-    await tester.tap(find.text('设置本机模型'));
-    await tester.pumpAndSettle();
-    const model = ValueKey('local-agent-model');
-    const secret = ValueKey('local-agent-key');
-    expect(tester.widget<TextField>(find.byKey(secret)).obscureText, isTrue);
-    String selectedModel() =>
-        tester.widget<TextField>(find.byKey(model)).controller!.text;
-    expect(selectedModel(), 'gpt-6.2-sol');
-    await tester.tap(find.text('Gemini'));
-    await tester.pumpAndSettle();
-    expect(selectedModel(), 'gemini-4-hydrogen');
-    await tester.tap(find.text('GPT Responses'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(model), 'test-model');
-    await tester.enterText(find.byKey(secret), 'test-secret');
-    await tester.tap(find.text('保存并使用'));
-    await tester.pumpAndSettle();
-    expect(vm.models.model, 'test-model');
+    expect(find.byKey(const ValueKey('agent-model-picker')), findsOneWidget);
+    expect(find.text('主力'), findsOneWidget);
+    expect(find.text('API Key'), findsNothing);
     await vm.chooseWorkspace(pick: () async => '/tmp/示例 项目');
     await tester.pumpAndSettle();
     expect(helper.processes, hasLength(2));
@@ -97,8 +77,7 @@ void main() {
     expect(helper.sends.single['workspaceIdentity'], helper.workspaceIdentity);
     expect(helper.sends.single['access'], 'execute');
     expect(helper.sends.single['commandMode'], 'shell');
-    expect(helper.sends.single['provider'], 'openai');
-    expect(helper.sends.single['apiKey'], 'test-secret');
+    expect(helper.sends.single['model'], localModel);
     expect(helper.sends.single.containsKey('content'), isFalse);
     expect(outbox.values, isEmpty);
     helper.event('activity', {'action': 'read_file'});
@@ -189,10 +168,7 @@ void main() {
     expect(vm.current.access, LocalAccess.read);
     await tester.tap(find.text('已批准 · Shell 命令 1 次失败 · 请核对项目文件'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('GPT Responses · test-model · 可执行 · 隔离 Shell（/bin/sh）'),
-      findsOneWidget,
-    );
+    expect(find.text('demo · 可执行 · 隔离 Shell（/bin/sh）'), findsOneWidget);
     expect(find.textContaining('退出码 1'), findsOneWidget);
     expect(find.text('搜索文件 · src'), findsOneWidget);
     expect(find.text('读取文件 · README.md · 3 次'), findsOneWidget);
@@ -210,7 +186,7 @@ void main() {
     expect(vm.current.workspace, isNull);
     expect(vm.current.access, LocalAccess.read);
     helper.probeFailure = 'workspace_unavailable';
-    await tester.tap(find.byKey(ValueKey('agent-conv-tile-$conversation')));
+    await vm.select(conversation);
     await tester.pumpAndSettle();
     expect(vm.current.id, conversation);
     expect(vm.current.messages.last.text, '检查完成');
@@ -235,17 +211,7 @@ void main() {
     expect(vm.conversations, isEmpty);
     expect(helper.conversations, isEmpty);
     expect(switched, isFalse);
-    await tester.tap(find.byTooltip('本机模型'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<TextField>(find.byKey(secret)).controller?.text,
-      isEmpty,
-    );
-    await tester.enterText(find.byKey(secret), 'unsaved-secret');
     vm.dispose();
-    await tester.pumpAndSettle();
-    expect(find.byKey(secret), findsNothing);
-    expect(switched, isFalse);
     await tester.pumpWidget(const SizedBox());
     expect(await helper.pipe.exitCode, 0);
   });
@@ -263,13 +229,8 @@ void main() {
         outbox: LocalAgentMemoryOutbox(),
       ),
     );
-    await vm.configure(LocalProvider.gemini, 'demo', 'test-secret');
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: workspaceTheme(Brightness.dark),
-        home: LocalAgentScreen(controller: vm, onCloud: () => fail('不得自动切换')),
-      ),
-    );
+    helper.api.defaultId = otherModel['profileId'] as String;
+    await tester.pumpWidget(localAgentTestApp(vm, dark: true));
     await tester.pumpAndSettle();
     await vm.chooseWorkspace(pick: () async => '/tmp/project');
     vm.setAccess(LocalAccess.edit);
@@ -335,7 +296,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  test('回执丢失只核对原端，重启不自动补发，钥匙串与待发文件隔离账号和服务地址', () async {
+  test('回执丢失只核对原端，重启不自动补发，待发文件隔离账号和服务地址', () async {
     final route = readAgentLocation(
       Uri.parse('/agent?view=local&conversation=sensitive'),
     );
@@ -356,13 +317,13 @@ void main() {
     final helper = LocalAgentFixture();
     var vm = helper.start(storage);
     await vm.connect();
-    await vm.configure(LocalProvider.gemini, 'test-gemini', 'test-secret');
+    vm.selectModel(otherModel['profileId'] as String);
     vm.current.draft = '核对项目';
     helper.drop = LocalAgentReplyLoss.afterCommit;
     await vm.send();
     expect(vm.ready, isFalse);
     final original = helper.sends.single;
-    expect(original['provider'], 'gemini');
+    expect(original['model'], otherModel);
     expect(original['access'], 'read');
     expect(original['workspace'], isNull);
     expect(original.containsKey('workspaceIdentity'), isFalse);
@@ -374,14 +335,13 @@ void main() {
       LocalAgentStorage('https://test.invalid', 'other', outbox: outbox),
       LocalAgentStorage('https://other.invalid', 'me', outbox: outbox),
     ]) {
-      expect((await other.models()).names, isEmpty);
       expect(await other.pending(), isEmpty);
     }
     await for (final file
         in directory.list(recursive: true).where((entry) => entry is File)) {
       expect(
         await (file as File).readAsString(),
-        isNot(contains('test-secret')),
+        isNot(contains('ignored.invalid')),
       );
     }
     vm.dispose();
@@ -405,7 +365,8 @@ void main() {
     await vm.send();
     expect(helper.sends.last['operationId'], lost['operationId']);
     expect(await storage.pending(), isEmpty);
-    await vm.forget(LocalProvider.gemini);
+    expect(helper.sends.last['model'], otherModel);
+    helper.api.secondary = false;
     vm.dispose();
     expect(vm.conversations, isEmpty);
     expect(await helper.pipe.exitCode, 0);
@@ -436,7 +397,7 @@ void main() {
     expect((await storage.pending()).single['content'], '仍待核对');
     await vm.select(original['conversationId'] as String);
     expect(vm.error, isNull);
-    expect(vm.models.model, isNull);
+    expect(vm.modelChanged, isTrue);
     expect(vm.current.messages, hasLength(2));
     vm.dispose();
   });
@@ -452,7 +413,6 @@ void main() {
     final vm = helper.start(storage);
     addTearDown(vm.dispose);
     await vm.connect();
-    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
     helper.commandMode = 'pipeline';
     await vm.chooseWorkspace(pick: () async => '/tmp/项目');
     expect(vm.error?.code, 'incompatible');
@@ -497,7 +457,6 @@ void main() {
     final vm = helper.start(storage);
     addTearDown(vm.dispose);
     await vm.connect();
-    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
     const path = '/tmp/项目';
     final selected = helper.workspaceIdentity;
     await vm.chooseWorkspace(pick: () async => path);
@@ -564,7 +523,6 @@ void main() {
     );
     addTearDown(vm.dispose);
     await vm.connect();
-    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
     vm.current.draft = '第一条';
     await vm.send();
     expect(vm.error?.code, 'outbox_cleanup');
@@ -608,11 +566,13 @@ void main() {
           supportDirectory: () async => support,
         ),
       );
+      final api = LocalCatalogApi();
       final process = LocalAgentProcess(
         storage.scope,
+        api: api,
         supportDirectory: () async => support,
       );
-      final vm = LocalAgentController(storage, process: process);
+      final vm = LocalAgentController(storage, api: api, process: process);
       addTearDown(() async {
         vm.dispose();
         await process.disconnect();
@@ -621,7 +581,7 @@ void main() {
       await vm.connect();
       expect(vm.ready, isTrue, reason: vm.error?.code);
       expect(vm.conversations, isEmpty);
-      await vm.configure(LocalProvider.gemini, 'test-model', 'test-secret');
+      vm.selectModel(otherModel['profileId'] as String);
       final project = await Directory('${root.path}/临时项目').create();
       await vm.chooseWorkspace(pick: () async => project.path);
       final capabilities = await process.request('capabilities', {

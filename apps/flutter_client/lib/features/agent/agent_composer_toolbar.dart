@@ -8,6 +8,7 @@ import '../../ui/core/ui_core.dart';
 import 'agent_composer_context_menu.dart';
 import 'agent_composer_model.dart';
 import 'agent_composer_action.dart';
+import 'agent_composer_surface.dart';
 import 'agent_slash_commands.dart';
 
 class AgentComposerCompactCommandBar extends StatelessWidget {
@@ -160,6 +161,7 @@ class AgentComposerToolbar extends StatelessWidget {
     required this.onPickContext,
     this.readOnly = false,
     this.onToggleReadOnly,
+    this.executionPicker,
     required this.approvalControl,
     required this.modelControl,
     required this.contextMeterControl,
@@ -188,6 +190,7 @@ class AgentComposerToolbar extends StatelessWidget {
   final ValueChanged<String> onPickContext;
   final bool readOnly;
   final VoidCallback? onToggleReadOnly;
+  final Widget? executionPicker;
   final Widget? approvalControl;
   final Widget modelControl;
   final Widget? contextMeterControl;
@@ -227,59 +230,75 @@ class AgentComposerToolbar extends StatelessWidget {
             ),
           )
         : null;
+    final attachments = AgentComposerContextMenu(
+      enabled: canAttachContext,
+      scopeKey: scopeKey,
+      onOrganizeCapture: captureId == null ? null : onOrganizeCapture,
+      onPickFiles: onPickFiles,
+      onPasteImage: onPasteImage,
+      onPickContext: onPickContext,
+      readOnly: readOnly,
+      onToggleReadOnly: onToggleReadOnly,
+    );
     final toolbarRow = AgentComposerLayoutScope(
       composerWidth: composerWidth,
       hasSupplementButton: !compact && supplementButton != null,
       child: Row(
         children: <Widget>[
-          AgentComposerContextMenu(
-            enabled: canAttachContext,
-            scopeKey: scopeKey,
-            onOrganizeCapture: captureId == null ? null : onOrganizeCapture,
-            onPickFiles: onPickFiles,
-            onPasteImage: onPasteImage,
-            onPickContext: onPickContext,
-            readOnly: readOnly,
-            onToggleReadOnly: onToggleReadOnly,
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                // 附件与发送按钮占用的空间不参与中间控件的布局。
-                final scroll =
-                    constraints.maxWidth < (showSupplement ? 380 : 280);
-                final controls = Row(
-                  mainAxisSize: scroll ? MainAxisSize.min : MainAxisSize.max,
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  spacing: 4,
-                  children: <Widget>[
-                    ?approvalControl,
-                    if (scroll)
-                      modelControl
-                    else
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: modelControl,
+          if (executionPicker != null)
+            Expanded(
+              child: AgentComposerControls(
+                children: [
+                  executionPicker!,
+                  modelControl,
+                  attachments,
+                  ?approvalControl,
+                  ?contextMeterControl,
+                  if (!compact) ?supplementButton,
+                ],
+              ),
+            )
+          else ...[
+            attachments,
+            const SizedBox(width: 4),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // 附件与发送按钮占用的空间不参与中间控件的布局。
+                  final scroll =
+                      constraints.maxWidth < (showSupplement ? 380 : 280);
+                  final controls = Row(
+                    mainAxisSize: scroll ? MainAxisSize.min : MainAxisSize.max,
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    spacing: 4,
+                    children: <Widget>[
+                      ?approvalControl,
+                      if (scroll)
+                        modelControl
+                      else
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: modelControl,
+                          ),
                         ),
-                      ),
-                    ?contextMeterControl,
-                    if (!compact) ?supplementButton,
-                  ],
-                );
-                if (!scroll) return controls;
-                return Align(
-                  alignment: Alignment.centerRight,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    reverse: true,
-                    child: controls,
-                  ),
-                );
-              },
+                      ?contextMeterControl,
+                      if (!compact) ?supplementButton,
+                    ],
+                  );
+                  if (!scroll) return controls;
+                  return Align(
+                    alignment: Alignment.centerRight,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      reverse: true,
+                      child: controls,
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
+          ],
           const SizedBox(width: 8),
           AgentComposerAction(
             value: value,
@@ -299,7 +318,7 @@ class AgentComposerToolbar extends StatelessWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 16, 16),
+      padding: agentToolbarInsets,
       child: compact && supplementButton != null
           ? Column(
               mainAxisSize: MainAxisSize.min,

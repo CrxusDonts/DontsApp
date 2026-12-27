@@ -2,12 +2,40 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart' show CancelToken;
+import 'package:flutter/foundation.dart' show setEquals;
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:dontsapp_client/app/workspace_theme.dart';
+
+import 'package:dontsapp_client/data/api_client.dart';
+import 'package:dontsapp_client/features/agent/agent_model_profiles.dart';
 import 'package:dontsapp_client/features/agent/agent_submission_store.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_controller.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_process.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_storage.dart';
+import 'package:dontsapp_client/features/agent/local/local_agent_screen.dart';
+
+Widget localAgentTestApp(
+  LocalAgentController controller, {
+  bool dark = false,
+  VoidCallback? onCloud,
+  Future<void> Function()? onOpenModels,
+}) => buildWorkspaceShadApp(
+  themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+  appBuilder: (_) => MaterialApp(
+    theme: workspaceTheme(dark ? Brightness.dark : Brightness.light),
+    home: Scaffold(
+      body: LocalAgentScreen(
+        controller: controller,
+        onCloud: onCloud ?? () => fail('不得自动切换'),
+        onOpenModels: onOpenModels,
+      ),
+    ),
+  ),
+);
 
 /// The controller uses its real UTF-8 JSON line codec. Only the other end
 /// of the pipes is simulated, allowing CI without native macOS executables.
@@ -56,11 +84,100 @@ class LocalAgentTestPipe implements Process {
 
 enum LocalAgentReplyLoss { beforeCommit, afterCommit }
 
-/// Desktop v5 carries the frozen model, permissions and structured receipts
+const localModel = <String, dynamic>{
+  'profileId': '793e9be3-b9c8-46dd-883d-8224e0ebee20',
+  'version': '693e9be3-b9c8-46dd-883d-8224e0ebee21',
+  'modelName': 'demo',
+  'apiStyle': 'responses',
+  'effectiveSupportedEfforts': ['low', 'high'],
+  'options': {
+    'maxOutputTokens': 8192,
+    'requestTimeoutSeconds': 180,
+    'outputCapSource': 'explicit',
+  },
+};
+const otherModel = <String, dynamic>{
+  'profileId': '393e9be3-b9c8-46dd-883d-8224e0ebee22',
+  'version': '293e9be3-b9c8-46dd-883d-8224e0ebee23',
+  'modelName': 'other',
+  'apiStyle': 'gemini',
+  'effectiveSupportedEfforts': ['medium', 'high'],
+  'options': {
+    'maxOutputTokens': 16384,
+    'requestTimeoutSeconds': 120,
+    'outputCapSource': 'model_default',
+    'contextWindowTokens': 120000,
+  },
+};
+
+class LocalCatalogApi extends ApiClient {
+  LocalCatalogApi()
+    : super(origin: Uri.parse('https://test.invalid'), bearer: () => 'fixture');
+  bool primary = true;
+  bool secondary = true;
+  bool offline = false;
+  String? defaultId = localModel['profileId'] as String;
+  String primaryVersion = localModel['version'] as String;
+  int reads = 0;
+  Completer<void>? wait;
+
+  @override
+  Future<Object?> get(
+    String path, {
+    Map<String, dynamic>? query,
+    CancelToken? cancelToken,
+  }) async {
+    if (path == agentModelProvidersPath) {
+      reads++;
+      if (wait case final barrier?) await barrier.future;
+      if (offline) throw const SocketException('Offline');
+      return {
+        'revision': reads,
+        'items': [
+          for (final style in ['responses', 'gemini'])
+            {
+              'id': style,
+              'name': '平台服务 · $style',
+              'apiStyle': style,
+              'baseUrl': 'https://ignored.invalid/v1',
+              'hasApiKey': true,
+            },
+        ],
+      };
+    }
+    if (path != agentModelProfilesPath) {
+      fail('Unexpected catalog request: $path');
+    }
+    return {
+      'revision': reads,
+      'defaultSource': 'personal',
+      'defaultProfileId': defaultId,
+      'items': [
+        for (final model in [localModel, otherModel])
+          {
+            'id': model['profileId'],
+            'configurationVersionId': model == localModel
+                ? primaryVersion
+                : model['version'],
+            'revision': 1,
+            'providerId': model['apiStyle'],
+            'name': model == localModel ? '主力' : '备用',
+            'modelName': model['modelName'],
+            'enabled': model == localModel ? primary : true,
+            'archived': model == otherModel && !secondary,
+            'options': model['options'],
+            'supportedEfforts': ['low', 'high'],
+            'effectiveSupportedEfforts': model['effectiveSupportedEfforts'],
+          },
+      ],
+    };
+  }
+}
+
+/// Local IPC carries the frozen model, permissions and structured receipts
 /// on every assistant message, including turns with no tool activity.
 const localTurnDetails = <String, dynamic>{
-  'provider': 'openai',
-  'model': 'demo',
+  'model': localModel,
   'access': 'read',
   'requests': 0,
   'settled': 0,
@@ -70,6 +187,7 @@ const localTurnDetails = <String, dynamic>{
 };
 
 class LocalAgentFixture {
+  final api = LocalCatalogApi();
   final conversations = <String, LocalPayload>{};
   final opened = <String>[];
   final sends = <LocalPayload>[];
@@ -98,10 +216,12 @@ class LocalAgentFixture {
 
   LocalAgentController start(LocalAgentStorage storage) => LocalAgentController(
     storage,
+    api: api,
     process: LocalAgentProcess(
       storage.scope,
+      api: api,
       launch: (scope) async {
-        expect(scope, storage.scope);
+        if (scope != storage.scope) fail('Incorrect local account scope');
         processes.add(LocalAgentTestPipe(_receive));
         return pipe;
       },
@@ -111,6 +231,17 @@ class LocalAgentFixture {
   void _receive(LocalPayload request) {
     final params = request['params'] as LocalPayload;
     final id = params['conversationId'];
+    if (const {'send', 'resume', 'compact'}.contains(request['method'])) {
+      final model = params['model'] as LocalPayload;
+      if (params.containsKey('apiKey') ||
+          params.containsKey('provider') ||
+          !setEquals(model.keys.toSet(), localModel.keys.toSet()) ||
+          jsonEncode(model).contains('ignored.invalid')) {
+        fail(
+          'Invalid account model reference or provider data in local request',
+        );
+      }
+    }
     void reply([LocalPayload result = const {}]) =>
         pipe.emit({'id': request['id'], 'result': result});
     void reject(String code) => pipe.emit({
@@ -119,7 +250,7 @@ class LocalAgentFixture {
     });
     switch (request['method']) {
       case 'hello':
-        reply({'version': 5});
+        reply({'version': 6});
       case 'memory':
         reply(onMemory!(params));
       case 'list':
@@ -132,6 +263,7 @@ class LocalAgentFixture {
                 'workspace': item['workspace'],
                 'updatedAt': item['updatedAt'],
                 'attention': ?item['attention'],
+                'model': ?item['model'],
                 'unavailable': ?item['unavailable'],
               },
           ],
@@ -205,11 +337,11 @@ class LocalAgentFixture {
           'workspaceIdentity': workspaceIdentity,
         });
       case 'send':
-        expect(params['access'], isIn(['read', 'edit', 'execute']));
-        if (params['access'] == 'execute') {
-          expect(params['commandMode'], 'shell');
-        } else {
-          expect(params.containsKey('commandMode'), isFalse);
+        if (!const {'read', 'edit', 'execute'}.contains(params['access']) ||
+            (params['access'] == 'execute'
+                ? params['commandMode'] != 'shell'
+                : params.containsKey('commandMode'))) {
+          fail('Unexpected permission or command mode');
         }
         sends.add(params);
         if (wakeBeforeAcceptance case final LocalPayload wake?) {
@@ -243,6 +375,7 @@ class LocalAgentFixture {
             'children': <LocalPayload>[],
           },
         );
+        thread['model'] = params['model'];
         (thread['messages'] as List).add({
           'role': 'user',
           'taskId': 'task-${sends.length}',
@@ -312,7 +445,6 @@ class LocalAgentFixture {
         ...localTurnDetails,
         'text': _text,
         'taskId': 'task-${sends.length}',
-        'provider': sent['provider'],
         'model': sent['model'],
         'access': sent['access'],
         'commandMode': ?sent['commandMode'],
@@ -349,7 +481,10 @@ class LocalAgentMemoryOutbox implements AgentSubmissionStore {
     String conversation,
     LocalPayload body,
   ) async {
-    expect(jsonEncode(body), isNot(contains('test-secret')));
+    if (jsonEncode(body).contains('ignored.invalid') ||
+        body.containsKey('apiKey')) {
+      fail('Credentials and provider details must not enter the outbox');
+    }
     values[body['operationId'] as String] = body;
   }
 

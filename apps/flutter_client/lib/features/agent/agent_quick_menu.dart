@@ -68,8 +68,36 @@ class AgentConversationGroup {
   final List<Map<String, dynamic>> items;
 }
 
+/// API timestamps may include an offset while the local store uses UTC. Sort
+/// by the instant rather than the display string, with a stable tie breaker.
+List<Map<String, dynamic>> orderedAgentConversations(
+  Iterable<Map<String, dynamic>> entries, {
+  int Function(Map<String, dynamic>)? priority,
+}) {
+  final sorted =
+      [
+        for (final row in entries)
+          (
+            row: row,
+            priority: priority?.call(row) ?? 0,
+            time:
+                DateTime.tryParse('${row['updatedAt'] ?? ''}')
+                    ?.microsecondsSinceEpoch ??
+                0,
+          ),
+      ]..sort((a, b) {
+        final order = a.priority.compareTo(b.priority);
+        if (order != 0) return order;
+        final recent = b.time.compareTo(a.time);
+        return recent != 0
+            ? recent
+            : '${a.row['id']}'.compareTo('${b.row['id']}');
+      });
+  return [for (final item in sorted) item.row];
+}
+
 List<AgentConversationGroup> groupAgentConversations(
-  List<Map<String, dynamic>> entries,
+  Iterable<Map<String, dynamic>> entries,
   DateTime now,
 ) {
   final midnight = DateTime(now.year, now.month, now.day);
@@ -87,15 +115,14 @@ List<AgentConversationGroup> groupAgentConversations(
         : 3;
     buckets[index].add(entry);
   }
-  for (final bucket in buckets) {
-    bucket.sort(
-      (a, b) => '${b['updatedAt'] ?? ''}'.compareTo('${a['updatedAt'] ?? ''}'),
-    );
-  }
   const labels = ['今天', '昨天', '过去 7 天', '更早'];
   return [
     for (var i = 0; i < 4; i++)
-      if (buckets[i].isNotEmpty) AgentConversationGroup(labels[i], buckets[i]),
+      if (buckets[i].isNotEmpty)
+        AgentConversationGroup(
+          labels[i],
+          orderedAgentConversations(buckets[i]),
+        ),
   ];
 }
 

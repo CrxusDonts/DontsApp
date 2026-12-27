@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../ui/core/ui_core.dart';
+import 'agent_execution_place.dart';
 import 'agent_soft_theme.dart';
 import 'agent_protocol.dart';
 import 'agent_status_tag.dart';
@@ -445,13 +446,17 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
     }
 
     final hasAttention = attention.isNotEmpty;
+    final place = AgentExecutionPlace.of(widget.conversation);
     final attentionLabel = hasApproval
         ? '待确认'
+        : target?['status'] == 'resumable'
+        ? '待恢复'
         : target?['status'] == 'queued'
         ? '排队中'
         : '执行中';
 
     final semanticParts = <String>[
+      if (place != null) place.label,
       if (hasAttention) attentionLabel,
       if (detail != null && detail != title) detail,
       if (semanticDate != null) '更新时间 $semanticDate',
@@ -504,13 +509,17 @@ class _AgentHomeQuickResumeRowState extends State<AgentHomeQuickResumeRow> {
                   ),
                   const SizedBox(width: 10),
                 ] else ...<Widget>[
+                  if (place != null) ...[
+                    AgentExecutionLabel(place, iconOnly: true),
+                    if (hasAttention) const SizedBox(width: 7),
+                  ],
                   if (hasAttention)
                     DaBreathingDot(
                       color: hasApproval ? da.warning : da.accentFg,
                       size: 7,
                       breathing: !hasApproval,
                     )
-                  else
+                  else if (place == null)
                     Icon(LucideIcons.history, size: 15, color: da.ink2),
                   const SizedBox(width: 10),
                 ],

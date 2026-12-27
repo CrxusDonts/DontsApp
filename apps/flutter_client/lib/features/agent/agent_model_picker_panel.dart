@@ -6,11 +6,11 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_composer_model_state.dart';
 import 'agent_effort_options.dart';
+import 'agent_model_profiles.dart';
 import 'agent_protocol.dart';
 import 'agent_ui_kit.dart';
 
 typedef AgentModelPickerResolvedState = ({
-  bool isPreConversation,
   List<Map<String, dynamic>> choices,
   List<List<Map<String, dynamic>>> orderedGroups,
   Object? selectedId,
@@ -26,14 +26,10 @@ typedef AgentModelPickerResolvedState = ({
 });
 
 AgentModelPickerResolvedState resolveAgentModelPickerState(
-  AgentComposerModel model,
+  AgentModelPickerSource model,
 ) {
-  final vm = model.controller;
-  final isPreConversation = vm.id == null;
-  final catalog = isPreConversation ? model.heroCatalog : vm.catalog;
-  final choices = agentList(catalog?['items'])
-      .where((p) => p['enabled'] == true && p['archived'] != true)
-      .toList();
+  final binding = model.choice;
+  final choices = availableAgentProfiles(binding.catalog).toList();
   final groups = <Object?, List<Map<String, dynamic>>>{};
   for (final choice in choices) {
     groups.putIfAbsent(choice['providerId'], () => []).add(choice);
@@ -66,30 +62,19 @@ AgentModelPickerResolvedState resolveAgentModelPickerState(
             );
     });
 
-  final rawConversationId = agentMap(
-    vm.conversationModel?['selection'],
-  )['profileId'];
-  final selectedId = isPreConversation
-      ? (model.heroProfileId ?? catalog?['defaultProfileId'])
-      : (rawConversationId is String && rawConversationId.isNotEmpty
-            ? rawConversationId
-            : catalog?['defaultProfileId']);
+  final selectedId = binding.selectedId;
   final currentChoice = choices.where((p) => p['id'] == selectedId).firstOrNull;
   final supportedEfforts = resolveProfileEffectiveEfforts(currentChoice)
       .efforts;
   final modelDefaultEffort = normalizeAgentEffort(
     agentMap(currentChoice?['options'])['reasoningEffort'] as String?,
   );
-  final sessionEffort = isPreConversation
-      ? model.heroReasoningEffort
-      : vm.reasoningEffort;
   final effortState = resolveEffectiveReasoningEffort(
     supportedEfforts: supportedEfforts,
-    sessionEffort: sessionEffort,
+    sessionEffort: binding.effort,
     modelDefaultEffort: modelDefaultEffort,
   );
   return (
-    isPreConversation: isPreConversation,
     choices: choices,
     orderedGroups: orderedGroups,
     selectedId: selectedId,
@@ -164,20 +149,21 @@ class AgentModelPickerPanel extends StatelessWidget {
     super.key,
     required this.model,
     required this.isSheet,
+    this.onManage,
   });
 
-  final AgentComposerModel model;
+  final AgentModelPickerSource model;
   final bool isSheet;
+  final VoidCallback? onManage;
 
   @override
   Widget build(BuildContext context) {
     final da = context.da;
-    final vm = model.controller;
+    final binding = model.choice;
     final state = resolveAgentModelPickerState(model);
     final hasReasoningFooter = state.supportedEfforts.length >= 2;
-    final switchingModel = !state.isPreConversation && vm.modelBusy;
-    final switchingEffort = !state.isPreConversation && vm.reasoningEffortBusy;
-    final effortBusy = switchingModel || switchingEffort;
+    final switchingEffort = binding.switchingEffort;
+    final effortBusy = binding.loading || switchingEffort || binding.locked;
 
     final modelList = Column(
       mainAxisSize: MainAxisSize.min,
@@ -204,16 +190,16 @@ class AgentModelPickerPanel extends StatelessWidget {
               selected: p['id'] == state.selectedId,
               onTap: effortBusy
                   ? null
-                  : () {
-                      final value = p['id'] as String;
-                      if (state.isPreConversation) {
-                        model.selectHeroProfile(value);
-                      } else {
-                        vm.chooseModel(value);
-                      }
-                    },
+                  : () => binding.onSelect(p['id'] as String),
             ),
         ],
+        if (onManage != null)
+          AgentMenuOption(
+            label: '管理模型',
+            icon: LucideIcons.settings2,
+            selected: false,
+            onTap: effortBusy ? null : onManage,
+          ),
       ],
     );
 
@@ -246,15 +232,7 @@ class AgentModelPickerPanel extends StatelessWidget {
       ),
       fontSize: 12,
       options: segmentOptions,
-      onChanged: effortBusy
-          ? null
-          : (nextEffort) {
-              if (state.isPreConversation) {
-                model.selectHeroReasoningEffort(nextEffort);
-              } else {
-                vm.setReasoningEffort(nextEffort);
-              }
-            },
+      onChanged: effortBusy ? null : binding.onEffort,
     );
 
     final footer = hasReasoningFooter
@@ -313,20 +291,19 @@ class AgentModelPickerPanel extends StatelessWidget {
                   )
                 else
                   segmentedControl,
-                if (!state.isPreConversation)
-                  if (vm.reasoningEffortError case final err?) ...<Widget>[
-                    const SizedBox(height: 6),
-                    Text(
-                      err,
-                      key: const ValueKey('agent-effort-error'),
-                      textAlign: TextAlign.start,
-                      style: da.uiTextStyle(
-                        fontSize: 11,
-                        height: 1.35,
-                        color: da.danger,
-                      ),
+                if (binding.effortError case final err?) ...<Widget>[
+                  const SizedBox(height: 6),
+                  Text(
+                    err,
+                    key: const ValueKey('agent-effort-error'),
+                    textAlign: TextAlign.start,
+                    style: da.uiTextStyle(
+                      fontSize: 11,
+                      height: 1.35,
+                      color: da.danger,
                     ),
-                  ],
+                  ),
+                ],
               ],
             ),
           )

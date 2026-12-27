@@ -12,7 +12,7 @@
 | 文章真的改了吗？ | 确认响应的 `data.status` 和 `data.receipt.revision` | `applied`，保存为第 8 版 |
 | 这次改稿答复了吗？ | 原任务的 `status` 和 `answer` | 从 `queued` 回到 `running`，本例没有后台分工，答复后为 `completed` |
 
-**先看这段对话在哪里运行。** 云端对话可以跨设备审阅。Apple 芯片 Mac 还可以选择本机对话，修改已授权项目里的文件。两种对话各自保存，切换历史列表不会迁移任务。下面先走一遍云端的 HTTP 和 SSE，再看[本机怎样区分每一轮](#本机怎样区分每一轮)。
+**先看这段对话在哪里运行。** 云端对话可以跨设备审阅。Apple 芯片 Mac 还可以选择本机对话，修改已授权项目里的文件。两种对话在同一侧栏展示，各自保存。模型调用都经过服务端。下面先走一遍云端的 HTTP 和 SSE，再看[本机怎样区分每一轮](#本机怎样区分每一轮)。
 
 ## 先看一条完整路径
 
@@ -198,7 +198,9 @@ data:{"schemaVersion":2,"eventId":"00000000-0000-4000-8000-000000000047","conver
 
 在 Mac 上把原始记录放进已授权项目，请助手核对资料并保存 `note.md`。权限选「可编辑」。仍然可以在首答后另问“什么是 SSE？”。这段对话的进度和审批只在原 Mac 上可用。
 
-[Flutter](../apps/flutter_client/lib/features/agent/local/local_agent_process.dart)通过私有管道与[随包 Java 进程](../backend/agent-local/src/main/java/com/donts/backend/agent/local/LocalHost.java)通信。`hello` 返回版本 5。每行是一条 UTF-8 JSON，请求和响应通过 `id` 配对，事件另带 `conversationId`、`taskId` 和 `operationId`。请求回执和任务事件可以交错到达。
+[Flutter](../apps/flutter_client/lib/features/agent/local/local_agent_process.dart)通过私有管道与[随包 Java 进程](../backend/agent-local/src/main/java/com/donts/backend/agent/local/LocalHost.java)通信。`hello` 返回版本 6。每行是一条 UTF-8 JSON，请求和响应通过 `id` 配对，轮次事件另带 `conversationId`、`taskId` 和 `operationId`。请求回执和任务事件可以交错到达。
+
+**一次模型生成另用 `callId` 配对。** Java 发出 `modelRequest`，[Flutter](../apps/flutter_client/lib/features/agent/local/local_model_transport.dart) 用当前服务地址和登录凭据请求 `POST /api/v1/agent/model-invocations`。服务端按账号校验 `profileId` 和 `version`，用 SSE 返回 `chunk` 和最终的 `complete` 或 `error`。Flutter 通过 `modelFrame` 逐条回传，收到 `modelCancel` 时取消对应的 HTTP 请求。半截流不能当作完整工具调用。登录凭据、供应商密钥都不进管道。详见[模型流时序](../backend/docs/designs/agent-core.md#本机执行怎样请求模型)。
 
 | 本机时间线 | `taskId` | `operationId` | 消息 |
 | --- | --- | --- | --- |
@@ -218,7 +220,7 @@ data:{"schemaVersion":2,"eventId":"00000000-0000-4000-8000-000000000047","conver
 ### 在文件审批前重启
 
 1. **先找回状态。** 如果任务 A 的丙轮正在等你决定，未恢复授权时 `get` 可返回 `status=awaiting_approval` 和 `resumable=true`。此时没有可供确认的预览，客户端清除断线前的旧按钮。
-2. **核对原授权。** `resume` 使用原供应商、模型和所选项目的目录身份。仅在 `requiresMcp=true` 时附带原外部工具配置。尚有其他组待恢复时，回执给出下一组要求。全部匹配后返回 `taskIds`。用户也可直接停止未恢复的工作，无需补交凭据。
+2. **核对原授权。** `resume` 使用原账号模型档案和版本、所选项目的目录身份。仅在 `requiresMcp=true` 时附带原外部工具配置。尚有其他组待恢复时，回执给出下一组要求。全部匹配后返回 `taskIds`。用户也可直接停止未恢复的工作。
 3. **重新查看预览。** 进程按原工具参数重新检查文件。恢复成功后，通过 `approval` 事件或已绑定的 `get.approval` 查看原请求。事件可能先于恢复回执到达，界面等绑定完成才开放操作。重新连接不会替用户批准。
 4. **提交一次决定。** `decide` 同时核对会话、任务 A、丙轮操作号和 `approvalId`，用 `approved` 表示允许或拒绝。重复提交同一决定会收到 `approval_expired`。如果决定已保存，恢复时按原调用继续处理。若操作已经派发却没有确定结果，回到「本机执行记录」并核实实际文件，避免重复写入。
 

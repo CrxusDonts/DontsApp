@@ -21,25 +21,38 @@ export 'agent_model_picker_panel.dart' show resolveAgentModelPickerState;
 /// composer control sheet.
 Future<void> showAgentModelPickerSheet(
   BuildContext context,
-  AgentComposerModel model,
-) {
-  final vm = model.controller;
+  AgentModelPickerSource model, {
+  VoidCallback? onManage,
+}) {
   return showAgentAdaptiveSheet<void>(
     context: context,
     title: '模型与思考强度',
     scrollable: false,
     contentPadding: EdgeInsets.zero,
     builder: (sheetContext) => ListenableBuilder(
-      listenable: Listenable.merge(<Listenable>[model, vm]),
-      builder: (ctx, _) => AgentModelPickerPanel(model: model, isSheet: true),
+      listenable: model.changes,
+      builder: (ctx, _) {
+        final manage = onManage ?? model.choice.manage;
+        return AgentModelPickerPanel(
+          model: model,
+          isSheet: true,
+          onManage: manage == null
+              ? null
+              : () {
+                  Navigator.of(sheetContext).pop();
+                  manage();
+                },
+        );
+      },
     ),
   );
 }
 
 class AgentModelPicker extends StatefulWidget {
-  const AgentModelPicker({super.key, required this.model});
+  const AgentModelPicker({super.key, required this.model, this.onManage});
 
-  final AgentComposerModel model;
+  final AgentModelPickerSource model;
+  final VoidCallback? onManage;
 
   @override
   State<AgentModelPicker> createState() => _AgentModelPickerState();
@@ -66,24 +79,22 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
     }
   }
 
-  void _attach(AgentComposerModel model) {
-    _lastConversationId = model.controller.id;
-    model.addListener(_syncScope);
-    model.controller.addListener(_syncScope);
+  void _attach(AgentModelPickerSource model) {
+    _lastConversationId = model.choice.scope;
+    model.changes.addListener(_syncScope);
   }
 
-  void _detach(AgentComposerModel model) {
-    model.removeListener(_syncScope);
-    model.controller.removeListener(_syncScope);
+  void _detach(AgentModelPickerSource model) {
+    model.changes.removeListener(_syncScope);
   }
 
   void _syncScope() {
-    final vm = widget.model.controller;
+    final binding = widget.model.choice;
     final state = resolveAgentModelPickerState(widget.model);
-    if (vm.id != _lastConversationId ||
-        (!state.isPreConversation && (vm.busy || vm.hasUnresolvedSubmission)) ||
+    if (binding.scope != _lastConversationId ||
+        binding.locked ||
         state.choices.isEmpty) {
-      _lastConversationId = vm.id;
+      _lastConversationId = binding.scope;
       hideShadPopoverSafely(
         _modelPopover,
         isMounted: () => mounted,
@@ -108,20 +119,35 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
   @override
   Widget build(BuildContext context) {
     final model = widget.model;
-    final vm = model.controller;
 
     return ListenableBuilder(
-      listenable: Listenable.merge(<Listenable>[model, vm]),
+      listenable: model.changes,
       builder: (context, _) {
         final da = context.da;
         final state = resolveAgentModelPickerState(model);
 
-        if (!state.isPreConversation && !vm.modelLoaded) {
+        final binding = model.choice;
+        if (binding.load case final load?) {
           return ShadButton.ghost(
             size: ShadButtonSize.sm,
-            onPressed: vm.loadModels,
+            onPressed: load,
             child: Text(
               '加载模型',
+              style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
+            ),
+          );
+        }
+
+        final manage = widget.onManage ?? binding.manage;
+        if (state.choices.isEmpty &&
+            manage != null &&
+            binding.catalog != null) {
+          return ShadButton.ghost(
+            key: const ValueKey('agent-model-service'),
+            size: ShadButtonSize.sm,
+            onPressed: binding.locked || binding.loading ? null : manage,
+            child: Text(
+              '模型服务',
               style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
             ),
           );
@@ -130,12 +156,7 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
         final label = state.currentChoice != null
             ? '${state.currentChoice!['name']}'
             : (state.choices.isEmpty ? '默认模型' : '选择模型');
-        final disabled =
-            !state.isPreConversation &&
-            (vm.modelBusy ||
-                vm.hasPendingModel ||
-                vm.busy ||
-                vm.hasUnresolvedSubmission);
+        final disabled = binding.locked || binding.loading;
         final canOpenMenu = !disabled && state.choices.isNotEmpty;
         final compact = agentUsesTouchUi(context) || isCompactViewport(context);
         final hasReasoningEfforts = state.supportedEfforts.length >= 2;
@@ -201,7 +222,11 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                               ? () {
                                   Tooltip.dismissAllToolTips();
                                   if (compact) {
-                                    showAgentModelPickerSheet(context, model);
+                                    showAgentModelPickerSheet(
+                                      context,
+                                      model,
+                                      onManage: manage,
+                                    );
                                   } else {
                                     _modelPopover.toggle();
                                   }
@@ -229,12 +254,11 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: <Widget>[
-                                  if (vm.modelBusy ||
-                                      (!state.isPreConversation &&
-                                          vm.reasoningEffortBusy)) ...<Widget>[
+                                  if (binding.loading ||
+                                      binding.switchingEffort) ...<Widget>[
                                     DaSpinner(
                                       color: da.accentFg,
-                                      label: vm.modelBusy
+                                      label: binding.loading
                                           ? '正在读取模型'
                                           : '正在切换思考强度',
                                     ),
@@ -323,7 +347,7 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                         shadows: <BoxShadow>[],
                       ),
                       popover: (popoverContext) => ListenableBuilder(
-                        listenable: Listenable.merge(<Listenable>[model, vm]),
+                        listenable: model.changes,
                         builder: (ctx, _) => AgentSoftPanel(
                           key: const ValueKey('agent-model-popover-surface'),
                           floating: true,
@@ -335,13 +359,23 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
                           child: AgentModelPickerPanel(
                             model: model,
                             isSheet: false,
+                            onManage: manage == null
+                                ? null
+                                : () {
+                                    hideShadPopoverSafely(
+                                      _modelPopover,
+                                      isMounted: () => mounted,
+                                      defer: false,
+                                    );
+                                    manage();
+                                  },
                           ),
                         ),
                       ),
                       child: trigger,
                     ),
             ),
-            if (vm.hasPendingModel) ...<Widget>[
+            if (binding.retry case final retry?) ...<Widget>[
               const SizedBox(width: 6),
               Text(
                 '切换失败',
@@ -349,9 +383,7 @@ class _AgentModelPickerState extends State<AgentModelPicker> {
               ),
               ShadButton.ghost(
                 size: ShadButtonSize.sm,
-                onPressed: vm.modelBusy
-                    ? null
-                    : () => vm.chooseModel('', retry: true),
+                onPressed: binding.loading ? null : retry,
                 child: const Text('重试切换'),
               ),
             ],

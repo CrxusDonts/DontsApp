@@ -8,6 +8,7 @@ import '../../app/responsive_layout.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_composer_chip_tray.dart';
 import 'agent_composer_quick_results.dart';
+import 'agent_composer_surface.dart';
 import 'agent_composer_toolbar.dart';
 import 'agent_excerpt.dart';
 import 'agent_input_uploads.dart';
@@ -66,6 +67,7 @@ class AgentComposerCard extends StatefulWidget {
     this.readOnly = false,
     this.onToggleReadOnly,
     required this.onSelectQuickItem,
+    this.executionPicker,
     this.approvalControl,
     required this.modelControl,
     this.contextMeterControl,
@@ -129,6 +131,7 @@ class AgentComposerCard extends StatefulWidget {
   final bool readOnly;
   final VoidCallback? onToggleReadOnly;
   final ValueChanged<QuickItem> onSelectQuickItem;
+  final Widget? executionPicker;
   final Widget? approvalControl;
   final Widget modelControl;
   final Widget? contextMeterControl;
@@ -262,305 +265,265 @@ class _AgentComposerCardState extends State<AgentComposerCard> {
         selectedSkills: widget.selectedSkills,
         onSelect: widget.onSelectQuickItem,
       ),
-      child: ListenableBuilder(
-        listenable: widget.focusNode,
-        builder: (context, child) => DaAnimatedSurface(
-          duration: DaMotion.fadeFastOf(context),
-          curve: DaMotion.tactileCurve,
-          key: const ValueKey('agent-composer-surface'),
-          decoration: BoxDecoration(
-            color: da.readingSurface,
-            borderRadius: da.borderRadiusHeroPanel,
-            border: Border.all(
-              color: activeDrag || widget.focusNode.hasFocus
-                  ? da.amber
-                  : da.rimFlat,
-              width: .5,
-            ),
-            boxShadow: da.shadowGlass,
-          ),
-          child: child,
-        ),
-        child: ClipRRect(
-          borderRadius: da.borderRadiusHeroPanel,
-          child: Stack(
-            children: <Widget>[
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  if (widget.readOnly)
-                    AgentReadOnlyBanner(onCancel: widget.onToggleReadOnly),
-                  if (widget.replaceTask case final target?)
-                    AgentComposerReplaceBanner(
-                      target: target,
-                      disabled: widget.preparingSend || widget.busy,
-                      onCancel: widget.onCancelReplaceTask,
-                    ),
+      child: AgentComposerSurface(
+        focusNode: widget.focusNode,
+        activeDrag: activeDrag,
+        child: Stack(
+          children: <Widget>[
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (widget.readOnly)
+                  AgentReadOnlyBanner(onCancel: widget.onToggleReadOnly),
+                if (widget.replaceTask case final target?)
+                  AgentComposerReplaceBanner(
+                    target: target,
+                    disabled: widget.preparingSend || widget.busy,
+                    onCancel: widget.onCancelReplaceTask,
+                  ),
+                ListenableBuilder(
+                  listenable: widget.inputController,
+                  builder: (context, _) => AgentComposerCompactCommandBar(
+                    text: widget.inputController.text,
+                    canCompact: widget.canCompact,
+                    compacting: widget.compacting,
+                    compactDisabledReason: widget.compactDisabledReason,
+                  ),
+                ),
+                if (_hasChips)
+                  AgentComposerChipTray(
+                    uploads: widget.uploads,
+                    selectedDocuments: widget.selectedDocuments,
+                    selectedCaptures: widget.selectedCaptures,
+                    selectedSkills: widget.selectedSkills,
+                    documentId: widget.documentId,
+                    captureId: widget.captureId,
+                    attachedExcerpt: widget.attachedExcerpt,
+                    workflow: widget.workflow,
+                    targetRefLabel: widget.targetRefLabel,
+                    articleSourceLabel: widget.articleSourceLabel,
+                    articleTargetLabel: widget.articleTargetLabel,
+                    busy: widget.busy,
+                    preparingSend: widget.preparingSend,
+                    canSend: widget.canSend,
+                    hasUnresolvedSubmission: widget.hasUnresolvedSubmission,
+                    canRemoveContext: widget.canRemoveContext,
+                    onRemoveWorkflow: widget.onRemoveWorkflow,
+                    onRemoveExcerpt: widget.onRemoveExcerpt,
+                    onRemoveDocument: widget.onRemoveDocument,
+                    onOpenDocument: widget.onOpenDocument,
+                    onRemoveCapture: widget.onRemoveCapture,
+                    onRemoveSkill: widget.onRemoveSkill,
+                    onRemoveTargetRef: widget.onRemoveTargetRef,
+                    onRemoveArticleSource: widget.onRemoveArticleSource,
+                    onRemoveArticleTarget: widget.onRemoveArticleTarget,
+                  ),
+                if (useSingleRowPill && mobileConfig != null)
                   ListenableBuilder(
                     listenable: widget.inputController,
-                    builder: (context, _) => AgentComposerCompactCommandBar(
-                      text: widget.inputController.text,
-                      canCompact: widget.canCompact,
-                      compacting: widget.compacting,
-                      compactDisabledReason: widget.compactDisabledReason,
-                    ),
+                    builder: (context, _) {
+                      final value = widget.inputController.value;
+                      final hasText = value.text.trim().isNotEmpty;
+                      final isCompactCmd =
+                          parseAgentSlashCommand(value.text) != null;
+                      final composing =
+                          value.composing.isValid &&
+                          !value.composing.isCollapsed;
+                      final supplementButton =
+                          hasText &&
+                              !isCompactCmd &&
+                              widget.onSupplement != null
+                          ? TextButton(
+                              style: TextButton.styleFrom(
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                minimumSize: const Size(0, 26),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 2,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                                backgroundColor: da.accentSoft,
+                                shape: const StadiumBorder(),
+                              ),
+                              onPressed: composing ? null : widget.onSupplement,
+                              child: Text(
+                                widget.supplementLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: da.uiTextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: da.accentFg,
+                                ),
+                              ),
+                            )
+                          : null;
+                      final mobileTextStyle = da
+                          .uiTextStyle(
+                            fontSize: 14.5,
+                            height: 1.4,
+                            color: da.ink,
+                          )
+                          .copyWith(
+                            leadingDistribution: TextLeadingDistribution.even,
+                          );
+                      final mobileTextField = TextField(
+                        focusNode: widget.focusNode,
+                        readOnly: widget.hasPendingSteer,
+                        controller: widget.inputController,
+                        minLines: 1,
+                        maxLines: 5,
+                        style: mobileTextStyle,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          filled: false,
+                          visualDensity: VisualDensity.standard,
+                          hintMaxLines: 1,
+                          hintText: widget.workflow is ReplaceArticleDiagram
+                              ? '描述你想怎样修改这张图…'
+                              : widget.targetRefLabel != null
+                              ? '描述你想如何修改这份内容…'
+                              : '向 Agent 提问…',
+                          hintStyle: mobileTextStyle.copyWith(color: da.ink2),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                        ),
+                      );
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          AgentMobileComposerStatusStrip(
+                            config: mobileConfig,
+                            supplementButton: supplementButton,
+                          ),
+                          AgentMobileComposerRow(
+                            value: value,
+                            textField: mobileTextField,
+                            hasSendableContentWithoutText:
+                                widget.hasSendableContentWithoutText,
+                            canSend: widget.canSend,
+                            sendLabel: widget.sendLabel,
+                            onSend: widget.onSend,
+                            activeRunningTask: widget.activeRunningTask,
+                            onStopRunningTask: widget.onStopRunningTask,
+                            stopLabel: widget.stopLabel,
+                            busy: widget.busy,
+                            preparingSend: widget.preparingSend,
+                            compacting: widget.compacting,
+                            inlineModelControl: showInlineModelPill
+                                ? widget.modelControl
+                                : null,
+                            onOpenSheet: () => showAgentMobileComposerSheet(
+                              context,
+                              config: mobileConfig,
+                              canAttachContext: widget.canAttachContext,
+                              onPickFiles: widget.onPickFiles,
+                              onPickContext: widget.onPickContext,
+                              readOnly: widget.readOnly,
+                              onToggleReadOnly: widget.onToggleReadOnly,
+                              onOrganizeCapture: widget.captureId == null
+                                  ? null
+                                  : widget.onOrganizeCapture,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  )
+                else ...<Widget>[
+                  agentComposerField(
+                    context,
+                    focusNode: widget.focusNode,
+                    readOnly: widget.hasPendingSteer,
+                    controller: widget.inputController,
+                    hasChips: _hasChips,
+                    hint: widget.workflow is ReplaceArticleDiagram
+                        ? '描述你想怎样修改这张图…'
+                        : widget.targetRefLabel != null
+                        ? '描述你想如何修改这份内容…'
+                        : isCompactViewport(context)
+                        ? '向 Agent 提问…'
+                        : '向 Agent 提问…（@ 引用页面或收集，/ 命令与技能）',
                   ),
-                  if (_hasChips)
-                    AgentComposerChipTray(
-                      uploads: widget.uploads,
-                      selectedDocuments: widget.selectedDocuments,
-                      selectedCaptures: widget.selectedCaptures,
-                      selectedSkills: widget.selectedSkills,
-                      documentId: widget.documentId,
+                  ListenableBuilder(
+                    listenable: widget.inputController,
+                    builder: (context, _) => AgentComposerToolbar(
+                      value: widget.inputController.value,
+                      composerWidth: composerWidth,
+                      hasSendableContentWithoutText:
+                          widget.hasSendableContentWithoutText,
+                      onSupplement: widget.onSupplement,
+                      supplementLabel: widget.supplementLabel,
+                      canAttachContext: widget.canAttachContext,
                       captureId: widget.captureId,
-                      attachedExcerpt: widget.attachedExcerpt,
-                      workflow: widget.workflow,
-                      targetRefLabel: widget.targetRefLabel,
-                      articleSourceLabel: widget.articleSourceLabel,
-                      articleTargetLabel: widget.articleTargetLabel,
                       busy: widget.busy,
                       preparingSend: widget.preparingSend,
                       canSend: widget.canSend,
-                      hasUnresolvedSubmission: widget.hasUnresolvedSubmission,
-                      canRemoveContext: widget.canRemoveContext,
-                      onRemoveWorkflow: widget.onRemoveWorkflow,
-                      onRemoveExcerpt: widget.onRemoveExcerpt,
-                      onRemoveDocument: widget.onRemoveDocument,
-                      onOpenDocument: widget.onOpenDocument,
-                      onRemoveCapture: widget.onRemoveCapture,
-                      onRemoveSkill: widget.onRemoveSkill,
-                      onRemoveTargetRef: widget.onRemoveTargetRef,
-                      onRemoveArticleSource: widget.onRemoveArticleSource,
-                      onRemoveArticleTarget: widget.onRemoveArticleTarget,
+                      sendLabel: widget.sendLabel,
+                      onSend: widget.onSend,
+                      activeRunningTask: widget.activeRunningTask,
+                      onStopRunningTask: widget.onStopRunningTask,
+                      stopLabel: widget.stopLabel,
+                      onPickFiles: widget.onPickFiles,
+                      onPasteImage: widget.onPasteImage,
+                      onOrganizeCapture: widget.onOrganizeCapture,
+                      onPickContext: widget.onPickContext,
+                      readOnly: widget.readOnly,
+                      onToggleReadOnly: widget.onToggleReadOnly,
+                      executionPicker: widget.executionPicker,
+                      approvalControl: widget.approvalControl,
+                      modelControl: widget.modelControl,
+                      contextMeterControl: widget.contextMeterControl,
+                      compacting: widget.compacting,
+                      scopeKey: widget.scopeKey,
                     ),
-                  if (useSingleRowPill && mobileConfig != null)
-                    ListenableBuilder(
-                      listenable: widget.inputController,
-                      builder: (context, _) {
-                        final value = widget.inputController.value;
-                        final hasText = value.text.trim().isNotEmpty;
-                        final isCompactCmd =
-                            parseAgentSlashCommand(value.text) != null;
-                        final composing =
-                            value.composing.isValid &&
-                            !value.composing.isCollapsed;
-                        final supplementButton =
-                            hasText &&
-                                !isCompactCmd &&
-                                widget.onSupplement != null
-                            ? TextButton(
-                                style: TextButton.styleFrom(
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  minimumSize: const Size(0, 26),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 2,
-                                  ),
-                                  visualDensity: VisualDensity.compact,
-                                  backgroundColor: da.accentSoft,
-                                  shape: const StadiumBorder(),
-                                ),
-                                onPressed: composing
-                                    ? null
-                                    : widget.onSupplement,
-                                child: Text(
-                                  widget.supplementLabel,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: da.uiTextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: da.accentFg,
-                                  ),
-                                ),
-                              )
-                            : null;
-                        final mobileTextStyle = da
-                            .uiTextStyle(
-                              fontSize: 14.5,
-                              height: 1.4,
-                              color: da.ink,
-                            )
-                            .copyWith(
-                              leadingDistribution: TextLeadingDistribution.even,
-                            );
-                        final mobileTextField = TextField(
-                          focusNode: widget.focusNode,
-                          readOnly: widget.hasPendingSteer,
-                          controller: widget.inputController,
-                          minLines: 1,
-                          maxLines: 5,
-                          style: mobileTextStyle,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            filled: false,
-                            visualDensity: VisualDensity.standard,
-                            hintMaxLines: 1,
-                            hintText: widget.workflow is ReplaceArticleDiagram
-                                ? '描述你想怎样修改这张图…'
-                                : widget.targetRefLabel != null
-                                ? '描述你想如何修改这份内容…'
-                                : '向 Agent 提问…',
-                            hintStyle: mobileTextStyle.copyWith(color: da.ink2),
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 8,
-                            ),
-                          ),
-                        );
-                        return Column(
+                  ),
+                ],
+              ],
+            ),
+            if (activeDrag)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: da.readingSurfaceSolid.withValues(alpha: 0.94),
+                      borderRadius: da.borderRadiusHeroPanel,
+                    ),
+                    child: Center(
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
-                            AgentMobileComposerStatusStrip(
-                              config: mobileConfig,
-                              supplementButton: supplementButton,
+                            Icon(
+                              LucideIcons.fileText,
+                              size: 16,
+                              color: da.accentFg,
                             ),
-                            AgentMobileComposerRow(
-                              value: value,
-                              textField: mobileTextField,
-                              hasSendableContentWithoutText:
-                                  widget.hasSendableContentWithoutText,
-                              canSend: widget.canSend,
-                              sendLabel: widget.sendLabel,
-                              onSend: widget.onSend,
-                              activeRunningTask: widget.activeRunningTask,
-                              onStopRunningTask: widget.onStopRunningTask,
-                              stopLabel: widget.stopLabel,
-                              busy: widget.busy,
-                              preparingSend: widget.preparingSend,
-                              compacting: widget.compacting,
-                              inlineModelControl: showInlineModelPill
-                                  ? widget.modelControl
-                                  : null,
-                              onOpenSheet: () => showAgentMobileComposerSheet(
-                                context,
-                                config: mobileConfig,
-                                canAttachContext: widget.canAttachContext,
-                                onPickFiles: widget.onPickFiles,
-                                onPickContext: widget.onPickContext,
-                                readOnly: widget.readOnly,
-                                onToggleReadOnly: widget.onToggleReadOnly,
-                                onOrganizeCapture: widget.captureId == null
-                                    ? null
-                                    : widget.onOrganizeCapture,
+                            const SizedBox(width: 8),
+                            Text(
+                              draggingPage ? '松开以引用页面' : '松开以上传文件',
+                              style: da.uiTextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: da.ink,
                               ),
                             ),
                           ],
-                        );
-                      },
-                    )
-                  else ...<Widget>[
-                    TextField(
-                      focusNode: widget.focusNode,
-                      readOnly: widget.hasPendingSteer,
-                      controller: widget.inputController,
-                      minLines: 2,
-                      maxLines: 6,
-                      style: da.uiTextStyle(
-                        fontSize: 14,
-                        height: 1.5,
-                        color: da.ink,
-                      ),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        filled: false,
-                        hintText: widget.workflow is ReplaceArticleDiagram
-                            ? '描述你想怎样修改这张图…'
-                            : widget.targetRefLabel != null
-                            ? '描述你想如何修改这份内容…'
-                            : isCompactViewport(context)
-                            ? '向 Agent 提问…'
-                            : '向 Agent 提问…（@ 引用页面或收集，/ 命令与技能）',
-                        hintStyle: da.uiTextStyle(fontSize: 14, color: da.ink2),
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.fromLTRB(
-                          16,
-                          _hasChips ? 8 : 14,
-                          16,
-                          6,
-                        ),
-                      ),
-                    ),
-                    ListenableBuilder(
-                      listenable: widget.inputController,
-                      builder: (context, _) => AgentComposerToolbar(
-                        value: widget.inputController.value,
-                        composerWidth: composerWidth,
-                        hasSendableContentWithoutText:
-                            widget.hasSendableContentWithoutText,
-                        onSupplement: widget.onSupplement,
-                        supplementLabel: widget.supplementLabel,
-                        canAttachContext: widget.canAttachContext,
-                        captureId: widget.captureId,
-                        busy: widget.busy,
-                        preparingSend: widget.preparingSend,
-                        canSend: widget.canSend,
-                        sendLabel: widget.sendLabel,
-                        onSend: widget.onSend,
-                        activeRunningTask: widget.activeRunningTask,
-                        onStopRunningTask: widget.onStopRunningTask,
-                        stopLabel: widget.stopLabel,
-                        onPickFiles: widget.onPickFiles,
-                        onPasteImage: widget.onPasteImage,
-                        onOrganizeCapture: widget.onOrganizeCapture,
-                        onPickContext: widget.onPickContext,
-                        readOnly: widget.readOnly,
-                        onToggleReadOnly: widget.onToggleReadOnly,
-                        approvalControl: widget.approvalControl,
-                        modelControl: widget.modelControl,
-                        contextMeterControl: widget.contextMeterControl,
-                        compacting: widget.compacting,
-                        scopeKey: widget.scopeKey,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              if (activeDrag)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: da.readingSurfaceSolid.withValues(alpha: 0.94),
-                        borderRadius: da.borderRadiusHeroPanel,
-                      ),
-                      child: Center(
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Icon(
-                                LucideIcons.fileText,
-                                size: 16,
-                                color: da.accentFg,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                draggingPage ? '松开以引用页面' : '松开以上传文件',
-                                style: da.uiTextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: da.ink,
-                                ),
-                              ),
-                            ],
-                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );

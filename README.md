@@ -68,7 +68,7 @@ DontsApp 把网页摘录、自己的推演和 Agent 查到的依据放在同一�
 
 ### 如果材料就在 Mac 上
 
-在 Apple 芯片 Mac 的 Agent 侧栏选「本机」，设置模型，首次发送前选项目。先问“读一下 `note.md`，评审在哪天？”核对原文后选「可编辑」，要求把周二改成周三。检查预览，点「允许一次」，然后打开文件看结果。若中途手工改过文件，请基于新内容重新检查。
+在 Apple 芯片 Mac 上打开 Agent，在新对话的输入框选「本机」，沿用账号模型，首次发送前选项目。先问“读一下 `note.md`，评审在哪天？”核对原文后选「可编辑」，要求把周二改成周三。检查预览，点「允许一次」，然后打开文件看结果。若中途手工改过文件，请基于新内容重新检查。
 
 应用自带 Java。文件工具和获准的 Shell 在这台 Mac 上运行。使用在线模型时，助手选入上下文的内容仍会发给模型服务。**每段对话固定在创建时选择的一端。** [本机权限与命令](docs/agent-local.md) · [掉线或重启后怎么继续](docs/agent-local.md#掉线或重启后怎么继续)
 
@@ -125,7 +125,7 @@ DontsApp 的服务端使用 Java 25 与 Spring Boot，身份、附件、知识�
 
 ![工作区、自动化工具和公开阅读页连接同一个 Java 后端，PostgreSQL 保存正文与历史，Redis 管理会话和缓存，私有 S3 保存文件。](docs/assets/system-map.svg)
 
-云端和 Mac 共用可嵌入的 [Java Agent Runtime](backend/docs/designs/agent-core.md#在-java-宿主中执行一轮)。AgentScope 运行模型循环、持久化任务和后台分工。云端宿主连接 PostgreSQL 和业务服务，Mac 宿主通过应用私有管道接收请求，在 SQLite 保存会话。两端各自验证身份、权限和写入结果。[架构与数据模型](docs/architecture.md#同一份-java-代码如何在两端运行)
+云端和 Mac 共用可嵌入的 [Java Agent Runtime](backend/docs/designs/agent-core.md#在-java-宿主中执行一轮)。AgentScope 运行模型循环、持久化任务和后台分工。云端宿主连接 PostgreSQL 和业务服务，Mac 宿主通过应用私有管道接收请求，在 SQLite 保存会话。两端各自验证身份、权限和写入结果。模型调用统一经过 DontsApp 服务端。消息和用到的项目内容会发送给所选模型。[架构与数据模型](docs/architecture.md#同一份-java-代码如何在两端运行)
 
 ### 三个值得从源码里追的问题
 

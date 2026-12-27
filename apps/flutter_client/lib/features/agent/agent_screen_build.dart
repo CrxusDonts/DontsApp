@@ -11,10 +11,14 @@ extension _AgentScreenBuild on _AgentScreenState {
             constraints.hasBoundedWidth && constraints.maxWidth < mediaWidth
             ? constraints.maxWidth
             : mediaWidth;
+        // The shared desktop sidebar has already consumed its width. Use the
+        // window to select the layout, and the column to size its controls.
         final compact = agentIsCompactMobile(
           context,
           isMobileOverride: config.isMobile,
-          width: effectiveWidth,
+          width: _usesShellSidebarSlot && config.localAgent != null
+              ? mediaWidth
+              : effectiveWidth,
         );
         final foldableWide =
             config.onClose == null &&
@@ -40,6 +44,25 @@ extension _AgentScreenBuild on _AgentScreenState {
                   ? kWorkspaceSidebarDefaultWidth
                   : (narrow ? 196.0 : 220.0))
             : 0.0;
+        Widget frame(Widget content) => AgentScreenSidebarFrame(
+          usesShellSidebar: usesShellSidebar,
+          unifiedSidebar: unifiedSidebar,
+          sidebarVisible: sidebarVisible,
+          narrow: narrow,
+          standalone: config.onClose == null,
+          foldableWide: foldableWide,
+          preferences: config.workspacePreferences,
+          sidebar: usesShellSidebar
+              ? const SizedBox.shrink()
+              : _buildSidebarWidget(
+                  header: foldableWide ? null : config.sidebarHeader,
+                  footer: foldableWide ? null : config.sidebarFooter,
+                  touchMode: foldableWide ? true : null,
+                ),
+          content: content,
+        );
+        if (_isLocal) return frame(_localPanel());
+
         final pane = _workspacePane.layout(
           constraints.maxWidth,
           historyWidth,
@@ -70,7 +93,10 @@ extension _AgentScreenBuild on _AgentScreenState {
             : const <Map<String, dynamic>>[];
         final showComposer = focusTask == null;
         final home =
-            _location.view == AgentView.home &&
+            (_location.view == AgentView.home ||
+                (_location.view == AgentView.draft &&
+                    config.localAgent != null &&
+                    !_hasPresetContext)) &&
             vm.uncreatedMessage == null &&
             vm.id == null &&
             !_navigation.switching;
@@ -180,7 +206,25 @@ extension _AgentScreenBuild on _AgentScreenState {
           composerKey: _composerKey,
           showComposer: showComposer,
           home: home,
-          desktopHomeComposer: home && !compact && showComposer,
+          desktopHome: home && !compact && showComposer
+              ? _desktopHome(
+                  KeyedSubtree(
+                    key: _composerKey,
+                    child: _buildComposer(maxWidth: mainColumnMaxWidth),
+                  ),
+                  _draftStart(
+                    showHeading: false,
+                    centered: true,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                )
+              : null,
+          executionPlace: config.localAgent == null
+              ? null
+              : AgentExecutionPlace.cloud,
+          onCreateElsewhere: config.localAgent != null && vm.id != null
+              ? () => unawaited(_visitLocal())
+              : null,
           switching: _navigation.switching,
           loadingConversationId: _navigation.loadingConversationId,
           forking: _navigation.forking,
@@ -217,6 +261,7 @@ extension _AgentScreenBuild on _AgentScreenState {
               : null,
           onCreateConversation: _newDraft,
           onSettings: _openSettings,
+          onConfigureModel: _model.choice.manage,
           onOpenMemorySettings: () =>
               unawaited(_openSettings(initialTab: AgentSettingsTab.memory)),
           onExpand: () => _expandToFullPage(context),
@@ -303,20 +348,8 @@ extension _AgentScreenBuild on _AgentScreenState {
           ],
         );
 
-        final conversation = AgentScreenSidebarFrame(
-          usesShellSidebar: usesShellSidebar,
-          unifiedSidebar: unifiedSidebar,
-          sidebarVisible: sidebarVisible,
-          narrow: narrow,
-          standalone: config.onClose == null,
-          foldableWide: foldableWide,
-          preferences: config.workspacePreferences,
-          sidebar: _buildSidebarWidget(
-            header: foldableWide ? null : config.sidebarHeader,
-            footer: foldableWide ? null : config.sidebarFooter,
-            touchMode: foldableWide ? true : null,
-          ),
-          content: ExcludeSemantics(
+        final conversation = frame(
+          ExcludeSemantics(
             excluding: modal,
             child: ExcludeFocus(excluding: modal, child: mainStage),
           ),

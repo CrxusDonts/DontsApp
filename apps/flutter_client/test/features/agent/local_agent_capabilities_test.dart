@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_process.dart';
-import 'package:dontsapp_client/features/agent/local/local_agent_screen.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_storage.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_thread.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
@@ -34,14 +32,8 @@ void main() {
       ),
     );
     addTearDown(vm.dispose);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: workspaceTheme(Brightness.light),
-        home: LocalAgentScreen(controller: vm, onCloud: () {}),
-      ),
-    );
+    await tester.pumpWidget(localAgentTestApp(vm));
     await tester.pumpAndSettle();
-    await vm.configure(LocalProvider.openai, 'demo', 'test-secret');
     const workspace = '/tmp/示例 项目';
     await vm.chooseWorkspace(pick: () async => workspace);
     await tester.pumpAndSettle();
@@ -54,7 +46,7 @@ void main() {
 
     void expectShellNotice() {
       expect(find.textContaining('可修改或删除项目文件'), findsOneWidget);
-      expect(find.textContaining('不能联网，输出会发给模型'), findsOneWidget);
+      expect(find.textContaining('不能联网，输出经服务端发给模型'), findsOneWidget);
       expect(find.textContaining('退出码非零、停止或超时都不会回滚'), findsOneWidget);
     }
 
@@ -213,7 +205,7 @@ void main() {
     expect(find.textContaining('项目文件和 Git 仓库均为只读'), findsOneWidget);
     expect(find.textContaining('索引和提交历史'), findsOneWidget);
     expect(find.textContaining('以往的敏感内容'), findsOneWidget);
-    expect(find.textContaining('不能联网，输出会发给模型'), findsOneWidget);
+    expect(find.textContaining('不能联网，输出经服务端发给模型'), findsOneWidget);
     expect(find.text('完整命令 · /bin/sh'), findsOneWidget);
     expect(find.textContaining('可修改或删除项目文件'), findsNothing);
     await tap(find.text('允许一次'));
@@ -359,12 +351,7 @@ void main() {
         outbox: LocalAgentMemoryOutbox(),
       ),
     );
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: workspaceTheme(Brightness.light),
-        home: LocalAgentScreen(controller: vm, onCloud: () {}),
-      ),
-    );
+    await tester.pumpWidget(localAgentTestApp(vm));
     await tester.pumpAndSettle();
     Future<void> tap(Finder finder) async {
       await tester.ensureVisible(finder);
@@ -412,14 +399,8 @@ void main() {
     final vm = helper.start(storage);
     const endpoint = 'https://docs.example.org/mcp';
     const name = 'search_docs';
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: workspaceTheme(Brightness.light),
-        home: LocalAgentScreen(controller: vm, onCloud: () {}),
-      ),
-    );
+    await tester.pumpWidget(localAgentTestApp(vm));
     await tester.pumpAndSettle();
-    await vm.configure(LocalProvider.openai, 'test-model', 'test-secret');
     Future<void> tap(Finder finder) async {
       await tester.ensureVisible(finder);
       await tester.tap(finder);
@@ -542,14 +523,8 @@ void main() {
         outbox: LocalAgentMemoryOutbox(),
       ),
     );
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: workspaceTheme(Brightness.light),
-        home: LocalAgentScreen(controller: vm, onCloud: () {}),
-      ),
-    );
+    await tester.pumpWidget(localAgentTestApp(vm));
     await tester.pumpAndSettle();
-    await vm.configure(LocalProvider.openai, 'test-model', 'test-secret');
     vm.current.draft = '请分工检查两个文档';
     await vm.send();
     final task = vm.current.taskId;

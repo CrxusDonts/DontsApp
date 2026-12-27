@@ -200,29 +200,21 @@ extension _DontsAppRoutes on _DontsAppState {
   Widget _agentPage(Uri uri) {
     final location = readAgentLocation(uri);
     final local = _localAgent;
-    if (location.view == AgentView.local) {
+    if (location.view == AgentView.local && local == null) {
       return LocalAgentScreen(
-        key: ObjectKey(local),
-        controller: local,
-        onCloud: () => _router.go(_cloudAgentPath),
+        controller: null,
+        onCloud: () => _router.go('/agent'),
       );
     }
+    // The local route carries no cloud context and never contains a project path.
+    final inCloud = location.view != AgentView.local;
+    final document = inCloud ? uri.queryParameters['document'] : null;
+    final captures = inCloud
+        ? uri.queryParametersAll['capture'] ?? const <String>[]
+        : const <String>[];
     return AgentScreen(
       key: ValueKey(widget.session.account?.id),
-      sidebarHeader: local == null
-          ? null
-          : LocalAgentSwitcher(
-              controller: local,
-              local: false,
-              onChanged: () {
-                if (local.closed ||
-                    _router.routeInformationProvider.value.uri != uri) {
-                  return;
-                }
-                _cloudAgentPath = uri.toString();
-                _router.go(agentLocationPath(agentLocation(AgentView.local)));
-              },
-            ),
+      localAgent: local,
       location: location,
       draftBook: _agentDrafts,
       onLocationChanged: (location) => _router.go(agentLocationPath(location)),
@@ -230,18 +222,13 @@ extension _DontsAppRoutes on _DontsAppState {
       authenticatedScope: _authenticatedAccount,
       onOpenSettings: _openAgentSettings,
       onOpenSettingsSection: _openAgentSettingsSection,
-      documentId: uri.queryParameters['document'],
-      captureId: switch (uri.queryParametersAll['capture']) {
-        [final single] => single,
-        _ => null,
-      },
-      captureIds: uri.queryParametersAll['capture'] ?? const [],
+      documentId: document,
+      captureId: captures.singleOrNull,
+      captureIds: captures,
       onReviewWorkflowDocument: _reviewWorkflowDocument,
       onOpenDocument: (id) => _navigate(_appLocation('/documents', {'id': id})),
       beforeDocumentWrite: (_) => _canLeave(),
-      onBusinessApplied: () => _refreshAfterAgentBusiness(
-        documentId: uri.queryParameters['document'],
-      ),
+      onBusinessApplied: () => _refreshAfterAgentBusiness(documentId: document),
       onAttentionChanged: _updateAgentAttention,
       isMobile: _isMobile,
       mobileTopBar: _buildAgentMobileTopBar(),

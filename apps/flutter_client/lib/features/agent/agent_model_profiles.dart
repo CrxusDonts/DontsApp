@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../../data/api_client.dart';
 import 'agent_protocol.dart';
 
@@ -50,6 +52,64 @@ class AgentModelCatalog {
     'catalogRevision': revision,
   };
 }
+
+/// One account-scoped snapshot for the new-conversation picker on either host.
+/// Existing cloud conversations still resolve their own server-side selection.
+class AgentModelCatalogSource extends ChangeNotifier {
+  AgentModelCatalogSource(this.api);
+  final ApiClient api;
+  Map<String, dynamic>? _catalog;
+  Map<String, dynamic>? get catalog => _catalog;
+  Future<void>? _loading;
+  bool get loading => _loading != null;
+  bool _disposed = false;
+  bool failed = false;
+
+  Future<void> load({bool refresh = false}) {
+    if (_loading case final running?) return running;
+    if (_disposed || (!refresh && _catalog != null && !failed)) {
+      return Future.value();
+    }
+    return _loading = _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final value = await readAgentModelCatalog(api);
+      if (_disposed) return;
+      remember(value.forPicker());
+    } catch (_) {
+      if (!_disposed) failed = true;
+    } finally {
+      _loading = null;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  void remember(Map<String, dynamic> value) {
+    // A cloud conversation can deliver its snapshot after Settings closed.
+    if (_disposed || identical(_catalog, value)) return;
+    final incoming = value['revision'];
+    final latest = _catalog?['revision'];
+    if (latest is int && (incoming is! int || incoming < latest)) return;
+    _catalog = value;
+    failed = false;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _catalog = null;
+    super.dispose();
+  }
+}
+
+/// Only currently usable profiles appear in the account picker or serve a new turn.
+Iterable<Map<String, dynamic>> availableAgentProfiles(
+  Map<String, dynamic>? catalog,
+) =>
+    agentList(catalog?['items'])
+        .where((p) => p['enabled'] == true && p['archived'] != true);
 
 Future<AgentModelCatalog> readAgentModelCatalog(ApiClient api) async {
   try {

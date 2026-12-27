@@ -5,6 +5,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:path_provider/path_provider.dart';
 
+import '../../../data/api_client.dart';
+import 'local_model_transport.dart';
+
 typedef LocalPayload = Map<String, dynamic>;
 
 class LocalAgentFailure implements Exception {
@@ -25,8 +28,11 @@ class LocalAgentFailure implements Exception {
     'workspace_reauthorize' => '请点击项目名称，重新选择原目录授权后再发送。',
     'busy' => '本机任务仍在运行，请先停止任务。',
     'operation_conflict' => '发送记录冲突，请重新连接并核对对话。',
-    'model_auth' => '模型认证失败，请检查本机 API Key。',
-    'model_unavailable' => '模型暂不可用，请检查网络和模型名称。',
+    'model_auth' => '无法验证当前账号或模型服务，请检查登录状态和模型设置。',
+    'model_unavailable' => '模型服务暂不可用，请检查网络后重试。',
+    'model_changed' => '原模型配置已变更，请重新选择模型或停止原任务。',
+    'catalog_unavailable' => '暂时无法读取模型服务，请检查网络后重试。',
+    'model_missing' => '请先在设置的模型服务中配置可用模型。',
     'storage_error' => '无法访问本机记录。请检查权限、可用空间和应用版本，记录也可能已损坏。',
     'outbox_cleanup' => '本机已接收消息，但未能清理待发记录。重连时会再次核对，无需重发。',
     'conversation_full' => '这段对话已达到容量上限，请新建本机对话。',
@@ -39,10 +45,7 @@ class LocalAgentFailure implements Exception {
     'compact_timeout' => '还没收到压缩结果。可以先切换到其他对话，收到回执后会更新这里的上下文。',
     'too_long' => '单条消息最多 65,536 个字符，请分段发送。',
     'mcp_changed' => '外部工具连接已变更或不可用。请核对连接，待发消息需改为草稿后重新勾选。',
-    'mcp_credential_conflict' => '请为模型和外部工具使用不同的密钥。',
-    'model_name' => '请输入有效的模型 ID，最长 160 个字符。',
-    'key_format' => 'API Key 格式不正确，请检查是否含有空格或换行。',
-    'missing_key' => '请先设置本机模型和 API Key。',
+    'mcp_credential_conflict' => '外部工具的名称或地址中不能包含密钥。',
     'child_expired' => '这项子任务已结束或不再属于当前任务。',
     'budget_exhausted' => '本轮模型请求或工具次数已用尽，请缩小任务范围后继续。',
     'approval_expired' => '这次审批已失效，请核对任务状态。',
@@ -59,11 +62,14 @@ class LocalAgentFailure implements Exception {
 class LocalAgentProcess {
   LocalAgentProcess(
     this.scope, {
+    required this._api,
     this.launch,
     this.supportDirectory = getApplicationSupportDirectory,
   });
 
   final String scope;
+  final ApiClient _api;
+  LocalModelTransport? _models;
   final Future<Process> Function(String scope)? launch;
   final Future<Directory> Function() supportDirectory;
   final _events = StreamController<LocalPayload>.broadcast();
@@ -116,6 +122,14 @@ class LocalAgentProcess {
       throw const LocalAgentFailure('disconnected');
     }
     _process = process;
+    _models = LocalModelTransport(_api, (id, data) {
+      if (!identical(process, _process)) return;
+      try {
+        _write(process, 'modelFrame', id, {'callId': id, 'data': data});
+      } catch (_) {
+        _disconnect(process);
+      }
+    });
     void end([Object? _]) => _disconnect(process);
     unawaited(process.stdin.done.catchError(end));
     unawaited(process.stderr.drain<void>().catchError(end));
@@ -137,7 +151,7 @@ class LocalAgentProcess {
         );
     try {
       final result = await request('hello');
-      if (result['version'] != 5) {
+      if (result['version'] != 6) {
         throw const LocalAgentFailure('incompatible');
       }
     } catch (_) {
@@ -159,7 +173,25 @@ class LocalAgentProcess {
     throw const LocalAgentFailure('incompatible');
   }
 
+  void _write(Process process, String method, String id, LocalPayload params) {
+    final line = jsonEncode({'id': id, 'method': method, 'params': params});
+    process.stdin.add(utf8.encode('$line\n'));
+  }
+
   void _receive(LocalPayload data) {
+    switch (data['event']) {
+      case 'modelRequest':
+        final transport =
+            _models ?? (throw const LocalAgentFailure('model_auth'));
+        transport.start(
+          data['callId'] as String,
+          data['request'] as LocalPayload,
+        );
+        return;
+      case 'modelCancel':
+        _models?.cancel(data['callId'] as String);
+        return;
+    }
     if (data['event'] is String) {
       _events.add(data);
       return;
@@ -185,8 +217,7 @@ class LocalAgentProcess {
     final pending = Completer<LocalPayload>();
     _pending[id] = pending;
     try {
-      final line = jsonEncode({'id': id, 'method': method, 'params': params});
-      process.stdin.add(utf8.encode('$line\n'));
+      _write(process, method, id, params);
     } catch (_) {
       _disconnect(process);
     }
@@ -216,6 +247,8 @@ class LocalAgentProcess {
   void _disconnect(Process process, [String? code = 'disconnected']) {
     if (!identical(process, _process)) return;
     _process = null;
+    _models?.dispose();
+    _models = null;
     for (final request in _pending.values) {
       request.completeError(LocalAgentFailure(code ?? 'disconnected'));
     }

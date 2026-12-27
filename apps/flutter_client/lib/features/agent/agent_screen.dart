@@ -29,7 +29,9 @@ import 'agent_delegated_tasks.dart';
 import 'agent_draft_start.dart';
 import 'agent_effort_options.dart';
 import 'agent_excerpt.dart';
+import 'agent_execution_place.dart';
 import 'agent_goal_operation.dart';
+import 'agent_home.dart';
 import 'agent_input_files.dart';
 import 'agent_input_uploads.dart';
 import 'agent_instruction_editor.dart';
@@ -55,15 +57,20 @@ import 'agent_workflow.dart';
 import 'agent_workspace.dart';
 import 'agent_workspace_article_flow.dart';
 import 'agent_workspace_pane.dart';
+import 'local/local_agent_controller.dart';
+import 'local/local_agent_details.dart';
+import 'local/local_agent_screen.dart';
 
 part 'agent_screen_actions.dart';
 part 'agent_screen_build.dart';
+part 'agent_screen_execution.dart';
 part 'agent_screen_run_composer.dart';
 
 class AgentScreen extends StatelessWidget {
   const AgentScreen({
     super.key,
     required this.api,
+    this.localAgent,
     this.documentId,
     this.captureId,
     this.captureIds = const [],
@@ -97,6 +104,7 @@ class AgentScreen extends StatelessWidget {
   });
 
   final ApiClient api;
+  final LocalAgentController? localAgent;
   final String? documentId, captureId;
   final List<String> captureIds;
   final AgentLocation? location;
@@ -146,11 +154,11 @@ class AgentScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      AgentSoftTheme(child: _AgentSession(this));
+      AgentSoftTheme(child: _AgentSession(this, key: ObjectKey(localAgent)));
 }
 
 class _AgentSession extends StatefulWidget {
-  const _AgentSession(this.config);
+  const _AgentSession(this.config, {super.key});
   final AgentScreen config;
 
   @override
@@ -279,7 +287,11 @@ class _AgentScreenState extends State<_AgentSession> {
           : () => config.authenticatedScope?.call(),
       onAutoAppliedBusiness: _handleBusinessApplied,
     );
-    _model = AgentComposerModel(vm)..addListener(_refresh);
+    _model = AgentComposerModel(
+      vm,
+      models: config.localAgent?.models,
+      onOpenModels: _openAccountModels,
+    )..addListener(_refresh);
     final service = AssetService(config.api);
     uploads = AgentInputUploads(
       upload:
@@ -396,6 +408,7 @@ class _AgentScreenState extends State<_AgentSession> {
       onNotice: _showNotice,
     )..addListener(_refresh);
     vm.addListener(_changed);
+    _attachLocal(config.localAgent);
     vm.loadList();
     unawaited(vm.loadApprovalSettings());
     if (_location.conversation case final id? when id.isNotEmpty) {
@@ -499,6 +512,7 @@ class _AgentScreenState extends State<_AgentSession> {
 
   @override
   void dispose() {
+    config.localAgent?.removeListener(_localChanged);
     _sidebarSlot?.unbind('/agent', _sidebarSlotOwner);
     _draft.files = uploads.entries;
     _draft.remember(vm.id, _navigation.account());

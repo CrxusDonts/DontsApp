@@ -21,8 +21,11 @@ extension LocalAgentHistory on LocalAgentController {
     return data;
   }
 
-  Future<LocalThread> _read(String id) async =>
-      LocalThread.read(await _get(id));
+  Future<LocalThread> _read(String id) async {
+    final thread = LocalThread.read(await _get(id));
+    if (_nextModels[id] case final model?) thread.model = model;
+    return thread;
+  }
 
   Future<LocalPayload> _earlier(String id, String cursor) async {
     final page = await _process.request('history', {
@@ -101,12 +104,18 @@ extension LocalAgentHistory on LocalAgentController {
   }) async {
     if (!canCompact) return null;
     final thread = current;
+    _error = null;
+    final LocalModel model;
+    try {
+      model = _requireModel(thread);
+    } on LocalAgentFailure catch (error) {
+      thread.compactionFailure = error;
+      _notify();
+      return null;
+    }
     final operation = const Uuid().v4();
-    final selected = models;
-    var timedOut = false;
     thread.compactionOperation = operation;
     thread.compactionFailure = null;
-    _error = null;
     _notify();
 
     bool ownsRequest() =>
@@ -116,21 +125,10 @@ extension LocalAgentHistory on LocalAgentController {
 
     Future<({int turns, int chars})?> summarize() async {
       try {
-        final model =
-            selected.model ?? (throw const LocalAgentFailure('missing_key'));
-        final credentials = await _storage.resumeCredentials(
-          selected.selected,
-          model,
-        );
-        if (!ownsRequest() || timedOut) return null;
-        if (models == selected) models = credentials.models;
-        final authorization =
-            credentials.authorization ??
-            (throw const LocalAgentFailure('missing_key'));
         final reply = await _process.request('compact', {
           'conversationId': thread.id,
           'operationId': operation,
-          ...authorization,
+          'model': model.toJson(),
           'workspace': ?thread.workspace,
           'workspaceIdentity': ?thread.workspaceIdentity,
           'instruction': ?instruction,
@@ -151,6 +149,9 @@ extension LocalAgentHistory on LocalAgentController {
         throw const LocalAgentFailure('incompatible');
       } catch (failure) {
         if (ownsRequest() && _process.connected) {
+          if (failure is LocalAgentFailure && failure.code == 'model_changed') {
+            unawaited(refreshModels());
+          }
           thread.compactionFailure = failure is LocalAgentFailure
               ? failure
               : const LocalAgentFailure('storage_error');
@@ -168,9 +169,8 @@ extension LocalAgentHistory on LocalAgentController {
     // A timeout is not a cancellation receipt. The helper may still be
     // finishing this summary. Keep its thread and the shared process alive.
     return summarize().timeout(
-      const Duration(minutes: 3),
+      Duration(seconds: model.requestTimeoutSeconds),
       onTimeout: () {
-        timedOut = true;
         if (ownsRequest()) {
           thread.compactionFailure = const LocalAgentFailure('compact_timeout');
           _notify();

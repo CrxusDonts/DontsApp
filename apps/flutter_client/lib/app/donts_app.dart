@@ -144,7 +144,7 @@ class _DontsAppState extends State<DontsApp> {
   AgentDraftBook _agentDrafts = {};
   String? _draftOwner;
   LocalAgentController? _localAgent;
-  String _cloudAgentPath = '/agent';
+  bool _cloudAgentHasAttention = false;
   bool _captureOnOpen = false;
   ({DocumentWorkspaceCommand command, String title, Account owner})?
   _documentCommandOnOpen;
@@ -239,14 +239,18 @@ class _DontsAppState extends State<DontsApp> {
   void _accountChanged() {
     final owner = widget.session.account?.id;
     if (_authenticatedAccount() == null || owner != _draftOwner) {
-      _localAgent?.dispose();
+      _localAgent
+        ?..removeListener(_syncAgentAttention)
+        ..dispose();
       _localAgent = null;
-      _cloudAgentPath = '/agent';
+      _cloudAgentHasAttention = false;
+      _syncAgentAttention();
     }
     if (supportsLocalAgent && !_isMobile && _authenticatedAccount() != null) {
       _localAgent ??= LocalAgentController(
         LocalAgentStorage(widget.session.api.origin, owner!),
-      );
+        api: widget.session.api,
+      )..addListener(_syncAgentAttention);
     }
     if (owner != _draftOwner) {
       WorkspaceHome.clearCacheForApi(widget.session.api);
@@ -267,7 +271,16 @@ class _DontsAppState extends State<DontsApp> {
   }
 
   void _updateAgentAttention(bool hasAttention) {
+    _cloudAgentHasAttention = hasAttention;
+    _syncAgentAttention();
+  }
+
+  void _syncAgentAttention() {
     if (!mounted) return;
+    final local = _localAgent;
+    final hasAttention =
+        _cloudAgentHasAttention ||
+        (local != null && (local.awaitingApproval || local.running));
     if (_agentHasAttention.value != hasAttention) {
       _agentHasAttention.value = hasAttention;
     }
@@ -445,7 +458,9 @@ class _DontsAppState extends State<DontsApp> {
     widget.session.removeListener(_accountChanged);
     _preferences.removeListener(_handlePreferencesChanged);
     _preferences.dispose();
-    _localAgent?.dispose();
+    _localAgent
+      ?..removeListener(_syncAgentAttention)
+      ..dispose();
     _agentContext.dispose();
     _sidebarHidden.dispose();
     _sidebarSlot.dispose();

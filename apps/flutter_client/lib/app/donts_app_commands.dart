@@ -78,9 +78,8 @@ extension _DontsAppCommands on _DontsAppState {
   ) async {
     final context = _navigator.currentContext;
     if (!mounted || context == null) return;
-    final category = section == 'connections'
-        ? SettingsCategory.connections
-        : SettingsCategory.agent;
+    final category =
+        SettingsCategory.values.asNameMap()[section] ?? SettingsCategory.agent;
     await showDaDialog<void>(
       context: context,
       builder: (context) {

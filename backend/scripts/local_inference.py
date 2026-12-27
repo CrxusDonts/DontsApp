@@ -1,6 +1,8 @@
 """Isolated test host for the signed helper. Only the authenticated client speaks HTTP."""
 import http.client
 import json
+import os
+import subprocess
 from pathlib import Path
 import secrets
 import tempfile
@@ -55,6 +57,19 @@ def with_account_model(args, exercise):
             return runtime.exercise_agent(False, False, account_check=run)
         finally:
             runtime.close()
+
+
+def exercise_flutter(args, root, launcher):
+    # Only an ephemeral session for this fixture. Never put credentials in build definitions.
+    port, session = args.model_service
+    env = {k: v for k, v in os.environ.items() if k in (
+        "PATH", "HOME", "TMPDIR", "LANG", "USER", "PUB_CACHE", "FLUTTER_ROOT")}
+    env.update(DONTS_TEST_MODEL_PORT=str(port), DONTS_TEST_DEVICE_SESSION=session)
+    subprocess.run(["flutter", "test", "--no-pub", "--reporter=expanded",
+                    "--dart-define=DONTS_AGENT_EXECUTABLE=" + str(launcher),
+                    "test/features/agent/local_model_transport_test.dart"],
+                   cwd=root / "apps/flutter_client", env=env, timeout=320, check=True)
+    print("Authenticated Flutter and local Agent passed:", args.account_model["modelName"])
 
 
 class ModelRelay:

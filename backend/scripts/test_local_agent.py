@@ -430,11 +430,19 @@ def main():
     mode.add_argument("--verify-bundle", type=Path, metavar="LAUNCHER",
                       help="Run approval, receipt and restart checks offline before signing the app.")
     parser.add_argument("--model")
+    parser.add_argument("--flutter", action="store_true",
+                        help="Use the Flutter controller, actual client transport and packaged helper")
     parser.add_argument("--edits", action="store_true")
     parser.add_argument("--shell", action="store_true")
     parser.add_argument("--features", action="store_true",
                         help="Exercise project search, built-in skills and an interactive answer")
     options = parser.parse_args()
+    if options.flutter:
+        if not options.provider or options.edits or options.shell or options.features:
+            parser.error("--flutter requires --provider and runs its own project scenario")
+        from local_inference import exercise_flutter
+        with_account_model(options, lambda: exercise_flutter(options, ROOT.parent, LAUNCHER))
+        return
     if options.verify_bundle is not None:
         if options.model or options.edits or options.shell or options.features:
             parser.error("Model options require --provider")

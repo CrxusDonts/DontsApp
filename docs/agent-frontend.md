@@ -8,14 +8,14 @@
 
 ## 打开对话
 
-在 Apple 芯片 Mac 上打开 Agent，先看侧栏的「云端」和「本机」。切换时看到的是两份独立的对话列表。**一段对话始终在创建它的那一端执行。** 要换执行位置，在另一端发起新对话。
+在 Apple 芯片 Mac 上打开 Agent，侧栏会按时间排列两端的对话，云朵和电脑图标标明执行位置。新对话从输入框选择位置。**首条消息受理后，位置固定。** 已有对话的标题栏可以在另一端新建对话，原来的消息、草稿和资料不会被带过去。
 
 | 想做的事 | 从哪里开始 | 离开后会怎样 |
 | --- | --- | --- |
 | 修改知识库文章，在手机上审批 | Web、macOS 或 Android 的云端对话 | 服务器继续执行。登录同一账号的设备可查看进度和提案 |
 | 阅读 `note.md`，在项目里更新文件 | Apple 芯片 Mac 的[本机对话](../apps/flutter_client/lib/features/agent/local/local_agent_screen.dart) | 切到云端或其他文档时仍可运行。退出账号会断开本机进程。历史留在原 Mac |
 
-[本机控制器](../apps/flutter_client/lib/features/agent/local/local_agent_controller.dart)由当前登录会话持有。Web、Android 和 Intel Mac 使用云端。两类对话共用消息呈现和交互演示，项目授权、模型设置、草稿和待发内容各自独立。使用在线模型时，实际送入上下文的内容会发给模型服务。详见[一段对话在哪里运行](agent-runtime.md#一段对话在哪里运行)。
+[本机控制器](../apps/flutter_client/lib/features/agent/local/local_agent_controller.dart)由当前登录会话持有。Web、Android 和 Intel Mac 使用云端。两类对话共用模型选择器、消息呈现和交互演示，项目授权、草稿和待发内容按位置隔离。两端发送给模型的上下文都经过 DontsApp 服务端。详见[一段对话在哪里运行](agent-runtime.md#一段对话在哪里运行)。
 
 ### 找到云端任务
 
@@ -47,7 +47,7 @@
 
 ### 在 Mac 上选择项目
 
-打开右上角的「本机模型」，选择 GPT Responses 或 Gemini，填写模型 ID 和 API Key，点「保存并使用」。密钥按服务地址和账号保存在本机钥匙串，云端的模型设置不会带过来。
+在新对话输入框选「本机」。点模型名可以改选账号中启用的模型，并调整支持的思考强度。账号还没配置可用模型时，进入「设置 → 模型服务」配置。网络暂时不可用时，仍能查阅本机记录和编辑草稿。模型配置已变更时，重新选择后再发。
 
 可以直接提问。需要查阅文件时，在首次发送前点「选择项目」，再打开「项目权限」。第一条消息受理后，目录和目录身份随对话固定。换目录或给未选项目的对话添加目录，都要新建对话。
 
@@ -184,14 +184,14 @@ Flutter 流式接收超时为 45 秒。Web 和 Flutter 为云端手动压缩的�
 | 看到什么 | 下一步 |
 | --- | --- |
 | 消息尚未确认发送 | 客户端先用原会话、操作号和原文核对是否已受理。已经受理就清理对应待发记录。尚未确认时可点「重试发送」，沿用原操作号、模型和权限。项目身份、命令权限或外部连接无法核对时，点「改为草稿」，重新选择授权 |
-| 等待恢复 | 客户端按原模型、项目和所需的 MCP 连接分组核对。按提示点「重新授权」「选择模型」「核对连接」或「继续任务」。原目录被同名目录替换后不能沿用原授权。确认各组之前，可以保留草稿，也可以直接停止未恢复的任务，无需补齐密钥 |
+| 等待恢复 | 客户端按原账号模型版本、项目和所需的 MCP 连接分组核对。按提示重新授权目录、核对连接或继续任务。同名目录不能顶替原目录。原模型不可用时可停止未恢复的任务，再选择可用模型 |
 | 待确认 | 进程断开后旧预览失效。绑定原授权并恢复后，重新核对原请求，再点「允许一次」或「拒绝」。重连不会自动批准 |
 | 提交决定时报错，原预览仍在 | 执行器先通知原任务读取决定，再保存你的选择。两步都成功后才撤下预览。排除故障后可在原卡片重试。若提示审批已失效，先核对最新状态。见[本机审批与断线处理](agent-local.md#掉线或重启后怎么继续) |
 | 已经点过允许，随后掉线 | 先看「本机执行记录」。已经记录的决定可以接着处理。若操作已派发却没有确定结果，先核实文件或外部服务的实际状态，助手不会自动重做 |
 
 本机同一任务最多请求模型 24 次，从受理起最长 15 分钟。等待审批也计时。重启、恢复和后台接续沿用原任务的剩余额度。还有任务待恢复时，先恢复或停止，再发送新消息或追加指令。已经恢复的后台分工可以与新问题并行。主 Agent 唤醒时保留正在编辑的草稿，并提供停止操作。
 
-[本机协议](../backend/agent-local/src/main/java/com/donts/backend/agent/local/LocalHost.java)使用私有管道版本 5。`get.children` 包含所有页里仍在运行或待汇报的子任务。`wake` 沿用原 `taskId`，另分配 `operationId`。审批和停止必须指向正在操作的那一轮。见[本机协议与翻页](agent-protocol.md#本机怎样区分每一轮)、[恢复逻辑](../apps/flutter_client/lib/features/agent/local/local_agent_recovery.dart)和[审批重启回归](../apps/flutter_client/test/features/agent/local_agent_approval_test.dart)。
+[本机协议](../backend/agent-local/src/main/java/com/donts/backend/agent/local/LocalHost.java)使用私有管道版本 6。`get.children` 包含所有页里仍在运行或待汇报的子任务。`wake` 沿用原 `taskId`，另分配 `operationId`。审批和停止必须指向正在操作的那一轮。见[本机协议与翻页](agent-protocol.md#本机怎样区分每一轮)、[恢复逻辑](../apps/flutter_client/lib/features/agent/local/local_agent_recovery.dart)和[审批重启回归](../apps/flutter_client/test/features/agent/local_agent_approval_test.dart)。
 
 ## 复现跨端验收
 

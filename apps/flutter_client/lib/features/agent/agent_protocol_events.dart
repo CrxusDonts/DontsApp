@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../../data/event_stream.dart';
 import '../../ui/core/da_formatters.dart';
 
 class ResyncRequired implements Exception {}
@@ -155,7 +156,8 @@ class AgentMemoryUpdateItem {
       other.revoked == revoked;
 
   @override
-  int get hashCode => Object.hash(id, topic, content, revision, action, revoked);
+  int get hashCode =>
+      Object.hash(id, topic, content, revision, action, revoked);
 }
 
 const Object _agentMemoryUnset = Object();
@@ -455,31 +457,15 @@ Stream<AgentEvent> parseAgentEvents(
   Stream<List<int>> bytes,
   String conversationId,
 ) async* {
-  var buffer = '';
-  await for (final chunk in bytes.transform(utf8.decoder)) {
-    buffer += chunk;
-    if (buffer.length > 196608) throw ResyncRequired();
-    while (true) {
-      final boundary = RegExp(r'\r?\n\r?\n').firstMatch(buffer);
-      if (boundary == null) break;
-      final frame = buffer.substring(0, boundary.start);
-      buffer = buffer.substring(boundary.end);
-      final lines = frame.split(RegExp(r'\r?\n'));
-      final eventLines = lines.where((line) => line.startsWith('event:'));
-      final kind = eventLines.isEmpty
-          ? ''
-          : eventLines.last.substring(6).replaceFirst(RegExp(r'^ '), '');
-      if (kind == 'heartbeat') continue;
-      final data = lines
-          .where((line) => line.startsWith('data:'))
-          .map((line) => line.substring(5).replaceFirst(RegExp(r'^ '), ''))
-          .join('\n');
-      if (data.isEmpty) continue;
+  try {
+    await for (final data in eventData(bytes, maxLength: 196608)) {
       try {
         yield AgentEvent.fromJson(jsonDecode(data), conversationId);
       } catch (_) {
         throw ResyncRequired();
       }
     }
+  } on FormatException {
+    throw ResyncRequired();
   }
 }

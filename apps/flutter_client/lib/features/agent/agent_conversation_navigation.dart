@@ -69,7 +69,7 @@ class AgentConversationNavigation extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool _canSwitch() {
+  bool canSwitch() {
     if (_disposed) return false;
     if (_submission.preparing ||
         (_controller.recoveringSubmissions &&
@@ -86,7 +86,7 @@ class AgentConversationNavigation extends ChangeNotifier {
   Future<bool> select(String id, {AgentSnapshot? initialSnapshot}) async {
     final owner = account();
     if (id == _controller.id && _draft.matches(id, owner)) return !_disposed;
-    if (!_canSwitch()) return false;
+    if (!canSwitch()) return false;
 
     _draftActive = false;
     final request = ++_selection;
@@ -136,7 +136,7 @@ class AgentConversationNavigation extends ChangeNotifier {
     Object? owner,
     AgentForkAnchor anchor,
   ) async {
-    if (!matchesScope(source, owner) || forking || switching || !_canSwitch()) {
+    if (!matchesScope(source, owner) || forking || switching || !canSwitch()) {
       return;
     }
     final request = _selection;
@@ -181,7 +181,7 @@ class AgentConversationNavigation extends ChangeNotifier {
       activateDraft();
       return true;
     }
-    if (!_canSwitch()) return false;
+    if (!canSwitch()) return false;
 
     _selection++;
     _dismissQuickMenu();
@@ -191,7 +191,6 @@ class AgentConversationNavigation extends ChangeNotifier {
     _draft.restore(null, owner);
     _submission.uploads.selectDraft(_draft.files);
     _controller.clearSelection();
-    _model.clearHeroReasoningEffort();
     activateDraft();
     return true;
   }

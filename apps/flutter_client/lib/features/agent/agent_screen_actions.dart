@@ -122,13 +122,15 @@ extension _AgentScreenActions on _AgentScreenState {
       unawaited(_go(agentLocation(AgentView.conversation, conversation: id)));
 
   void _newDraft() {
-    final hasPresetContext =
-        config.documentId != null || _effectiveCaptureIds.isNotEmpty;
+    if (_isLocal && config.localAgent != null) {
+      unawaited(_visitLocal());
+      return;
+    }
     final mobileStandalone =
         config.onClose == null &&
         (agentIsCompactMobile(context, isMobileOverride: config.isMobile) ||
             agentIsTouchMobile(context, isMobileOverride: config.isMobile));
-    if (mobileStandalone && !hasPresetContext) {
+    if ((mobileStandalone || config.localAgent != null) && !_hasPresetContext) {
       unawaited(_go(agentLocation(AgentView.home)));
       return;
     }
@@ -199,7 +201,7 @@ extension _AgentScreenActions on _AgentScreenState {
     );
     if (!deleted || !mounted || owner != _navigation.account()) return;
     _composer.dismissQuickMenu();
-    if (wasCurrent) {
+    if (wasCurrent && !_isLocal) {
       _newDraft();
     } else {
       _syncSidebarSlot();
@@ -220,43 +222,41 @@ extension _AgentScreenActions on _AgentScreenState {
     Widget? header,
     Widget? footer,
     bool? touchMode,
-  }) => AgentConversationList(
-    key: const ValueKey('agent-sidebar-context'),
-    conversations: vm.conversations,
-    loading: vm.loadingConversations,
-    selectedId: _overview ? null : vm.id,
-    searchController: _navigation.search,
-    expandedGroups: _navigation.expandedGroups,
-    collapsedSearchGroups: _navigation.collapsedSearchGroups,
-    touchMode: touchMode,
-    onCreateConversation: _newDraft,
-    onSelectConversation: _selectConversation,
-    onSchedules: () => _go(agentLocation(AgentView.schedules)),
-    onSettings: () => unawaited(_openSettings()),
-    schedulesSelected:
-        _location.view == AgentView.schedules ||
-        _location.view == AgentView.runs,
-    onLocateAttention: _locateAttention,
-    onDeleteConversation: (id, conversation) => unawaited(
-      _deleteConversation(
-        context,
-        conversationId: id,
-        title: '${conversation['title'] ?? ''}',
-      ),
-    ),
-    onSearchChanged: _navigation.searchChanged,
-    onToggleGroup: _navigation.toggleGroup,
-    header: header,
-    footer: footer,
-  );
+  }) {
+    final history = _history;
+    return AgentConversationList(
+      key: const ValueKey('agent-sidebar-context'),
+      conversations: history.items,
+      loading: _loadingHistory,
+      selectedId: history.selectedKey,
+      searchController: _navigation.search,
+      expandedGroups: _navigation.expandedGroups,
+      collapsedSearchGroups: _navigation.collapsedSearchGroups,
+      touchMode: touchMode,
+      onCreateConversation: _newDraft,
+      onSelectConversation: _openHistoryItem,
+      onSchedules: () => _go(agentLocation(AgentView.schedules)),
+      onSettings: () => unawaited(_openSettings()),
+      schedulesSelected:
+          _location.view == AgentView.schedules ||
+          _location.view == AgentView.runs,
+      onLocateAttention: _openHistoryItem,
+      onDeleteConversation: _deleteHistoryItem,
+      onSearchChanged: _navigation.searchChanged,
+      onToggleGroup: _navigation.toggleGroup,
+      header: header,
+      footer: footer,
+    );
+  }
 
   void _syncSidebarSlot({bool force = false}) {
     final slot = _sidebarSlot;
     if (slot == null || config.onClose != null) return;
+    final history = _history;
     final fingerprint = computeAgentSidebarFingerprint(
-      conversations: vm.conversations,
-      loadingConversations: vm.loadingConversations,
-      selectedId: _overview ? null : vm.id,
+      conversations: history.items,
+      loadingConversations: _loadingHistory,
+      selectedId: history.selectedKey,
       view: _location.view,
       searchText: _navigation.search.text,
       expandedGroups: _navigation.expandedGroups,
@@ -312,60 +312,71 @@ extension _AgentScreenActions on _AgentScreenState {
   }
 
   Future<void> _openSettings({AgentSettingsTab? initialTab}) async {
+    final scope = _isLocal ? null : vm.id;
     if (initialTab == AgentSettingsTab.connections) {
       if (config.onOpenSettingsSection case final openSection?) {
-        await openSection(vm.id, 'connections');
+        await openSection(scope, 'connections');
       } else {
         await showDaDialog<void>(
           context: context,
           builder: (_) => AgentSettings(
             api: config.api,
-            conversationId: vm.id,
+            conversationId: scope,
             initialTab: AgentSettingsTab.connections,
           ),
         );
       }
     } else if (initialTab == AgentSettingsTab.skills) {
       if (config.onOpenSettingsSection case final openSection?) {
-        await openSection(vm.id, 'agent');
+        await openSection(scope, 'agent');
       } else if (config.onOpenSettings case final open?) {
-        await open(vm.id);
+        await open(scope);
       } else {
         await showDaDialog<void>(
           context: context,
           builder: (_) => AgentSettings(
             api: config.api,
-            conversationId: vm.id,
+            conversationId: scope,
             initialTab: AgentSettingsTab.skills,
           ),
         );
       }
     } else if (initialTab == AgentSettingsTab.memory) {
       if (config.onOpenSettingsSection case final openSection?) {
-        await openSection(vm.id, 'memory');
+        await openSection(scope, 'memory');
       } else if (config.onOpenSettings case final open?) {
-        await open(vm.id);
+        await open(scope);
       } else {
         await showDaDialog<void>(
           context: context,
           builder: (_) => AgentSettings(
             api: config.api,
-            conversationId: vm.id,
+            conversationId: scope,
             initialTab: AgentSettingsTab.memory,
           ),
         );
       }
     } else if (config.onOpenSettings case final open?) {
-      await open(vm.id);
+      await open(scope);
     } else {
       await showDaDialog<void>(
         context: context,
-        builder: (_) => AgentSettings(api: config.api, conversationId: vm.id),
+        builder: (_) => AgentSettings(api: config.api, conversationId: scope),
       );
     }
+    if (!mounted) return;
+    final local = config.localAgent;
+    if (local != null) {
+      if (_isLocal) {
+        await local.refreshModels();
+      } else if (_composesNew) {
+        await _model.loadHeroCatalog(refresh: true);
+      }
+    }
+    if (!mounted) return;
     _composer.invalidateSkillCache();
     unawaited(vm.loadApprovalSettings());
-    if (mounted && vm.id != null) vm.loadModels();
+    if (!_isLocal && vm.id != null) vm.loadModels();
   }
 
   void _closeWorkspace({bool restoreComposer = false}) {

@@ -12,23 +12,27 @@ import 'package:dontsapp_client/app/workspace_theme.dart';
 import 'package:dontsapp_client/features/agent/agent_submission_store.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_controller.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_mcp.dart';
+import 'package:dontsapp_client/features/agent/local/local_agent_models.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_process.dart';
 import 'package:dontsapp_client/features/agent/local/local_agent_storage.dart';
 import 'package:dontsapp_client/ui/core/ui_core.dart';
 
+import '../../support/local_agent_fixture.dart';
+
 const _origin = 'https://app.example.org';
 const _endpoint = 'https://mcp.example.org/mcp';
 const _token = 'fixture-bearer';
-const _modelKey = 'fixture-model';
 const _tools = ['search_docs', 'projects.list'];
 
 // Audit reads as well as writes. A missing token must not affect ordinary turns.
 class _Keychain extends MapBase<String, String> {
   final entriesByKey = <String, String>{};
   int bearerReads = 0;
+  int modelReads = 0;
 
   @override
   String? operator [](Object? key) {
+    if (key is String && key.startsWith('model.')) modelReads++;
     if (key is String && key.startsWith('mcp.bearer.')) bearerReads++;
     return entriesByKey[key];
   }
@@ -50,8 +54,7 @@ LocalSubmission _turn([String? revision]) => LocalSubmission(
   workspace: '/project',
   workspaceIdentity: 'folder',
   mcpRevision: revision,
-  provider: LocalProvider.openai,
-  model: 'test-model',
+  model: readLocalModel(localModel),
   access: LocalAccess.read,
 );
 
@@ -76,19 +79,8 @@ void main() {
       supportDirectory: () async => temp,
     );
     final store = LocalAgentStorage(_origin, 'one', outbox: outbox);
-    await store.configure(
-      LocalProvider.openai,
-      model: 'test-model',
-      apiKey: _modelKey,
-    );
     expect(await store.mcp(), isNull);
-    final modelKey = vault.keys.singleWhere((key) => key.startsWith('model.'));
-    final modelRecord = vault[modelKey]!;
-    final broken = jsonDecode(modelRecord) as LocalPayload;
-    broken.remove('provider');
-    vault[modelKey] = jsonEncode(broken);
-    await expectLater(store.models(), _failure('keychain'));
-    vault[modelKey] = modelRecord;
+    expect(vault.keys, isEmpty);
     final plain = await store.request(_turn());
     expect(plain, {
       'conversationId': 'local-dialog',
@@ -96,9 +88,7 @@ void main() {
       'text': '查询本周进度',
       'workspace': '/project',
       'workspaceIdentity': 'folder',
-      'provider': 'openai',
-      'model': 'test-model',
-      'apiKey': _modelKey,
+      'model': localModel,
       'access': 'read',
     });
 
@@ -199,17 +189,14 @@ void main() {
     expect(await store.mcp(), isNull);
     await expectLater(store.request(retry), _failure('mcp_changed'));
     expect((await reopened.pending()).single, turn.toJson());
+    expect(vault.modelReads, 0);
+    expect(vault.keys.where((key) => key.startsWith('model.')), isEmpty);
     await reopened.confirm(retry);
     expect(await reopened.pending(), isEmpty);
   });
 
-  test('更换服务不沿用旧令牌，双向阻止模型密钥复用，过期表单不能覆盖新配置', () async {
+  test('更换服务不沿用旧令牌，避免密钥出现在公开字段中，过期表单不能覆盖新配置', () async {
     final store = LocalAgentStorage(_origin, 'one');
-    await store.configure(
-      LocalProvider.openai,
-      model: 'test-model',
-      apiKey: _modelKey,
-    );
     Future<LocalMcpConnection> save({
       String? revision,
       String endpoint = _endpoint,
@@ -262,20 +249,14 @@ void main() {
       await expectLater(save(tools: names), _failure('mcp_tools'));
     }
     await expectLater(save(token: 'Bearer $_token'), _failure('mcp_token'));
-    await expectLater(
-      save(token: _modelKey),
-      _failure('mcp_credential_conflict'),
-    );
+    for (final token in ['search_docs', 'mcp.example.org']) {
+      await expectLater(
+        save(token: token),
+        _failure('mcp_credential_conflict'),
+      );
+    }
+    expect(vault.keys, isEmpty);
     final first = await save(token: _token, publicDns: true);
-    await expectLater(
-      store.configure(
-        LocalProvider.gemini,
-        model: 'other-model',
-        apiKey: _token,
-      ),
-      _failure('mcp_credential_conflict'),
-    );
-    expect((await store.models()).selected, LocalProvider.openai);
     const other = 'https://other.example.org/api';
     await expectLater(
       save(revision: first.revision, endpoint: other),
@@ -316,7 +297,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final storage = LocalAgentStorage(_origin, 'one');
-    final controller = LocalAgentController(storage);
+    final controller = LocalAgentController(storage, api: LocalCatalogApi());
     addTearDown(() {
       if (!controller.closed) controller.dispose();
     });

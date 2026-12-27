@@ -1,5 +1,6 @@
 import '../../../ui/core/da_formatters.dart';
 import '../agent_execution_tool_meta.dart';
+import 'local_agent_models.dart';
 import 'local_agent_process.dart';
 import 'local_agent_storage.dart';
 
@@ -152,10 +153,8 @@ class LocalTurnReport {
           )
           .toList(growable: false),
       usage = _usage(data) {
-    final provider = LocalProvider.values.byName(data['provider'] as String);
     model = [
-      provider.label,
-      data['model'] as String,
+      if (data['model'] case final value?) readLocalModel(value).modelName,
       access.label,
       if (commandMode == 'shell') '隔离 Shell（/bin/sh）',
     ].join(' · ');

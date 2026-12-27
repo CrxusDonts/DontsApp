@@ -203,9 +203,9 @@ class _McpFormState extends State<_McpForm> {
         error = switch (failure.code) {
           'mcp_endpoint' => '请填写带路径的公网 HTTPS 地址，去掉账号、查询参数和片段。',
           'mcp_tools' => '请填写 1–16 个不同的只读工具名。用英文字母开头，只能包含字母、数字、点、横线或下划线。',
-          'mcp_token' => '请仅粘贴令牌本身，去掉 Bearer 前缀、空格和换行。请勿将它写入地址或工具名。',
+          'mcp_token' => '请仅粘贴令牌本身，去掉 Bearer 前缀、空格和换行。',
           'mcp_token_required' => '请为这个地址输入专用的 Bearer 令牌。',
-          'mcp_credential_conflict' => '请为模型和外部工具使用不同的密钥，地址和工具名中请勿包含密钥。',
+          'mcp_credential_conflict' => '地址和工具名中请勿包含访问令牌。',
           'mcp_changed' => '连接已变更，请关闭设置后重新打开核对。',
           _ => failure.message,
         };

@@ -8,6 +8,7 @@ import '../../app/workspace_shell.dart';
 import '../../platform/window_chrome.dart';
 import '../../ui/core/ui_core.dart';
 import 'agent_mobile_conversation_header.dart';
+import 'agent_execution_place.dart';
 import 'agent_mobile_layout.dart';
 import 'agent_overview_hub.dart';
 import 'agent_overview_summary.dart';
@@ -20,6 +21,8 @@ class AgentConversationHeader extends StatefulWidget {
   const AgentConversationHeader({
     super.key,
     required this.snapshot,
+    this.executionPlace,
+    this.onCreateElsewhere,
     required this.conversations,
     required this.hideSidebar,
     required this.sidebarVisible,
@@ -63,6 +66,8 @@ class AgentConversationHeader extends StatefulWidget {
   });
 
   final AgentSnapshot? snapshot;
+  final AgentExecutionPlace? executionPlace;
+  final VoidCallback? onCreateElsewhere;
   final List<Map<String, dynamic>> conversations;
   final bool hideSidebar,
       sidebarVisible,
@@ -316,64 +321,49 @@ class _AgentConversationHeaderState extends State<AgentConversationHeader> {
                 SizedBox(width: tight ? 2 : 4),
               ],
               Expanded(
-                child: WindowDragArea(
-                  child: LayoutBuilder(
-                    builder: (context, titleConstraints) => Row(
-                      children: [
-                        Flexible(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: Text(
-                              _displayTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: da.uiTextStyle(
-                                fontSize: compact ? 14.5 : 13.5,
-                                fontWeight: FontWeight.w600,
-                                color: widget.heroEmpty ? da.fgMuted : da.fg,
-                              ),
-                            ),
-                          ),
+                child: AgentConversationHeading(
+                  title: _displayTitle,
+                  place: widget.executionPlace,
+                  onCreateElsewhere: widget.onCreateElsewhere,
+                  compact: compact,
+                  muted: widget.heroEmpty,
+                  actions: (titleConstraints) => [
+                    if (!compact && widget.onRenameConversation != null)
+                      _renameButton(
+                        width: titleConstraints.maxWidth
+                            .clamp(0, actionSize)
+                            .toDouble(),
+                      ),
+                    if (!compact && widget.onDeleteConversation != null)
+                      DaPopupMenuButton<String>(
+                        key: const ValueKey('agent-desktop-header-more'),
+                        tooltip: '对话操作',
+                        constraints: BoxConstraints(
+                          minWidth: actionSize,
+                          minHeight: actionSize,
                         ),
-                        if (!compact && widget.onRenameConversation != null)
-                          _renameButton(
-                            width: titleConstraints.maxWidth
-                                .clamp(0, actionSize)
-                                .toDouble(),
+                        padding: EdgeInsets.zero,
+                        icon: Icon(
+                          LucideIcons.ellipsis,
+                          size: 14,
+                          color: da.fgMuted,
+                        ),
+                        onSelected: (action) {
+                          if (action == 'delete') {
+                            widget.onDeleteConversation?.call();
+                          }
+                        },
+                        itemBuilder: (menuContext) => <PopupMenuEntry<String>>[
+                          daPopupMenuItem<String>(
+                            menuContext,
+                            value: 'delete',
+                            icon: LucideIcons.trash2,
+                            label: '删除对话',
+                            destructive: true,
                           ),
-                        if (!compact && widget.onDeleteConversation != null)
-                          DaPopupMenuButton<String>(
-                            key: const ValueKey('agent-desktop-header-more'),
-                            tooltip: '对话操作',
-                            constraints: BoxConstraints(
-                              minWidth: actionSize,
-                              minHeight: actionSize,
-                            ),
-                            padding: EdgeInsets.zero,
-                            icon: Icon(
-                              LucideIcons.ellipsis,
-                              size: 14,
-                              color: da.fgMuted,
-                            ),
-                            onSelected: (action) {
-                              if (action == 'delete') {
-                                widget.onDeleteConversation?.call();
-                              }
-                            },
-                            itemBuilder: (menuContext) =>
-                                <PopupMenuEntry<String>>[
-                                  daPopupMenuItem<String>(
-                                    menuContext,
-                                    value: 'delete',
-                                    icon: LucideIcons.trash2,
-                                    label: '删除对话',
-                                    destructive: true,
-                                  ),
-                                ],
-                          ),
-                      ],
-                    ),
-                  ),
+                        ],
+                      ),
+                  ],
                 ),
               ),
               if (compact) ...<Widget>[
