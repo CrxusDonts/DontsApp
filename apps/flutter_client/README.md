@@ -115,6 +115,8 @@ flutter test --no-pub \
 
 同一构建号可能来自首次安装的 DMG，也可能来自 Sparkle 下载的 ZIP。即使两者签名有效，仅相差一份 `Contents/CodeResources` 公证票据也会让补丁校验失败，随后重新下载完整 ZIP。工作流只读挂载最终 DMG，从其中的应用直接生成 ZIP，解压后逐项核对文件、权限和符号链接，确保下次更新使用同一份基线。
 
+Apple 公证返回 `Invalid` 时，[公证脚本](scripts/macos_notary.sh)会打印被拒组件的路径和原因，停止装订和发布。要补查一次已完成的 DontsApp 提交，在 `main` 手动运行该工作流，给 `notary_log` 填入公证提交 ID。此模式只查报告，不构建或发布应用。
+
 1. [下载脚本](scripts/macos_update_source.sh)记录 GitHub Latest 的发布 ID 和标签，从该标签取清单和完整 ZIP。签名步骤单独运行，先核对清单签名和构建号，再用清单中的长度和签名核对 ZIP。验签前不会解包旧 ZIP。
 2. [差分脚本](scripts/macos_delta.mjs)从两份最终 ZIP 解出应用，检查签名团队、应用标识、更新公钥和 Sparkle 版本，使用项目锁定的 `BinaryDelta` 生成并回放补丁。还原包须通过代码签名校验，文件内容、权限和符号链接必须与目标一致。
 3. [清单脚本](scripts/prepare_macos_appcast.mjs)为完整 ZIP 和合格的差分包分别签名，最后签署包含发布说明的清单。下载上一版 ZIP 失败、差分无法验证、差分超过 ZIP 的 7/8 时，清单只提供完整 ZIP。清单签名错误或构建号倒退会停止发布。
