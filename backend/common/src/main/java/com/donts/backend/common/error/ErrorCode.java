@@ -33,7 +33,7 @@ public enum ErrorCode {
    */
   AGENT_LEASE_LOST("agent_lease_lost", "执行租约已失效", 409),
   /** 模型估计上下文超过已知窗口，需要缩小读取范围。 */
-  AGENT_SCOPE_REQUIRED("scope_required", "上下文可能超过模型窗口，请缩小读取范围", 409),
+  AGENT_SCOPE_REQUIRED("scope_required", "请缩小任务范围后继续。如果材料超出上下文窗口，也可以换用窗口更大的模型。", 409),
   /** 原始只读结果引用已超过保留期限。 */
   AGENT_RESULT_EXPIRED("agent_result_expired", "执行结果已过期", 410),
   /**

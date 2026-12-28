@@ -31,7 +31,7 @@ it.each([
   ['budget_exhausted_before_dispatch', '本次处理已达到执行上限，这项操作尚未执行。'],
   ['payload_too_large', '生成内容已达到本次长度上限，当前结果已保留。'],
   ['session_revoked', '登录已失效，请重新登录后继续。'],
-  ['scope_required', '材料可能超过当前模型的处理范围，请减少材料或更换模型后继续。'],
+  ['scope_required', '请缩小任务范围后继续。如果材料超出上下文窗口，也可以换用窗口更大的模型。'],
   ['tavily_not_configured', '连接网页读取服务后，可以重新抓取并读取该网页。'],
   ['unrecognized_failure', '处理已暂停，请稍后继续。'],
 ])('shows a concrete reason for %s without redundant budget advice', (blocker, message) => {

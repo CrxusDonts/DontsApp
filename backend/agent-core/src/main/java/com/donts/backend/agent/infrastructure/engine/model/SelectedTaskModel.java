@@ -48,6 +48,9 @@ public class SelectedTaskModel implements Model {
    */
   public static final Duration MODEL_GATE_WAIT_TIMEOUT = Duration.ofSeconds(45);
 
+  /** 最近一次推理准备时解析的完整窗口。输出预留和安全余量由 Harness 扣除。 */
+  private volatile int contextWindow;
+
   /**
    * 零输出瞬态故障默认指数退避时长（最多重试 2 次：2 秒、5 秒）。
    */
@@ -203,6 +206,13 @@ public class SelectedTaskModel implements Model {
    * @return 不可变窗口解析输入
    */
   public ModelWindowSpec resolveWindowSpec(ModelExecutionOptions fallback) {
+    ModelWindowSpec spec = readWindowSpec(fallback);
+    // onReasoning 每步都重新读取会话选择；Harness 预检直接复用这份快照，避免再次访问存储。
+    contextWindow = ModelContextWindows.hardWindow(spec.modelName(), spec.options());
+    return spec;
+  }
+
+  private ModelWindowSpec readWindowSpec(ModelExecutionOptions fallback) {
     ModelExecutionOptions defaultOptions =
         fallback == null ? ModelExecutionOptions.defaults() : fallback;
     Optional<ModelProfileView> current = selections.currentProfile(lease);
@@ -489,6 +499,16 @@ public class SelectedTaskModel implements Model {
       return new ContextWindowOverflowException(reason, cause);
     }
     return new BusinessException(ErrorCode.AGENT_SCOPE_REQUIRED);
+  }
+
+  @Override
+  public int getContextWindowSize() {
+    int window = contextWindow;
+    if (window > 0) {
+      return window;
+    }
+    ModelWindowSpec spec = readWindowSpec(null);
+    return ModelContextWindows.hardWindow(spec.modelName(), spec.options());
   }
 
   @Override

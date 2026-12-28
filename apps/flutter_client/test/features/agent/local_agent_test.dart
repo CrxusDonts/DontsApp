@@ -19,6 +19,12 @@ import '../../support/local_agent_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('本机超窗提示引导调整上下文而非重试网络', () {
+    const error = LocalAgentFailure('scope_required');
+    expect(error.message, contains('上下文窗口'));
+    expect(error.message, isNot(contains('网络')));
+  });
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
     DaMotion.disableContinuousAnimations = true;

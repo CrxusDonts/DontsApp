@@ -3,6 +3,7 @@ package com.donts.backend.agent.local;
 import com.donts.backend.agent.application.capability.TaskToolCatalog;
 import com.donts.backend.agent.application.execution.dto.ExecutionItem;
 import com.donts.backend.agent.application.execution.dto.ExecutionItemDetail;
+import com.donts.backend.agent.application.execution.dto.ExecutionItemKind;
 import com.donts.backend.agent.application.execution.port.ExecutionRecorder;
 import com.donts.backend.agent.application.task.dto.RunLease;
 import com.donts.backend.agent.domain.approval.ApprovalState;
@@ -42,21 +43,30 @@ final class LocalExecution implements ExecutionRecorder {
   public void toolExecution(RunLease current, ExecutionItemDetail detail) {
     synchronized (run) {
       ExecutionItem item = detail.item();
-      if (!"tool".equals(item.kind()) || !run.keepRunning()) {
+      if (!run.keepRunning()) {
         return;
       }
-      progress(current, item.name());
-      // 外部目录发现也以 tool_search 开始。已有审批账本时只能用受控回执结算原步骤。
-      if (!TaskToolCatalog.LOCAL_READS.contains(item.name())
-          || run.turn().effects().stream().anyMatch(e -> e.callId().equals(item.callId()))) {
-        return;
+      // 压缩属于运行时进度，不计工具次数，不把摘要正文或模型输入复制到本机时间线。
+      boolean compaction = ExecutionItemKind.COMPACTION.getCode().equals(item.kind());
+      if (!compaction) {
+        if (!ExecutionItemKind.TOOL.getCode().equals(item.kind())) {
+          return;
+        }
+        progress(current, item.name());
+        // 外部目录发现也以 tool_search 开始。已有审批账本时只能用受控回执结算原步骤。
+        if (!TaskToolCatalog.LOCAL_READS.contains(item.name())
+            || run.turn().effects().stream().anyMatch(e -> e.callId().equals(item.callId()))) {
+          return;
+        }
       }
       String state =
           switch (item.status()) {
             case Conversation.COMPLETED, Conversation.RUNNING -> item.status();
             default -> Conversation.FAILED;
           };
-      steps.put(item.callId(), new Step(item.callId(), item.name(), item.workspacePath(), state));
+      steps.put(
+          item.callId(),
+          new Step(item.callId(), item.name(), compaction ? null : item.workspacePath(), state));
     }
   }
 

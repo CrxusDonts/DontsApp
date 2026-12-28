@@ -1,6 +1,7 @@
 package com.donts.backend.agent.local;
 
 import com.donts.backend.agent.application.task.ParentRequestReservedException;
+import com.donts.backend.agent.infrastructure.engine.model.ContextOverflowDetector;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
 import java.util.Map;
@@ -61,6 +62,7 @@ final class LocalFailure extends RuntimeException {
           case "mcp_changed" -> "请核对原 MCP 连接和授权范围";
           case "model_changed" -> "原模型配置已变更，请重新选择模型或停止原任务";
           case AUTH -> "请检查登录状态和账号的模型设置";
+          case "scope_required" -> ErrorCode.AGENT_SCOPE_REQUIRED.getDesc();
           case MODEL -> "模型服务暂不可用，请稍后重试";
           case CANCELLED -> "任务已停止";
           case TIMEOUT -> "任务已超时";
@@ -89,6 +91,8 @@ final class LocalFailure extends RuntimeException {
         return AUTH;
       }
     }
-    return MODEL;
+    return ContextOverflowDetector.isScopeRequired(error)
+        ? ErrorCode.AGENT_SCOPE_REQUIRED.getCode()
+        : MODEL;
   }
 }

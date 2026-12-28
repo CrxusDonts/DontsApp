@@ -19,10 +19,12 @@ import io.agentscope.core.event.AgentEvent;
 import io.agentscope.core.event.AgentResultEvent;
 import io.agentscope.core.event.RequireExternalExecutionEvent;
 import io.agentscope.core.event.TextBlockDeltaEvent;
+import io.agentscope.core.event.ThinkingBlockDeltaEvent;
 import io.agentscope.core.event.ToolCallStartEvent;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.middleware.MiddlewareBase;
 import io.agentscope.core.middleware.ReasoningInput;
+import io.agentscope.core.model.GenerateOptions;
 import io.agentscope.core.model.Model;
 import io.agentscope.core.state.AgentState;
 import java.time.Duration;
@@ -51,7 +53,7 @@ import reactor.core.scheduler.Schedulers;
  *
  * <ul>
  *   <li>前置主动压缩：经 L1 投影后估算超阈值且可压缩前缀不少于 2 个原子单元时触发；
- *   <li>应急兜底压缩：本轮尚未输出可见文本或工具调用时捕获 {@link ContextWindowOverflowException}，激进压缩并重试一次；
+ *   <li>应急兜底压缩：本轮尚未输出可见文本或工具调用时捕获框架预检超限或 {@link ContextWindowOverflowException}，激进压缩并重试一次；
  *   <li>原子轮次保护：将含 {@code ToolUseBlock} 的助手消息与其紧随的全部 {@code ToolResultBlock} 打包为不可拆分的原子单元。
  * </ul>
  */
@@ -249,12 +251,28 @@ public class ContextCompactionMiddleware implements MiddlewareBase {
                   state, input, ContextCompactionPlanner.splitMessages(rawMessages)))
           : Mono.just(input);
     }
-    int schemaTokens = ContextCompactionPlanner.estimateSchemaTokens(input.tools());
     ModelWindowSpec spec = summarizer.resolveWindowSpec();
+    // Harness 在实际派发之前就会预留输出。保留调用者更小的上限及其他生成选项。
+    GenerateOptions original = input.options();
+    int cap = spec.options().maxOutputTokens();
+    if (original != null && original.getMaxTokens() != null && original.getMaxTokens() > 0) {
+      cap = Math.min(cap, original.getMaxTokens());
+    }
+    GenerateOptions limit = GenerateOptions.builder().maxTokens(cap).build();
+    GenerateOptions effective = GenerateOptions.mergeOptions(limit, original);
+    ReasoningInput prepared = new ReasoningInput(rawMessages, input.tools(), effective);
+    return prepareWithinWindow(state, prepared, spec);
+  }
+
+  private Mono<ReasoningInput> prepareWithinWindow(
+      AgentState state, ReasoningInput input, ModelWindowSpec spec) {
+    List<Msg> rawMessages = input.messages();
+    int schemaTokens = ContextCompactionPlanner.estimateSchemaTokens(input.tools());
     int trigger =
         ModelContextWindows.proactiveTrigger(spec.modelName(), spec.options(), schemaTokens);
     int beforeTokens = ContextCompactionPlanner.estimateTokens(rawMessages, schemaTokens);
-    if (beforeTokens <= trigger) {
+    // trigger 已扣除工具定义，比较消息量时不能再把同一份 schema 算进去。
+    if (beforeTokens - schemaTokens <= trigger) {
       if (ContextCompactionPlanner.countInlineImages(rawMessages) <= HARD_MAX_INLINE_IMAGES) {
         return Mono.just(input);
       }
@@ -308,8 +326,7 @@ public class ContextCompactionMiddleware implements MiddlewareBase {
       ReasoningInput currentInput,
       Function<ReasoningInput, Flux<AgentEvent>> next) {
     AtomicBoolean visibleOutputEmitted = new AtomicBoolean(false);
-    AtomicBoolean emergencyRetried = new AtomicBoolean(false);
-    return next.apply(currentInput)
+    return Flux.defer(() -> next.apply(currentInput))
         .doOnNext(
             event -> {
               if (isVisibleClientOutput(event)) {
@@ -318,20 +335,20 @@ public class ContextCompactionMiddleware implements MiddlewareBase {
             })
         .onErrorResume(
             error -> {
-              if (!isOverflowFailure(error)) {
+              if (!ContextOverflowDetector.isContextOverflow(error)) {
                 return Flux.error(error);
               }
-              if (visibleOutputEmitted.get() || !emergencyRetried.compareAndSet(false, true)) {
+              if (visibleOutputEmitted.get()) {
                 return Flux.error(new BusinessException(ErrorCode.AGENT_SCOPE_REQUIRED));
               }
               return tryEmergencyCompaction(state, currentInput)
                   .switchIfEmpty(Mono.error(new BusinessException(ErrorCode.AGENT_SCOPE_REQUIRED)))
                   .flatMapMany(
                       retried ->
-                          next.apply(retried)
+                          Flux.defer(() -> next.apply(retried))
                               .onErrorMap(
                                   retryError ->
-                                      isOverflowFailure(retryError)
+                                      ContextOverflowDetector.isContextOverflow(retryError)
                                           ? new BusinessException(ErrorCode.AGENT_SCOPE_REQUIRED)
                                           : retryError));
             });
@@ -405,7 +422,7 @@ public class ContextCompactionMiddleware implements MiddlewareBase {
     List<Msg> prefixMessages = ContextCompactionPlanner.flatten(units.subList(0, splitIndex));
     String transcript = ContextCompactionTranscriptRenderer.formatTranscript(prefixMessages);
     if (StringUtils.isBlank(transcript)) {
-      return Mono.just(input);
+      return REASON_OVERFLOW_RECOVERY.equals(reason) ? Mono.empty() : Mono.just(input);
     }
     // 2. 摘要调用前先落盘 running 态执行项并更新任务阶段，确保前端实时呈现压缩进度。
     ActiveCompaction activeCompaction = historyRecorder.start(startedAt, reason);
@@ -488,13 +505,11 @@ public class ContextCompactionMiddleware implements MiddlewareBase {
     if (event instanceof TextBlockDeltaEvent delta) {
       return StringUtils.isNotEmpty(delta.getDelta());
     }
+    if (event instanceof ThinkingBlockDeltaEvent thinking) {
+      return StringUtils.isNotEmpty(thinking.getDelta());
+    }
     return event instanceof ToolCallStartEvent
         || event instanceof AgentResultEvent
         || event instanceof RequireExternalExecutionEvent;
-  }
-
-  private static boolean isOverflowFailure(Throwable error) {
-    return ContextOverflowDetector.findIn(error) != null
-        || ContextOverflowDetector.isContextOverflow(error);
   }
 }

@@ -18,7 +18,7 @@ export const blockerReasons: Record<string, string> = {
   budget_exhausted_before_dispatch: '本次处理已达到执行上限，这项操作尚未执行。',
   agent_model_unavailable: '模型配置已变化或暂不可用。',
   agent_vision_required: '本任务包含图片。请选择支持图片输入的模型，再继续任务。',
-  scope_required: '材料可能超过当前模型的处理范围，请减少材料或更换模型后继续。',
+  scope_required: '请缩小任务范围后继续。如果材料超出上下文窗口，也可以换用窗口更大的模型。',
   session_revoked: '登录已失效，请重新登录后继续。',
   execution_interrupted: '上次处理意外中断。',
   model_output_incomplete: '模型未能完整返回，本次处理已暂停。',

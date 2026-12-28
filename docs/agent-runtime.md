@@ -158,7 +158,7 @@
 | 信号 | 含义与展示 |
 | --- | --- |
 | `contextUsage` | 以 `meterMaxTokens` 为表盘分母。`usedTokens` 可为估算值，活动主任务有可用的最近一次实测输入时进行校准。累计用量和 `promptCache` 按已结算的 `agent_model_calls` 统计。未结算不能视作零消耗。 |
-| 执行项 `context_compaction` | 任务内自动摘要会经历 `running` 和 `completed`、`failed` 或 `interrupted`。进度属于当前任务。 |
+| 执行项 `context_compaction` | 任务内自动摘要会经历 `running` 和 `completed`、`failed` 或 `interrupted`。云端和 Mac 本机都能在当前任务中回看自动压缩步骤。本机不保存摘要正文到执行步骤。 |
 | 系统消息 `compaction_summary` | 手动压缩成功后，时间线保留可展开的摘要。通过 `POST /conversations/{id}/compactions` 提交，可选 `instruction` 最多 500 个 Unicode 码点。 |
 
 模型达到单次输出上限 `MAX_TOKENS` 时，引擎还可以尝试一次恢复。纯正文可保留前文续写，未闭合的结构化内容可能被撤回并转向文件交付。仍然受阻时，按任务状态决定能否继续执行。

@@ -137,7 +137,7 @@ String? agentKnownBlockerLabel(Object? code) {
     'tavily_not_configured' => '连接网页读取服务后，可以重新抓取并读取该网页。',
     'agent_model_unavailable' => '模型配置已变化或暂不可用。',
     'agent_vision_required' => '本任务包含图片。请选择支持图片输入的模型，再继续任务。',
-    'scope_required' => '材料可能超过当前模型的处理范围，请减少材料或更换模型后继续。',
+    'scope_required' => '请缩小任务范围后继续。如果材料超出上下文窗口，也可以换用窗口更大的模型。',
     'budget_exhausted' ||
     'model_budget_exhausted' ||
     'tool_budget_exhausted' ||

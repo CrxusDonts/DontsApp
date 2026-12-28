@@ -233,7 +233,17 @@ python3 scripts/test_agent.py --scenario real-core --real-provider openai
 
 [云端实测](../scripts/acceptance/agent/real_core.py)在隔离的 Java 服务创建测试账号，检查跨对话记忆召回、删除、后台分工与 MCP。MCP 使用本机回环服务，目录探测不执行查询。批准访问后应查询一次、写入零次，撤销后没有有效授权。要实测公开文档服务，选本机 `--capability mcp`。云端这条命令不检查浏览器。
 
-只查分工时，在上面的命令后追加以下四个参数之一，跳过记忆和 MCP。前三种都要求同一批分工只接续一次，批准后只保存一篇文章。
+单独验证自动压缩和审批断点恢复时，在 macOS 上准备好 Docker、JDK 25 和真实模型凭据，在 `backend/` 运行以下命令。测试会产生模型费用。
+
+```bash
+./mvnw -B -pl backend-app -am package -DskipTests
+bash scripts/build-local-agent.sh
+python3 scripts/test_agent.py --scenario real-core --real-provider gemini --real-context --skip-jdbc --skip-browser
+```
+
+[双端验收](../scripts/acceptance/agent/real_context.py)为隔离账号设置 22,000 token 窗口和 4,096 token 输出上限。云端和本机分别沿五份测试档案找到随机回执，等待写入批准时强制停止对应进程。重启后检查原审批与请求账本未变，批准后核对写入内容、最终回答、压缩记录和全部模型请求结算。云端重复提交同一批准还应返回相同回执。测试目录的 `report.json` 记录模型、压缩次数、请求次数与审批恢复结果。
+
+只查分工时，在基础命令后追加以下四个参数之一，跳过记忆和 MCP。前三种都要求同一批分工只接续一次，批准后只保存一篇文章。
 
 | 参数 | 触发时机和检查点 |
 | --- | --- |

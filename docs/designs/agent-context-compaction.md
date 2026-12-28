@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 触发 | 模型请求前估算超出阈值，或上游在可见输出前拒绝超长请求 | 会话空闲、有新历史，用户提交 `/compact` |
 | 改动范围 | 当前任务的 AgentScope 上下文与断点 | 此后取历史时使用的会话摘要和锚点 |
-| 在哪里看 | 云端执行时间线有 `context_compaction`。本机在执行期间显示活动进度 | 云端对话显示 `system/compaction_summary` 分隔条。Mac 本机提示已压缩的轮数和摘要字数，更新用量表盘 |
+| 在哪里看 | 云端和 Mac 本机都保留 `context_compaction` 执行步骤。本机只记录步骤标识、名称和状态 | 云端对话显示 `system/compaction_summary` 分隔条。Mac 本机提示已压缩的轮数和摘要字数，更新用量表盘 |
 | 原始会话 | 保留 | 保留，可向上翻阅 |
 
 ## 上下文和翻页的关系
@@ -34,7 +34,7 @@
 
 [ModelContextWindowPolicy](../../backend/agent-core/src/main/java/com/donts/backend/agent/application/model/ModelContextWindowPolicy.java) 优先取云端模型档案显式设置的 `contextWindowTokens`。发送前预检还会参考 SDK 提供的正数窗口。其余情况依次查[内嵌目录](../../backend/agent-core/src/main/resources/agent-models/context-windows.json)、模型族，再回退到 500,000 tokens。云端模型服务有更低限制时，在档案中显式填写。
 
-`meterMaxTokens` 是生效的硬窗口。主动压缩用的是扣除预留输出和工具定义后的有效窗口。
+`meterMaxTokens` 是生效的硬窗口。主动压缩用的是扣除预留输出和工具定义后的有效窗口。工具定义只扣一次，比较阈值时只计算消息。
 
 ```text
 有效输入窗口 = 硬窗口 − 预留输出 − 工具定义估算
@@ -54,7 +54,9 @@
 2. **决定在哪一轮切开。** [ContextCompactionMiddleware](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/ContextCompactionMiddleware.java) 在 `onReasoning` 检查输入。[切分器](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/ContextCompactionPlanner.java) 单独保留系统消息，把助手发起的工具调用和紧随的全部结果放在一起。主动压缩至少保留最近两组，旧内容至少两组才尝试摘要。
 3. **生成交接摘要。** 用当前模型、共享并发门禁和父任务预算总结早期内容，保留目标、已核实结论、材料标识、文件路径、操作回执和待办。自动摘要单次限时 90 秒，输出上限 8,192 tokens。成功后将摘要和最近的完整轮次写回任务上下文。
 4. **处理云端图片。** 常规路径尽量沿用已有前缀。内联图片超过 16 张时会成批缩回最近 4 张，摘要切分时也限制尾部图片。旧图在模型输入中变成占位文本，原附件仍保留。本机对话未开放视觉输入。
-5. **处理上游拒绝。** 如果本次请求尚未返回可见内容就报告超窗，允许一次应急压缩重试。此时至少保留最后一组。已经开始展示的回答不会因这个策略被整段重播。
+5. **处理预检和上游拒绝。** 首次执行和断点恢复都将当前模型的完整窗口通过 [SelectedTaskModel](../../backend/agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/model/SelectedTaskModel.java) 传给 AgentScope。Harness 按本次输出上限和安全余量预检。预检或模型报告超窗时，如果本次推理尚未产生可见输出或开始工具调用，允许一次应急压缩重试，至少保留最后一组。已开始展示的正文、思考摘要和工具调用不会重播。无法再压缩或重试仍超窗时，按 `scope_required` 提示调整范围。
+
+例如连续读取 20 篇文章后，下一次请求有 66,000 个输入 token。百万窗口模型有足够余量时可以直接回答，跨过 64,000 不会单独触发失败。若同一模型的账号配置把窗口限制在 22,000，运行时会提前尝试摘要。若仅最后一组工具结果就已超窗，继续提交相同材料仍可能失败，这时应缩小每次读取范围或调整模型。
 
 ## 手动压缩为何需要空闲会话
 

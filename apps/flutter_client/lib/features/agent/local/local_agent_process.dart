@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../data/api_client.dart';
+import '../agent_status_meta.dart';
 import 'local_model_transport.dart';
 
 typedef LocalPayload = Map<String, dynamic>;
@@ -28,6 +29,7 @@ class LocalAgentFailure implements Exception {
     'workspace_reauthorize' => '请点击项目名称，重新选择原目录授权后再发送。',
     'busy' => '本机任务仍在运行，请先停止任务。',
     'operation_conflict' => '发送记录冲突，请重新连接并核对对话。',
+    'scope_required' => agentBlockerLabel(code),
     'model_auth' => '无法验证当前账号或模型服务，请检查登录状态和模型设置。',
     'model_unavailable' => '模型服务暂不可用，请检查网络后重试。',
     'model_changed' => '原模型配置已变更，请重新选择模型或停止原任务。',

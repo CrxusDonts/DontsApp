@@ -1,6 +1,9 @@
 package com.donts.backend.agent.infrastructure.engine.model;
 
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
 import io.agentscope.core.model.ModelHttpException;
+import io.agentscope.harness.agent.context.ContextBudgetExceededException;
 import java.util.List;
 import java.util.Locale;
 import org.apache.commons.lang3.StringUtils;
@@ -61,25 +64,20 @@ public final class ContextOverflowDetector {
     return false;
   }
 
-  /**
-   * 在异常 cause 链中查找 {@link ContextWindowOverflowException}。
-   *
-   * @param error 待检查异常
-   * @return 首个匹配的上下文超窗异常，不存在时返回 {@code null}
-   */
-  public static ContextWindowOverflowException findIn(Throwable error) {
-    List<Throwable> chain = ExceptionUtils.getThrowableList(error);
-    int limit = Math.min(chain.size(), MAX_CAUSE_DEPTH);
-    for (int depth = 0; depth < limit; depth++) {
-      if (chain.get(depth) instanceof ContextWindowOverflowException overflow) {
-        return overflow;
-      }
-    }
-    return null;
+  /** 宿主终态也识别压缩耗尽后的业务错误。该错误不能再次触发应急重试。 */
+  public static boolean isScopeRequired(Throwable error) {
+    return isContextOverflow(error)
+        || ExceptionUtils.getThrowableList(error).stream()
+            .limit(MAX_CAUSE_DEPTH)
+            .anyMatch(
+                cause ->
+                    cause instanceof BusinessException business
+                        && business.getCode() == ErrorCode.AGENT_SCOPE_REQUIRED);
   }
 
   private static boolean matchesSingle(Throwable cause) {
-    if (cause instanceof ContextWindowOverflowException) {
+    if (cause instanceof ContextWindowOverflowException
+        || cause instanceof ContextBudgetExceededException) {
       return true;
     }
     if (cause instanceof ModelHttpException http) {

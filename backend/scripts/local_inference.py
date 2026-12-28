@@ -21,6 +21,17 @@ def model_columns(model):
             json.dumps(model["options"]), json.dumps(model["effectiveSupportedEfforts"]))
 
 
+def account_model(runtime, token):
+    catalog = runtime.call("GET", "/api/v1/agent/model-profiles", token)
+    profile, = catalog["items"]
+    providers = runtime.call("GET", "/api/v1/agent/model-providers", token)
+    provider, = [p for p in providers["items"] if p["id"] == profile["providerId"]]
+    return dict(profileId=profile["id"], version=profile["configurationVersionId"],
+                apiStyle=provider["apiStyle"], modelName=profile["modelName"],
+                options=profile["options"],
+                effectiveSupportedEfforts=profile["effectiveSupportedEfforts"])
+
+
 def with_account_model(args, exercise):
     if not args.provider:
         args.account_model = offline_model()
@@ -31,14 +42,7 @@ def with_account_model(args, exercise):
 
     def run(runtime, token, other, pg, model):
         configure(runtime, token, model, model_name=getattr(args, "model", None))
-        catalog = runtime.call("GET", "/api/v1/agent/model-profiles", token)
-        profile, = catalog["items"]
-        providers = runtime.call("GET", "/api/v1/agent/model-providers", token)
-        provider, = [p for p in providers["items"] if p["id"] == profile["providerId"]]
-        args.account_model = dict(profileId=profile["id"], version=profile["configurationVersionId"],
-                                  apiStyle=provider["apiStyle"], modelName=profile["modelName"],
-                                  options=profile["options"],
-                                  effectiveSupportedEfforts=profile["effectiveSupportedEfforts"])
+        args.account_model = account_model(runtime, token)
         args.model_service = runtime.port, token
         try:
             result = exercise()

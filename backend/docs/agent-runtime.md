@@ -192,7 +192,7 @@
 
 先限制每次工具返回的内容，再决定是否压缩。文件文本默认每页 16 KiB，材料和网页片段最多 32 KiB。沙箱命令保留开头 4 KiB 和结尾 12 KiB。内联图片超过 16 张时缩减至最近 4 张。
 
-- [ContextCompactionMiddleware](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/ContextCompactionMiddleware.java) 在主模型请求前估算输入。达到有效输入窗口的 80% 时尝试压缩较早轮次，保留配对的工具调用和结果。上游在可见输出前报告超窗时，最多再做一次应急压缩重试。
+- [ContextCompactionMiddleware](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/ContextCompactionMiddleware.java) 在主模型请求前估算输入。超过有效输入窗口的 80% 时尝试压缩较早轮次，保留配对的工具调用和结果。云端与 Mac 本机在推理和断点恢复时共用当前模型窗口，复用 AgentScope Harness 预检。预检或上游报告超窗时，只有在本次推理尚未输出内容、未开始工具调用时才允许一次应急压缩重试。仍超窗则返回 `scope_required`。
 - [ConversationCompactionService](../agent/src/main/java/com/donts/backend/agent/application/conversation/cloud/ConversationCompactionService.java) 处理云端手动 `/compact`，本机通过 `compact` 管道请求发起。空闲时生成摘要，提交前复核历史。两端复用[摘要生成器](../agent-core/src/main/java/com/donts/backend/agent/infrastructure/engine/context/AgentConversationCompactionSummarizer.java)。原文留在会话历史中，后续模型请求读取摘要和较新的轮次。
 
 页面分页和模型上下文分别读取历史。计算方法见[上下文压缩](../../docs/designs/agent-context-compaction.md)与[本机历史窗口](designs/agent-core.md#页面和模型分别读取哪些历史)。

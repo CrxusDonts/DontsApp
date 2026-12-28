@@ -34,6 +34,7 @@ import com.donts.backend.common.error.ErrorCode;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentEvent;
 import io.agentscope.core.event.TextBlockDeltaEvent;
+import io.agentscope.core.event.ThinkingBlockDeltaEvent;
 import io.agentscope.core.message.Base64Source;
 import io.agentscope.core.message.ImageBlock;
 import io.agentscope.core.message.Msg;
@@ -47,6 +48,7 @@ import io.agentscope.core.model.ChatResponse;
 import io.agentscope.core.model.GenerateOptions;
 import io.agentscope.core.model.Model;
 import io.agentscope.core.state.AgentState;
+import io.agentscope.harness.agent.context.ContextBudgetExceededException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +57,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import reactor.core.publisher.Flux;
@@ -286,8 +290,9 @@ class ContextCompactionMiddlewareTest {
     assertThat(optionsCaptor.getValue().getMaxTokens()).isEqualTo(8_192);
   }
 
-  @Test
-  void emergencyCompactionRecoversFromOverflowBeforeVisibleOutputAndRetriesOnce() {
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void emergencyCompactionRecoversFromOverflowBeforeVisibleOutputAndRetriesOnce(boolean harness) {
     Model summaryModel = mock(Model.class);
     when(summaryModel.stream(anyList(), anyList(), any()))
         .thenReturn(
@@ -331,6 +336,9 @@ class ContextCompactionMiddlewareTest {
                 new ReasoningInput(List.of(u1, a1, u2), List.of(), null),
                 nextInput -> {
                   if (attempts.incrementAndGet() == 1) {
+                    if (harness) {
+                      throw new ContextBudgetExceededException(64_001, 64_000);
+                    }
                     return Flux.error(new ContextWindowOverflowException("provider_overflow"));
                   }
                   assertThat(nextInput.messages()).hasSize(2);
@@ -363,8 +371,9 @@ class ContextCompactionMiddlewareTest {
     assertThat(completed.item().preview()).contains("超窗兜底");
   }
 
-  @Test
-  void overflowAfterVisibleOutputOrUncompactableContextMapsToScopeRequired() {
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void overflowAfterVisibleOutputOrUncompactableContextMapsToScopeRequired(boolean thinking) {
     Model summaryModel = mock(Model.class);
     ModelWindowSpec hugeWindow =
         new ModelWindowSpec(
@@ -391,7 +400,10 @@ class ContextCompactionMiddlewareTest {
                         new ReasoningInput(List.of(u1, u2), List.of(), null),
                         nextInput ->
                             Flux.concat(
-                                Flux.just(new TextBlockDeltaEvent("r1", "b1", "已输出片段")),
+                                Flux.just(
+                                    thinking
+                                        ? new ThinkingBlockDeltaEvent("r1", "b1", "已展示摘要")
+                                        : new TextBlockDeltaEvent("r1", "b1", "已输出片段")),
                                 Flux.error(
                                     new ContextWindowOverflowException("provider_overflow"))))
                     .collectList()
@@ -608,7 +620,9 @@ class ContextCompactionMiddlewareTest {
               return Flux.empty();
             })
         .blockLast();
-    assertThat(sixteenForwarded.get()).isSameAs(sixteenInput);
+    assertThat(sixteenForwarded.get().messages()).isSameAs(sixteenInput.messages());
+    assertThat(sixteenForwarded.get().tools()).isSameAs(sixteenInput.tools());
+    assertThat(sixteenForwarded.get().options().getMaxTokens()).isEqualTo(8_192);
     assertThat(ContextCompactionMiddleware.countInlineImages(sixteenForwarded.get().messages()))
         .isEqualTo(16);
 
@@ -764,7 +778,9 @@ class ContextCompactionMiddlewareTest {
             })
         .blockLast();
 
-    assertThat(forwarded.get()).isSameAs(input);
+    assertThat(forwarded.get().messages()).isSameAs(input.messages());
+    assertThat(forwarded.get().tools()).isSameAs(input.tools());
+    assertThat(forwarded.get().options().getMaxTokens()).isEqualTo(4_096);
     ArgumentCaptor<ExecutionItemDetail> detailCaptor =
         ArgumentCaptor.forClass(ExecutionItemDetail.class);
     InOrder order = inOrder(history);

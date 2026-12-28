@@ -1,6 +1,7 @@
 package com.donts.backend.agent.domain.task.cloud.model;
 
 import com.donts.backend.agent.domain.task.model.TaskBlockerCode;
+import com.donts.backend.common.error.ErrorCode;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -68,7 +69,7 @@ public final class TaskBlockerCatalog {
     map.put("tavily_not_configured", "连接网页读取服务后，可以重新抓取并读取该网页。");
     map.put("agent_model_unavailable", "模型配置已变化或暂不可用。");
     map.put("agent_vision_required", "本任务包含图片。请选择支持图片输入的模型，再继续任务。");
-    map.put("scope_required", "材料可能超过当前模型的处理范围，请减少材料或更换模型后继续。");
+    map.put(ErrorCode.AGENT_SCOPE_REQUIRED.getCode(), ErrorCode.AGENT_SCOPE_REQUIRED.getDesc());
 
     // 3. 会话、执行生命周期与模型输出阻塞原因（覆盖全部 TaskBlockerCode）。
     map.put(TaskBlockerCode.SESSION_REVOKED.getCode(), "登录已失效，请重新登录后继续。");

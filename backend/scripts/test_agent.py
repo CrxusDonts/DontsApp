@@ -322,7 +322,7 @@ class AgentRuntime(ClientRuntime):
         assert provider['hasApiKey'] and 'apiKey' not in provider
         return provider['id']
 
-    def configure_test_model(self, token, model):
+    def configure_test_model(self, token, model, *, context_window=None):
         catalog = self.call('GET', '/api/v1/agent/model-profiles', token)
         assert not catalog['items'] and catalog.get('defaultSource') is None
         assert 'deployment' not in catalog
@@ -336,6 +336,7 @@ class AgentRuntime(ClientRuntime):
             'providerId': provider_id,
             'modelName': isolated_configuration['TEST_MODEL_NAME'] if getattr(self, 'real_model', False) else 'contract-only',
             'enabled': True, 'supportsVision': True,
+            **({'contextWindowTokens': context_window, 'maxOutputTokens': 4096} if context_window else {}),
         })
         catalog = self.call('GET', '/api/v1/agent/model-profiles', token)
         selection = {'source': 'personal', 'profileId': model_profile['id'],
@@ -518,6 +519,9 @@ class AgentRuntime(ClientRuntime):
                     app.wait(timeout=10)
                     self.launch_backend(env, command)
 
+                if getattr(self, 'real_context', False):
+                    from scripts.acceptance.agent.real_context import verify_context
+                    return verify_context(self, token, pg, model, restart)
                 exercise(self, token, other, pg, model, mcp, frozen,
                          restart=restart if self.real_delegation_restart else None,
                          approval_restart=restart if self.real_delegation_interleave else None)
@@ -847,6 +851,8 @@ def main():
     parser.add_argument('--real-provider', choices=['openai', 'gemini'],
                         help='Opt in to paid real-core requests using the same provider as the local Agent suite')
     delegation = parser.add_mutually_exclusive_group()
+    delegation.add_argument('--real-context', action='store_true',
+                            help='Exercise cloud and packaged Mac compaction and cold approval recovery')
     delegation.add_argument('--real-delegation-only', action='store_true',
                             help='Only run the three-reader article and approval scenario')
     delegation.add_argument('--real-delegation-restart', action='store_true',
@@ -871,9 +877,9 @@ def main():
     args = parser.parse_args()
     if (args.scenario == 'real-core') != bool(args.real_provider):
         parser.error('--scenario real-core and --real-provider must be used together')
-    if (args.real_delegation_only or args.real_delegation_controls or args.real_delegation_restart
+    if (args.real_context or args.real_delegation_only or args.real_delegation_controls or args.real_delegation_restart
             or args.real_delegation_interleave) and args.scenario != 'real-core':
-        parser.error('real delegation checks require --scenario real-core and --real-provider')
+        parser.error('real context and delegation checks require --scenario real-core and --real-provider')
     if args.scenario == 'github-mcp' and not all(os.environ.get(k) for k in ['TEST_GITHUB_MCP_REPOSITORY','TEST_GITHUB_MCP_TOKEN']):
         parser.error('github-mcp requires an explicitly approved repository and test credential')
     if args.scenario == 'performance':
@@ -895,6 +901,7 @@ def main():
     runtime.api_style = args.api_style
     runtime.scenario = args.scenario
     runtime.real_provider = args.real_provider
+    runtime.real_context = args.real_context
     runtime.real_delegation_only = args.real_delegation_only
     runtime.real_delegation_restart = args.real_delegation_restart
     runtime.real_delegation_controls = args.real_delegation_controls

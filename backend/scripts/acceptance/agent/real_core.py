@@ -16,7 +16,7 @@ from .queue import new_chat
 API = '/api/v1/agent'
 
 
-def configure(runtime, token, model, *, model_name=None):
+def configure(runtime, token, model, *, model_name=None, context_window=None):
     provider = runtime.real_provider
     gemini = provider == 'gemini'
     runtime.eval_api_style = 'gemini' if gemini else 'responses'
@@ -27,7 +27,7 @@ def configure(runtime, token, model, *, model_name=None):
         'TEST_MODEL_API_KEY': model_key(provider),
     }
     try:
-        runtime.configure_test_model(token, model)
+        runtime.configure_test_model(token, model, context_window=context_window)
     finally:
         runtime.sandbox_environment.clear()
 

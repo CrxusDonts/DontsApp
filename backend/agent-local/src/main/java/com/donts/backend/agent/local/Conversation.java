@@ -193,7 +193,7 @@ record Conversation(
 
   /**
    * @param callId 读取与后续审批回执共用的调用号，不暴露给客户端
-   * @param tool 本机读工具名称
+   * @param tool 本机读工具或自动压缩步骤名称
    * @param path 受限相对路径，不保存查询或正文
    * @param status 实际工具轨迹状态
    */
@@ -214,7 +214,7 @@ record Conversation(
    * @param status 运行状态
    * @param answer 可见正文，含中断前保存的片段
    * @param code 终态错误码
-   * @param steps 已调用的只读工具，不含模型或读取结果
+   * @param steps 只读工具与自动压缩步骤，不含模型输入或读取结果
    * @param children 本轮只读分工及用量
    * @param effects 逐次决策及执行状态，不含命令和正文
    * @param deadlineMillis 首次接纳时的绝对截止时间

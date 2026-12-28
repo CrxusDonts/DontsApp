@@ -17,8 +17,11 @@ import com.donts.backend.agent.infrastructure.engine.checkpoint.CheckpointInput;
 import com.donts.backend.agent.infrastructure.engine.checkpoint.FencedAgentStateStore;
 import com.donts.backend.agent.infrastructure.engine.context.ContextCompactionMiddleware;
 import com.donts.backend.agent.infrastructure.engine.interactive.InteractiveAnswerTool;
+import com.donts.backend.agent.infrastructure.engine.model.ContextOverflowDetector;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.agent.infrastructure.engine.observability.LangfuseAgentMiddleware;
+import com.donts.backend.common.error.BusinessException;
+import com.donts.backend.common.error.ErrorCode;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentEvent;
 import io.agentscope.core.event.AgentEventType;
@@ -200,7 +203,11 @@ public class LeaseStream {
       if (cancelledBySignal.get() || !control.keepRunning()) {
         throw error;
       }
-      failure = error;
+      // 在共享运行边界统一处理 Harness 预检和压缩耗尽，宿主只需消费业务错误。
+      failure =
+          ContextOverflowDetector.isScopeRequired(error)
+              ? new BusinessException(ErrorCode.AGENT_SCOPE_REQUIRED)
+              : error;
     }
     if (cancelledBySignal.get() || !control.keepRunning()) {
       throw new CancellationException();

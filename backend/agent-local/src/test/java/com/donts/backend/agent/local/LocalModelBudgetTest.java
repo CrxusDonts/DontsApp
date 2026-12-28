@@ -17,6 +17,7 @@ import com.donts.backend.agent.infrastructure.engine.model.AgentModelGate;
 import com.donts.backend.agent.infrastructure.engine.model.SelectedTaskModel;
 import com.donts.backend.common.error.BusinessException;
 import com.donts.backend.common.error.ErrorCode;
+import io.agentscope.harness.agent.context.ContextBudgetExceededException;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -24,6 +25,15 @@ import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 
 class LocalModelBudgetTest extends LocalScenario {
+  @Test
+  void overflowIsNotAnUnavailableModel() {
+    var overflow = new ContextBudgetExceededException(64001, 64000);
+    assertThat(LocalFailure.modelError(new IllegalStateException(overflow)))
+        .isEqualTo("scope_required");
+    assertThat(LocalFailure.modelError(new BusinessException(ErrorCode.AGENT_SCOPE_REQUIRED)))
+        .isEqualTo("scope_required");
+  }
+
   @Test
   void concurrentCompactionLeavesRoomForTheMainAnswer() throws Exception {
     var run = mock(LocalRun.class);
