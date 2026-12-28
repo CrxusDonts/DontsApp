@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../ui/core/ui_core.dart';
 import '../agent_execution_tool_meta.dart';
+import '../agent_task_execution_status.dart';
 import '../agent_ui_kit.dart';
 import 'local_agent_controller.dart';
 import 'local_agent_process.dart';
@@ -55,8 +56,9 @@ Future<void> showLocalAgentSheet(
   ),
 );
 
-/// A short independent receipt below the relevant answer. Its text always
-/// comes from the desktop execution record, never from the answer itself.
+/// A quiet independent receipt pill below the relevant answer when actual
+/// side effects or delegated sub-tasks occurred. Its text always comes from
+/// the desktop execution record, never from the answer itself.
 class LocalExecutionNote extends StatelessWidget {
   const LocalExecutionNote({
     super.key,
@@ -69,49 +71,68 @@ class LocalExecutionNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final summary = report.summary;
+    final summary = report.receiptSummary;
     if (summary == null) return const SizedBox.shrink();
     final da = context.da;
-    final color = report.needsReview ? da.accentFg : da.fgMuted;
-    return Semantics(
-      liveRegion: true,
-      child: TextButton(
-        key: ValueKey('local-receipt-${report.operationId}'),
-        onPressed: controller.available
-            ? () {
-                if (controller.current.latest == report) {
-                  showLocalExecutionHistory(context, controller);
-                }
-              }
-            : null,
-        style: TextButton.styleFrom(
-          foregroundColor: color,
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-          visualDensity: VisualDensity.compact,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              report.needsReview
-                  ? LucideIcons.circleAlert
-                  : LucideIcons.history,
-              size: 14,
-            ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                summary,
-                style: da.uiTextStyle(
-                  fontSize: 12.5,
-                  height: 1.55,
-                  color: color,
+    final warning = report.needsReview;
+    final color = warning ? da.warning : da.fgMuted;
+    final bg = warning ? da.warningTint : da.subtle.withValues(alpha: 0.72);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Semantics(
+        liveRegion: true,
+        button: controller.available,
+        label: summary,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+          child: InkWell(
+            key: ValueKey('local-receipt-${report.operationId}'),
+            borderRadius: BorderRadius.circular(999),
+            onTap: controller.available
+                ? () {
+                    if (controller.current.latest == report) {
+                      showLocalExecutionHistory(context, controller);
+                    }
+                  }
+                : null,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: warning
+                      ? da.warning.withValues(alpha: 0.35)
+                      : da.hairline,
+                  width: 0.5,
                 ),
               ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    warning ? LucideIcons.circleAlert : LucideIcons.history,
+                    size: 12.5,
+                    color: color,
+                  ),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      summary,
+                      style: da.uiTextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  Icon(LucideIcons.chevronRight, size: 12.5, color: color),
+                ],
+              ),
             ),
-            const SizedBox(width: 4),
-            const Icon(LucideIcons.chevronRight, size: 14),
-          ],
+          ),
         ),
       ),
     );
@@ -209,6 +230,12 @@ class _TurnDetails extends StatelessWidget {
       'awaiting_approval' => '待确认',
       _ => agentExecutionStatusLabel(turn.status),
     };
+    final duration = formatAgentTaskExecutionDuration(turn.activeMillis);
+    final heading = [
+      if (number != null) '第 $number 轮',
+      status,
+      ?duration,
+    ].join(' · ');
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
       child: Column(
@@ -216,7 +243,7 @@ class _TurnDetails extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            number == null ? status : '第 $number 轮 · $status',
+            heading,
             style: da.uiTextStyle(fontSize: 14, fontWeight: FontWeight.w500),
           ),
           if (turn.model.isNotEmpty)

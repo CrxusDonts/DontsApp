@@ -338,7 +338,14 @@ void main() {
     const project = '/projects/白露';
     await local.chooseWorkspace(pick: () async => project);
     await tester.pumpAndSettle();
-    expect(find.textContaining('项目只读'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('local-access-picker')),
+        matching: find.text('只读'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('项目只读'), findsNothing);
     expect(find.textContaining('通过 DontsApp 服务端发给所选模型'), findsOneWidget);
     await tester.tap(find.text('了解项目'));
     await tester.pumpAndSettle();

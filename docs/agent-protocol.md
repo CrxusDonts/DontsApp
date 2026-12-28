@@ -216,6 +216,7 @@ data:{"schemaVersion":2,"eventId":"00000000-0000-4000-8000-000000000047","conver
 - 发送时先保存待发内容。若 `send` 的响应丢失，重连后向 `get` 同时传 `pendingOperationId` 和 `pendingText`。只有同一会话里确有该操作号且用户原文相同，才返回 `accepted=true`。即使这条消息已在上一页，也能清理对应待发记录，无需再发。
 - `get.children` 跨越所有页，列出运行中或等待汇报的分工。即使当前会话显示 `idle`，旧任务仍可能在后台工作。`steerChild` 给指定的 `taskId` 和 `childId` 追加指令，指令单独生成操作号。`cancelChild` 只停该项。停止整组用 `cancel`，携带所属任务和轮次，不能拿新问题的操作号代替。
 - 同一任务的 `done` 只结束当前轮。首答已交付后停止后台分工，客户端通过 `child` 事件更新进度和 `reporting`，保留先前答复。接续中的主回合可以独立停止。
+- 主回合运行期间通过 `activity`、`thinking`、`step` 和 `effect` 实时推送阶段状态、脱敏有界思考摘要、只读/自动压缩步骤（含 `index` 与 `durationMs`）以及审批操作状态；`done` 与 `get` 附带 `startedAt`、`finishedAt`、`activeMillis` 与步骤耗时，用于呈现与云端一致的实时执行时间线。思考摘要仅在当前进程存活，不写入本机 `agent.db`。
 
 ### 在文件审批前重启
 

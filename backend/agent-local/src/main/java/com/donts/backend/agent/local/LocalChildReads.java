@@ -82,11 +82,22 @@ final class LocalChildReads {
     Step step = new Step(id, name, path(call.getInput().get("path")), Conversation.RUNNING);
     LocalChildren children = run.children();
     int index = children.startRead(childId, step);
+    long startedNanos = System.nanoTime();
     return tool.callAsync(call)
         .doOnNext(
             result ->
-                children.finishRead(childId, index, result.getState() != ToolResultState.ERROR))
-        .doOnError(error -> children.finishRead(childId, index, false));
+                children.finishRead(
+                    childId,
+                    index,
+                    result.getState() != ToolResultState.ERROR,
+                    Math.max(0L, (System.nanoTime() - startedNanos) / 1_000_000)))
+        .doOnError(
+            error ->
+                children.finishRead(
+                    childId,
+                    index,
+                    false,
+                    Math.max(0L, (System.nanoTime() - startedNanos) / 1_000_000)));
   }
 
   private static String path(Object value) {

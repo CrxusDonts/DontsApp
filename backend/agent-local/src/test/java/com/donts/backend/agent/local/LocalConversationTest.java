@@ -586,4 +586,68 @@ class LocalConversationTest extends LocalScenario {
     assertThat(businessStorage()).doesNotContain(command, SECRET);
     verify(model).stream(anyList(), any(), any());
   }
+
+  @Test
+  void streamsLiveStepsThinkingAndPersistsTimingAcrossRestart() throws Exception {
+    Files.writeString(project.resolve("guide.md"), "目录说明");
+    io.agentscope.core.message.ThinkingBlock thought =
+        io.agentscope.core.message.ThinkingBlock.builder().thinking("先读 guide.md 再概括结构").build();
+    io.agentscope.core.message.ToolUseBlock read =
+        io.agentscope.core.message.ToolUseBlock.builder()
+            .id(UUID.randomUUID().toString())
+            .name("read_file")
+            .input(Map.of("path", "guide.md"))
+            .content(JsonUtils.toJson(Map.of("path", "guide.md")))
+            .build();
+    io.agentscope.core.model.ChatUsage usage =
+        io.agentscope.core.model.ChatUsage.builder()
+            .inputTokens(12)
+            .outputTokens(6)
+            .cachedTokens(0)
+            .build();
+    when(model.stream(anyList(), any(), any()))
+        .thenReturn(
+            reactor.core.publisher.Flux.just(
+                io.agentscope.core.model.ChatResponse.builder()
+                    .content(List.of(thought, read))
+                    .usage(usage)
+                    .finishReason("tool_calls")
+                    .build()),
+            answer("已阅读 guide.md。"));
+    try (Client client = new Client(profile)) {
+      client.ok("send", send("概括 guide.md", "read"));
+      JsonNode done = client.event("done");
+      assertThat(done.path("status").asString()).isEqualTo("completed");
+      assertThat(done.path("startedAt").asLong()).isPositive();
+      assertThat(done.path("finishedAt").asLong())
+          .isGreaterThanOrEqualTo(done.path("startedAt").asLong());
+      assertThat(done.path("activeMillis").asLong()).isGreaterThanOrEqualTo(0L);
+      assertThat(done.at("/steps/0/tool").asString()).isEqualTo("read_file");
+      assertThat(done.at("/steps/0/path").asString()).isEqualTo("guide.md");
+      assertThat(done.at("/steps/0/durationMs").asLong()).isGreaterThanOrEqualTo(0L);
+      assertThat(client.frames)
+          .anySatisfy(
+              frame -> {
+                assertThat(frame.path("event").asString()).isEqualTo("thinking");
+                assertThat(frame.path("text").asString()).contains("先读 guide.md");
+              });
+      assertThat(client.frames)
+          .anySatisfy(
+              frame -> {
+                assertThat(frame.path("event").asString()).isEqualTo("step");
+                assertThat(frame.path("index").asInt()).isEqualTo(0);
+                assertThat(frame.path("tool").asString()).isEqualTo("read_file");
+                assertThat(frame.path("status").asString()).isEqualTo("completed");
+                assertThat(frame.path("durationMs").asLong()).isGreaterThanOrEqualTo(0L);
+              });
+    }
+    assertThat(businessStorage()).doesNotContain("先读 guide.md", "目录说明");
+    try (Client reopened = new Client(profile)) {
+      JsonNode answer = reopened.get().at("/messages/1");
+      assertThat(answer.path("startedAt").asLong()).isPositive();
+      assertThat(answer.path("finishedAt").asLong()).isPositive();
+      assertThat(answer.path("activeMillis").asLong()).isGreaterThanOrEqualTo(0L);
+      assertThat(answer.at("/steps/0/durationMs").asLong()).isGreaterThanOrEqualTo(0L);
+    }
+  }
 }

@@ -139,6 +139,8 @@ Widget buildAgentThreadEntry(
   bool inlineMenu = true,
   bool isLastEntry = false,
   Widget? latestAnswerFooter,
+  Widget? Function(BuildContext context, String entryId)?
+  assistantHeaderBuilder,
   bool hasActiveTask = false,
   List<Map<String, dynamic>> usedSources = const [],
   String? streamTaskId,
@@ -371,98 +373,116 @@ Widget buildAgentThreadEntry(
         ),
       ),
     AgentStreamAssistant(
+      :final id,
       :final text,
       :final isStreaming,
       :final isProcessNote,
       :final interactiveAnswer,
       :final references,
     ) =>
-      Padding(
-        padding: EdgeInsets.only(top: isProcessNote ? 2 : 6, bottom: 6),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (isProcessNote)
-                Container(
-                  padding: const EdgeInsets.only(left: 11),
-                  decoration: BoxDecoration(
-                    border: Border(left: BorderSide(color: da.control)),
-                  ),
-                  child: AgentMarkdownView(
-                    data: text,
-                    isStreaming: false,
-                    compact: true,
-                    muted: true,
-                    usedSources: usedSources,
-                    onShowMaterial: onShowMaterial,
-                    onOpenInlineRef: handleInlineRef,
-                    resolveInlineRefOutput: resolveInlineOutput,
-                  ),
-                )
-              else ...[
-                if (isStreaming &&
-                    streamTaskId != null &&
-                    taskStreamFor != null)
-                  ValueListenableBuilder<AgentTaskStreamState>(
-                    valueListenable: taskStreamFor(streamTaskId),
-                    builder: (context, live, _) => AgentMarkdownView(
-                      data: live.currentText.isNotEmpty
-                          ? live.currentText
-                          : text,
-                      isStreaming: true,
-                      interactiveAnswer: true,
-                      compact: compact,
-                      usedSources: usedSources,
-                      onShowMaterial: onShowMaterial,
-                      onOpenInlineRef: handleInlineRef,
-                      resolveInlineRefOutput: resolveInlineOutput,
+      Builder(
+        builder: (context) {
+          final header = !isProcessNote
+              ? assistantHeaderBuilder?.call(context, id)
+              : null;
+          return Padding(
+            padding: EdgeInsets.only(top: isProcessNote ? 2 : 6, bottom: 6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (header != null)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: text.isEmpty ? 0 : 6),
+                      child: header,
                     ),
-                  )
-                else
-                  AgentMarkdownView(
-                    data: text,
-                    isStreaming: isStreaming,
-                    interactiveAnswer:
-                        currentTask != null ||
-                        (!isStreaming && interactiveAnswer),
-                    compact: compact,
-                    usedSources: usedSources,
-                    onShowMaterial: onShowMaterial,
-                    onOpenInlineRef: handleInlineRef,
-                    resolveInlineRefOutput: resolveInlineOutput,
-                  ),
-                if (references.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: <Widget>[
-                      for (final ref in references)
-                        Builder(
-                          builder: (context) {
-                            final info = describeWorkRef(ref);
-                            return AgentThreadWorkRefPill(
-                              ref: ref,
-                              title: info.title,
-                              versionLabel: info.versionLabel,
-                              onTap: onOpenWorkRef == null
-                                  ? null
-                                  : () => onOpenWorkRef(ref),
-                            );
-                          },
+                  if (isProcessNote)
+                    Container(
+                      padding: const EdgeInsets.only(left: 11),
+                      decoration: BoxDecoration(
+                        border: Border(left: BorderSide(color: da.control)),
+                      ),
+                      child: AgentMarkdownView(
+                        data: text,
+                        isStreaming: false,
+                        compact: true,
+                        muted: true,
+                        usedSources: usedSources,
+                        onShowMaterial: onShowMaterial,
+                        onOpenInlineRef: handleInlineRef,
+                        resolveInlineRefOutput: resolveInlineOutput,
+                      ),
+                    )
+                  else ...[
+                    if (isStreaming &&
+                        streamTaskId != null &&
+                        taskStreamFor != null)
+                      ValueListenableBuilder<AgentTaskStreamState>(
+                        valueListenable: taskStreamFor(streamTaskId),
+                        builder: (context, live, _) => AgentMarkdownView(
+                          data: live.currentText.isNotEmpty
+                              ? live.currentText
+                              : text,
+                          isStreaming: true,
+                          interactiveAnswer: true,
+                          compact: compact,
+                          usedSources: usedSources,
+                          onShowMaterial: onShowMaterial,
+                          onOpenInlineRef: handleInlineRef,
+                          resolveInlineRefOutput: resolveInlineOutput,
                         ),
+                      )
+                    else if (text.isNotEmpty || header == null)
+                      AgentMarkdownView(
+                        data: text,
+                        isStreaming: isStreaming,
+                        interactiveAnswer:
+                            currentTask != null ||
+                            (!isStreaming && interactiveAnswer),
+                        compact: compact,
+                        usedSources: usedSources,
+                        onShowMaterial: onShowMaterial,
+                        onOpenInlineRef: handleInlineRef,
+                        resolveInlineRefOutput: resolveInlineOutput,
+                      ),
+                    if (references.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: <Widget>[
+                          for (final ref in references)
+                            Builder(
+                              builder: (context) {
+                                final info = describeWorkRef(ref);
+                                return AgentThreadWorkRefPill(
+                                  ref: ref,
+                                  title: info.title,
+                                  versionLabel: info.versionLabel,
+                                  onTap: onOpenWorkRef == null
+                                      ? null
+                                      : () => onOpenWorkRef(ref),
+                                );
+                              },
+                            ),
+                        ],
+                      ),
                     ],
-                  ),
+                  ],
+                  if (isLastEntry && latestAnswerFooter != null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: latestAnswerFooter,
+                    ),
+                  if (menu != null)
+                    Align(alignment: Alignment.centerLeft, child: menu),
                 ],
-              ],
-              if (isLastEntry && latestAnswerFooter != null) latestAnswerFooter,
-              ?menu,
-            ],
-          ),
-        ),
+              ),
+            ),
+          );
+        },
       ),
     AgentRunTurn(:final task, :final interim, :final answer) => Padding(
       key: keyForTask(task['id'] as String),

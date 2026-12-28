@@ -18,11 +18,9 @@ import '../agent_ui_kit.dart';
 import 'local_agent_access.dart';
 import 'local_agent_approval.dart';
 import 'local_agent_controller.dart';
-import 'local_agent_mcp.dart';
 import 'local_agent_details.dart';
+import 'local_agent_mcp.dart';
 import 'local_agent_process.dart';
-import 'local_agent_report.dart';
-import 'local_agent_storage.dart';
 import 'local_agent_thread.dart';
 import 'local_agent_work.dart';
 
@@ -225,6 +223,19 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
               onPressed: vm.available ? vm.editPending : null,
               child: const Text('改为草稿'),
             ),
+          )
+        else if (workspaceIssue != null && thread.resumeTarget == null)
+          DaBanner(
+            tone: DaStatusTone.warning,
+            message: workspaceIssue.message,
+            rounded: true,
+            margin: const EdgeInsets.only(bottom: 8),
+            trailing: TextButton(
+              onPressed: vm.available && !vm.running
+                  ? vm.chooseWorkspace
+                  : null,
+              child: const Text('重新授权'),
+            ),
           ),
         if (vm.ready &&
             thread.resumeTarget == null &&
@@ -245,7 +256,7 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
             margin: const EdgeInsets.only(bottom: 8),
           ),
         work,
-        if (vm.compacting || thread.running && !thread.suspended(thread.taskId))
+        if (vm.compacting)
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
             child: Row(
@@ -254,14 +265,7 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    vm.compacting
-                        ? '正在压缩上下文…'
-                        : thread.stopping
-                        ? '正在停止'
-                        : switch (thread.activity) {
-                            null => thread.waking ? '正在汇总子任务结果' : '正在处理',
-                            final action => localToolLabel(action),
-                          },
+                    '正在压缩上下文…',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: da.uiTextStyle(fontSize: 13, color: da.fgMuted),
@@ -330,6 +334,8 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                               value: thread.access,
                               enabled: editable,
                               shellAvailable: thread.commandAvailable == true,
+                              shellUnavailable:
+                                  thread.commandAvailable == false,
                               onChanged: vm.setAccess,
                             ),
                           if (!vm.mcpChanged)
@@ -357,6 +363,7 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
                           contextUsage: usage,
                         ),
                         compacting: vm.compacting,
+                        autoCompacting: thread.isAutoCompacting,
                         switching: vm.busy && !vm.compacting,
                         hasPendingSubmission: pending != null,
                         onPrefillCompact: vm.canRequestCompact
@@ -400,35 +407,6 @@ class _LocalAgentComposerState extends State<LocalAgentComposer> {
             ],
           ),
         ),
-        if (path != null &&
-            thread.resumeTarget == null &&
-            (workspaceIssue == null || pending == null))
-          Padding(
-            padding: const EdgeInsets.fromLTRB(6, 7, 6, 0),
-            child: Text(
-              workspaceIssue?.message ??
-                  [
-                    if (thread.commandAvailable == false) '当前环境不支持隔离命令。',
-                    if (!thread.commandBlocked)
-                      switch (thread.access) {
-                        LocalAccess.read =>
-                          thread.persisted
-                              ? '项目只读。'
-                              : '项目只读。消息和用到的文件内容会通过 DontsApp 服务端发给所选模型。',
-                        LocalAccess.edit =>
-                          '修改文件前需确认。消息和用到的文件内容会通过 DontsApp 服务端发给所选模型。',
-                        LocalAccess.execute =>
-                          '每条命令和直接编辑都需确认。$localShellNotice',
-                      },
-                  ].join(),
-              style: da.uiTextStyle(
-                fontSize: 12,
-                color: thread.access == LocalAccess.execute
-                    ? da.accentFg
-                    : da.fgMuted,
-              ),
-            ),
-          ),
       ],
     );
   }
@@ -477,7 +455,7 @@ class _ProjectButton extends StatelessWidget {
   }
 }
 
-class _OptionButton extends StatelessWidget {
+class _OptionButton extends StatefulWidget {
   const _OptionButton({
     required this.icon,
     required this.label,
@@ -490,32 +468,60 @@ class _OptionButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: tooltip,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 182),
-      child: TextButton(
-        onPressed: onPressed,
-        style: TextButton.styleFrom(
-          foregroundColor: context.da.ink2,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.da.uiTextStyle(fontSize: 12.5),
+  State<_OptionButton> createState() => _OptionButtonState();
+}
+
+class _OptionButtonState extends State<_OptionButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final da = context.da;
+    final enabled = widget.onPressed != null;
+    final fg = enabled ? da.ink2 : da.ink3;
+    return Tooltip(
+      message: widget.tooltip,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 182),
+        child: MouseRegion(
+          cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: InkWell(
+            borderRadius: da.borderRadiusControl,
+            onTap: widget.onPressed,
+            child: DaAnimatedSurface(
+              duration: DaMotion.fadeFastOf(context),
+              curve: DaMotion.tactileCurve,
+              height: 32,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: _hovered && enabled ? da.hover : Colors.transparent,
+                borderRadius: da.borderRadiusControl,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(widget.icon, size: 13, color: fg),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: da.uiTextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: fg,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

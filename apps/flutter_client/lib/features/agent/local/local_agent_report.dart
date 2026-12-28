@@ -9,9 +9,14 @@ String localToolLabel(String action) {
       ? action.substring('preparing:'.length)
       : action;
   return switch (tool) {
+    'model' => '正在处理',
     'thinking' => '正在思考',
+    'context_compaction' => '自动压缩上下文',
     'list_files' => '查看目录',
     'search_files' => '搜索文件',
+    'read_file' => '读取文件',
+    'write_file' => '写入文件',
+    'edit_file' => '修改文件',
     'show_interactive' => '生成交互演示',
     'execute' => '执行命令',
     'memory' => '管理本机记忆',
@@ -20,6 +25,17 @@ String localToolLabel(String action) {
     'delegate_tasks' => '委派只读子任务',
     _ => agentExecutionToolLabel(tool),
   };
+}
+
+String localActivityPhrase(String action) {
+  if (action == 'model') return '正在处理';
+  if (action == 'thinking') return '正在思考';
+  if (action == 'context_compaction') return '正在自动压缩上下文';
+  if (action.startsWith('preparing:')) {
+    return '正在准备：${localToolLabel(action)}';
+  }
+  final label = localToolLabel(action);
+  return label.startsWith('正在') ? label : '正在$label';
 }
 
 enum LocalToolOutcome {
@@ -70,11 +86,70 @@ typedef LocalToolResult = ({
   String? path,
   LocalToolOutcome outcome,
   String? diagnostic,
+  int? durationMs,
 });
 
 extension LocalToolPermission on LocalToolResult {
   bool get gitRead => shellAccess == LocalShellAccess.git;
   String? get runtime => shellAccess.runtime;
+}
+
+LocalToolResult parseLocalStep(LocalPayload step) => (
+  tool: step['tool'] as String,
+  shellAccess: LocalShellAccess.standard,
+  commandCode: null,
+  path: step['path'] as String?,
+  diagnostic: null,
+  durationMs: step['durationMs'] is num
+      ? (step['durationMs'] as num).toInt()
+      : null,
+  outcome: switch (step['status']) {
+    'completed' => LocalToolOutcome.completed,
+    'running' => LocalToolOutcome.running,
+    'failed' => LocalToolOutcome.failed,
+    _ => LocalToolOutcome.unknown,
+  },
+);
+
+LocalToolResult parseLocalEffect(LocalPayload effect, String? commandMode) {
+  final command = effect['tool'] == 'execute' ? effect['command'] : null;
+  return (
+    tool: effect['tool'] as String,
+    shellAccess: LocalShellAccess.read(effect, commandMode),
+    commandCode: command is LocalPayload ? command['code'] as String? : null,
+    path: effect['path'] as String?,
+    diagnostic: _formatCommandDiagnostic(command),
+    durationMs: null,
+    outcome: switch (effect['state']) {
+      'awaiting_approval' => LocalToolOutcome.awaiting,
+      'expired' => LocalToolOutcome.expired,
+      'denied' => LocalToolOutcome.denied,
+      'running' => LocalToolOutcome.running,
+      'resolved' => switch (effect['status']) {
+        'success' => LocalToolOutcome.success,
+        'failed' => LocalToolOutcome.failed,
+        _ => LocalToolOutcome.unknown,
+      },
+      _ => LocalToolOutcome.unknown,
+    },
+  );
+}
+
+String? _formatCommandDiagnostic(Object? value) {
+  if (value is! LocalPayload) return null;
+  final reason = switch (value['code']) {
+    'workspace_changed' => '项目或文件已变化',
+    'command_timeout' => '执行超时',
+    'command_git_unavailable' || 'command_runtime_unavailable' =>
+      LocalAgentFailure(value['code'] as String).message,
+    'path_denied' => '项目路径不可用',
+    _ => null,
+  };
+  final items = [
+    if (value['exitCode'] case final int code) '退出码 $code',
+    ?reason,
+  ];
+  return items.isEmpty ? null : items.join(' · ');
 }
 
 class LocalChildReport {
@@ -89,7 +164,7 @@ class LocalChildReport {
       usage = LocalTurnReport._usage(data),
       reads = (data['steps'] as List)
           .cast<LocalPayload>()
-          .map(_step)
+          .map(parseLocalStep)
           .toList(growable: false);
 
   final String id;
@@ -123,29 +198,24 @@ class LocalChildReport {
         };
 }
 
-LocalToolResult _step(LocalPayload step) => (
-  tool: step['tool'] as String,
-  shellAccess: LocalShellAccess.standard,
-  commandCode: null,
-  path: step['path'] as String?,
-  diagnostic: null,
-  outcome: switch (step['status']) {
-    'completed' => LocalToolOutcome.completed,
-    'running' => LocalToolOutcome.running,
-    'failed' => LocalToolOutcome.failed,
-    _ => LocalToolOutcome.unknown,
-  },
-);
-
 /// Parses only structured execution receipts. Assistant prose, file contents,
 /// command output and approval previews cannot establish a tool result.
 class LocalTurnReport {
-  LocalTurnReport(LocalPayload data)
+  LocalTurnReport(LocalPayload data, {this.thinkingSummary})
     : operationId = data['operationId'] as String,
       status = data['status'] as String,
       code = data['code'] as String?,
       access = LocalAccess.values.byName(data['access'] as String),
       commandMode = data['commandMode'] as String?,
+      startedAt = data['startedAt'] is num
+          ? (data['startedAt'] as num).toInt()
+          : null,
+      finishedAt = data['finishedAt'] is num
+          ? (data['finishedAt'] as num).toInt()
+          : null,
+      activeMillis = data['activeMillis'] is num
+          ? (data['activeMillis'] as num).toInt()
+          : null,
       children = (data['children'] as List)
           .cast<LocalPayload>()
           .map(
@@ -159,35 +229,24 @@ class LocalTurnReport {
       if (commandMode == 'shell') '隔离 Shell（/bin/sh）',
     ].join(' · ');
 
-    // Pagination can read the same path many times. Preserve distinct
-    // outcomes, including an unsuccessful read following a successful one.
+    // Preserve exact chronological order for the inline timeline while keeping
+    // distinct-outcome aggregation in `reads` for the history summary sheet.
     for (final step in (data['steps'] as List).cast<LocalPayload>()) {
-      final result = _step(step);
-      reads[result] = (reads[result] ?? 0) + 1;
+      final result = parseLocalStep(step);
+      orderedSteps.add(result);
+      final aggregateKey = (
+        tool: result.tool,
+        shellAccess: result.shellAccess,
+        commandCode: result.commandCode,
+        path: result.path,
+        outcome: result.outcome,
+        diagnostic: result.diagnostic,
+        durationMs: null,
+      );
+      reads[aggregateKey] = (reads[aggregateKey] ?? 0) + 1;
     }
     for (final effect in (data['effects'] as List).cast<LocalPayload>()) {
-      final command = effect['tool'] == 'execute' ? effect['command'] : null;
-      effects.add((
-        tool: effect['tool'] as String,
-        shellAccess: LocalShellAccess.read(effect, commandMode),
-        commandCode: command is LocalPayload
-            ? command['code'] as String?
-            : null,
-        path: effect['path'] as String?,
-        diagnostic: _command(command),
-        outcome: switch (effect['state']) {
-          'awaiting_approval' => LocalToolOutcome.awaiting,
-          'expired' => LocalToolOutcome.expired,
-          'denied' => LocalToolOutcome.denied,
-          'running' => LocalToolOutcome.running,
-          'resolved' => switch (effect['status']) {
-            'success' => LocalToolOutcome.success,
-            'failed' => LocalToolOutcome.failed,
-            _ => LocalToolOutcome.unknown,
-          },
-          _ => LocalToolOutcome.unknown,
-        },
-      ));
+      effects.add(parseLocalEffect(effect, commandMode));
     }
   }
 
@@ -196,6 +255,10 @@ class LocalTurnReport {
   final String? code;
   final LocalAccess access;
   final String? commandMode;
+  final int? startedAt;
+  final int? finishedAt;
+  final int? activeMillis;
+  final String? thinkingSummary;
   final String usage;
   late final String model;
   final List<LocalChildReport> children;
@@ -204,25 +267,33 @@ class LocalTurnReport {
     if (index >= 0 && children[index].active) children[index] = child;
   }
 
+  final orderedSteps = <LocalToolResult>[];
   final reads = <LocalToolResult, int>{};
   final effects = <LocalToolResult>[];
 
-  String? _command(Object? value) {
-    if (value is! LocalPayload) return null;
-    final reason = switch (value['code']) {
-      'workspace_changed' => '项目或文件已变化',
-      'command_timeout' => '执行超时',
-      'command_git_unavailable' || 'command_runtime_unavailable' =>
-        LocalAgentFailure(value['code'] as String).message,
-      'path_denied' => '项目路径不可用',
-      _ => null,
-    };
-    final items = [
-      if (value['exitCode'] case final int code) '退出码 $code',
-      ?reason,
-    ];
-    return items.isEmpty ? null : items.join(' · ');
-  }
+  List<LocalToolResult> get completedCompactions => orderedSteps
+      .where(
+        (step) =>
+            step.tool == 'context_compaction' &&
+            step.outcome == LocalToolOutcome.completed,
+      )
+      .toList(growable: false);
+
+  int get totalStepCount => orderedSteps.length + effects.length;
+
+  bool get unusedWriteScope =>
+      status == 'completed' &&
+      effects.isEmpty &&
+      children.isEmpty &&
+      (access == LocalAccess.edit || access == LocalAccess.execute);
+
+  bool get hasTimeline =>
+      totalStepCount > 0 ||
+      children.isNotEmpty ||
+      (thinkingSummary?.trim().isNotEmpty ?? false) ||
+      activeMillis != null ||
+      unusedWriteScope ||
+      status != 'completed';
 
   static String _usage(LocalPayload data) {
     final details = <String>[];
@@ -263,9 +334,8 @@ class LocalTurnReport {
             result.outcome == LocalToolOutcome.unknown,
       );
 
-  /// A successful discovery only confirms catalog access. Denied and expired
-  /// approvals never send the query, while interrupted calls stay unverified.
-  String? get summary {
+  /// Structured receipt for actual side effects or delegated sub-tasks.
+  String? get receiptSummary {
     if (status == 'running' || status == 'awaiting_approval') return null;
     final groups = <String, Map<String, int>>{};
     var hasWithheld = false;
@@ -324,11 +394,14 @@ class LocalTurnReport {
       if (!hasWithheld) labels.insert(0, '已批准');
       return labels.join(' · ');
     }
-    if (delegated != null) return delegated;
-    if (status != 'completed' ||
-        (access != LocalAccess.edit && access != LocalAccess.execute)) {
-      return null;
-    }
+    return delegated;
+  }
+
+  /// A successful discovery only confirms catalog access. Denied and expired
+  /// approvals never send the query, while interrupted calls stay unverified.
+  String? get summary {
+    if (receiptSummary case final receipt?) return receipt;
+    if (!unusedWriteScope) return null;
     return '本轮未执行文件修改或命令';
   }
 }

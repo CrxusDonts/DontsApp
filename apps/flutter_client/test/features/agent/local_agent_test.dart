@@ -54,7 +54,13 @@ void main() {
     expect(helper.processes, hasLength(2));
     expect(await helper.processes.first.exitCode, 0);
     expect(vm.current.access, LocalAccess.read);
+    expect(find.textContaining('项目只读'), findsNothing);
+    expect(find.textContaining('当前环境不支持隔离命令'), findsNothing);
+    await tester.tap(find.byTooltip('项目权限'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('当前环境不支持隔离命令'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     helper.probeFailure = 'workspace_unavailable';
     await vm.chooseWorkspace(pick: () async => '/tmp/不可访问');
     await tester.pumpAndSettle();
@@ -70,7 +76,8 @@ void main() {
     await vm.chooseWorkspace(pick: () async => '/tmp/示例 项目');
     vm.setAccess(LocalAccess.execute);
     await tester.pumpAndSettle();
-    expect(find.textContaining('可修改或删除项目文件'), findsOneWidget);
+    // Never dump a wall of Shell disclaimer text underneath the composer.
+    expect(find.textContaining('可修改或删除项目文件'), findsNothing);
     expect(find.textContaining('停止不会撤销已有修改'), findsNothing);
     const input = ValueKey('local-agent-input');
     await tester.enterText(find.byKey(input), '查看并修改\n项目说明');
@@ -86,9 +93,13 @@ void main() {
     expect(helper.sends.single['model'], localModel);
     expect(helper.sends.single.containsKey('content'), isFalse);
     expect(outbox.values, isEmpty);
+    helper.event('activity', {'action': 'model'});
+    await tester.pumpAndSettle();
+    expect(find.text('model'), findsNothing);
+    expect(find.text('正在处理'), findsOneWidget);
     helper.event('activity', {'action': 'read_file'});
     await tester.pumpAndSettle();
-    expect(find.text('读取文件'), findsOneWidget);
+    expect(find.text('正在读取文件'), findsOneWidget);
     helper.event('delta', {'text': '正在检查'});
     await tester.pumpAndSettle();
     expect(
@@ -246,22 +257,27 @@ void main() {
     expect(find.byType(AgentInteractiveCard), findsNothing);
     helper.event('activity', {'action': 'show_interactive'});
     await tester.pumpAndSettle();
-    expect(find.text('生成交互演示'), findsOneWidget);
+    expect(find.text('正在生成交互演示'), findsOneWidget);
     helper.event('delta', {'text': interactiveAnswerFixture()});
     await tester.pumpAndSettle();
     expect(find.byType(AgentInteractiveCard), findsNothing);
     helper.event('done', {'status': 'completed'});
     await tester.pumpAndSettle();
     expect(find.byType(AgentInteractiveCard), findsOneWidget);
-    final noWrite = find.text('本轮未执行文件修改或命令');
-    expect(noWrite, findsOneWidget);
+    final noWriteHeader = find.text('已生成回答 · 未改动文件');
+    expect(noWriteHeader, findsOneWidget);
+    // Audit fact stays in the execution timeline, never as a bare footer button.
+    expect(find.text('本轮未执行文件修改或命令'), findsNothing);
+    await tester.tap(noWriteHeader);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('本轮未执行文件修改或命令'), findsOneWidget);
     final first = helper.sends.single;
     await vm.newConversation();
     await tester.pumpAndSettle();
-    expect(noWrite, findsNothing);
+    expect(noWriteHeader, findsNothing);
     await vm.select(first['conversationId'] as String);
     await tester.pumpAndSettle();
-    expect(noWrite, findsOneWidget);
+    expect(noWriteHeader, findsOneWidget);
     await tester.ensureVisible(find.text('服务重启'));
     await tester.tap(find.text('服务重启'));
     await tester.pumpAndSettle();
@@ -283,12 +299,10 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(vm.current.running, isTrue);
-    expect(noWrite, findsNothing);
     helper.event('delta', {'text': interactiveAnswerFixture()});
     await vm.cancel();
     await tester.pumpAndSettle();
     expect(vm.current.messages.last.completed, isFalse);
-    expect(noWrite, findsNothing);
     expect(vm.current.failure?.code, 'cancelled');
     final expand = find.byTooltip('展开交互演示');
     await Scrollable.ensureVisible(tester.element(expand), alignment: 0.5);

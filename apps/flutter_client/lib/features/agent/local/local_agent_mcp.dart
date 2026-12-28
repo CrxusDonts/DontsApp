@@ -47,15 +47,31 @@ class LocalMcpToggle extends StatelessWidget {
     final da = context.da;
     final saved = connection;
     if (saved == null) {
-      return TextButton.icon(
+      final fg = enabled ? da.ink2 : da.ink3;
+      return InkWell(
         key: const ValueKey('local-mcp-settings'),
-        icon: const Icon(LucideIcons.plug, size: 14),
-        label: Text('外部工具', style: da.uiTextStyle(fontSize: 12.5)),
-        style: TextButton.styleFrom(
-          foregroundColor: da.ink2,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
+        borderRadius: da.borderRadiusControl,
+        onTap: enabled ? onSettings : null,
+        child: Container(
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          alignment: Alignment.center,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(LucideIcons.plug, size: 13, color: fg),
+              const SizedBox(width: 5),
+              Text(
+                '外部工具',
+                style: da.uiTextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
         ),
-        onPressed: enabled ? onSettings : null,
       );
     }
     final label = saved.host;

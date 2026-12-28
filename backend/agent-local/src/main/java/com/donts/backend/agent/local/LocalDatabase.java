@@ -33,7 +33,8 @@ final class LocalDatabase implements AutoCloseable {
           "V5__model_context.sql",
           "V6__step_calls.sql",
           "V7__delegation_calls.sql",
-          "V8__account_models.sql");
+          "V8__account_models.sql",
+          "V9__execution_timeline.sql");
 
   /** SQLite 应用文件标识，拒绝接管来源不明的文件。 */
   private static final int APPLICATION_ID = 0x44414C31;

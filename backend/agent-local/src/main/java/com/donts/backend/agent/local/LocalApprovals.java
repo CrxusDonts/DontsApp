@@ -33,6 +33,9 @@ import lombok.RequiredArgsConstructor;
 /** AgentScope 冻结参数和挂起工具。本机只记录用户决定，在新执行权内核对原调用后派发一次。 */
 @RequiredArgsConstructor
 final class LocalApprovals implements WorkspaceApproval, RunBindings.Approvals {
+  /** 本机审批状态变更事件与字段名。 */
+  private static final String EFFECT = "effect";
+
   /** 回合账本与流输出共用一把写锁。外部 IO 和用户等待均不占用该锁。 */
   private final LocalRun run;
 
@@ -303,6 +306,7 @@ final class LocalApprovals implements WorkspaceApproval, RunBindings.Approvals {
     Effect updated = proposal.toBuilder().approval(state).approved(null).command(command).build();
     run.execution().settleRead(proposal.callId(), state);
     run.recordEffect(replacing(updated), mutation);
+    run.emit(EFFECT, Map.of(EFFECT, updated));
   }
 
   private Effect executing(WorkspaceRequest request) {

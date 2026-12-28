@@ -78,6 +78,10 @@ final class LocalChildren {
   }
 
   void finishRead(String id, int index, boolean ok) {
+    finishRead(id, index, ok, null);
+  }
+
+  void finishRead(String id, int index, boolean ok, Long durationMs) {
     update(
         id,
         child -> {
@@ -85,7 +89,7 @@ final class LocalChildren {
             return child;
           }
           List<Step> steps = new ArrayList<>(child.steps());
-          steps.set(index, steps.get(index).finish(ok));
+          steps.set(index, steps.get(index).finish(ok, durationMs));
           return child.toBuilder().steps(steps).build();
         });
   }

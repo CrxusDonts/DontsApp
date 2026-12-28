@@ -14,7 +14,6 @@ import com.donts.backend.agent.local.workspace.WorkspaceRequest;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -196,14 +195,23 @@ record Conversation(
    * @param tool 本机读工具或自动压缩步骤名称
    * @param path 受限相对路径，不保存查询或正文
    * @param status 实际工具轨迹状态
+   * @param durationMs 单步耗时（毫秒），进行中或历史无记录时为空
    */
-  record Step(@JsonIgnore String callId, String tool, String path, String status) {
+  record Step(@JsonIgnore String callId, String tool, String path, String status, Long durationMs) {
+    Step(String callId, String tool, String path, String status) {
+      this(callId, tool, path, status, null);
+    }
+
     Step finish(boolean success) {
-      return new Step(callId, tool, path, success ? COMPLETED : FAILED);
+      return finish(success, durationMs);
+    }
+
+    Step finish(boolean success, Long millis) {
+      return new Step(callId, tool, path, success ? COMPLETED : FAILED, millis);
     }
 
     Step close() {
-      return RUNNING.equals(status) ? finish(false) : this;
+      return RUNNING.equals(status) ? finish(false, durationMs) : this;
     }
   }
 
@@ -223,6 +231,8 @@ record Conversation(
    * @param requests 已派发的模型请求数
    * @param usage 已确认的计量，缺少回执时不推测费用
    * @param settled 已确认用量的请求数
+   * @param startedAt 本轮开始时间戳（毫秒），旧记录可空
+   * @param finishedAt 本轮结束时间戳（毫秒），进行中或旧记录可空
    */
   @Builder(toBuilder = true)
   record Turn(
@@ -240,7 +250,9 @@ record Conversation(
       int settled,
       long deadlineMillis,
       int toolCount,
-      String wakeFrom) {
+      String wakeFrom,
+      Long startedAt,
+      Long finishedAt) {
     Turn {
       steps = List.copyOf(steps);
       children = List.copyOf(children);
@@ -333,6 +345,7 @@ record Conversation(
           .status(result)
           .code(failure)
           .steps(finished)
+          .finishedAt(finishedAt == null ? System.currentTimeMillis() : finishedAt)
           .children(
               COMPLETED.equals(result)
                   ? children
@@ -341,40 +354,16 @@ record Conversation(
           .build();
     }
 
-    Map<String, Object> message(boolean user) {
-      Map<String, Object> out = new LinkedHashMap<>();
-      out.put("role", user ? "user" : "assistant");
-      out.put("text", user ? input.text() : answer);
-      out.put(OPERATION, input.operationId());
-      out.put(TASK_ID, taskId);
-      out.put(STATUS, status);
-      if (!user) {
-        if (code != null) {
-          out.put("code", code);
-        }
-        details(out);
+    Long activeMillis() {
+      if (startedAt == null) {
+        return null;
       }
-      return out;
+      return Math.max(
+          0L, (finishedAt != null ? finishedAt : System.currentTimeMillis()) - startedAt);
     }
 
     void details(Map<String, Object> out) {
-      if (waking()) {
-        out.put("waking", true);
-      }
-      if (input.model() != null) {
-        out.put("model", input.model());
-      }
-      out.put("access", input.access());
-      if (input.commandMode() != null) {
-        out.put(COMMAND_MODE, input.commandMode());
-      }
-      out.put("requests", requests);
-      out.put("settled", settled);
-      out.put("usage", usage);
-      out.put("steps", steps);
-      out.put(TASK_ID, taskId);
-      out.put("children", children.stream().map(LocalChildReport::view).toList());
-      out.put("effects", effects);
+      LocalConversationView.details(this, out);
     }
   }
 
@@ -391,13 +380,14 @@ record Conversation(
   }
 
   Conversation admit(Input input) {
+    long now = System.currentTimeMillis();
     Turn next =
         Turn.builder()
             .ordinal(turns.isEmpty() ? 1 : Math.incrementExact(last().ordinal()))
             .input(input)
             .taskId(UUID.randomUUID().toString())
-            .deadlineMillis(
-                System.currentTimeMillis() + java.time.Duration.ofMinutes(15).toMillis())
+            .deadlineMillis(now + java.time.Duration.ofMinutes(15).toMillis())
+            .startedAt(now)
             .status(RUNNING)
             .answer("")
             .steps(List.of())
@@ -408,7 +398,7 @@ record Conversation(
     all.add(next);
     return toBuilder()
         .revision(Math.incrementExact(revision))
-        .updatedAt(System.currentTimeMillis())
+        .updatedAt(now)
         .title(
             title == null
                 ? StringUtils.abbreviate(StringUtils.normalizeSpace(input.text()), 70)
@@ -434,6 +424,8 @@ record Conversation(
             .ordinal(Math.incrementExact(last().ordinal()))
             .input(resumed)
             .wakeFrom(origin.operation())
+            .startedAt(System.currentTimeMillis())
+            .finishedAt(null)
             .answer("")
             .code(null)
             .status(RUNNING)
@@ -499,15 +491,7 @@ record Conversation(
 
   static Map<String, Object> summary(
       String id, String title, long updatedAt, String workspace, LocalModel selection) {
-    Map<String, Object> result = new LinkedHashMap<>();
-    result.put("id", id);
-    result.put("title", title);
-    result.put("updatedAt", updatedAt);
-    result.put("workspace", workspace);
-    if (selection != null) {
-      result.put("model", selection);
-    }
-    return result;
+    return LocalConversationView.summary(id, title, updatedAt, workspace, selection);
   }
 
   /** 列表只用于定位。操作号、审批标识与预览均不经此处传递。 */
@@ -516,65 +500,10 @@ record Conversation(
   }
 
   static Map<String, Object> page(List<Turn> page) {
-    Map<String, Object> result = new LinkedHashMap<>();
-    List<Map<String, Object>> messages = new ArrayList<>();
-    for (Turn turn : page) {
-      if (!turn.waking()) {
-        messages.add(turn.message(true));
-      }
-      if (turn.waking() || !turn.active() || !turn.answer().isEmpty()) {
-        messages.add(turn.message(false));
-      }
-    }
-    result.put("messages", messages);
-    result.put(
-        BEFORE,
-        !page.isEmpty() && page.getFirst().ordinal() > 1 ? page.getFirst().operation() : null);
-    return result;
-  }
-
-  private static Map<String, Object> activeChild(Turn turn, LocalChildReport report) {
-    Map<String, Object> data = report.view();
-    data.put(OPERATION, turn.operation());
-    return data;
+    return LocalConversationView.page(page);
   }
 
   Map<String, Object> view() {
-    Map<String, Object> result = summary(id, title(), updatedAt, workspace(), selection);
-    if (root != null) {
-      result.put(WORKSPACE_IDENTITY, root.identity());
-    }
-    result.putAll(page(turns.subList(Math.max(0, turns.size() - PAGE_SIZE), turns.size())));
-    result.put(
-        STATUS,
-        switch (last().status()) {
-          case RUNNING, INTERRUPTED, UNKNOWN -> last().status();
-          // 决定已落盘，恢复信号可能还未发出。此时不应再次提示用户决定。
-          case AWAITING ->
-              last().effects().stream()
-                      .anyMatch(e -> e.approval() == ApprovalState.PENDING && e.approved() == null)
-                  ? AWAITING
-                  : RUNNING;
-          default -> "idle";
-        });
-    result.put(
-        "children",
-        turns.stream()
-            .flatMap(
-                turn ->
-                    turn.children().stream()
-                        .filter(LocalChildReport::pending)
-                        .map(child -> activeChild(turn, child)))
-            .toList());
-    if (last().active()) {
-      result.put(TASK_ID, last().taskId());
-      result.put(OPERATION, last().operation());
-      result.put("waking", last().waking());
-      // 首段模型正文可能尚未发出。恢复审批时仍要能独立核对受理时冻结的命令模式。
-      if (last().input().commandMode() != null) {
-        result.put(COMMAND_MODE, last().input().commandMode());
-      }
-    }
-    return result;
+    return LocalConversationView.view(this);
   }
 }

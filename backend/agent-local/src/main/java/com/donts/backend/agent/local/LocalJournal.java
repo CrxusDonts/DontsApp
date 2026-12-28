@@ -44,6 +44,16 @@ final class LocalJournal {
     if (run != null) {
       result.put("updatedAt", current.updatedAt());
       run.approvals().visible().ifPresent(details -> result.put("approval", details));
+      if (unbound.isEmpty()) {
+        String activity = run.execution().activity();
+        if (activity != null) {
+          result.put("activity", activity);
+        }
+        String thinking = run.output().thinkingSummary();
+        if (!thinking.isEmpty()) {
+          result.put("thinkingSummary", thinking);
+        }
+      }
     }
     reply.accept(result);
   }

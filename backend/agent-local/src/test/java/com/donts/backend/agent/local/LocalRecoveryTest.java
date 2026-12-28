@@ -128,7 +128,11 @@ class LocalRecoveryTest extends LocalScenario {
           .containsEntry("text", "周三");
       assertThat(events.stream().filter(event -> "thinking".equals(event.get("action"))))
           .hasSize(1);
-      assertThat(JsonUtils.toJson(events)).doesNotContain("私有");
+      assertThat(events.stream().filter(event -> "thinking".equals(event.get("event"))))
+          .extracting(event -> event.get("text"))
+          .containsExactly("私有内容一", "私有内容二");
+      assertThat(JsonUtils.toJson(events)).doesNotContain("私有参数", "私有结果");
+      assertThat(JsonUtils.toJson(files.require(id))).doesNotContain("私有");
     }
   }
 

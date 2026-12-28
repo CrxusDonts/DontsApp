@@ -73,11 +73,14 @@ class AgentThreadView extends StatefulWidget {
     this.onRevokeMemory,
     this.onOpenMemorySettings,
     this.latestAnswerFooter,
+    this.assistantHeaderBuilder,
     this.history,
   });
 
   final AgentSnapshot snapshot;
   final Widget? latestAnswerFooter;
+  final Widget? Function(BuildContext context, String entryId)?
+  assistantHeaderBuilder;
   final AgentHistoryWindow? history;
   final Widget Function(
     BuildContext context,
@@ -520,6 +523,8 @@ class _AgentThreadViewState extends State<AgentThreadView> {
                               onRevokeMemory: widget.onRevokeMemory,
                               onOpenMemorySettings: widget.onOpenMemorySettings,
                               latestAnswerFooter: widget.latestAnswerFooter,
+                              assistantHeaderBuilder:
+                                  widget.assistantHeaderBuilder,
                               isLastEntry: index == entries.length - 1,
                               hasActiveTask: hasActiveTask,
                             ),

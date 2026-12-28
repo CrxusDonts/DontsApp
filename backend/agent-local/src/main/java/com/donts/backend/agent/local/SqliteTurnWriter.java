@@ -64,7 +64,8 @@ final class SqliteTurnWriter {
         || before.requests() != next.requests()
         || before.settled() != next.settled()
         || before.toolCount() != next.toolCount()
-        || !Objects.equals(before.usage(), next.usage());
+        || !Objects.equals(before.usage(), next.usage())
+        || !Objects.equals(before.finishedAt(), next.finishedAt());
   }
 
   private void admitTask(Turn next) throws SQLException {
@@ -98,8 +99,8 @@ final class SqliteTurnWriter {
         db,
         """
         INSERT INTO turns(conversation_id,operation_id,task_id,ordinal,wake_from,status,answer,code,
-          requests,settled,tool_count,input_tokens,output_tokens,cached_tokens)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+          requests,settled,tool_count,input_tokens,output_tokens,cached_tokens,started_at,finished_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         """,
         conversation,
         next.operation(),
@@ -114,7 +115,9 @@ final class SqliteTurnWriter {
         next.toolCount(),
         usage == null ? null : usage.inputTokens(),
         usage == null ? null : usage.outputTokens(),
-        usage == null ? null : usage.cachedTokens());
+        usage == null ? null : usage.cachedTokens(),
+        next.startedAt(),
+        next.finishedAt());
   }
 
   private void progress(Turn next) throws SQLException {
@@ -124,7 +127,7 @@ final class SqliteTurnWriter {
             db,
             """
             UPDATE turns SET status=?,answer=?,code=?,requests=?,settled=?,tool_count=?,
-              input_tokens=?,output_tokens=?,cached_tokens=?
+              input_tokens=?,output_tokens=?,cached_tokens=?,finished_at=?
             WHERE conversation_id=? AND operation_id=? AND task_id=?
             """,
             next.status(),
@@ -136,6 +139,7 @@ final class SqliteTurnWriter {
             usage == null ? null : usage.inputTokens(),
             usage == null ? null : usage.outputTokens(),
             usage == null ? null : usage.cachedTokens(),
+            next.finishedAt(),
             conversation,
             next.operation(),
             next.taskId());
@@ -154,10 +158,11 @@ final class SqliteTurnWriter {
       update(
           db,
           """
-          INSERT INTO steps(conversation_id,operation_id,child_id,ordinal,tool,path,status,call_id)
-          VALUES(?,?,?,?,?,?,?,?)
+          INSERT INTO steps(conversation_id,operation_id,child_id,ordinal,tool,path,status,call_id,duration_ms)
+          VALUES(?,?,?,?,?,?,?,?,?)
           ON CONFLICT(conversation_id,operation_id,child_id,ordinal)
-          DO UPDATE SET status=excluded.status,tool=excluded.tool,path=excluded.path,call_id=excluded.call_id
+          DO UPDATE SET status=excluded.status,tool=excluded.tool,path=excluded.path,
+            call_id=excluded.call_id,duration_ms=excluded.duration_ms
           """,
           conversation,
           op,
@@ -166,7 +171,8 @@ final class SqliteTurnWriter {
           item.tool(),
           item.path(),
           item.status(),
-          item.callId());
+          item.callId(),
+          item.durationMs());
     }
   }
 

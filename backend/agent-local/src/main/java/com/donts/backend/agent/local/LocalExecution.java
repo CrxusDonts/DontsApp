@@ -12,7 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 只投影本机可展示的工具名、路径和状态，工具参数与读取结果不进入执行记录。 */
+/** 只投影本机可展示的工具名、路径、状态与耗时，工具参数与读取结果不进入执行记录。 */
 final class LocalExecution implements ExecutionRecorder {
   /** 主回合控制面，与输出和审批共用同一把锁。 */
   private final LocalRun run;
@@ -20,13 +20,27 @@ final class LocalExecution implements ExecutionRecorder {
   /** 按初次调用顺序保存，每次进度和审批回执更新原步骤。 */
   private final Map<String, Step> steps = new LinkedHashMap<>();
 
+  /** 记录每条步骤的稳定顺序号，便于界面实时就地更新状态和耗时。 */
+  private final Map<String, Integer> ordinals = new LinkedHashMap<>();
+
+  /** 最近一次向界面报告的活动标识。 */
+  private String activity;
+
   LocalExecution(LocalRun run, List<Step> restored) {
     this.run = run;
-    restored.forEach(step -> steps.put(step.callId(), step));
+    for (int i = 0; i < restored.size(); i++) {
+      Step step = restored.get(i);
+      steps.put(step.callId(), step);
+      ordinals.put(step.callId(), i);
+    }
   }
 
   List<Step> steps() {
     return List.copyOf(steps.values());
+  }
+
+  String activity() {
+    return activity;
   }
 
   @Override
@@ -34,6 +48,7 @@ final class LocalExecution implements ExecutionRecorder {
     synchronized (run) {
       run.assertActive(current);
       if (action != null && !action.isBlank()) {
+        activity = action;
         run.emit("activity", Map.of("action", action));
       }
     }
@@ -58,21 +73,51 @@ final class LocalExecution implements ExecutionRecorder {
             || run.turn().effects().stream().anyMatch(e -> e.callId().equals(item.callId()))) {
           return;
         }
+      } else if (Conversation.RUNNING.equals(item.status())) {
+        progress(current, item.name());
       }
       String state =
           switch (item.status()) {
             case Conversation.COMPLETED, Conversation.RUNNING -> item.status();
             default -> Conversation.FAILED;
           };
-      steps.put(
-          item.callId(),
-          new Step(item.callId(), item.name(), compaction ? null : item.workspacePath(), state));
+      Long durationMs =
+          Conversation.RUNNING.equals(state) ? null : Math.max(0L, item.durationMillis());
+      Step step =
+          new Step(
+              item.callId(),
+              item.name(),
+              compaction ? null : item.workspacePath(),
+              state,
+              durationMs);
+      int index = ordinals.computeIfAbsent(item.callId(), ignored -> ordinals.size());
+      steps.put(item.callId(), step);
+      emitStep(index, step);
     }
   }
 
   void settleRead(String callId, ApprovalState state) {
     if (!state.uncertain() && state != ApprovalState.PENDING) {
-      steps.computeIfPresent(callId, (id, step) -> step.finish(state == ApprovalState.APPLIED));
+      Step updated =
+          steps.computeIfPresent(callId, (id, step) -> step.finish(state == ApprovalState.APPLIED));
+      Integer index = ordinals.get(callId);
+      if (updated != null && index != null) {
+        emitStep(index, updated);
+      }
     }
+  }
+
+  private void emitStep(int index, Step step) {
+    Map<String, Object> fields = new LinkedHashMap<>();
+    fields.put("index", index);
+    fields.put("tool", step.tool());
+    if (step.path() != null) {
+      fields.put("path", step.path());
+    }
+    fields.put("status", step.status());
+    if (step.durationMs() != null) {
+      fields.put("durationMs", step.durationMs());
+    }
+    run.emit("step", fields);
   }
 }

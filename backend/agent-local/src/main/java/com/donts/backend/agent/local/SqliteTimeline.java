@@ -151,7 +151,8 @@ final class SqliteTimeline {
             row.getString(CALL_ID),
             row.getString("tool"),
             row.getString("path"),
-            row.getString(STATUS));
+            row.getString(STATUS),
+            row.getObject("duration_ms") == null ? null : row.getLong("duration_ms"));
     steps.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(step);
   }
 
@@ -244,6 +245,8 @@ final class SqliteTimeline {
         .deadlineMillis(row.getLong("deadline_millis"))
         .toolCount(row.getInt("tool_count"))
         .wakeFrom(row.getString("wake_from"))
+        .startedAt(row.getObject("started_at") == null ? null : row.getLong("started_at"))
+        .finishedAt(row.getObject("finished_at") == null ? null : row.getLong("finished_at"))
         .build();
   }
 

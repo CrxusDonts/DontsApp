@@ -1,5 +1,6 @@
 import 'package:uuid/uuid.dart';
 
+import 'local_agent_live_execution.dart';
 import 'local_agent_models.dart';
 import 'local_agent_process.dart';
 import 'local_agent_report.dart';
@@ -12,6 +13,7 @@ class LocalMessage {
     this.operationId, {
     this.taskId,
     this.completed = false,
+    this.report,
   }) : content = StringBuffer(text);
 
   final bool user;
@@ -19,6 +21,7 @@ class LocalMessage {
   final StringBuffer content;
   final String operationId;
   final String? taskId;
+  LocalTurnReport? report;
   String get text => content.toString();
 }
 
@@ -84,6 +87,7 @@ class LocalThread {
         // Approval is not its own proof of authorization. The task supplies
         // its frozen mode even before the first assistant token arrives.
         _activeMode = data['commandMode'] as String?;
+        live.restore(data, _activeMode);
       case 'interrupted':
         failure = const LocalAgentFailure('interrupted');
       case 'unknown':
@@ -102,7 +106,7 @@ class LocalThread {
         throw const LocalAgentFailure('incompatible');
     }
     if (!running && history.lastOrNull?['role'] == 'assistant') {
-      _latest = LocalTurnReport(history.last);
+      _latest = messages.lastOrNull?.report ?? LocalTurnReport(history.last);
     }
     // Detached jobs can belong to earlier turns, including when the main
     // conversation is idle. Each control must keep its original parent ID.
@@ -150,12 +154,21 @@ class LocalThread {
       final operation = message['operationId'] as String;
       final user = message['role'] == 'user';
       if (!seen.add((operation, user))) continue;
+      final report =
+          !user &&
+              message['access'] is String &&
+              message['steps'] is List &&
+              message['effects'] is List &&
+              message['children'] is List
+          ? LocalTurnReport(message)
+          : null;
       yield LocalMessage(
         user,
         message['text'] as String,
         operation,
         taskId: message['taskId'] as String?,
         completed: !user && message['status'] == 'completed',
+        report: report,
       );
     }
   }
@@ -216,7 +229,17 @@ class LocalThread {
       access == LocalAccess.execute && commandAvailable != true;
   String? operationId;
   String? taskId;
-  String? activity;
+  final live = LocalLiveExecution();
+  String? get activity => live.activity;
+  List<LocalToolResult> get liveSteps => live.steps;
+  List<LocalToolResult> get liveEffects => live.effects;
+  StringBuffer get liveThinking => live.thinking;
+  bool get liveThinkingActive => live.thinkingActive;
+  int? get elapsedMillis => live.elapsedMillis;
+  bool get isAutoCompacting => live.isAutoCompacting(running);
+  List<LocalToolResult> get liveCompletedCompactions =>
+      live.completedCompactions;
+
   final children = <String, LocalChildReport>{};
   bool waking = false;
   // Retain task IDs until the host validates all groups or confirms a stop.
@@ -357,7 +380,7 @@ class LocalThread {
     _latest = null;
     children.removeWhere((_, child) => !child.active);
     taskId = null;
-    activity = null;
+    live.start();
     failure = null;
     clearApproval();
     pending = null;
@@ -374,7 +397,7 @@ class LocalThread {
     waking = false;
     stopping = false;
     failure = error;
-    activity = null;
+    live.clear();
     children.removeWhere((_, child) => !child.active);
     clearApproval();
     taskId = null;
@@ -426,7 +449,7 @@ class LocalThread {
     _activeMode = event['commandMode'] as String?;
     _latest = null;
     failure = null;
-    activity = null;
+    live.start();
     _answer();
     return true;
   }
@@ -457,19 +480,32 @@ class LocalThread {
     taskId = event['taskId'] as String;
     switch (event['event']) {
       case 'activity':
-        activity = event['action'] as String;
+        live.onActivity(event['action'] as String);
+      case 'thinking':
+        if (event['text'] case final String chunk) live.onThinking(chunk);
+      case 'step':
+        live.onStep(event);
+      case 'effect':
+        if (event['effect'] case final LocalPayload raw) {
+          live.onEffect(raw, _activeMode);
+        }
       case 'delta':
       case 'reset':
         final content = _answer().content;
         if (event['event'] == 'reset') content.clear();
         content.write(event['text'] as String);
-        activity = null;
+        live.onAnswerDelta();
       case 'approval':
         if (stopping) return false;
+        live.onApproval(event, _activeMode);
         _receiveApproval(event);
       case 'done':
         contextUsage = event['contextUsage'] as LocalPayload?;
-        final report = LocalTurnReport(event);
+        final thinkingText = liveThinking.toString().trim();
+        final report = LocalTurnReport(
+          event,
+          thinkingSummary: thinkingText.isEmpty ? null : thinkingText,
+        );
         for (final child in report.children) {
           _child(child, taskId!, true);
         }
@@ -479,6 +515,7 @@ class LocalThread {
           ..clear()
           ..write(event['text'] as String);
         answer.completed = event['status'] == 'completed';
+        answer.report = report;
         finish(switch (event['status']) {
           'completed' => null,
           'cancelled' => const LocalAgentFailure('cancelled'),

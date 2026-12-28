@@ -18,6 +18,7 @@ import '../agent_ui_kit.dart';
 import 'local_agent_composer.dart';
 import 'local_agent_controller.dart';
 import 'local_agent_details.dart';
+import 'local_agent_execution.dart';
 import 'local_agent_memory.dart';
 import 'local_agent_thread.dart';
 
@@ -137,10 +138,21 @@ class _LocalAgentScreenState extends State<LocalAgentScreen> {
           ),
         ),
         thread.workspace != null
-            ? AgentDraftStart(
-                showHeading: false,
-                project: true,
-                fill: (prompt) => vm.appendFollowUp(thread, prompt),
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AgentDraftStart(
+                    showHeading: false,
+                    project: true,
+                    fill: (prompt) => vm.appendFollowUp(thread, prompt),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    '对话保存在这台 Mac。消息和用到的文件内容会通过 DontsApp 服务端发给所选模型。',
+                    style: da.uiTextStyle(fontSize: 12, color: da.fgMuted),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               )
             : Text(
                 !vm.ready && vm.error == null
@@ -242,60 +254,102 @@ class _LocalAgentScreenState extends State<LocalAgentScreen> {
     );
   }
 
-  Widget _messages(
-    LocalAgentController controller,
-    LocalThread thread,
-  ) => AgentThreadView(
-    key: ValueKey(thread.id),
-    history: (
-      prepended: thread.earlierMessageCount,
-      load:
-          thread.beforeOperationId != null &&
-              controller.ready &&
-              !thread.loadingEarlier &&
-              !thread.historyFailed
-          ? () => controller.loadEarlier(thread)
-          : null,
-      header: thread.beforeOperationId == null
-          ? null
-          : Center(
-              child: TextButton(
-                key: const ValueKey('local-agent-earlier'),
-                onPressed: controller.ready && !thread.loadingEarlier
-                    ? () => controller.loadEarlier(thread)
-                    : null,
-                child: thread.loadingEarlier
-                    ? const DaSpinner(size: 14)
-                    : Text(thread.historyFailed ? '加载失败，重试' : '查看更早的消息'),
+  Widget _messages(LocalAgentController controller, LocalThread thread) {
+    final activeOp =
+        thread.running && !thread.suspended(thread.taskId)
+        ? thread.operationId
+        : null;
+    final hasActiveAssistant =
+        activeOp != null &&
+        thread.messages.any((m) => !m.user && m.operationId == activeOp);
+    final messagesByEntryId = <String, LocalMessage>{
+      for (final message in thread.messages)
+        if (!message.user) 'cmsg:${message.operationId}-assistant': message,
+    };
+    return AgentThreadView(
+      key: ValueKey(thread.id),
+      history: (
+        prepended: thread.earlierMessageCount,
+        load:
+            thread.beforeOperationId != null &&
+                controller.ready &&
+                !thread.loadingEarlier &&
+                !thread.historyFailed
+            ? () => controller.loadEarlier(thread)
+            : null,
+        header: thread.beforeOperationId == null
+            ? null
+            : Center(
+                child: TextButton(
+                  key: const ValueKey('local-agent-earlier'),
+                  onPressed: controller.ready && !thread.loadingEarlier
+                      ? () => controller.loadEarlier(thread)
+                      : null,
+                  child: thread.loadingEarlier
+                      ? const DaSpinner(size: 14)
+                      : Text(thread.historyFailed ? '加载失败，重试' : '查看更早的消息'),
+                ),
               ),
-            ),
-    ),
-    snapshot: AgentSnapshot(
-      {'id': thread.id},
-      const [],
-      thread.messages.length,
-      messages: [
-        for (final message in thread.messages)
-          {
-            'id':
-                '${message.operationId}-${message.user ? 'user' : 'assistant'}',
-            'role': message.user ? 'user' : 'assistant',
-            'content': message.user || message.completed
-                ? message.text
-                : splitAgentInteractiveAnswer(
-                    message.text,
-                    streaming: true,
-                  ).markdown,
-            '_localInteractive': !message.user && message.completed,
-            '_localStreaming':
-                !message.user && thread.operationId == message.operationId,
-          },
-      ],
-    ),
-    latestAnswerFooter: thread.latest == null
-        ? null
-        : LocalExecutionNote(controller: controller, report: thread.latest!),
-    runBuilder: (_, _, answer, _) => answer ?? const SizedBox.shrink(),
-    forkEnabled: false,
-  );
+      ),
+      snapshot: AgentSnapshot(
+        {'id': thread.id},
+        const [],
+        thread.messages.length,
+        messages: [
+          for (final message in thread.messages)
+            {
+              'id':
+                  '${message.operationId}-${message.user ? 'user' : 'assistant'}',
+              'role': message.user ? 'user' : 'assistant',
+              'content': message.user || message.completed
+                  ? message.text
+                  : splitAgentInteractiveAnswer(
+                      message.text,
+                      streaming: true,
+                    ).markdown,
+              '_localInteractive': !message.user && message.completed,
+              '_localStreaming':
+                  !message.user && thread.operationId == message.operationId,
+            },
+          if (activeOp != null && !hasActiveAssistant)
+            {
+              'id': '$activeOp-assistant',
+              'role': 'assistant',
+              'content': '',
+              '_localInteractive': false,
+              '_localStreaming': true,
+            },
+        ],
+      ),
+      assistantHeaderBuilder: (context, entryId) {
+        final isActiveEntry =
+            activeOp != null && entryId == 'cmsg:$activeOp-assistant';
+        final message = messagesByEntryId[entryId];
+        if (isActiveEntry) {
+          return LocalTurnExecution(
+            key: ValueKey('local-turn-exec-$activeOp'),
+            controller: controller,
+            thread: thread,
+            active: true,
+            hasAnswer: message?.text.trim().isNotEmpty ?? false,
+          );
+        }
+        final report = message?.report;
+        if (report == null || !report.hasTimeline) return null;
+        return LocalTurnExecution(
+          key: ValueKey('local-turn-exec-${report.operationId}'),
+          controller: controller,
+          thread: thread,
+          active: false,
+          hasAnswer: message?.text.trim().isNotEmpty ?? false,
+          report: report,
+        );
+      },
+      latestAnswerFooter: thread.latest == null
+          ? null
+          : LocalExecutionNote(controller: controller, report: thread.latest!),
+      runBuilder: (_, _, answer, _) => answer ?? const SizedBox.shrink(),
+      forkEnabled: false,
+    );
+  }
 }

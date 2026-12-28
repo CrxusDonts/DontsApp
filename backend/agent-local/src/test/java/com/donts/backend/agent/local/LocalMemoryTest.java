@@ -442,7 +442,11 @@ class LocalMemoryTest {
     }
 
     String approval(String... expected) throws Exception {
-      var event = queue.poll(5, TimeUnit.SECONDS);
+      Map<String, Object> event;
+      do {
+        event = queue.poll(5, TimeUnit.SECONDS);
+        assertThat(event).isNotNull();
+      } while ("effect".equals(event.get("event")));
       assertThat(event).containsEntry("event", "approval").containsEntry("tool", "memory");
       assertThat((String) event.get("preview")).contains(expected);
       return (String) event.get("approvalId");
